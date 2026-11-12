@@ -3293,6 +3293,7 @@ extension InventoryPage: ExpandableSearchBarDelegate {
 private enum GlassTopKeys {
     static var container: UInt8 = 0
     static var showMore: UInt8 = 0
+    static var showMoreObservation: UInt8 = 0
     static var selectionBar: UInt8 = 0
 }
 
@@ -3383,25 +3384,25 @@ extension InventoryPage {
         objc_setAssociatedObject(self, &GlassTopKeys.container, container, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     }
 
-    /// Moves "+ Show More" out of the list stack so it floats just above the glass bar instead of under it.
-    private func placeShowMoreAboveBar() {
+    /// Moves "+ Show More" into the My Inventory list, right below its last row, so it scrolls with the rows
+    /// instead of covering them. The room below the list (bottom inset) keeps it clear of the bars.
+    private func placeShowMoreBelowList() {
         guard objc_getAssociatedObject(self, &GlassTopKeys.showMore) == nil, let root = view,
-              let bar = root.subviews.first(where: { candidate in
+              root.subviews.contains(where: { candidate in
                   candidate !== glassTop && candidate.frame.minY > root.bounds.height * 0.7
                       && candidate.subviews.contains { $0 is GlassBackgroundView }
               }),
-              let showMore = mShowMoreInventory else { return }
+              let showMore = mShowMoreInventory, let table = mMyInventoryTableView else { return }
         (showMore.superview as? UIStackView)?.removeArrangedSubview(showMore)
         showMore.removeFromSuperview()
-        showMore.translatesAutoresizingMaskIntoConstraints = false
-        root.addSubview(showMore)
-        NSLayoutConstraint.activate([
-            showMore.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-            showMore.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            showMore.heightAnchor.constraint(equalToConstant: 40),
-            // The selection strip (hidden = height 0) sits right above the bar, so this clears it when it shows.
-            showMore.bottomAnchor.constraint(equalTo: mReserveButtonView.topAnchor, constant: -6)
-        ])
+        // It is positioned by frame at the end of the list's content, so its own fixed height must not fight that.
+        showMore.constraints.filter { $0.firstItem === showMore && $0.firstAttribute == .height }.forEach { $0.isActive = false }
+        showMore.translatesAutoresizingMaskIntoConstraints = true
+        table.addSubview(showMore)
+        let observation = table.observe(\.contentSize, options: [.initial, .new]) { [weak self] table, _ in
+            self?.positionShowMore(in: table)
+        }
+        objc_setAssociatedObject(self, &GlassTopKeys.showMoreObservation, observation, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         // A small glass pill behind the label keeps it readable over the rows scrolling beneath it.
         let pillEffect = UIGlassEffect()
         let pill = GlassBackgroundView(effect: pillEffect)
@@ -3415,11 +3416,17 @@ extension InventoryPage {
             pill.widthAnchor.constraint(equalToConstant: 168),
             pill.heightAnchor.constraint(equalToConstant: 34)
         ])
-        // The last row must stay reachable above it.
+        // The room below the last row has to hold it, above the bar.
         root.subviews.compactMap { $0 as? GlassBottomInsetView }.first?.extra = { [weak showMore] in
             (showMore?.isHidden ?? true) ? 0 : 40
         }
         objc_setAssociatedObject(self, &GlassTopKeys.showMore, true, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+    }
+
+    private func positionShowMore(in table: UITableView) {
+        guard let showMore = mShowMoreInventory, showMore.superview === table else { return }
+        showMore.frame = CGRect(x: 0, y: table.contentSize.height, width: table.bounds.width, height: 40)
+        table.bringSubviewToFront(showMore)
     }
 
     /// The "N Items selected / Share / Reserve" strip becomes a glass panel like the bar below it.
@@ -3435,7 +3442,8 @@ extension InventoryPage {
     /// Keeps the first row just below the glass bar, whatever its current height.
     func updateGlassTopInsets() {
         glassSelectionStrip()
-        placeShowMoreAboveBar()
+        placeShowMoreBelowList()
+        if let table = mMyInventoryTableView { positionShowMore(in: table) }
         guard let container = glassTop else { return }
         let inset = container.frame.height
         for table in [mSummaryTableView, mMyInventoryTableView] {

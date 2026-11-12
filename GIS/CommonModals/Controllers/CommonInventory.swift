@@ -232,6 +232,7 @@ class CommonInventory:UIViewController , UITableViewDelegate , UITableViewDataSo
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        if #available(iOS 26.0, *) { installGlassTopChrome() }
         mUserLoginToken = UserDefaults.standard.string(forKey: "token")
         mUserLoginTokenPos = UserDefaults.standard.string(forKey: "token_pos")
         mSearchFIELD.placeholder = "Search by SKU / Stock Id".localizedString
@@ -314,7 +315,7 @@ class CommonInventory:UIViewController , UITableViewDelegate , UITableViewDataSo
     }
     
     override func viewDidLayoutSubviews() {
-        
+        if #available(iOS 26.0, *) { updateGlassTopInsets() }
     }
     
     override func viewWillAppear(_ animated: Bool) {
@@ -1884,5 +1885,92 @@ class CommonInventory:UIViewController , UITableViewDelegate , UITableViewDataSo
         }else{
             mShowMoreInventory.isHidden = true
         }
+    }
+}
+
+// MARK: - Liquid Glass top bar (iOS 26+)
+
+private enum CommonInventoryGlassKeys {
+    static var container: UInt8 = 0
+}
+
+@available(iOS 26.0, *)
+extension CommonInventory {
+
+    /// The header, the search row and the item card become one glass bar above the list, so rows scroll up behind
+    /// it and show through faintly (same look as the Inventory screen). If the layout is not as expected, nothing changes.
+    func installGlassTopChrome() {
+        guard objc_getAssociatedObject(self, &CommonInventoryGlassKeys.container) == nil,
+              let bodyStack = mMyInventoryTableView.superview as? UIStackView,
+              let root = bodyStack.superview,
+              let header = root.subviews.first(where: { $0 !== bodyStack && !$0.isHidden && $0.frame.minY < root.bounds.height * 0.3 })
+        else { return }
+
+        let chromeViews = [mFilterSearchView, mInventoryDetailsView].compactMap { chrome in
+            bodyStack.arrangedSubviews.first { chrome?.isDescendant(of: $0) ?? false }
+        }
+        guard !chromeViews.isEmpty else { return }
+
+        let container = UIView()
+        container.translatesAutoresizingMaskIntoConstraints = false
+        let chromeStack = UIStackView()
+        chromeStack.axis = .vertical
+        chromeStack.spacing = bodyStack.spacing
+        chromeStack.translatesAutoresizingMaskIntoConstraints = false
+
+        for view in chromeViews {
+            bodyStack.removeArrangedSubview(view)
+            view.removeFromSuperview()
+            chromeStack.addArrangedSubview(view)
+        }
+        header.removeFromSuperview()
+        header.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(header)
+        container.addSubview(chromeStack)
+        root.addSubview(container)
+
+        NSLayoutConstraint.activate([
+            container.topAnchor.constraint(equalTo: root.topAnchor),
+            container.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            container.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+
+            header.topAnchor.constraint(equalTo: container.safeAreaLayoutGuide.topAnchor),
+            header.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            header.heightAnchor.constraint(equalToConstant: 60),
+
+            chromeStack.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 8),
+            chromeStack.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            chromeStack.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            chromeStack.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -8),
+
+            // The list now starts at the top of the screen, behind the glass.
+            bodyStack.topAnchor.constraint(equalTo: root.topAnchor)
+        ])
+        // The storyboard's constraint holding the list stack below the header is replaced by the one above.
+        root.constraints.filter { constraint in
+            constraint.isActive && constraint.firstItem === bodyStack && constraint.firstAttribute == .top && constraint.secondItem === header
+        }.forEach { $0.isActive = false }
+
+        for view in [header] + chromeViews {
+            view.backgroundColor = .clear
+            view.clearOpaqueWhiteBackgrounds()
+        }
+        container.applyGlassBackground(cornerRadius: 0)
+        mMyInventoryTableView.contentInsetAdjustmentBehavior = .never
+        mMyInventoryTableView.backgroundColor = .clear
+        objc_setAssociatedObject(self, &CommonInventoryGlassKeys.container, container, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+    }
+
+    /// Keeps the first row just below the glass bar, whatever its current height (the item card can collapse).
+    func updateGlassTopInsets() {
+        guard let container = objc_getAssociatedObject(self, &CommonInventoryGlassKeys.container) as? UIView else { return }
+        let inset = container.frame.height
+        let table: UITableView = mMyInventoryTableView
+        guard abs(table.contentInset.top - inset) > 0.5 else { return }
+        let wasAtTop = table.contentOffset.y <= -table.contentInset.top + 1
+        table.contentInset.top = inset
+        table.verticalScrollIndicatorInsets.top = inset
+        if wasAtTop { table.setContentOffset(CGPoint(x: 0, y: -inset), animated: false) }
     }
 }
