@@ -3294,6 +3294,7 @@ private enum GlassTopKeys {
     static var container: UInt8 = 0
     static var showMore: UInt8 = 0
     static var showMoreObservation: UInt8 = 0
+    static var showMoreVisibility: UInt8 = 0
     static var selectionBar: UInt8 = 0
 }
 
@@ -3403,6 +3404,11 @@ extension InventoryPage {
             self?.positionShowMore(in: table)
         }
         objc_setAssociatedObject(self, &GlassTopKeys.showMoreObservation, observation, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        // When Show More appears or disappears, the room kept for it below the last row has to follow.
+        let visibility = showMore.observe(\.isHidden, options: [.new]) { [weak self] _, _ in
+            self?.view.subviews.compactMap { $0 as? GlassBottomInsetView }.first?.setNeedsLayout()
+        }
+        objc_setAssociatedObject(self, &GlassTopKeys.showMoreVisibility, visibility, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         // A small glass pill behind the label keeps it readable over the rows scrolling beneath it.
         let pillEffect = UIGlassEffect()
         let pill = GlassBackgroundView(effect: pillEffect)
@@ -3427,6 +3433,11 @@ extension InventoryPage {
         guard let showMore = mShowMoreInventory, showMore.superview === table else { return }
         showMore.frame = CGRect(x: 0, y: table.contentSize.height, width: table.bounds.width, height: 40)
         table.bringSubviewToFront(showMore)
+        // Re-measure the room below the list only when it no longer matches, so this cannot loop.
+        if let tracker = view.subviews.compactMap({ $0 as? GlassBottomInsetView }).first,
+           abs(table.contentInset.bottom - (tracker.bounds.height + (showMore.isHidden ? 0 : 40))) > 0.5 {
+            tracker.setNeedsLayout()
+        }
     }
 
     /// The "N Items selected / Share / Reserve" strip becomes a glass panel like the bar below it.
