@@ -3372,7 +3372,7 @@ extension InventoryPage {
             view.backgroundColor = .clear
             view.clearOpaqueWhiteBackgrounds()
         }
-        container.applyGlassBackground(cornerRadius: 0)
+        container.applyGlassBackground(cornerRadius: 0, clear: true)
 
         for table in [mSummaryTableView, mMyInventoryTableView] {
             table?.contentInsetAdjustmentBehavior = .never

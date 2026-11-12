@@ -41,12 +41,14 @@ extension UIView {
     ///   - capsule: round the glass fully (pills and circles).
     ///   - tint: tints the glass, e.g. to suggest a prominent action.
     ///   - interactive: reacts to touch like a standard glass button.
-    func applyGlassBackground(cornerRadius: CGFloat = 20, capsule: Bool = false, tint: UIColor? = nil, interactive: Bool = false, insets: UIEdgeInsets = .zero) {
+    func applyGlassBackground(cornerRadius: CGFloat = 20, capsule: Bool = false, tint: UIColor? = nil, interactive: Bool = false, insets: UIEdgeInsets = .zero, clear: Bool = false) {
         guard #available(iOS 26.0, *) else { return }
 
-        let effect = UIGlassEffect()
+        // `clear` is the more transparent glass variant, for bars that content scrolls under.
+        let effect = UIGlassEffect(style: clear ? .clear : .regular)
         effect.isInteractive = interactive
-        effect.tintColor = tint
+        // Clear glass alone shows the content behind too sharply to read text over it; a light white tint keeps it faint.
+        effect.tintColor = tint ?? (clear ? UIColor.white.withAlphaComponent(0.6) : nil)
 
         if let existing = subviews.first(where: { $0 is GlassBackgroundView }) as? GlassBackgroundView {
             UIView.performWithoutAnimation { existing.effect = effect }
@@ -192,7 +194,7 @@ enum GlassStyler {
                     bar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
                     bar.bottomAnchor.constraint(equalTo: lowest.bottomAnchor, constant: min(16, max(0, scroll.frame.minY - lowest.frame.maxY)))
                 ])
-                bar.applyGlassBackground(cornerRadius: 0)
+                bar.applyGlassBackground(cornerRadius: 0, clear: true)
             }
             bar.scrolls.append(scroll)
 
@@ -249,7 +251,7 @@ enum GlassStyler {
         for bar in bars {
             // Opaque white blocks inside the bar would hide the glass.
             bar.clearOpaqueWhiteBackgrounds()
-            bar.applyGlassBackground(cornerRadius: 0, capsule: true, insets: UIEdgeInsets(top: 8, left: 16, bottom: 8, right: 16))
+            bar.applyGlassBackground(cornerRadius: 0, capsule: true, insets: UIEdgeInsets(top: 8, left: 16, bottom: 8, right: 16), clear: true)
             root.bringSubviewToFront(bar)
         }
     }
