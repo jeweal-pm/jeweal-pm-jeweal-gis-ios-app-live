@@ -251,7 +251,7 @@ enum GlassStyler {
         for bar in bars {
             // Opaque white blocks inside the bar would hide the glass.
             bar.clearOpaqueWhiteBackgrounds()
-            bar.applyGlassBackground(cornerRadius: 0, capsule: true, insets: UIEdgeInsets(top: 8, left: 16, bottom: 8, right: 16), clear: true)
+            bar.applyGlassBackground(cornerRadius: 0, capsule: true, tint: UIColor.white.withAlphaComponent(0.35), insets: UIEdgeInsets(top: 8, left: 16, bottom: 8, right: 16), clear: true)
             root.bringSubviewToFront(bar)
         }
     }

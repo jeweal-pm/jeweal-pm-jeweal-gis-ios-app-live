@@ -29,6 +29,21 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
             appearance.configureWithDefaultBackground()
             tabBar.standardAppearance = appearance
             tabBar.scrollEdgeAppearance = appearance
+
+            // The POS item is a 72 pt ring that the storyboard shifts up with image insets. It is taller than the
+            // floating glass bar, which clipped its top and bottom, so draw it at a size that fits inside the bar.
+            if let item = tabBar.items?[2] {
+                item.imageInsets = .zero
+                func fitted(_ name: String) -> UIImage? {
+                    guard let icon = UIImage(named: name) else { return nil }
+                    let size = CGSize(width: 44, height: 44)
+                    return UIGraphicsImageRenderer(size: size).image { _ in
+                        icon.draw(in: CGRect(origin: .zero, size: size))
+                    }.withRenderingMode(.alwaysOriginal)
+                }
+                item.image = fitted("posGreyIcon")
+                item.selectedImage = fitted("posGreenIcon")
+            }
         }
     
     }
