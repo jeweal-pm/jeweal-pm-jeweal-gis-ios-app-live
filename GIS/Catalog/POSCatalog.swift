@@ -6,6 +6,7 @@
 //
 
 import UIKit
+import SDWebImage
 import Alamofire
 import UIDrawer
 
@@ -340,6 +341,7 @@ class POSCatalog: UIViewController, UICollectionViewDelegate, UICollectionViewDa
         mCheckSelectedCustomer()
         
         installExpandableSearchBar()
+        if #available(iOS 26.0, *) { installGlassCatalogChrome() }
         
         // Tap outside to dismiss keyboard
         let dismissTap = UITapGestureRecognizer(target: self, action: #selector(dismissKeyboardTap))
@@ -360,7 +362,8 @@ class POSCatalog: UIViewController, UICollectionViewDelegate, UICollectionViewDa
     
     func mCheckSelectedCustomer(){
         mCustomerId = UserDefaults.standard.string( forKey: "DEFAULTCUSTOMER") ?? ""
-        
+        loadHeaderAvatar()
+
         if mCustomerId == "" {
             let storyBoard: UIStoryboard = UIStoryboard(name: "common", bundle: nil)
             if let home = storyBoard.instantiateViewController(withIdentifier: "CustomerPicker") as? CustomerPicker {
@@ -377,7 +380,7 @@ class POSCatalog: UIViewController, UICollectionViewDelegate, UICollectionViewDa
 //                urlString: UserDefaults.standard.string(forKey: "PROFILE_IMAGE") ?? ""
 //            )
             
-            self.mCustomerImage.downlaodImageFromUrl(urlString: UserDefaults.standard.string(forKey: "SALESPERSON_IMAGE") ?? "")
+            self.loadHeaderAvatar()
             
             
         }
@@ -385,6 +388,33 @@ class POSCatalog: UIViewController, UICollectionViewDelegate, UICollectionViewDa
     
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        roundHeaderAvatar()
+        if #available(iOS 26.0, *) { updateGlassCatalogInsets() }
+    }
+
+    /// The profile picture in the header shows whether or not a customer is chosen; without a picture it shows a
+    /// plain person placeholder rather than nothing.
+    func loadHeaderAvatar() {
+        let placeholder = UIImage(systemName: "person.crop.circle.fill")
+        mCustomerImage.contentMode = .scaleAspectFill
+        mCustomerImage.tintColor = .systemGray3
+        let urlString = (UserDefaults.standard.string(forKey: "SALESPERSON_IMAGE") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: urlString), ["http", "https"].contains(url.scheme?.lowercased() ?? "") else {
+            mCustomerImage.image = placeholder
+            return
+        }
+        mCustomerImage.sd_cancelCurrentImageLoad()
+        mCustomerImage.sd_setImage(with: url, placeholderImage: placeholder, options: [.retryFailed, .continueInBackground])
+    }
+
+    /// The header picture is always a circle (iOS 26+ rounds layers with a different curve by default).
+    private func roundHeaderAvatar() {
+        for view in [mCustomerImage, mCustomerImage?.superview] {
+            guard let view, view.bounds.width > 0 else { continue }
+            view.layer.cornerCurve = .circular
+            view.layer.cornerRadius = min(view.bounds.width, view.bounds.height) / 2
+            view.clipsToBounds = true
+        }
     }
     
     // MARK: - Expandable Search Bar
@@ -420,7 +450,8 @@ class POSCatalog: UIViewController, UICollectionViewDelegate, UICollectionViewDa
             secondaryActionTintColor: catalogSearchModeIconColor,
             secondaryActionAtTrailingEdge: true,
             collapsedHeight: 44,
-            expandedHeight: 104
+            expandedHeight: 104,
+            liquidGlass: true
         )
         let bar = ExpandableSearchBar(config: config)
         bar.delegate = self
@@ -651,7 +682,7 @@ class POSCatalog: UIViewController, UICollectionViewDelegate, UICollectionViewDa
 //            UserDefaults.standard.set(profile, forKey: "DEFAULTCUSTOMERPICTURE")
 //            self.mCustomerImage.downlaodImageFromUrl(urlString: profile)
 //        }
-        self.mCustomerImage.downlaodImageFromUrl(urlString: UserDefaults.standard.string(forKey: "SALESPERSON_IMAGE") ?? "")
+        self.loadHeaderAvatar()
      
         if let name = data.value(forKey: "name") as? String {
             UserDefaults.standard.set(name, forKey: "DEFAULTCUSTOMERNAME")
@@ -2649,5 +2680,71 @@ extension POSCatalog: ExpandableSearchBarDelegate {
     
     func searchBarFilterTapped(_ searchBar: ExpandableSearchBar) {
         mShowFilters(self)
+    }
+}
+
+
+// MARK: - Liquid Glass: short top bar, floating search pill, round customer button (iOS 26+)
+
+private enum CatalogGlassKeys {
+    static var installed: UInt8 = 0
+    static var searchRow: UInt8 = 0
+}
+
+@available(iOS 26.0, *)
+extension POSCatalog {
+
+    /// The glass bar covers only the title row. The search pill floats over the product grid, with the customer
+    /// button as its own round glass button. If the layout is not as expected, nothing changes.
+    func installGlassCatalogChrome() {
+        guard objc_getAssociatedObject(self, &CatalogGlassKeys.installed) == nil,
+              let grid = mCatalogCollectionView, let root = grid.superview, root === view,
+              let header = root.subviews.first(where: { mCatalogHeaderLABEL.isDescendant(of: $0) }),
+              let searchRow = root.subviews.first(where: { mSearchField.isDescendant(of: $0) }) else { return }
+
+        let held = root.constraints.first { $0.isActive && $0.firstItem === grid && $0.firstAttribute == .top }
+        held?.isActive = false
+        grid.topAnchor.constraint(equalTo: root.topAnchor).isActive = true
+        grid.contentInsetAdjustmentBehavior = .never
+        grid.backgroundColor = .clear
+
+        let bar = GlassBarView()
+        bar.translatesAutoresizingMaskIntoConstraints = false
+        bar.isUserInteractionEnabled = false
+        root.sendSubviewToBack(grid)
+        root.insertSubview(bar, aboveSubview: grid)
+        NSLayoutConstraint.activate([
+            bar.topAnchor.constraint(equalTo: root.topAnchor),
+            bar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            bar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            bar.bottomAnchor.constraint(equalTo: header.bottomAnchor)
+        ])
+        bar.applyGlassBackground(cornerRadius: 0)
+        header.backgroundColor = .clear
+        header.clearOpaqueWhiteBackgrounds()
+        searchRow.backgroundColor = .clear
+        searchRow.clearOpaqueWhiteBackgrounds()
+
+        // The customer button next to the pill is a round glass button of its own.
+        if let customerButton = mCheckUncheckCustomer.superview, customerButton !== searchRow {
+            customerButton.backgroundColor = .clear
+            customerButton.applyGlassBackground(capsule: true, tint: UIColor.white.withAlphaComponent(0.4), interactive: true)
+            customerButton.clipsToBounds = false
+        }
+
+        objc_setAssociatedObject(self, &CatalogGlassKeys.searchRow, searchRow, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        objc_setAssociatedObject(self, &CatalogGlassKeys.installed, bar, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+    }
+
+    /// Products start below the search pill and slide up behind it and the title bar.
+    func updateGlassCatalogInsets() {
+        guard let searchRow = objc_getAssociatedObject(self, &CatalogGlassKeys.searchRow) as? UIView,
+              let grid = mCatalogCollectionView else { return }
+        let inset = searchRow.frame.maxY + 8
+        guard abs(grid.contentInset.top - inset) > 0.5 else { return }
+        let atTop = grid.contentOffset.y <= -grid.contentInset.top + 1
+        grid.contentInset.top = inset
+        grid.verticalScrollIndicatorInsets.top = inset
+        if atTop { grid.setContentOffset(CGPoint(x: 0, y: -inset), animated: false) }
     }
 }

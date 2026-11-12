@@ -37,6 +37,8 @@ struct ExpandableSearchBarConfig {
     var expandedHeight: CGFloat = 104
     /// Lets whatever is behind the bar (a Liquid Glass header) show around the search card instead of a white block.
     var transparentBackdrop: Bool = false
+    /// Liquid Glass look (iOS 26+): the pill and the typing cards become glass with no outline of their own.
+    var liquidGlass: Bool = false
 }
 
 // MARK: - ExpandableSearchBar
@@ -156,6 +158,19 @@ class ExpandableSearchBar: UIView, UITextViewDelegate {
         let backdrop: UIColor = config.transparentBackdrop ? .clear : .white
         expandedContainer.backgroundColor = backdrop
         filledContainer.backgroundColor = backdrop
+        if config.liquidGlass, #available(iOS 26.0, *) {
+            expandedContainer.backgroundColor = .clear
+            filledContainer.backgroundColor = .clear
+            let tint = UIColor.white.withAlphaComponent(0.4)
+            for card in [idleContainer, searchCard, filledCard] {
+                card.layer.borderWidth = 0
+                card.layer.shadowOpacity = 0
+                card.clipsToBounds = false
+            }
+            idleContainer.applyGlassBackground(capsule: true, tint: tint, interactive: true)
+            searchCard.applyGlassBackground(cornerRadius: 20, tint: tint, interactive: true)
+            filledCard.applyGlassBackground(cornerRadius: 20, tint: tint, interactive: true)
+        }
         idleLabel.text = config.idlePlaceholder
         idleLabel.textColor = placeholderColor
         placeholderLabel.text = config.expandedPlaceholder
