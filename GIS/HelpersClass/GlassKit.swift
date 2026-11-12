@@ -134,6 +134,8 @@ enum GlassStyler {
         // Stock Take lays out its own overlay UI; restyling the storyboard views underneath breaks it.
         guard !(controller is StockTakePage) else { return }
         let root = controller.view!
+        // Standard title row + search row + list: short glass bar and a floating glass search pill.
+        if !(controller is InventoryPage), !(controller is POSCatalog) { GlassFloatingSearch.installIfStandard(for: controller) }
         styleScrollUnderTop(of: controller)
         styleSearchPills(in: root)
         let bars = bottomBars(in: root)
@@ -559,10 +561,17 @@ enum GlassFloatingSearch {
     @discardableResult
     static func install(in controller: UIViewController, scroll: UIScrollView, titleLabel: UILabel, field: UITextField,
                         mic: UIView?, extractTrailingButton: Bool) -> Bool {
+        guard let root = scroll.superview, root === controller.view,
+              let header = root.subviews.first(where: { titleLabel.isDescendant(of: $0) }) else { return false }
+        return install(in: controller, scroll: scroll, header: header, field: field, mic: mic, extractTrailingButton: extractTrailingButton)
+    }
+
+    @discardableResult
+    static func install(in controller: UIViewController, scroll: UIScrollView, header: UIView, field: UITextField,
+                        mic: UIView?, extractTrailingButton: Bool, rowInsideHeader: UIView? = nil) -> Bool {
         guard !controller.hasFloatingGlassSearch,
-              let root = scroll.superview, root === controller.view,
-              let header = root.subviews.first(where: { titleLabel.isDescendant(of: $0) }),
-              let searchRow = root.subviews.first(where: { $0 !== header && field.isDescendant(of: $0) })
+              let root = scroll.superview, root === controller.view, header.superview === root,
+              let searchRow = rowInsideHeader ?? root.subviews.first(where: { $0 !== header && field.isDescendant(of: $0) })
         else { return false }
 
         // The list starts at the top of the screen, behind the bar and the search pill.
@@ -581,7 +590,8 @@ enum GlassFloatingSearch {
             bar.topAnchor.constraint(equalTo: root.topAnchor),
             bar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             bar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            bar.bottomAnchor.constraint(equalTo: header.bottomAnchor)
+            // With the search row inside the title view, the bar stops just above the row.
+            rowInsideHeader != nil ? bar.bottomAnchor.constraint(equalTo: searchRow.topAnchor, constant: -6) : bar.bottomAnchor.constraint(equalTo: header.bottomAnchor)
         ])
         bar.applyGlassBackground(cornerRadius: 0)
         header.backgroundColor = .clear
@@ -607,14 +617,93 @@ enum GlassFloatingSearch {
         return true
     }
 
+    /// Screens built on the standard layout (a title row, a search row, then a list) get the same treatment without
+    /// being touched one by one. Anything that does not match exactly is left to the shared top-bar styling.
+    @discardableResult
+    static func installIfStandard(for controller: UIViewController) -> Bool {
+        guard !controller.hasFloatingGlassSearch, let root = controller.view, root.bounds.width > 0 else { return false }
+        let all = root.subviews
+        guard let scroll = all.compactMap({ $0 as? UIScrollView }).first(where: { scroll in
+            (scroll is UITableView || scroll is UICollectionView || type(of: scroll) == UIScrollView.self)
+                && scroll.frame.width >= root.bounds.width * 0.8 && scroll.frame.height >= root.bounds.height * 0.3
+                && scroll.frame.minY >= 44 && scroll.frame.maxY <= root.bounds.height + 1
+        }) else { return false }
+
+        let chrome = all.filter { view in
+            view !== scroll && !(view is UIScrollView) && !(view is GlassBarView) && !(view is GlassTopInsetView) && !(view is GlassBottomInsetView)
+                && !view.isHidden && view.alpha > 0.01 && view.frame.height > 1
+                && view.frame.minY >= -1 && view.frame.maxY <= scroll.frame.minY + 1
+        }
+        func searchField(in view: UIView) -> UITextField? {
+            var stack = [view]
+            while let current = stack.popLast() {
+                for child in current.subviews {
+                    if let field = child as? UITextField, !field.isHidden {
+                        // Inside a rounded, short pill (the usual search field), or called "search".
+                        var pill: UIView? = field.superview
+                        while let candidate = pill, candidate !== view.superview {
+                            if candidate.layer.cornerRadius >= 12, candidate.bounds.height <= 64 { return field }
+                            pill = candidate.superview
+                        }
+                        if (field.placeholder ?? "").localizedCaseInsensitiveContains("search") { return field }
+                    } else { stack.append(child) }
+                }
+            }
+            return nil
+        }
+        // Title and search in one view (Quick View): the bar covers its top part, the search row floats below it.
+        if let host = chrome.first(where: { searchField(in: $0) != nil }), host.frame.height > 64, host.frame.minY <= 1, host.frame.height <= 160,
+           chrome.count == 1, let field = searchField(in: host) {
+            var row: UIView?
+            var view: UIView? = field
+            while let current = view, current !== host {
+                if current.bounds.height >= 30, current.bounds.height <= 64 { row = current }
+                view = current.superview
+            }
+            if let row, row.frame.minY > 0 || row !== host {
+                return install(in: controller, scroll: scroll, header: host, field: field, mic: nil, extractTrailingButton: false, rowInsideHeader: row)
+            }
+        }
+        guard let searchRow = chrome.first(where: { searchField(in: $0) != nil }), searchRow.frame.height <= 64,
+              let field = searchField(in: searchRow),
+              scroll.frame.minY - searchRow.frame.maxY <= 60 else { return false }
+        let above = chrome.filter { $0 !== searchRow && $0.frame.maxY <= searchRow.frame.minY + 1 }
+        guard let header = above.min(by: { $0.frame.minY < $1.frame.minY }), header.frame.height >= 40 else { return false }
+        // Anything else between the search row and the list (a summary card, tabs) is not the standard layout.
+        guard !chrome.contains(where: { $0 !== header && $0 !== searchRow && $0.frame.height > 8 && !above.contains($0) }) else { return false }
+        return install(in: controller, scroll: scroll, header: header, field: field, mic: nil, extractTrailingButton: false)
+    }
+
     /// Makes one search row glass: the pill floats as glass, the filter (last control of the pill) becomes its own round
     /// button when `extractTrailingButton` is set, and the microphone moves to the right end of the pill.
     static func styleSearchRow(_ searchRow: UIView, field: UITextField, mic: UIView?, extractTrailingButton: Bool) {
         // What holds the field directly under the row (the pill, or a stack that holds the pill).
-        guard let directChild = searchRow.subviews.first(where: { field.isDescendant(of: $0) }) else { return }
+        // The row itself may be the pill (an outlined, rounded view holding the field): it becomes the glass, and
+        // whatever fills or outlines the views inside it is cleared.
+        if !extractTrailingButton, searchRow.bounds.height <= 64, searchRow.layer.borderWidth > 0 || searchRow.layer.cornerRadius >= 12 {
+            var inner: UIView? = field.superview
+            while let view = inner, view !== searchRow {
+                view.layer.borderWidth = 0
+                view.layer.shadowOpacity = 0
+                view.backgroundColor = .clear
+                inner = view.superview
+            }
+            searchRow.layer.borderWidth = 0
+            searchRow.layer.shadowOpacity = 0
+            searchRow.backgroundColor = .clear
+            searchRow.clearOpaqueWhiteBackgrounds()
+            searchRow.applyGlassBackground(capsule: true, tint: UIColor.white.withAlphaComponent(0.4), interactive: true)
+            searchRow.clipsToBounds = false
+            return
+        }
+        // The row may itself be the pill (the field sits right in it).
+        let directChild = searchRow.subviews.first(where: { $0 !== field && field.isDescendant(of: $0) }) ?? searchRow
         var pill = directChild
-        while !pill.subviews.contains(where: { $0 === field }), let inner = pill.subviews.first(where: { field.isDescendant(of: $0) }) {
-            pill = inner
+        // The outlined, rounded view is the pill; otherwise the view holding the field is.
+        if !(directChild.layer.cornerRadius >= 12 || directChild.layer.borderWidth > 0) {
+            while !pill.subviews.contains(where: { $0 === field }), let inner = pill.subviews.first(where: { field.isDescendant(of: $0) }) {
+                pill = inner
+            }
         }
         let tint = UIColor.white.withAlphaComponent(0.4)
         // The search row has no background of its own.
@@ -664,14 +753,22 @@ enum GlassFloatingSearch {
                 field.trailingAnchor.constraint(equalTo: pill.trailingAnchor, constant: -12).isActive = true
             }
         } else {
-            // Controls already beside the pill (customer, address) become round glass buttons.
-            for sibling in searchRow.subviews where sibling !== directChild && !sibling.isHidden
-                && sibling.subviews.contains(where: { $0 is UIButton || $0 is UIImageView }) {
+            // Controls already beside the pill (customer, address) become round glass buttons, with a little room
+            // between them and the pill.
+            let siblings = searchRow.subviews.filter { $0 !== directChild && !$0.isHidden && $0.frame.width > 1
+                && $0.subviews.contains(where: { $0 is UIButton || $0 is UIImageView }) }.sorted { $0.frame.minX < $1.frame.minX }
+            var previous: UIView = directChild
+            for (index, sibling) in siblings.enumerated() {
                 sibling.backgroundColor = .clear
                 sibling.clearOpaqueWhiteBackgrounds()
-                // A little smaller than the control, so the round button does not touch the pill.
-                sibling.applyGlassBackground(capsule: true, tint: tint, interactive: true, insets: UIEdgeInsets(top: 4, left: 4, bottom: 4, right: 4))
+                sibling.applyGlassBackground(capsule: true, tint: tint, interactive: true)
                 sibling.clipsToBounds = false
+                // "sibling.leading == previous.trailing + 0" in the layout becomes "+ gap".
+                for constraint in searchRow.constraints where constraint.isActive && constraint.firstItem === sibling
+                    && constraint.firstAttribute == .leading && constraint.secondItem === previous && constraint.secondAttribute == .trailing {
+                    constraint.constant = index == 0 ? 8 : 6
+                }
+                previous = sibling
             }
         }
 

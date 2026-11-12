@@ -592,7 +592,17 @@ class POSCoupons: UIViewController ,GetCustomerDataDelegate, UIViewControllerTra
     
     
     @IBAction func mBack(_ sender: Any) {
+        // The Suggestions popup lives in the window, so it has to be closed by hand when leaving.
+        hideRemarksSuggestions()
+        view.endEditing(true)
         self.navigationController?.popViewController(animated: true)
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        // Leaving by any route (back, swipe, tab) must not leave the popup behind on the next screen.
+        hideRemarksSuggestions()
+        view.endEditing(true)
     }
     
     
