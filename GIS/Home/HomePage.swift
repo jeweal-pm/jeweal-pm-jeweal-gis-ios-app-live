@@ -1271,22 +1271,24 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
     
     private static let nfcCircleTag = 7001
 
-    /// iOS 26+: the round floating buttons become Liquid Glass circles with a symbol instead of the flat white artwork.
+    /// The round floating buttons: Liquid Glass circles on iOS 26+, white circles before (the artwork no longer has a disc).
     private func applyGlassToFloatingButtons() {
-        guard #available(iOS 26.0, *) else { return }
-        let symbols: [(UIButton, String)] = [
-            (scanQrButton, "qrcode.viewfinder"),
-            (faroButton, "sparkle.magnifyingglass"),
-            (scanNfcButton, "wave.3.right")
-        ]
-        for (button, symbol) in symbols where button.superview != nil {
-            button.setImage(
-                UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 22, weight: .semibold)),
-                for: .normal
-            )
-            button.tintColor = UIColor(white: 0.12, alpha: 1)
+        let nfcSymbol = UIImage.SymbolConfiguration(pointSize: 22, weight: .semibold)
+        for button in [scanQrButton, faroButton, scanNfcButton] where button.superview != nil {
+            if button === scanNfcButton {
+                button.setImage(UIImage(systemName: "wave.3.right", withConfiguration: nfcSymbol), for: .normal)
+                button.tintColor = UIColor(white: 0.12, alpha: 1)
+            } else {
+                // Keep the artwork's own colours (the Faro glyph is a gradient).
+                button.setImage(button.currentImage?.withRenderingMode(.alwaysOriginal), for: .normal)
+            }
             view.viewWithTag(Self.nfcCircleTag)?.removeFromSuperview()
-            button.applyGlassStyle()
+            if #available(iOS 26.0, *) {
+                button.applyGlassStyle()
+            } else {
+                button.backgroundColor = .white
+                button.layer.cornerRadius = 28
+            }
         }
     }
 

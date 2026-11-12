@@ -41,7 +41,7 @@ extension UIView {
     ///   - capsule: round the glass fully (pills and circles).
     ///   - tint: tints the glass, e.g. to suggest a prominent action.
     ///   - interactive: reacts to touch like a standard glass button.
-    func applyGlassBackground(cornerRadius: CGFloat = 20, capsule: Bool = false, tint: UIColor? = nil, interactive: Bool = false) {
+    func applyGlassBackground(cornerRadius: CGFloat = 20, capsule: Bool = false, tint: UIColor? = nil, interactive: Bool = false, insets: UIEdgeInsets = .zero) {
         guard #available(iOS 26.0, *) else { return }
 
         let effect = UIGlassEffect()
@@ -61,10 +61,10 @@ extension UIView {
             glass.glassCornerRadius = cornerRadius
             insertSubview(glass, at: 0)
             NSLayoutConstraint.activate([
-                glass.leadingAnchor.constraint(equalTo: leadingAnchor),
-                glass.trailingAnchor.constraint(equalTo: trailingAnchor),
-                glass.topAnchor.constraint(equalTo: topAnchor),
-                glass.bottomAnchor.constraint(equalTo: bottomAnchor)
+                glass.leadingAnchor.constraint(equalTo: leadingAnchor, constant: insets.left),
+                glass.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -insets.right),
+                glass.topAnchor.constraint(equalTo: topAnchor, constant: insets.top),
+                glass.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -insets.bottom)
             ])
         }
 
@@ -130,65 +130,15 @@ enum GlassStyler {
         // Only the app's own screens; system controllers and containers manage their own look.
         guard String(reflecting: type(of: controller)).hasPrefix("GIS.") else { return }
         let root = controller.view!
-        styleBackButtons(in: root)
         styleScrollUnderTop(of: controller)
         styleSearchPills(in: root)
-        styleBottomBar(in: root)
+        let bars = bottomBars(in: root)
+        extendUnderBottom(of: controller, bars: bars)
+        styleBottomBars(bars, in: root)
     }
 
     private static func allSubviews(of view: UIView) -> [UIView] {
         view.subviews.flatMap { [$0] + allSubviews(of: $0) }
-    }
-
-    /// The standard back button: a 44 pt Liquid Glass circle on every screen.
-    static let backButtonSize: CGFloat = 44
-    private static let backCircleTag = 4401
-
-    /// Buttons wired to a back action (`mBack…`, `mGoBack…`, or `mHome` in the top-left corner) all get the same
-    /// 44 pt glass circle, centred on the arrow. Many screens draw the arrow as an image view with an invisible
-    /// button on top, so the small square view that holds them carries the circle.
-    @available(iOS 26.0, *)
-    private static func styleBackButtons(in root: UIView) {
-        for case let button as UIButton in allSubviews(of: root) where !button.isInsideCell {
-            let names = button.allTargets.flatMap { button.actions(forTarget: $0, forControlEvent: .touchUpInside) ?? [] }
-            let frame = button.convert(button.bounds, to: root)
-            let isBack = names.contains { $0.hasPrefix("mBack") || $0.hasPrefix("mGoBack") || ($0.hasPrefix("mHome") && frame.minX < 90 && frame.minY < 170) }
-            guard isBack else { continue }
-
-            if let holder = button.superview, holder !== root,
-               holder.bounds.width <= 64, holder.bounds.height <= 64, holder.subviews.contains(where: { $0 is UIImageView }) {
-                installBackCircle(in: holder, root: root)
-            } else if button.bounds.width <= 64, button.bounds.height <= 64 {
-                installBackCircle(in: button, root: root)
-            }
-        }
-    }
-
-    @available(iOS 26.0, *)
-    private static func installBackCircle(in host: UIView, root: UIView) {
-        guard host.viewWithTag(backCircleTag) == nil else { return }
-        let effect = UIGlassEffect()
-        effect.isInteractive = false
-        let circle = GlassBackgroundView(effect: effect)
-        circle.tag = backCircleTag
-        circle.capsule = true
-        circle.isUserInteractionEnabled = false
-        circle.translatesAutoresizingMaskIntoConstraints = false
-        host.insertSubview(circle, at: 0)
-        // Every circle's left edge sits 16 pt from the screen edge, whatever the holder's own offset.
-        let hostFrame = host.convert(host.bounds, to: root)
-        let shift = 16 + backButtonSize / 2 - hostFrame.midX
-        NSLayoutConstraint.activate([
-            circle.centerXAnchor.constraint(equalTo: host.centerXAnchor, constant: shift),
-            circle.centerYAnchor.constraint(equalTo: host.centerYAnchor),
-            circle.widthAnchor.constraint(equalToConstant: backButtonSize),
-            circle.heightAnchor.constraint(equalToConstant: backButtonSize)
-        ])
-        // The holder may be smaller than the circle (and may have clipped it, or carried its own flat style).
-        host.clipsToBounds = false
-        host.backgroundColor = .clear
-        host.layer.shadowOpacity = 0
-        host.layer.borderWidth = 0
     }
 
     // MARK: Lists scrolling under a glass top bar
@@ -277,22 +227,111 @@ enum GlassStyler {
         }
     }
 
-    /// A short full-width bar pinned to the bottom with at least two controls becomes a glass bar.
+    /// Short full-width bars pinned to the bottom with at least two controls (the screen's action bar).
     @available(iOS 26.0, *)
-    private static func styleBottomBar(in root: UIView) {
-        for bar in root.subviews where !(bar is UIScrollView) && !(bar is UIVisualEffectView) && !bar.isHidden {
+    private static func bottomBars(in root: UIView) -> [UIView] {
+        root.subviews.filter { bar in
+            guard !(bar is UIScrollView), !(bar is UIVisualEffectView), !(bar is GlassBarView), !(bar is GlassBottomInsetView), !bar.isHidden else { return false }
             let frame = bar.frame
-            guard frame.height >= 56, frame.height <= 120,
-                  frame.width >= root.bounds.width - 1,
-                  abs(frame.maxY - root.bounds.height) <= 1 || abs(frame.maxY - (root.bounds.height - root.safeAreaInsets.bottom)) <= 1,
-                  let color = bar.backgroundColor, color.cgColor.alpha > 0.9 else { continue }
-            let controls = allSubviews(of: bar).filter { $0 is UIButton || $0 is UILabel }
-            guard controls.count >= 2 else { continue }
+            guard frame.height >= 56, frame.height <= 120, frame.width >= root.bounds.width - 1,
+                  abs(frame.maxY - root.bounds.height) <= 1 || abs(frame.maxY - (root.bounds.height - root.safeAreaInsets.bottom)) <= 1
+            else { return false }
+            let isOpaque = (bar.backgroundColor?.cgColor.alpha ?? 0) > 0.9
+            let isGlass = bar.subviews.contains { $0 is GlassBackgroundView }
+            guard isOpaque || isGlass else { return false }
+            return allSubviews(of: bar).filter { $0 is UIButton || $0 is UILabel }.count >= 2
+        }
+    }
+
+    /// The action bar floats as a glass capsule, like the system tab bar, with the list visible behind it.
+    @available(iOS 26.0, *)
+    private static func styleBottomBars(_ bars: [UIView], in root: UIView) {
+        for bar in bars {
             // Opaque white blocks inside the bar would hide the glass.
-            for inner in allSubviews(of: bar) where !(inner is UIImageView) && !(inner is UIButton && (inner as! UIButton).configuration != nil) {
-                if let fill = inner.backgroundColor, fill.cgColor.alpha > 0.9, fill.isNearWhite { inner.backgroundColor = .clear }
+            bar.clearOpaqueWhiteBackgrounds()
+            bar.applyGlassBackground(cornerRadius: 0, capsule: true, insets: UIEdgeInsets(top: 8, left: 16, bottom: 8, right: 16))
+            root.bringSubviewToFront(bar)
+        }
+    }
+
+    private static var bottomKey: UInt8 = 0
+
+    /// A list (or the stack holding the lists) that ends at the safe area or at a bottom bar now runs to the bottom
+    /// of the screen, with an inset equal to what is covered, so rows pass behind the tab bar or action bar.
+    @available(iOS 26.0, *)
+    private static func extendUnderBottom(of controller: UIViewController, bars: [UIView]) {
+        let root = controller.view!
+        guard root.bounds.width > 0 else { return }
+
+        for container in root.subviews {
+            let scrolls: [UIScrollView]
+            if let scroll = container as? UIScrollView, scroll is UITableView || scroll is UICollectionView {
+                scrolls = [scroll]
+            } else if let stack = container as? UIStackView {
+                scrolls = stack.arrangedSubviews.compactMap { $0 as? UITableView ?? ($0 as? UICollectionView) }
+            } else {
+                continue
             }
-            bar.applyGlassBackground(cornerRadius: 0)
+            guard !scrolls.isEmpty, objc_getAssociatedObject(container, &bottomKey) == nil,
+                  container.frame.width >= root.bounds.width * 0.8, container.frame.height >= root.bounds.height * 0.3,
+                  container.frame.maxY <= root.bounds.height + 1 else { continue }
+
+            // What the bottom of the list is currently held against.
+            let held = root.constraints.first { constraint in
+                guard constraint.isActive, constraint.relation == .equal else { return false }
+                return (constraint.firstItem === container && constraint.firstAttribute == .bottom)
+                    || (constraint.secondItem === container && constraint.secondAttribute == .bottom)
+            }
+            guard let held else { continue }
+            let other: AnyObject? = held.firstItem === container ? held.secondItem : held.firstItem
+            let anchor: NSLayoutYAxisAnchor
+            if let bar = other as? UIView, bars.contains(where: { $0 === bar }) {
+                anchor = bar.topAnchor
+            } else if other is UILayoutGuide || other === root {
+                anchor = root.safeAreaLayoutGuide.bottomAnchor
+            } else if let spacer = other as? UIView, spacer.superview === root, let barTop = bars.map({ $0.frame.minY }).min(),
+                      spacer.frame.height <= 100, spacer.frame.minY >= container.frame.maxY - 1, spacer.frame.minY <= barTop + 24 {
+                // A strip between the list and the bottom bar (such as a selection bar that appears on demand).
+                anchor = spacer.topAnchor
+            } else {
+                continue
+            }
+            held.isActive = false
+            container.bottomAnchor.constraint(equalTo: root.bottomAnchor).isActive = true
+
+            let tracker = GlassBottomInsetView()
+            tracker.translatesAutoresizingMaskIntoConstraints = false
+            tracker.isUserInteractionEnabled = false
+            tracker.alpha = 0.01
+            tracker.scrolls = scrolls
+            root.addSubview(tracker)
+            NSLayoutConstraint.activate([
+                tracker.topAnchor.constraint(equalTo: anchor),
+                tracker.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+                tracker.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+                tracker.trailingAnchor.constraint(equalTo: root.trailingAnchor)
+            ])
+            scrolls.forEach { $0.backgroundColor = .clear }
+            objc_setAssociatedObject(container, &bottomKey, true, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+            root.setNeedsLayout()
+        }
+    }
+}
+
+/// Measures how much of the screen bottom is covered (safe area or bottom bar) and keeps the lists' bottom inset equal to it.
+final class GlassBottomInsetView: UIView {
+    var scrolls: [UIScrollView] = []
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let root = superview else { return }
+        let covered = bounds.height
+        for scroll in scrolls {
+            // With automatic adjustment UIKit already adds the safe area, so only add the rest.
+            let wanted = scroll.contentInsetAdjustmentBehavior == .never ? covered : max(0, covered - root.safeAreaInsets.bottom)
+            guard abs(scroll.contentInset.bottom - wanted) > 0.5 else { continue }
+            scroll.contentInset.bottom = wanted
+            scroll.verticalScrollIndicatorInsets.bottom = wanted
         }
     }
 }
