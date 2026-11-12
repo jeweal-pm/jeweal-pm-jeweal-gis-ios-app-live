@@ -799,12 +799,12 @@ extension CustomerPicker {
     }
 }
 
-/// A white, glossy, see-through capsule with no outline: translucent white with a soft highlight from the top.
-/// Rows scrolling behind it show faintly through it.
+/// A white, glossy capsule that floats: a soft shadow beneath, a bright top edge fading to a faint cool grey at the
+/// bottom, and no outline. Slightly see-through, so rows scrolling behind it show faintly.
 @available(iOS 26.0, *)
 private final class GlossyWhiteBackground: UIView {
 
-    private let highlight = CAGradientLayer()
+    private let gloss = CAGradientLayer()
 
     static func install(in host: UIView) {
         host.subviews.filter { $0 is GlassBackgroundView || $0 is GlossyWhiteBackground }.forEach { $0.removeFromSuperview() }
@@ -819,24 +819,36 @@ private final class GlossyWhiteBackground: UIView {
             view.bottomAnchor.constraint(equalTo: host.bottomAnchor)
         ])
         host.backgroundColor = .clear
+        // The shadow has to be able to leave the pill, so nothing around it may clip.
+        var ancestor: UIView? = host
+        for _ in 0..<2 { ancestor?.clipsToBounds = false; ancestor = ancestor?.superview }
     }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        backgroundColor = UIColor.white.withAlphaComponent(0.5)
-        highlight.colors = [UIColor.white.withAlphaComponent(0.7).cgColor, UIColor.white.withAlphaComponent(0.0).cgColor]
-        highlight.startPoint = CGPoint(x: 0.5, y: 0)
-        highlight.endPoint = CGPoint(x: 0.5, y: 0.75)
-        layer.addSublayer(highlight)
-        clipsToBounds = true
+        backgroundColor = UIColor.white.withAlphaComponent(0.78)
+        gloss.colors = [UIColor.white.withAlphaComponent(0.95).cgColor,
+                        UIColor(red: 0.90, green: 0.93, blue: 0.95, alpha: 0.55).cgColor]
+        gloss.startPoint = CGPoint(x: 0.5, y: 0)
+        gloss.endPoint = CGPoint(x: 0.5, y: 1)
+        gloss.masksToBounds = true
+        layer.addSublayer(gloss)
+        layer.shadowColor = UIColor.black.cgColor
+        layer.shadowOpacity = 0.16
+        layer.shadowRadius = 10
+        layer.shadowOffset = CGSize(width: 0, height: 4)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        let radius = min(bounds.width, bounds.height) / 2
         layer.cornerCurve = .circular
-        layer.cornerRadius = min(bounds.width, bounds.height) / 2
-        highlight.frame = bounds
+        layer.cornerRadius = radius
+        gloss.frame = bounds
+        gloss.cornerCurve = .circular
+        gloss.cornerRadius = radius
+        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath
     }
 }
