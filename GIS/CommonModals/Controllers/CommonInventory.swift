@@ -1894,6 +1894,7 @@ private enum CommonInventoryGlassKeys {
     static var container: UInt8 = 0
     static var backAlign: UInt8 = 0
     static var header: UInt8 = 0
+    static var chromeStack: UInt8 = 0
 }
 
 @available(iOS 26.0, *)
@@ -1928,8 +1929,9 @@ extension CommonInventory {
         header.removeFromSuperview()
         header.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(header)
-        container.addSubview(chromeStack)
         root.addSubview(container)
+        // The search row and the item card float under the bar, above the list.
+        root.addSubview(chromeStack)
 
         NSLayoutConstraint.activate([
             container.topAnchor.constraint(equalTo: root.topAnchor),
@@ -1941,10 +1943,11 @@ extension CommonInventory {
             header.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             header.heightAnchor.constraint(equalToConstant: 60),
 
-            chromeStack.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 8),
-            chromeStack.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            chromeStack.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            chromeStack.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -8),
+            container.bottomAnchor.constraint(equalTo: header.bottomAnchor),
+
+            chromeStack.topAnchor.constraint(equalTo: container.bottomAnchor, constant: 8),
+            chromeStack.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 8),
+            chromeStack.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -8),
 
             // The list now starts at the top of the screen, behind the glass.
             bodyStack.topAnchor.constraint(equalTo: root.topAnchor)
@@ -1969,6 +1972,10 @@ extension CommonInventory {
             view.clearOpaqueWhiteBackgrounds()
         }
         container.applyGlassBackground(cornerRadius: 0)
+        // The search pill floats as glass with the filter as its own round button; the item card is a glass panel.
+        GlassFloatingSearch.styleSearchRow(mFilterSearchView, field: mSearchFIELD, mic: nil, extractTrailingButton: true)
+        mInventoryDetailsView.applyGlassBackground(cornerRadius: 20, tint: UIColor.white.withAlphaComponent(0.55))
+        objc_setAssociatedObject(self, &CommonInventoryGlassKeys.chromeStack, chromeStack, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         mMyInventoryTableView.contentInsetAdjustmentBehavior = .never
         mMyInventoryTableView.backgroundColor = .clear
         objc_setAssociatedObject(self, &CommonInventoryGlassKeys.container, container, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
@@ -1988,7 +1995,9 @@ extension CommonInventory {
                 if abs(titleMid - arrowMid) > 0.5 { align.constant += titleMid - arrowMid }
             }
         }
-        let inset = container.frame.height
+        // Rows start below the floating search row and item card.
+        let chrome = objc_getAssociatedObject(self, &CommonInventoryGlassKeys.chromeStack) as? UIView
+        let inset = max(container.frame.height, (chrome?.frame.maxY ?? 0) + 8)
         let table: UITableView = mMyInventoryTableView
         guard abs(table.contentInset.top - inset) > 0.5 else { return }
         let wasAtTop = table.contentOffset.y <= -table.contentInset.top + 1

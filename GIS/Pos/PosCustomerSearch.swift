@@ -106,6 +106,10 @@ class PosCustomerSearch: UIViewController , UITableViewDelegate ,UITableViewData
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        if #available(iOS 26.0, *) {
+            GlassFloatingSearch.install(in: self, scroll: mCustomerTableView, titleLabel: mHCustomerLABEL, field: mSearchField,
+                                        mic: sMicImage?.superview, extractTrailingButton: true)
+        }
     
         
         let tap = UITapGestureRecognizer(target: self, action: #selector(self.mHideOptions))

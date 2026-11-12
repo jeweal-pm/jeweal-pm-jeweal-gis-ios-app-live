@@ -1289,6 +1289,10 @@ class PosCart:UIViewController, UIViewControllerTransitioningDelegate ,GetCustom
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        if #available(iOS 26.0, *) {
+            GlassFloatingSearch.install(in: self, scroll: mCartTable, titleLabel: mHeadingLABEL, field: mSearchField,
+                                        mic: nil, extractTrailingButton: false)
+        }
         mCustomerId = UserDefaults.standard.string(forKey: "DEFAULTCUSTOMER") ?? ""
 
         // New POS sale: no Salesperson has been selected yet.

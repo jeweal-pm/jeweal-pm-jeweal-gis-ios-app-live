@@ -223,6 +223,10 @@ class CustomerSearch: UIViewController , UITableViewDelegate ,UITableViewDataSou
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        if #available(iOS 26.0, *) {
+            GlassFloatingSearch.install(in: self, scroll: mCustomerTableView, titleLabel: mHCustomerLABEL, field: mSearchField,
+                                        mic: nil, extractTrailingButton: true)
+        }
         
         mUserLoginToken = UserDefaults.standard.string(forKey: "token")
         mUserLoginTokenPos = UserDefaults.standard.string(forKey: "token_pos")

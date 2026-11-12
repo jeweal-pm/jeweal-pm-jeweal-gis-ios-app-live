@@ -154,6 +154,7 @@ enum GlassStyler {
     @available(iOS 26.0, *)
     private static func styleScrollUnderTop(of controller: UIViewController) {
         guard !(controller is InventoryPage) else { return } // Inventory builds its own glass bar
+        guard !controller.hasFloatingGlassSearch else { return } // short bar + floating search built by the screen
         guard !(controller is POSCatalog) else { return } // Catalog builds its own bar and floating search
         guard !(controller is CustomerPicker) else { return } // Choose Customer builds its own bar and floating search
         let root = controller.view!
@@ -515,5 +516,172 @@ struct GisGlassContainer<Content: View>: View {
         } else {
             content()
         }
+    }
+}
+
+
+// MARK: - Short glass bar + floating glass search (iOS 26+)
+
+private var floatingSearchKey: UInt8 = 0
+
+/// Keeps a list's first row just below the floating search row, whatever the row's current height.
+final class GlassTopInsetView: UIView {
+    var scrolls: [UIScrollView] = []
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.height > 0 else { return }
+        for scroll in scrolls where abs(scroll.contentInset.top - bounds.height) > 0.5 {
+            let atTop = scroll.contentOffset.y <= -scroll.contentInset.top + 1
+            scroll.contentInset.top = bounds.height
+            scroll.verticalScrollIndicatorInsets.top = bounds.height
+            if atTop { scroll.setContentOffset(CGPoint(x: 0, y: -bounds.height), animated: false) }
+        }
+    }
+}
+
+extension UIViewController {
+    /// True once a screen has its own short glass bar and floating search (the shared top-bar styling leaves it alone).
+    var hasFloatingGlassSearch: Bool { objc_getAssociatedObject(self, &floatingSearchKey) != nil }
+}
+
+/// A screen with a title row, a search pill and a list under them: the glass bar covers only the title row, the search
+/// pill floats as glass over the list, and the buttons beside it become round glass buttons.
+@available(iOS 26.0, *)
+enum GlassFloatingSearch {
+
+    /// - Parameters:
+    ///   - titleLabel: the screen's title (finds the title row).
+    ///   - field: the search text field (finds the search row and the pill).
+    ///   - mic: the microphone control inside the pill, when there is one (it moves to the pill's right end).
+    ///   - extractTrailingButton: moves the last control of the pill (the filter button) out of it into its own round
+    ///     button. Otherwise controls already beside the pill are made round.
+    @discardableResult
+    static func install(in controller: UIViewController, scroll: UIScrollView, titleLabel: UILabel, field: UITextField,
+                        mic: UIView?, extractTrailingButton: Bool) -> Bool {
+        guard !controller.hasFloatingGlassSearch,
+              let root = scroll.superview, root === controller.view,
+              let header = root.subviews.first(where: { titleLabel.isDescendant(of: $0) }),
+              let searchRow = root.subviews.first(where: { $0 !== header && field.isDescendant(of: $0) })
+        else { return false }
+
+        // The list starts at the top of the screen, behind the bar and the search pill.
+        root.constraints.first { $0.isActive && $0.firstItem === scroll && $0.firstAttribute == .top }?.isActive = false
+        scroll.topAnchor.constraint(equalTo: root.topAnchor).isActive = true
+        scroll.contentInsetAdjustmentBehavior = .never
+        scroll.backgroundColor = .clear
+
+        // Bar behind the title row only.
+        let bar = GlassBarView()
+        bar.translatesAutoresizingMaskIntoConstraints = false
+        bar.isUserInteractionEnabled = false
+        root.sendSubviewToBack(scroll)
+        root.insertSubview(bar, aboveSubview: scroll)
+        NSLayoutConstraint.activate([
+            bar.topAnchor.constraint(equalTo: root.topAnchor),
+            bar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            bar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            bar.bottomAnchor.constraint(equalTo: header.bottomAnchor)
+        ])
+        bar.applyGlassBackground(cornerRadius: 0)
+        header.backgroundColor = .clear
+        header.clearOpaqueWhiteBackgrounds()
+
+        // Room above the first row: down to the bottom of the search row.
+        let tracker = GlassTopInsetView()
+        tracker.translatesAutoresizingMaskIntoConstraints = false
+        tracker.isUserInteractionEnabled = false
+        tracker.alpha = 0.01
+        tracker.scrolls = [scroll]
+        root.insertSubview(tracker, aboveSubview: scroll)
+        NSLayoutConstraint.activate([
+            tracker.topAnchor.constraint(equalTo: root.topAnchor),
+            tracker.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            tracker.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            tracker.bottomAnchor.constraint(equalTo: searchRow.bottomAnchor, constant: 8)
+        ])
+
+        styleSearchRow(searchRow, field: field, mic: mic, extractTrailingButton: extractTrailingButton)
+
+        objc_setAssociatedObject(controller, &floatingSearchKey, bar, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        return true
+    }
+
+    /// Makes one search row glass: the pill floats as glass, the filter (last control of the pill) becomes its own round
+    /// button when `extractTrailingButton` is set, and the microphone moves to the right end of the pill.
+    static func styleSearchRow(_ searchRow: UIView, field: UITextField, mic: UIView?, extractTrailingButton: Bool) {
+        // What holds the field directly under the row (the pill, or a stack that holds the pill).
+        guard let directChild = searchRow.subviews.first(where: { field.isDescendant(of: $0) }) else { return }
+        var pill = directChild
+        while !pill.subviews.contains(where: { $0 === field }), let inner = pill.subviews.first(where: { field.isDescendant(of: $0) }) {
+            pill = inner
+        }
+        let tint = UIColor.white.withAlphaComponent(0.4)
+        // The search row has no background of its own.
+        searchRow.backgroundColor = .clear
+        searchRow.layer.borderWidth = 0
+        searchRow.layer.shadowOpacity = 0
+        searchRow.subviews.filter { $0 is GlassBackgroundView }.forEach { $0.removeFromSuperview() }
+        searchRow.clipsToBounds = false
+
+        if extractTrailingButton,
+           let filter = pill.subviews.last(where: { $0 !== mic && !($0 is UITextField) && !($0 is UIImageView) && $0.frame.minX > pill.bounds.width * 0.5 }) {
+            // The last control of the pill becomes its own round button, to the right of the pill.
+            filter.removeFromSuperview()
+            searchRow.addSubview(filter)
+            filter.translatesAutoresizingMaskIntoConstraints = false
+            filter.constraints.filter { $0.isActive && $0.secondItem == nil && ($0.firstAttribute == .width || $0.firstAttribute == .height) }
+                .forEach { $0.isActive = false }
+            // Whatever pinned the pill's right edge (or centred it) is replaced by the gap before the round button.
+            searchRow.constraints.filter { constraint in
+                guard constraint.isActive, constraint.firstItem === directChild || constraint.secondItem === directChild else { return false }
+                return [constraint.firstAttribute, constraint.secondAttribute].contains(.trailing)
+                    || (constraint.firstAttribute == .centerX && constraint.secondAttribute == .centerX)
+            }.forEach { $0.isActive = false }
+            NSLayoutConstraint.activate([
+                filter.trailingAnchor.constraint(equalTo: searchRow.trailingAnchor),
+                filter.centerYAnchor.constraint(equalTo: searchRow.centerYAnchor),
+                filter.widthAnchor.constraint(equalToConstant: 40),
+                filter.heightAnchor.constraint(equalToConstant: 40),
+                directChild.trailingAnchor.constraint(equalTo: filter.leadingAnchor, constant: -8)
+            ])
+            filter.backgroundColor = .clear
+            filter.clearOpaqueWhiteBackgrounds()
+            filter.layer.borderWidth = 0
+            filter.applyGlassBackground(capsule: true, tint: tint, interactive: true)
+            filter.clipsToBounds = false
+
+            // The microphone sits at the right end of the pill; the text field fills the space before it.
+            if let mic {
+                pill.constraints.filter { $0.isActive && (($0.firstItem === mic && $0.firstAttribute == .leading) || ($0.secondItem === mic && $0.secondAttribute == .leading)) }
+                    .forEach { $0.isActive = false }
+                mic.translatesAutoresizingMaskIntoConstraints = false
+                NSLayoutConstraint.activate([
+                    mic.trailingAnchor.constraint(equalTo: pill.trailingAnchor, constant: -4),
+                    field.trailingAnchor.constraint(equalTo: mic.leadingAnchor, constant: -2)
+                ])
+            } else {
+                field.trailingAnchor.constraint(equalTo: pill.trailingAnchor, constant: -12).isActive = true
+            }
+        } else {
+            // Controls already beside the pill (customer, address) become round glass buttons.
+            for sibling in searchRow.subviews where sibling !== directChild && !sibling.isHidden
+                && sibling.subviews.contains(where: { $0 is UIButton || $0 is UIImageView }) {
+                sibling.backgroundColor = .clear
+                sibling.clearOpaqueWhiteBackgrounds()
+                // A little smaller than the control, so the round button does not touch the pill.
+                sibling.applyGlassBackground(capsule: true, tint: tint, interactive: true, insets: UIEdgeInsets(top: 4, left: 4, bottom: 4, right: 4))
+                sibling.clipsToBounds = false
+            }
+        }
+
+        // The pill itself: glass, no outline of its own.
+        pill.layer.borderWidth = 0
+        pill.layer.shadowOpacity = 0
+        pill.backgroundColor = .clear
+        pill.clearOpaqueWhiteBackgrounds()
+        pill.applyGlassBackground(capsule: true, tint: tint, interactive: true)
+        pill.clipsToBounds = false
+
     }
 }
