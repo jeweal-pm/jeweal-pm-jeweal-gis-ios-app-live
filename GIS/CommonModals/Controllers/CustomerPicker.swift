@@ -779,8 +779,19 @@ extension CustomerPicker {
             view.layer.shadowOpacity = 0
             view.subviews.forEach { $0.layer.borderWidth = 0 }
         }
-        GlossyWhiteBackground.install(in: pill)
-        GlossyWhiteBackground.install(in: filter)
+        pill.applyGlassBackground(capsule: true, tint: UIColor.white.withAlphaComponent(0.4), interactive: true)
+        filter.applyGlassBackground(capsule: true, tint: UIColor.white.withAlphaComponent(0.4), interactive: true)
+        // The glass draws its own depth; let it extend past the pill and give the lift a soft shadow of its own.
+        for view in [searchRow, pill, filter] { view.clipsToBounds = false }
+
+        // The microphone sits at the right end of the pill; the text field fills the space before it.
+        pill.constraints.filter { $0.isActive && (($0.firstItem === mic && $0.firstAttribute == .leading) || ($0.secondItem === mic && $0.secondAttribute == .leading)) }
+            .forEach { $0.isActive = false }
+        mic.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            mic.trailingAnchor.constraint(equalTo: pill.trailingAnchor, constant: -4),
+            mSearchField.trailingAnchor.constraint(equalTo: mic.leadingAnchor, constant: -2)
+        ])
 
         objc_setAssociatedObject(self, &CustomerPickerGlassKeys.searchRow, searchRow, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         objc_setAssociatedObject(self, &CustomerPickerGlassKeys.installed, bar, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
@@ -796,59 +807,5 @@ extension CustomerPicker {
         table.contentInset.top = inset
         table.verticalScrollIndicatorInsets.top = inset
         if atTop { table.setContentOffset(CGPoint(x: 0, y: -inset), animated: false) }
-    }
-}
-
-/// A white, glossy capsule that floats: a soft shadow beneath, a bright top edge fading to a faint cool grey at the
-/// bottom, and no outline. Slightly see-through, so rows scrolling behind it show faintly.
-@available(iOS 26.0, *)
-private final class GlossyWhiteBackground: UIView {
-
-    private let gloss = CAGradientLayer()
-
-    static func install(in host: UIView) {
-        host.subviews.filter { $0 is GlassBackgroundView || $0 is GlossyWhiteBackground }.forEach { $0.removeFromSuperview() }
-        let view = GlossyWhiteBackground()
-        view.isUserInteractionEnabled = false
-        view.translatesAutoresizingMaskIntoConstraints = false
-        host.insertSubview(view, at: 0)
-        NSLayoutConstraint.activate([
-            view.leadingAnchor.constraint(equalTo: host.leadingAnchor),
-            view.trailingAnchor.constraint(equalTo: host.trailingAnchor),
-            view.topAnchor.constraint(equalTo: host.topAnchor),
-            view.bottomAnchor.constraint(equalTo: host.bottomAnchor)
-        ])
-        host.backgroundColor = .clear
-        // The shadow has to be able to leave the pill, so nothing around it may clip.
-        var ancestor: UIView? = host
-        for _ in 0..<2 { ancestor?.clipsToBounds = false; ancestor = ancestor?.superview }
-    }
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        backgroundColor = UIColor.white.withAlphaComponent(0.78)
-        gloss.colors = [UIColor.white.withAlphaComponent(0.95).cgColor,
-                        UIColor(red: 0.90, green: 0.93, blue: 0.95, alpha: 0.55).cgColor]
-        gloss.startPoint = CGPoint(x: 0.5, y: 0)
-        gloss.endPoint = CGPoint(x: 0.5, y: 1)
-        gloss.masksToBounds = true
-        layer.addSublayer(gloss)
-        layer.shadowColor = UIColor.black.cgColor
-        layer.shadowOpacity = 0.16
-        layer.shadowRadius = 10
-        layer.shadowOffset = CGSize(width: 0, height: 4)
-    }
-
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        let radius = min(bounds.width, bounds.height) / 2
-        layer.cornerCurve = .circular
-        layer.cornerRadius = radius
-        gloss.frame = bounds
-        gloss.cornerCurve = .circular
-        gloss.cornerRadius = radius
-        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath
     }
 }
