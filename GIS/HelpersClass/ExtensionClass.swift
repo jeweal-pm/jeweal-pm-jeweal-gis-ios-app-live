@@ -51,6 +51,9 @@ class Animations {
     {
         set
         {
+            // iOS 26+ rounds layers with the smoother "continuous" curve by default; with a radius larger than half the
+            // view (the usual way to make a circle) that turns circles into diamonds. Keep the classic circular curve.
+            layer.cornerCurve = .circular
             layer.cornerRadius = newValue
             clipsToBounds = newValue > 0
         }
