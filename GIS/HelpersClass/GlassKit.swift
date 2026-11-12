@@ -241,7 +241,7 @@ enum GlassStyler {
     @available(iOS 26.0, *)
     private static func bottomBars(in root: UIView) -> [UIView] {
         root.subviews.filter { bar in
-            guard !(bar is UIScrollView), !(bar is UIVisualEffectView), !(bar is GlassBarView), !(bar is GlassBottomInsetView), !(bar is GlassBottomStripView), !bar.isHidden else { return false }
+            guard !(bar is UIScrollView), !(bar is UIVisualEffectView), !(bar is GlassBarView), !(bar is GlassBottomInsetView), !bar.isHidden else { return false }
             let frame = bar.frame
             guard frame.height >= 56, frame.height <= 120, frame.width >= root.bounds.width - 1,
                   abs(frame.maxY - root.bounds.height) <= 1 || abs(frame.maxY - (root.bounds.height - root.safeAreaInsets.bottom)) <= 1
@@ -353,32 +353,11 @@ enum GlassStyler {
             ])
             scrolls.forEach { $0.backgroundColor = .clear }
 
-            // No action bar and no tab bar: a thin glass strip over the safe area, so rows fade out behind it.
-            // Popup sheets (such as Choose Customer) keep their own rounded bottom edge, so they get no strip.
-            let isPopup = controller.isBeingPresented || controller.presentingViewController != nil
-                || controller.navigationController?.presentingViewController != nil
-            if bars.isEmpty, !isPopup, controller.tabBarController == nil, root.safeAreaInsets.bottom > 0,
-               !root.subviews.contains(where: { $0 is GlassBottomStripView }) {
-                let strip = GlassBottomStripView()
-                strip.translatesAutoresizingMaskIntoConstraints = false
-                strip.isUserInteractionEnabled = false
-                root.insertSubview(strip, aboveSubview: container)
-                NSLayoutConstraint.activate([
-                    strip.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.bottomAnchor),
-                    strip.bottomAnchor.constraint(equalTo: root.bottomAnchor),
-                    strip.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-                    strip.trailingAnchor.constraint(equalTo: root.trailingAnchor)
-                ])
-                strip.applyGlassBackground(cornerRadius: 0, tint: UIColor.white.withAlphaComponent(0.55))
-            }
             objc_setAssociatedObject(container, &bottomKey, true, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
             root.setNeedsLayout()
         }
     }
 }
-
-/// The thin glass strip over the bottom safe area of list screens that have no bottom bar.
-final class GlassBottomStripView: UIView {}
 
 /// Measures how much of the screen bottom is covered (safe area or bottom bar) and keeps the lists' bottom inset equal to it.
 final class GlassBottomInsetView: UIView {
