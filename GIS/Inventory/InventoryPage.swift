@@ -3405,8 +3405,9 @@ extension InventoryPage {
         }
         objc_setAssociatedObject(self, &GlassTopKeys.showMoreObservation, observation, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         // When Show More appears or disappears, the room kept for it below the last row has to follow.
-        let visibility = showMore.observe(\.isHidden, options: [.new]) { [weak self] _, _ in
-            self?.view.subviews.compactMap { $0 as? GlassBottomInsetView }.first?.setNeedsLayout()
+        let visibility = showMore.observe(\.isHidden, options: [.new]) { [weak self, weak table] _, _ in
+            guard let self, let table else { return }
+            self.positionShowMore(in: table)
         }
         objc_setAssociatedObject(self, &GlassTopKeys.showMoreVisibility, visibility, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         // A small glass pill behind the label keeps it readable over the rows scrolling beneath it.
@@ -3434,9 +3435,12 @@ extension InventoryPage {
         showMore.frame = CGRect(x: 0, y: table.contentSize.height, width: table.bounds.width, height: 40)
         table.bringSubviewToFront(showMore)
         // Re-measure the room below the list only when it no longer matches, so this cannot loop.
-        if let tracker = view.subviews.compactMap({ $0 as? GlassBottomInsetView }).first,
-           abs(table.contentInset.bottom - (tracker.bounds.height + (showMore.isHidden ? 0 : 40))) > 0.5 {
-            tracker.setNeedsLayout()
+        if let tracker = view.subviews.compactMap({ $0 as? GlassBottomInsetView }).first {
+            // Set every time: the bar tracker may not have existed yet when Show More was first placed.
+            tracker.extra = { [weak showMore] in (showMore?.isHidden ?? true) ? 0 : 40 }
+            if abs(table.contentInset.bottom - (tracker.bounds.height + (showMore.isHidden ? 0 : 40))) > 0.5 {
+                tracker.setNeedsLayout()
+            }
         }
     }
 
