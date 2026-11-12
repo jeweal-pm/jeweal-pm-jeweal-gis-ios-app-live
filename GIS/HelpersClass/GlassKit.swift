@@ -194,16 +194,22 @@ enum GlassStyler {
                     bar.topAnchor.constraint(equalTo: root.topAnchor),
                     bar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
                     bar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-                    bar.bottomAnchor.constraint(equalTo: lowest.bottomAnchor, constant: min(16, max(0, scroll.frame.minY - lowest.frame.maxY)))
+                    bar.bottomAnchor.constraint(equalTo: lowest.bottomAnchor)
                 ])
                 bar.applyGlassBackground(cornerRadius: 0)
             }
             bar.scrolls.append(scroll)
+            // The gap the layout had between the header and the list stays as room above the first row.
+            bar.gap = max(bar.gap, min(16, max(0, scroll.frame.minY - lowest.frame.maxY)))
 
             scroll.contentInsetAdjustmentBehavior = .never
             scroll.backgroundColor = .clear
-            for view in chrome {
-                root.bringSubviewToFront(view)
+            // Header views sit right above the glass bar, in their existing order, so popups and dimming layers added
+            // later by the screen still cover them.
+            var above: UIView = bar
+            for view in chrome.sorted(by: { (root.subviews.firstIndex(of: $0) ?? 0) < (root.subviews.firstIndex(of: $1) ?? 0) }) {
+                root.insertSubview(view, aboveSubview: above)
+                above = view
                 if view.backgroundColor.map({ $0.cgColor.alpha > 0.9 && $0.isNearWhite }) ?? false { view.backgroundColor = .clear }
                 view.clearOpaqueWhiteBackgrounds()
             }
@@ -254,7 +260,12 @@ enum GlassStyler {
             // Opaque white blocks inside the bar would hide the glass.
             bar.clearOpaqueWhiteBackgrounds()
             bar.applyGlassBackground(cornerRadius: 0, capsule: true, tint: UIColor.white.withAlphaComponent(0.55), insets: UIEdgeInsets(top: 8, left: 16, bottom: 8, right: 16))
-            root.bringSubviewToFront(bar)
+            // Above the list, but not above popups or dimming layers the screen adds later.
+            if let barIndex = root.subviews.firstIndex(of: bar),
+               let list = root.subviews.last(where: { ($0 is UIScrollView || $0 is UIStackView) && !($0 is GlassBarView) }),
+               let listIndex = root.subviews.firstIndex(of: list), barIndex < listIndex {
+                root.insertSubview(bar, aboveSubview: list)
+            }
         }
     }
 
@@ -333,7 +344,7 @@ enum GlassStyler {
             tracker.isUserInteractionEnabled = false
             tracker.alpha = 0.01
             tracker.scrolls = scrolls
-            root.addSubview(tracker)
+            root.insertSubview(tracker, aboveSubview: container)
             NSLayoutConstraint.activate([
                 tracker.topAnchor.constraint(equalTo: anchor),
                 tracker.bottomAnchor.constraint(equalTo: root.bottomAnchor),
@@ -348,7 +359,7 @@ enum GlassStyler {
                 let strip = GlassBottomStripView()
                 strip.translatesAutoresizingMaskIntoConstraints = false
                 strip.isUserInteractionEnabled = false
-                root.addSubview(strip)
+                root.insertSubview(strip, aboveSubview: container)
                 NSLayoutConstraint.activate([
                     strip.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.bottomAnchor),
                     strip.bottomAnchor.constraint(equalTo: root.bottomAnchor),
@@ -426,15 +437,18 @@ private extension UIView {
 final class GlassBarView: UIView {
     /// The lists that run under this bar (a screen can switch between several).
     var scrolls: [UIScrollView] = []
+    /// Room kept between the bar and the first row.
+    var gap: CGFloat = 0
 
     override func layoutSubviews() {
         super.layoutSubviews()
         guard bounds.height > 0 else { return }
-        for scroll in scrolls where abs(scroll.contentInset.top - bounds.height) > 0.5 {
+        let inset = bounds.height + gap
+        for scroll in scrolls where abs(scroll.contentInset.top - inset) > 0.5 {
             let atTop = scroll.contentOffset.y <= -scroll.contentInset.top + 1
-            scroll.contentInset.top = bounds.height
+            scroll.contentInset.top = inset
             scroll.verticalScrollIndicatorInsets.top = bounds.height
-            if atTop { scroll.setContentOffset(CGPoint(x: 0, y: -bounds.height), animated: false) }
+            if atTop { scroll.setContentOffset(CGPoint(x: 0, y: -inset), animated: false) }
         }
     }
 }
