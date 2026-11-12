@@ -2727,9 +2727,18 @@ extension POSCatalog {
 
         // The customer button next to the pill is a round glass button of its own.
         if let customerButton = mCheckUncheckCustomer.superview, customerButton !== searchRow {
-            customerButton.backgroundColor = .clear
             customerButton.applyGlassBackground(capsule: true, tint: UIColor.white.withAlphaComponent(0.4), interactive: true)
             customerButton.clipsToBounds = false
+            // Looks the same as the search pill next to it, even where the glass layer alone is too faint to see.
+            customerButton.backgroundColor = UIColor.white.withAlphaComponent(0.85)
+            customerButton.layer.cornerCurve = .circular
+            customerButton.layer.cornerRadius = 20
+            customerButton.layer.borderWidth = 0.5
+            customerButton.layer.borderColor = UIColor(white: 0.9, alpha: 1).cgColor
+            customerButton.layer.shadowColor = UIColor.black.cgColor
+            customerButton.layer.shadowOpacity = 0.08
+            customerButton.layer.shadowRadius = 6
+            customerButton.layer.shadowOffset = CGSize(width: 0, height: 3)
         }
 
         objc_setAssociatedObject(self, &CatalogGlassKeys.searchRow, searchRow, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
