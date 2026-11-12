@@ -44,26 +44,29 @@ extension UIView {
     func applyGlassBackground(cornerRadius: CGFloat = 20, capsule: Bool = false, tint: UIColor? = nil, interactive: Bool = false) {
         guard #available(iOS 26.0, *) else { return }
 
-        let glass = (subviews.first { $0 is GlassBackgroundView } as? GlassBackgroundView) ?? {
-            let view = GlassBackgroundView(effect: nil)
-            view.isUserInteractionEnabled = false
-            view.translatesAutoresizingMaskIntoConstraints = false
-            insertSubview(view, at: 0)
-            NSLayoutConstraint.activate([
-                view.leadingAnchor.constraint(equalTo: leadingAnchor),
-                view.trailingAnchor.constraint(equalTo: trailingAnchor),
-                view.topAnchor.constraint(equalTo: topAnchor),
-                view.bottomAnchor.constraint(equalTo: bottomAnchor)
-            ])
-            return view
-        }()
-
         let effect = UIGlassEffect()
         effect.isInteractive = interactive
         effect.tintColor = tint
-        glass.effect = effect
-        glass.capsule = capsule
-        glass.glassCornerRadius = cornerRadius
+
+        if let existing = subviews.first(where: { $0 is GlassBackgroundView }) as? GlassBackgroundView {
+            UIView.performWithoutAnimation { existing.effect = effect }
+            existing.capsule = capsule
+            existing.glassCornerRadius = cornerRadius
+        } else {
+            // Created with its effect so it is glass from the first frame instead of fading in.
+            let glass = GlassBackgroundView(effect: effect)
+            glass.isUserInteractionEnabled = false
+            glass.translatesAutoresizingMaskIntoConstraints = false
+            glass.capsule = capsule
+            glass.glassCornerRadius = cornerRadius
+            insertSubview(glass, at: 0)
+            NSLayoutConstraint.activate([
+                glass.leadingAnchor.constraint(equalTo: leadingAnchor),
+                glass.trailingAnchor.constraint(equalTo: trailingAnchor),
+                glass.topAnchor.constraint(equalTo: topAnchor),
+                glass.bottomAnchor.constraint(equalTo: bottomAnchor)
+            ])
+        }
 
         // The glass draws its own depth, so the old flat fill and drop shadow would show through.
         backgroundColor = .clear
@@ -108,20 +111,27 @@ enum GlassStyler {
     static func install() {
         guard #available(iOS 26.0, *), !isInstalled else { return }
         isInstalled = true
-        let original = #selector(UIViewController.viewDidAppear(_:))
-        let replacement = #selector(UIViewController.gis_glassViewDidAppear(_:))
-        guard let originalMethod = class_getInstanceMethod(UIViewController.self, original),
-              let replacementMethod = class_getInstanceMethod(UIViewController.self, replacement) else { return }
-        method_exchangeImplementations(originalMethod, replacementMethod)
+        // viewWillAppear: style before the first frame, so nothing flips to glass after the screen is shown.
+        // viewDidAppear: a second pass for views added while the screen was loading.
+        for (original, replacement) in [
+            (#selector(UIViewController.viewWillAppear(_:)), #selector(UIViewController.gis_glassViewWillAppear(_:))),
+            (#selector(UIViewController.viewDidAppear(_:)), #selector(UIViewController.gis_glassViewDidAppear(_:)))
+        ] {
+            guard let originalMethod = class_getInstanceMethod(UIViewController.self, original),
+                  let replacementMethod = class_getInstanceMethod(UIViewController.self, replacement) else { continue }
+            method_exchangeImplementations(originalMethod, replacementMethod)
+        }
     }
 
     /// Styles a screen's content. Called twice per appearance: now, and again when async content has arrived.
     static func style(_ controller: UIViewController) {
         guard #available(iOS 26.0, *), controller.isViewLoaded else { return }
+        controller.view.layoutIfNeeded()
         // Only the app's own screens; system controllers and containers manage their own look.
         guard String(reflecting: type(of: controller)).hasPrefix("GIS.") else { return }
         let root = controller.view!
-        styleBackButtons(in: root, target: controller)
+        styleBackButtons(in: root)
+        styleScrollUnderTop(of: controller)
         styleSearchPills(in: root)
         styleBottomBar(in: root)
     }
@@ -130,15 +140,121 @@ enum GlassStyler {
         view.subviews.flatMap { [$0] + allSubviews(of: $0) }
     }
 
-    /// Buttons wired to an `mBack` action become glass circles.
+    /// The standard back button: a 44 pt Liquid Glass circle on every screen.
+    static let backButtonSize: CGFloat = 44
+    private static let backCircleTag = 4401
+
+    /// Buttons wired to a back action (`mBack…`, `mGoBack…`, or `mHome` in the top-left corner) all get the same
+    /// 44 pt glass circle, centred on the arrow. Many screens draw the arrow as an image view with an invisible
+    /// button on top, so the small square view that holds them carries the circle.
     @available(iOS 26.0, *)
-    private static func styleBackButtons(in root: UIView, target: UIViewController) {
+    private static func styleBackButtons(in root: UIView) {
         for case let button as UIButton in allSubviews(of: root) where !button.isInsideCell {
-            let isBack = button.allTargets.contains { target in
-                (button.actions(forTarget: target, forControlEvent: .touchUpInside) ?? []).contains { $0.hasPrefix("mBack") || $0.hasPrefix("mGoBack") }
+            let names = button.allTargets.flatMap { button.actions(forTarget: $0, forControlEvent: .touchUpInside) ?? [] }
+            let frame = button.convert(button.bounds, to: root)
+            let isBack = names.contains { $0.hasPrefix("mBack") || $0.hasPrefix("mGoBack") || ($0.hasPrefix("mHome") && frame.minX < 90 && frame.minY < 170) }
+            guard isBack else { continue }
+
+            if let holder = button.superview, holder !== root,
+               holder.bounds.width <= 64, holder.bounds.height <= 64, holder.subviews.contains(where: { $0 is UIImageView }) {
+                installBackCircle(in: holder, root: root)
+            } else if button.bounds.width <= 64, button.bounds.height <= 64 {
+                installBackCircle(in: button, root: root)
             }
-            guard isBack, button.bounds.width >= 28, button.bounds.width <= 64, button.bounds.height <= 64 else { continue }
-            button.applyGlassStyle()
+        }
+    }
+
+    @available(iOS 26.0, *)
+    private static func installBackCircle(in host: UIView, root: UIView) {
+        guard host.viewWithTag(backCircleTag) == nil else { return }
+        let effect = UIGlassEffect()
+        effect.isInteractive = false
+        let circle = GlassBackgroundView(effect: effect)
+        circle.tag = backCircleTag
+        circle.capsule = true
+        circle.isUserInteractionEnabled = false
+        circle.translatesAutoresizingMaskIntoConstraints = false
+        host.insertSubview(circle, at: 0)
+        // Every circle's left edge sits 16 pt from the screen edge, whatever the holder's own offset.
+        let hostFrame = host.convert(host.bounds, to: root)
+        let shift = 16 + backButtonSize / 2 - hostFrame.midX
+        NSLayoutConstraint.activate([
+            circle.centerXAnchor.constraint(equalTo: host.centerXAnchor, constant: shift),
+            circle.centerYAnchor.constraint(equalTo: host.centerYAnchor),
+            circle.widthAnchor.constraint(equalToConstant: backButtonSize),
+            circle.heightAnchor.constraint(equalToConstant: backButtonSize)
+        ])
+        // The holder may be smaller than the circle (and may have clipped it, or carried its own flat style).
+        host.clipsToBounds = false
+        host.backgroundColor = .clear
+        host.layer.shadowOpacity = 0
+        host.layer.borderWidth = 0
+    }
+
+    // MARK: Lists scrolling under a glass top bar
+
+    private static var scrollKey: UInt8 = 0
+
+    /// A list that sits directly below a header now starts at the top of the screen, and the header becomes a glass
+    /// bar, so rows scroll up behind it and show through faintly. Screens whose layout does not match are left alone.
+    @available(iOS 26.0, *)
+    private static func styleScrollUnderTop(of controller: UIViewController) {
+        guard !(controller is InventoryPage) else { return } // Inventory builds its own glass bar
+        let root = controller.view!
+        root.layoutIfNeeded()
+        guard root.bounds.width > 0 else { return }
+
+        for case let scroll as UIScrollView in root.subviews {
+            guard scroll is UITableView || scroll is UICollectionView,
+                  objc_getAssociatedObject(scroll, &scrollKey) == nil,
+                  scroll.frame.width >= root.bounds.width * 0.8,
+                  scroll.frame.height >= root.bounds.height * 0.3,
+                  scroll.frame.minY >= 44, scroll.frame.maxY <= root.bounds.height + 1 else { continue }
+
+            let chrome = root.subviews.filter { view in
+                view !== scroll && !(view is UIScrollView) && !(view is GlassBarView) && !view.isHidden && view.alpha > 0.01
+                    && view.frame.height > 0 && view.frame.minY >= -1 && view.frame.maxY <= scroll.frame.minY + 1
+            }
+            guard let lowest = chrome.max(by: { $0.frame.maxY < $1.frame.maxY }),
+                  lowest.frame.maxY >= 44, scroll.frame.minY - lowest.frame.maxY <= 60 else { continue }
+
+            // The constraint that currently holds the top of the list below the header.
+            let held = root.constraints.first { constraint in
+                guard constraint.isActive, constraint.relation == .equal else { return false }
+                return (constraint.firstItem === scroll && constraint.firstAttribute == .top)
+                    || (constraint.secondItem === scroll && constraint.secondAttribute == .top)
+            }
+            guard let held else { continue }
+            held.isActive = false
+            scroll.topAnchor.constraint(equalTo: root.topAnchor).isActive = true
+
+            let bar: GlassBarView
+            if let existing = root.subviews.compactMap({ $0 as? GlassBarView }).first {
+                bar = existing
+            } else {
+                bar = GlassBarView()
+                bar.translatesAutoresizingMaskIntoConstraints = false
+                bar.isUserInteractionEnabled = false
+                root.insertSubview(bar, aboveSubview: scroll)
+                NSLayoutConstraint.activate([
+                    bar.topAnchor.constraint(equalTo: root.topAnchor),
+                    bar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+                    bar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+                    bar.bottomAnchor.constraint(equalTo: lowest.bottomAnchor, constant: min(16, max(0, scroll.frame.minY - lowest.frame.maxY)))
+                ])
+                bar.applyGlassBackground(cornerRadius: 0)
+            }
+            bar.scrolls.append(scroll)
+
+            scroll.contentInsetAdjustmentBehavior = .never
+            scroll.backgroundColor = .clear
+            for view in chrome {
+                root.bringSubviewToFront(view)
+                if view.backgroundColor.map({ $0.cgColor.alpha > 0.9 && $0.isNearWhite }) ?? false { view.backgroundColor = .clear }
+                view.clearOpaqueWhiteBackgrounds()
+            }
+            objc_setAssociatedObject(scroll, &scrollKey, true, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+            root.setNeedsLayout()
         }
     }
 
@@ -217,7 +333,30 @@ private extension UIView {
     }
 }
 
+/// The glass bar behind a screen's header. Whenever its height changes it moves the list's top inset with it.
+final class GlassBarView: UIView {
+    /// The lists that run under this bar (a screen can switch between several).
+    var scrolls: [UIScrollView] = []
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.height > 0 else { return }
+        for scroll in scrolls where abs(scroll.contentInset.top - bounds.height) > 0.5 {
+            let atTop = scroll.contentOffset.y <= -scroll.contentInset.top + 1
+            scroll.contentInset.top = bounds.height
+            scroll.verticalScrollIndicatorInsets.top = bounds.height
+            if atTop { scroll.setContentOffset(CGPoint(x: 0, y: -bounds.height), animated: false) }
+        }
+    }
+}
+
 extension UIViewController {
+    // Swapped with viewWillAppear(_:) by GlassStyler.install().
+    @objc fileprivate func gis_glassViewWillAppear(_ animated: Bool) {
+        gis_glassViewWillAppear(animated)
+        GlassStyler.style(self)
+    }
+
     // Swapped with viewDidAppear(_:) by GlassStyler.install().
     @objc fileprivate func gis_glassViewDidAppear(_ animated: Bool) {
         gis_glassViewDidAppear(animated)
