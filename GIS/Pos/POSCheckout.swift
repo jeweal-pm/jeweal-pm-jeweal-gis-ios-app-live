@@ -497,6 +497,30 @@ class POSCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,
         view.endEditing(true)
     }
     
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        hideLegacyCheckoutHeaderIcons()
+    }
+
+    /// The storyboard's old menu icon sits where the two-icon header group is. The group used to hide it behind a
+    /// white background; on the Liquid Glass header that background is cleared, so hide the old icon itself.
+    private func hideLegacyCheckoutHeaderIcons() {
+        guard let actions = checkoutHeaderActions, actions.superview === view, view.bounds.width > 0 else { return }
+        let groupFrame = view.convert(actions.bounds, from: actions)
+        func visit(_ parent: UIView) {
+            for child in parent.subviews where child !== actions {
+                if (child is UIImageView || child is UIButton) && !child.isDescendant(of: actions) {
+                    let frame = view.convert(child.bounds, from: child)
+                    if frame.width <= 60, frame.height <= 60, frame.intersects(groupFrame), frame.midY < view.safeAreaInsets.top + 90 {
+                        child.alpha = 0
+                    }
+                }
+                visit(child)
+            }
+        }
+        visit(view)
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
 
