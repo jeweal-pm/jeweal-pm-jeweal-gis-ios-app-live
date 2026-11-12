@@ -3292,6 +3292,7 @@ extension InventoryPage: ExpandableSearchBarDelegate {
 
 private enum GlassTopKeys {
     static var container: UInt8 = 0
+    static var showMore: UInt8 = 0
 }
 
 @available(iOS 26.0, *)
@@ -3381,8 +3382,34 @@ extension InventoryPage {
         objc_setAssociatedObject(self, &GlassTopKeys.container, container, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     }
 
+    /// Moves "+ Show More" out of the list stack so it floats just above the glass bar instead of under it.
+    private func placeShowMoreAboveBar() {
+        guard objc_getAssociatedObject(self, &GlassTopKeys.showMore) == nil, let root = view,
+              let bar = root.subviews.first(where: { candidate in
+                  candidate !== glassTop && candidate.frame.minY > root.bounds.height * 0.7
+                      && candidate.subviews.contains { $0 is GlassBackgroundView }
+              }),
+              let showMore = mShowMoreInventory else { return }
+        (showMore.superview as? UIStackView)?.removeArrangedSubview(showMore)
+        showMore.removeFromSuperview()
+        showMore.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(showMore)
+        NSLayoutConstraint.activate([
+            showMore.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            showMore.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            showMore.heightAnchor.constraint(equalToConstant: 40),
+            showMore.bottomAnchor.constraint(equalTo: bar.topAnchor, constant: 8)
+        ])
+        // The last row must stay reachable above it.
+        root.subviews.compactMap { $0 as? GlassBottomInsetView }.first?.extra = { [weak showMore] in
+            (showMore?.isHidden ?? true) ? 0 : 40
+        }
+        objc_setAssociatedObject(self, &GlassTopKeys.showMore, true, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+    }
+
     /// Keeps the first row just below the glass bar, whatever its current height.
     func updateGlassTopInsets() {
+        placeShowMoreAboveBar()
         guard let container = glassTop else { return }
         let inset = container.frame.height
         for table in [mSummaryTableView, mMyInventoryTableView] {

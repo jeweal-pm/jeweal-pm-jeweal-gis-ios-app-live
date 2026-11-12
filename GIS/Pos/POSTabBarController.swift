@@ -19,6 +19,17 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
         self.tabBar.items?[1].title = "Inventory".localizedString
         self.tabBar.items?[3].title = "Customer".localizedString
         self.tabBar.items?[4].title = "More".localizedString
+        if #available(iOS 26.0, *) {
+            // The storyboard paints the bar opaque white; clear that so the system's Liquid Glass tab bar shows
+            // and lists can be seen faintly behind it.
+            tabBar.backgroundColor = nil
+            tabBar.barTintColor = nil
+            tabBar.isTranslucent = true
+            let appearance = UITabBarAppearance()
+            appearance.configureWithDefaultBackground()
+            tabBar.standardAppearance = appearance
+            tabBar.scrollEdgeAppearance = appearance
+        }
     
     }
     

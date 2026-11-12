@@ -157,7 +157,7 @@ enum GlassStyler {
         guard root.bounds.width > 0 else { return }
 
         for case let scroll as UIScrollView in root.subviews {
-            guard scroll is UITableView || scroll is UICollectionView,
+            guard scroll is UITableView || scroll is UICollectionView || type(of: scroll) == UIScrollView.self,
                   objc_getAssociatedObject(scroll, &scrollKey) == nil,
                   scroll.frame.width >= root.bounds.width * 0.8,
                   scroll.frame.height >= root.bounds.height * 0.3,
@@ -233,7 +233,7 @@ enum GlassStyler {
     @available(iOS 26.0, *)
     private static func bottomBars(in root: UIView) -> [UIView] {
         root.subviews.filter { bar in
-            guard !(bar is UIScrollView), !(bar is UIVisualEffectView), !(bar is GlassBarView), !(bar is GlassBottomInsetView), !bar.isHidden else { return false }
+            guard !(bar is UIScrollView), !(bar is UIVisualEffectView), !(bar is GlassBarView), !(bar is GlassBottomInsetView), !(bar is GlassBottomStripView), !bar.isHidden else { return false }
             let frame = bar.frame
             guard frame.height >= 56, frame.height <= 120, frame.width >= root.bounds.width - 1,
                   abs(frame.maxY - root.bounds.height) <= 1 || abs(frame.maxY - (root.bounds.height - root.safeAreaInsets.bottom)) <= 1
@@ -267,7 +267,7 @@ enum GlassStyler {
 
         for container in root.subviews {
             let scrolls: [UIScrollView]
-            if let scroll = container as? UIScrollView, scroll is UITableView || scroll is UICollectionView {
+            if let scroll = container as? UIScrollView, scroll is UITableView || scroll is UICollectionView || type(of: scroll) == UIScrollView.self {
                 scrolls = [scroll]
             } else if let stack = container as? UIStackView {
                 scrolls = stack.arrangedSubviews.compactMap { $0 as? UITableView ?? ($0 as? UICollectionView) }
@@ -314,20 +314,41 @@ enum GlassStyler {
                 tracker.trailingAnchor.constraint(equalTo: root.trailingAnchor)
             ])
             scrolls.forEach { $0.backgroundColor = .clear }
+
+            // No action bar and no tab bar: a thin glass strip over the safe area, so rows fade out behind it.
+            if bars.isEmpty, controller.tabBarController == nil, root.safeAreaInsets.bottom > 0,
+               !root.subviews.contains(where: { $0 is GlassBottomStripView }) {
+                let strip = GlassBottomStripView()
+                strip.translatesAutoresizingMaskIntoConstraints = false
+                strip.isUserInteractionEnabled = false
+                root.addSubview(strip)
+                NSLayoutConstraint.activate([
+                    strip.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.bottomAnchor),
+                    strip.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+                    strip.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+                    strip.trailingAnchor.constraint(equalTo: root.trailingAnchor)
+                ])
+                strip.applyGlassBackground(cornerRadius: 0, clear: true)
+            }
             objc_setAssociatedObject(container, &bottomKey, true, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
             root.setNeedsLayout()
         }
     }
 }
 
+/// The thin glass strip over the bottom safe area of list screens that have no bottom bar.
+final class GlassBottomStripView: UIView {}
+
 /// Measures how much of the screen bottom is covered (safe area or bottom bar) and keeps the lists' bottom inset equal to it.
 final class GlassBottomInsetView: UIView {
     var scrolls: [UIScrollView] = []
+    /// Extra room a screen needs below its list (for a floating button above the bar, say).
+    var extra: () -> CGFloat = { 0 }
 
     override func layoutSubviews() {
         super.layoutSubviews()
         guard let root = superview else { return }
-        let covered = bounds.height
+        let covered = bounds.height + extra()
         for scroll in scrolls {
             // With automatic adjustment UIKit already adds the safe area, so only add the rest.
             let wanted = scroll.contentInsetAdjustmentBehavior == .never ? covered : max(0, covered - root.safeAreaInsets.bottom)
