@@ -538,7 +538,8 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
             showScan: true,
             showFilter: true,
             collapsedHeight: 44,
-            expandedHeight: 104
+            expandedHeight: 104,
+            transparentBackdrop: glassTopIsActive
         )
         let bar = ExpandableSearchBar(config: config)
         bar.delegate = self
@@ -575,6 +576,12 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
         expandableSearchBar = bar
     }
     
+    /// True when the Liquid Glass top bar replaced the storyboard header (iOS 26+).
+    private var glassTopIsActive: Bool {
+        if #available(iOS 26.0, *) { return objc_getAssociatedObject(self, &GlassTopKeys.container) != nil }
+        return false
+    }
+
     private var headerHeightConstraint: NSLayoutConstraint?
     private let originalHeaderHeight: CGFloat = 60
 
@@ -3338,6 +3345,17 @@ extension InventoryPage {
             view.removeFromSuperview()
             chromeStack.addArrangedSubview(view)
         }
+        // The header keeps its own height constraint (the search bar grows it when it opens). Pin its height to the
+        // storyboard's value in one constraint only, so the two never disagree.
+        let existingHeights = header.constraints.filter { $0.isActive && $0.firstAttribute == .height && $0.secondItem == nil }
+        if let existing = existingHeights.first {
+            existingHeights.dropFirst().forEach { $0.isActive = false }
+            headerHeightConstraint = existing
+        } else {
+            let height = header.heightAnchor.constraint(equalToConstant: originalHeaderHeight)
+            height.isActive = true
+            headerHeightConstraint = height
+        }
         header.removeFromSuperview()
         tabs.removeFromSuperview()
         for view in [header, tabs] { view.translatesAutoresizingMaskIntoConstraints = false }
@@ -3355,8 +3373,6 @@ extension InventoryPage {
             header.topAnchor.constraint(equalTo: container.safeAreaLayoutGuide.topAnchor),
             header.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             header.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            header.heightAnchor.constraint(equalToConstant: 60),
-
             tabs.topAnchor.constraint(equalTo: header.bottomAnchor),
             tabs.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
             tabs.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -16),

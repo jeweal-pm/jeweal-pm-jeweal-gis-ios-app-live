@@ -35,6 +35,8 @@ struct ExpandableSearchBarConfig {
     var secondaryActionAtTrailingEdge: Bool = false
     var collapsedHeight: CGFloat = 44
     var expandedHeight: CGFloat = 104
+    /// Lets whatever is behind the bar (a Liquid Glass header) show around the search card instead of a white block.
+    var transparentBackdrop: Bool = false
 }
 
 // MARK: - ExpandableSearchBar
@@ -150,6 +152,10 @@ class ExpandableSearchBar: UIView, UITextViewDelegate {
     }
 
     private func applyConfig() {
+        // Set here (not in setup) because the config arrives after the views are built.
+        let backdrop: UIColor = config.transparentBackdrop ? .clear : .white
+        expandedContainer.backgroundColor = backdrop
+        filledContainer.backgroundColor = backdrop
         idleLabel.text = config.idlePlaceholder
         idleLabel.textColor = placeholderColor
         placeholderLabel.text = config.expandedPlaceholder
