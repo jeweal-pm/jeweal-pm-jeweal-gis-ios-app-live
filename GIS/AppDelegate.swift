@@ -168,6 +168,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         GISMinimumVersionGate.check()
         GISSpotlightIndexer.indexRecent() // refreshes Siri App Shortcut parameters and Spotlight
 
+        GlassStyler.install() // Liquid Glass on shared UI (iOS 26+)
         ScanText.install() // Scan Text bubble on every text field
                
         //IQKeyboardManager.shared.enable = true

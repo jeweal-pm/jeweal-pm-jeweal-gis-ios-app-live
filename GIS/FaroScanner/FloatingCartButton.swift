@@ -12,6 +12,11 @@ struct FloatingCartButton: View {
 
     let count: Int
 
+    /// Liquid Glass replaces the black disc on iOS 26+.
+    private static var usesGlass: Bool {
+        if #available(iOS 26.0, *) { return true } else { return false }
+    }
+
     var action: () -> Void
 
     var body: some View {
@@ -23,12 +28,15 @@ struct FloatingCartButton: View {
                 Circle()
                     .fill(.black)
                     .frame(width: 62, height: 62)
+                    .opacity(Self.usesGlass ? 0 : 1)
 
                 Image(systemName: "bag")
                     .font(.system(size: 24))
-                    .foregroundColor(.white)
+                    .foregroundColor(Self.usesGlass ? .primary : .white)
 
             }
+            .frame(width: 62, height: 62)
+            .gisGlass(in: Circle(), interactive: true)
             .overlay(alignment: .topTrailing) {
 
                 if count > 0 {

@@ -24,13 +24,7 @@ struct ToastView: View {
         }
         .padding()
 
-        .background(.white)
-
-        .clipShape(
-            RoundedRectangle(
-                cornerRadius:14
-            )
-        )
+        .gisSurface(cornerRadius: 14, fallback: Color.white)
 
         .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
 

@@ -1269,6 +1269,27 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
 
     }
     
+    private static let nfcCircleTag = 7001
+
+    /// iOS 26+: the round floating buttons become Liquid Glass circles with a symbol instead of the flat white artwork.
+    private func applyGlassToFloatingButtons() {
+        guard #available(iOS 26.0, *) else { return }
+        let symbols: [(UIButton, String)] = [
+            (scanQrButton, "qrcode.viewfinder"),
+            (faroButton, "sparkle.magnifyingglass"),
+            (scanNfcButton, "wave.3.right")
+        ]
+        for (button, symbol) in symbols where button.superview != nil {
+            button.setImage(
+                UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 22, weight: .semibold)),
+                for: .normal
+            )
+            button.tintColor = UIColor(white: 0.12, alpha: 1)
+            view.viewWithTag(Self.nfcCircleTag)?.removeFromSuperview()
+            button.applyGlassStyle()
+        }
+    }
+
     private func setupScanQrButton() {
         scanQrButton.translatesAutoresizingMaskIntoConstraints = false
 
@@ -1327,6 +1348,7 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
         let circle = UIView()
         circle.translatesAutoresizingMaskIntoConstraints = false
         circle.isUserInteractionEnabled = false
+        circle.tag = Self.nfcCircleTag
         circle.backgroundColor = .white
         circle.layer.cornerRadius = circleSize / 2
         circle.layer.shadowColor = UIColor.black.cgColor
@@ -1433,6 +1455,7 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
         #if NFC_WRITER
         setupScanNfcButton()
         #endif
+        applyGlassToFloatingButtons()
         
         mProfilePicture.downlaodImageFromUrl(urlString: UserDefaults.standard.string(forKey: "SALESPERSON_IMAGE") ?? "")
         applyCompanyLogo()

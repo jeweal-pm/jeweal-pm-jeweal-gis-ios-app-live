@@ -62,13 +62,7 @@ struct BottomSummaryBar: View {
         }
         .padding()
 
-        .background(.ultraThinMaterial)
-
-        .clipShape(
-            RoundedRectangle(
-                cornerRadius: 20
-            )
-        )
+        .gisSurface(cornerRadius: 20, fallback: .ultraThinMaterial)
 
         .padding()
 

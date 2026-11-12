@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		7A1C00082F0000000000C001 /* GlassKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00072F0000000000C001 /* GlassKit.swift */; };
 		7A1C00062F0000000000B001 /* GISAppIntentsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00052F0000000000B001 /* GISAppIntentsTests.swift */; };
 		065CE7492D196AC1000589D8 /* QRCodeView.xib in Resources */ = {isa = PBXBuildFile; fileRef = 065CE7482D196AC1000589D8 /* QRCodeView.xib */; };
 		065CE74B2D196D0F000589D8 /* QRCodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 065CE74A2D196D0F000589D8 /* QRCodeView.swift */; };
@@ -357,6 +358,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		7A1C00072F0000000000C001 /* GlassKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassKit.swift; sourceTree = "<group>"; };
 		7A1C00052F0000000000B001 /* GISAppIntentsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GISAppIntentsTests.swift; sourceTree = "<group>"; };
 		065CE7482D196AC1000589D8 /* QRCodeView.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = QRCodeView.xib; sourceTree = "<group>"; };
 		065CE74A2D196D0F000589D8 /* QRCodeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRCodeView.swift; sourceTree = "<group>"; };
@@ -1365,6 +1367,7 @@
 				843A3A18272D9ED2002E4F0F /* Constants.swift */,
 				D9BE79C1272D983A0019DE9F /* CustomRangeSeekSlider.swift */,
 				843A3A1C272D9ED5002E4F0F /* ExtensionClass.swift */,
+				7A1C00072F0000000000C001 /* GlassKit.swift */,
 				843A3A1A272D9ED4002E4F0F /* FloatRatingView.swift */,
 				843A3A1D272D9ED5002E4F0F /* GlobalMethod.swift */,
 				D9BE79C6272D99800019DE9F /* RangeSeekSlider.swift */,
@@ -1906,6 +1909,7 @@
 				74BBBB5F299DED0F00E13DE9 /* OpenCustomAndMixMatch.swift in Sources */,
 				52A34AF52A69404D00B6A303 /* QuotedItems.swift in Sources */,
 				744529A429434C580052773C /* QuickViewSearch.swift in Sources */,
+				7A1C00082F0000000000C001 /* GlassKit.swift in Sources */,
 				AEE3E71E5CD592AF5D56A1F3 /* GISOnScreenItem.swift in Sources */,
 				2DC07831DB0E3B69E33A1B22 /* GISOpenIntents.swift in Sources */,
 				911D2DDA27F79DD618FF4B86 /* GISIntentRouter.swift in Sources */,
