@@ -139,6 +139,11 @@ class MixAndMatchCatalog: UIViewController, UICollectionViewDelegate, UICollecti
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        GlassHeaderAvatar.apply(to: mCustomerImage)
+        if #available(iOS 26.0, *) {
+            GlassFloatingSearch.install(in: self, scroll: mCatalogCollectionView, titleLabel: mCatalogHeaderLABEL, field: mSearchField,
+                                        mic: nil, extractTrailingButton: false)
+        }
         mUserLoginToken = UserDefaults.standard.string(forKey: "token")
         mUserLoginTokenPos = UserDefaults.standard.string(forKey: "token_pos")
         
@@ -198,7 +203,7 @@ class MixAndMatchCatalog: UIViewController, UICollectionViewDelegate, UICollecti
             self.mCustomerImage.contentMode = .scaleAspectFill
             self.mCheckUncheckCustomer.image = UIImage(named: "selected_customer")
 //            self.mCustomerImage.downlaodImageFromUrl(urlString: UserDefaults.standard.string( forKey: "DEFAULTCUSTOMERPICTURE") ?? "")
-            self.mCustomerImage.downlaodImageFromUrl(urlString: UserDefaults.standard.string(forKey: "SALESPERSON_IMAGE") ?? "")
+            GlassHeaderAvatar.apply(to: self.mCustomerImage)
         }
     }
     
@@ -330,7 +335,7 @@ class MixAndMatchCatalog: UIViewController, UICollectionViewDelegate, UICollecti
 //        if let image = data.value(forKey: "profile") as? String {
 //            self.mCustomerImage.downlaodImageFromUrl(urlString: image)
 //        }
-        self.mCustomerImage.downlaodImageFromUrl(urlString: UserDefaults.standard.string(forKey: "SALESPERSON_IMAGE") ?? "")
+        GlassHeaderAvatar.apply(to: self.mCustomerImage)
         self.mCustomerId = data.value(forKey: "id") as? String ?? ""
         self.mCheckUncheckCustomer.image = UIImage(named: "selected_customer")
         mSkipCount = 0

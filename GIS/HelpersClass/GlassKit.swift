@@ -11,6 +11,7 @@
 
 import SwiftUI
 import UIKit
+import SDWebImage
 
 // MARK: - UIKit
 
@@ -755,20 +756,53 @@ enum GlassFloatingSearch {
         } else {
             // Controls already beside the pill (customer, address) become round glass buttons, with a little room
             // between them and the pill.
-            let siblings = searchRow.subviews.filter { $0 !== directChild && !$0.isHidden && $0.frame.width > 1
-                && $0.subviews.contains(where: { $0 is UIButton || $0 is UIImageView }) }.sorted { $0.frame.minX < $1.frame.minX }
-            var previous: UIView = directChild
-            for (index, sibling) in siblings.enumerated() {
-                sibling.backgroundColor = .clear
-                sibling.clearOpaqueWhiteBackgrounds()
-                sibling.applyGlassBackground(capsule: true, tint: tint, interactive: true)
-                sibling.clipsToBounds = false
-                // "sibling.leading == previous.trailing + 0" in the layout becomes "+ gap".
-                for constraint in searchRow.constraints where constraint.isActive && constraint.firstItem === sibling
-                    && constraint.firstAttribute == .leading && constraint.secondItem === previous && constraint.secondAttribute == .trailing {
-                    constraint.constant = index == 0 ? 8 : 6
+            func styleCircle(_ view: UIView) {
+                view.backgroundColor = .clear
+                view.clearOpaqueWhiteBackgrounds()
+                view.applyGlassBackground(capsule: true, tint: tint, interactive: true)
+                view.clipsToBounds = false
+                // Visible even where the glass layer alone is too faint (same look as the pill).
+                view.backgroundColor = UIColor.white.withAlphaComponent(0.85)
+                view.layer.cornerCurve = .circular
+                view.layer.cornerRadius = min(view.bounds.width, view.bounds.height) / 2
+                view.layer.borderWidth = 0.5
+                view.layer.borderColor = UIColor(white: 0.9, alpha: 1).cgColor
+                view.layer.shadowColor = UIColor.black.cgColor
+                view.layer.shadowOpacity = 0.08
+                view.layer.shadowRadius = 6
+                view.layer.shadowOffset = CGSize(width: 0, height: 3)
+            }
+            func isControl(_ view: UIView) -> Bool {
+                // Small round-able controls only (not a full-size tap button laid over the whole row).
+                guard view.frame.width <= 64, view.frame.height <= 64 else { return false }
+                return view is UIButton || view is UIImageView || view.subviews.contains(where: { $0 is UIButton || $0 is UIImageView })
+            }
+            // A stack (the row itself or one inside it) that arranges the pill and the buttons beside it.
+            var enclosingStack: UIStackView?
+            var climbing: UIView? = field
+            while let view = climbing, view !== searchRow {
+                if let stack = view.superview as? UIStackView, stack.arrangedSubviews.contains(view) { enclosingStack = stack; break }
+                climbing = view.superview
+            }
+            if let stack = enclosingStack {
+                // The pill and the buttons beside it are arranged in one stack.
+                for sibling in stack.arrangedSubviews where !field.isDescendant(of: sibling) && !sibling.isHidden && sibling.frame.width > 1 && isControl(sibling) {
+                    styleCircle(sibling)
                 }
-                previous = sibling
+                stack.spacing = max(stack.spacing, 8)
+            } else {
+                let siblings = searchRow.subviews.filter { $0 !== directChild && !$0.isHidden && $0.frame.width > 1 && isControl($0) }
+                    .sorted { $0.frame.minX < $1.frame.minX }
+                var previous: UIView = directChild
+                for (index, sibling) in siblings.enumerated() {
+                    styleCircle(sibling)
+                    // "sibling.leading == previous.trailing + 0" in the layout becomes "+ gap".
+                    for constraint in searchRow.constraints where constraint.isActive && constraint.firstItem === sibling
+                        && constraint.firstAttribute == .leading && constraint.secondItem === previous && constraint.secondAttribute == .trailing {
+                        constraint.constant = index == 0 ? 8 : 6
+                    }
+                    previous = sibling
+                }
             }
         }
 
@@ -780,5 +814,29 @@ enum GlassFloatingSearch {
         pill.applyGlassBackground(capsule: true, tint: tint, interactive: true)
         pill.clipsToBounds = false
 
+    }
+}
+
+
+/// The profile picture in a screen's header: always shown (a plain person placeholder when there is no picture), always a circle.
+enum GlassHeaderAvatar {
+    static func apply(to imageView: UIImageView?) {
+        guard let imageView else { return }
+        let placeholder = UIImage(systemName: "person.crop.circle.fill")
+        imageView.contentMode = .scaleAspectFill
+        imageView.tintColor = .systemGray3
+        for view in [imageView, imageView.superview] {
+            guard let view else { continue }
+            view.layer.cornerCurve = .circular
+            view.layer.cornerRadius = 12
+            view.clipsToBounds = true
+        }
+        let urlString = (UserDefaults.standard.string(forKey: "SALESPERSON_IMAGE") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: urlString), ["http", "https"].contains(url.scheme?.lowercased() ?? "") else {
+            imageView.image = placeholder
+            return
+        }
+        imageView.sd_cancelCurrentImageLoad()
+        imageView.sd_setImage(with: url, placeholderImage: placeholder, options: [.retryFailed, .continueInBackground])
     }
 }

@@ -147,6 +147,11 @@ class CommonCatalog: UIViewController, UICollectionViewDelegate, UICollectionVie
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        GlassHeaderAvatar.apply(to: mCustomerImage)
+        if #available(iOS 26.0, *) {
+            GlassFloatingSearch.install(in: self, scroll: mCatalogCollectionView, titleLabel: mCatalogHeaderLABEL, field: mSearchField,
+                                        mic: nil, extractTrailingButton: false)
+        }
         mCustomerId = UserDefaults.standard.string(forKey: "DEFAULTCUSTOMER") ?? ""
         mUserLoginToken = UserDefaults.standard.string(forKey: "token")
         mUserLoginTokenPos = UserDefaults.standard.string(forKey: "token_pos")
@@ -159,7 +164,7 @@ class CommonCatalog: UIViewController, UICollectionViewDelegate, UICollectionVie
         }
         if mCustomerId != "" {
 //            self.mCustomerImage.downlaodImageFromUrl(urlString:UserDefaults.standard.string(forKey: "DEFAULTCUSTOMERPICTURE") ?? "")
-//            self.mCustomerImage.downlaodImageFromUrl(urlString: UserDefaults.standard.string(forKey: "SALESPERSON_IMAGE") ?? "")
+//            GlassHeaderAvatar.apply(to: self.mCustomerImage)
             self.mCustomerId = UserDefaults.standard.string(forKey: "DEFAULTCUSTOMER") ?? ""
             self.mCheckUncheckCustomer.image = UIImage(named: "selected_customer")
         }
@@ -209,7 +214,7 @@ class CommonCatalog: UIViewController, UICollectionViewDelegate, UICollectionVie
             self.mCustomerImage.contentMode = .scaleAspectFill
             self.mCheckUncheckCustomer.image = UIImage(named: "selected_customer")
 //            self.mCustomerImage.downlaodImageFromUrl(urlString: UserDefaults.standard.string( forKey: "DEFAULTCUSTOMERPICTURE") ?? "")
-            self.mCustomerImage.downlaodImageFromUrl(urlString: UserDefaults.standard.string(forKey: "SALESPERSON_IMAGE") ?? "")
+            GlassHeaderAvatar.apply(to: self.mCustomerImage)
            
         }
     }
@@ -335,7 +340,7 @@ class CommonCatalog: UIViewController, UICollectionViewDelegate, UICollectionVie
             UserDefaults.standard.set(customerName, forKey: "DEFAULTCUSTOMERNAME")
         }
 //        self.mCustomerImage.downlaodImageFromUrl(urlString: data.value(forKey: "profile") as? String ?? "")
-        self.mCustomerImage.downlaodImageFromUrl(urlString: UserDefaults.standard.string(forKey: "SALESPERSON_IMAGE") ?? "")
+        GlassHeaderAvatar.apply(to: self.mCustomerImage)
         self.mCheckUncheckCustomer.image = UIImage(named: "selected_customer")
         mSkipCount = 0
         mGetCatalogs(key:"")
