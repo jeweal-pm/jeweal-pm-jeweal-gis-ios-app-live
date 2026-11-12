@@ -761,7 +761,6 @@ extension CustomerPicker {
             pill.trailingAnchor.constraint(equalTo: filter.leadingAnchor, constant: -8)
         ])
         filter.backgroundColor = .clear
-        filter.applyGlassBackground(capsule: true, tint: UIColor.white.withAlphaComponent(0.55))
 
         // The pill floats as glass; the search row has no background of its own.
         searchRow.backgroundColor = .clear
@@ -769,7 +768,14 @@ extension CustomerPicker {
         pill.backgroundColor = .clear
         pill.clearOpaqueWhiteBackgrounds()
         filter.clearOpaqueWhiteBackgrounds()
-        pill.applyGlassBackground(capsule: true, tint: UIColor.white.withAlphaComponent(0.55))
+        // No outline of our own anywhere in the pill or the filter button; only the glass edge remains.
+        for view in [pill, filter] {
+            view.layer.borderWidth = 0
+            view.layer.shadowOpacity = 0
+            view.subviews.forEach { $0.layer.borderWidth = 0 }
+        }
+        GlossyWhiteBackground.install(in: pill)
+        GlossyWhiteBackground.install(in: filter)
 
         objc_setAssociatedObject(self, &CustomerPickerGlassKeys.searchRow, searchRow, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         objc_setAssociatedObject(self, &CustomerPickerGlassKeys.installed, bar, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
@@ -785,5 +791,47 @@ extension CustomerPicker {
         table.contentInset.top = inset
         table.verticalScrollIndicatorInsets.top = inset
         if atTop { table.setContentOffset(CGPoint(x: 0, y: -inset), animated: false) }
+    }
+}
+
+/// A white, glossy, see-through capsule with no outline: translucent white with a soft highlight from the top.
+/// Rows scrolling behind it show faintly through it.
+@available(iOS 26.0, *)
+private final class GlossyWhiteBackground: UIView {
+
+    private let highlight = CAGradientLayer()
+
+    static func install(in host: UIView) {
+        host.subviews.filter { $0 is GlassBackgroundView || $0 is GlossyWhiteBackground }.forEach { $0.removeFromSuperview() }
+        let view = GlossyWhiteBackground()
+        view.isUserInteractionEnabled = false
+        view.translatesAutoresizingMaskIntoConstraints = false
+        host.insertSubview(view, at: 0)
+        NSLayoutConstraint.activate([
+            view.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+            view.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+            view.topAnchor.constraint(equalTo: host.topAnchor),
+            view.bottomAnchor.constraint(equalTo: host.bottomAnchor)
+        ])
+        host.backgroundColor = .clear
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = UIColor.white.withAlphaComponent(0.5)
+        highlight.colors = [UIColor.white.withAlphaComponent(0.7).cgColor, UIColor.white.withAlphaComponent(0.0).cgColor]
+        highlight.startPoint = CGPoint(x: 0.5, y: 0)
+        highlight.endPoint = CGPoint(x: 0.5, y: 0.75)
+        layer.addSublayer(highlight)
+        clipsToBounds = true
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layer.cornerCurve = .circular
+        layer.cornerRadius = min(bounds.width, bounds.height) / 2
+        highlight.frame = bounds
     }
 }
