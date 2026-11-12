@@ -764,6 +764,11 @@ extension CustomerPicker {
 
         // The pill floats as glass; the search row has no background of its own.
         searchRow.backgroundColor = .clear
+        // The shared search-pill styling would otherwise put one glass layer behind the whole row, which shows as a
+        // background between the pill and the filter button.
+        searchRow.layer.borderWidth = 0
+        searchRow.layer.shadowOpacity = 0
+        searchRow.subviews.filter { $0 is GlassBackgroundView }.forEach { $0.removeFromSuperview() }
         pill.layer.borderWidth = 0
         pill.backgroundColor = .clear
         pill.clearOpaqueWhiteBackgrounds()
