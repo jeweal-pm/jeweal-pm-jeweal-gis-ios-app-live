@@ -1892,6 +1892,8 @@ class CommonInventory:UIViewController , UITableViewDelegate , UITableViewDataSo
 
 private enum CommonInventoryGlassKeys {
     static var container: UInt8 = 0
+    static var backAlign: UInt8 = 0
+    static var header: UInt8 = 0
 }
 
 @available(iOS 26.0, *)
@@ -1952,6 +1954,16 @@ extension CommonInventory {
             constraint.isActive && constraint.firstItem === bodyStack && constraint.firstAttribute == .top && constraint.secondItem === header
         }.forEach { $0.isActive = false }
 
+        // The storyboard puts the back button a few points off the title; it is lined up with the title in updateGlassTopInsets.
+        let backButton = header.subviews.first { $0.frame.minX < 40 && ($0 is UIButton || $0.subviews.contains { $0 is UIButton }) }
+        if let backButton {
+            header.constraints.filter { $0.isActive && $0.firstItem === backButton && $0.firstAttribute == .centerY }.forEach { $0.isActive = false }
+            let align = backButton.centerYAnchor.constraint(equalTo: header.centerYAnchor)
+            align.isActive = true
+            objc_setAssociatedObject(self, &CommonInventoryGlassKeys.backAlign, align, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+            objc_setAssociatedObject(self, &CommonInventoryGlassKeys.header, header, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        }
+
         for view in [header] + chromeViews {
             view.backgroundColor = .clear
             view.clearOpaqueWhiteBackgrounds()
@@ -1965,6 +1977,17 @@ extension CommonInventory {
     /// Keeps the first row just below the glass bar, whatever its current height (the item card can collapse).
     func updateGlassTopInsets() {
         guard let container = objc_getAssociatedObject(self, &CommonInventoryGlassKeys.container) as? UIView else { return }
+        // Line the back button up with the title text.
+        if let align = objc_getAssociatedObject(self, &CommonInventoryGlassKeys.backAlign) as? NSLayoutConstraint,
+           let header = objc_getAssociatedObject(self, &CommonInventoryGlassKeys.header) as? UIView, header.bounds.height > 0 {
+            // The arrow image is not centred inside its button container, so measure the arrow itself.
+            let arrow = (align.firstItem as? UIView).flatMap { $0 is UIImageView ? $0 : $0.subviews.first { $0 is UIImageView } } ?? (align.firstItem as? UIView)
+            if let arrow {
+                let titleMid = header.convert(CGPoint(x: 0, y: mHeadingLABEL.bounds.midY), from: mHeadingLABEL).y
+                let arrowMid = header.convert(CGPoint(x: 0, y: arrow.bounds.midY), from: arrow).y
+                if abs(titleMid - arrowMid) > 0.5 { align.constant += titleMid - arrowMid }
+            }
+        }
         let inset = container.frame.height
         let table: UITableView = mMyInventoryTableView
         guard abs(table.contentInset.top - inset) > 0.5 else { return }
