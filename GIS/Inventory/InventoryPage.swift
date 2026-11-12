@@ -3293,6 +3293,7 @@ extension InventoryPage: ExpandableSearchBarDelegate {
 private enum GlassTopKeys {
     static var container: UInt8 = 0
     static var showMore: UInt8 = 0
+    static var selectionBar: UInt8 = 0
 }
 
 @available(iOS 26.0, *)
@@ -3398,7 +3399,8 @@ extension InventoryPage {
             showMore.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             showMore.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             showMore.heightAnchor.constraint(equalToConstant: 40),
-            showMore.bottomAnchor.constraint(equalTo: bar.topAnchor, constant: 8)
+            // The selection strip (hidden = height 0) sits right above the bar, so this clears it when it shows.
+            showMore.bottomAnchor.constraint(equalTo: mReserveButtonView.topAnchor, constant: 8)
         ])
         // The last row must stay reachable above it.
         root.subviews.compactMap { $0 as? GlassBottomInsetView }.first?.extra = { [weak showMore] in
@@ -3407,8 +3409,22 @@ extension InventoryPage {
         objc_setAssociatedObject(self, &GlassTopKeys.showMore, true, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     }
 
+    /// The "N Items selected / Share / Reserve" strip becomes a glass panel like the bar below it.
+    private func glassSelectionStrip() {
+        guard objc_getAssociatedObject(self, &GlassTopKeys.selectionBar) == nil, let strip = mReserveButtonView else { return }
+        strip.clearOpaqueWhiteBackgrounds()
+        inventorySelectionBar?.backgroundColor = .clear
+        inventorySelectionBar?.clearOpaqueWhiteBackgrounds()
+        strip.applyGlassBackground(
+            cornerRadius: 28, tint: UIColor.white.withAlphaComponent(0.35),
+            insets: UIEdgeInsets(top: 6, left: 16, bottom: 6, right: 16), clear: true
+        )
+        objc_setAssociatedObject(self, &GlassTopKeys.selectionBar, true, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+    }
+
     /// Keeps the first row just below the glass bar, whatever its current height.
     func updateGlassTopInsets() {
+        glassSelectionStrip()
         placeShowMoreAboveBar()
         guard let container = glassTop else { return }
         let inset = container.frame.height
