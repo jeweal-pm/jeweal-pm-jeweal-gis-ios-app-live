@@ -3374,7 +3374,7 @@ extension InventoryPage {
             view.backgroundColor = .clear
             view.clearOpaqueWhiteBackgrounds()
         }
-        container.applyGlassBackground(cornerRadius: 0, clear: true)
+        container.applyGlassBackground(cornerRadius: 0)
 
         for table in [mSummaryTableView, mMyInventoryTableView] {
             table?.contentInsetAdjustmentBehavior = .never
@@ -3400,7 +3400,20 @@ extension InventoryPage {
             showMore.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             showMore.heightAnchor.constraint(equalToConstant: 40),
             // The selection strip (hidden = height 0) sits right above the bar, so this clears it when it shows.
-            showMore.bottomAnchor.constraint(equalTo: mReserveButtonView.topAnchor, constant: 8)
+            showMore.bottomAnchor.constraint(equalTo: mReserveButtonView.topAnchor, constant: -6)
+        ])
+        // A small glass pill behind the label keeps it readable over the rows scrolling beneath it.
+        let pillEffect = UIGlassEffect()
+        let pill = GlassBackgroundView(effect: pillEffect)
+        pill.capsule = true
+        pill.isUserInteractionEnabled = false
+        pill.translatesAutoresizingMaskIntoConstraints = false
+        showMore.insertSubview(pill, at: 0)
+        NSLayoutConstraint.activate([
+            pill.centerXAnchor.constraint(equalTo: showMore.centerXAnchor),
+            pill.centerYAnchor.constraint(equalTo: showMore.centerYAnchor),
+            pill.widthAnchor.constraint(equalToConstant: 168),
+            pill.heightAnchor.constraint(equalToConstant: 34)
         ])
         // The last row must stay reachable above it.
         root.subviews.compactMap { $0 as? GlassBottomInsetView }.first?.extra = { [weak showMore] in
@@ -3415,10 +3428,7 @@ extension InventoryPage {
         strip.clearOpaqueWhiteBackgrounds()
         inventorySelectionBar?.backgroundColor = .clear
         inventorySelectionBar?.clearOpaqueWhiteBackgrounds()
-        strip.applyGlassBackground(
-            cornerRadius: 28, tint: UIColor.white.withAlphaComponent(0.35),
-            insets: UIEdgeInsets(top: 6, left: 16, bottom: 6, right: 16), clear: true
-        )
+        strip.applyGlassBackground(cornerRadius: 28, tint: UIColor.white.withAlphaComponent(0.55), insets: UIEdgeInsets(top: 6, left: 16, bottom: 6, right: 16))
         objc_setAssociatedObject(self, &GlassTopKeys.selectionBar, true, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     }
 

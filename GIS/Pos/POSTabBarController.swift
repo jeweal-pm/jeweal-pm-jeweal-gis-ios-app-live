@@ -26,7 +26,8 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
             tabBar.barTintColor = nil
             tabBar.isTranslucent = true
             let appearance = UITabBarAppearance()
-            appearance.configureWithDefaultBackground()
+            // No bar-wide background or hairline: only the floating glass capsule remains.
+            appearance.configureWithTransparentBackground()
             tabBar.standardAppearance = appearance
             tabBar.scrollEdgeAppearance = appearance
 

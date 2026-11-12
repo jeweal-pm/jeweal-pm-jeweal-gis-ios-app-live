@@ -44,10 +44,10 @@ extension UIView {
     func applyGlassBackground(cornerRadius: CGFloat = 20, capsule: Bool = false, tint: UIColor? = nil, interactive: Bool = false, insets: UIEdgeInsets = .zero, clear: Bool = false) {
         guard #available(iOS 26.0, *) else { return }
 
-        // `clear` is the more transparent glass variant, for bars that content scrolls under.
+        // `clear` is the see-through variant. The bars content scrolls under use the regular (frosted) one instead,
+        // because clear glass shows the rows behind too sharply and text over them becomes hard to read.
         let effect = UIGlassEffect(style: clear ? .clear : .regular)
         effect.isInteractive = interactive
-        // Clear glass alone shows the content behind too sharply to read text over it; a light white tint keeps it faint.
         effect.tintColor = tint ?? (clear ? UIColor.white.withAlphaComponent(0.6) : nil)
 
         if let existing = subviews.first(where: { $0 is GlassBackgroundView }) as? GlassBackgroundView {
@@ -131,6 +131,8 @@ enum GlassStyler {
         controller.view.layoutIfNeeded()
         // Only the app's own screens; system controllers and containers manage their own look.
         guard String(reflecting: type(of: controller)).hasPrefix("GIS.") else { return }
+        // Stock Take lays out its own overlay UI; restyling the storyboard views underneath breaks it.
+        guard !(controller is StockTakePage) else { return }
         let root = controller.view!
         styleScrollUnderTop(of: controller)
         styleSearchPills(in: root)
@@ -194,7 +196,7 @@ enum GlassStyler {
                     bar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
                     bar.bottomAnchor.constraint(equalTo: lowest.bottomAnchor, constant: min(16, max(0, scroll.frame.minY - lowest.frame.maxY)))
                 ])
-                bar.applyGlassBackground(cornerRadius: 0, clear: true)
+                bar.applyGlassBackground(cornerRadius: 0)
             }
             bar.scrolls.append(scroll)
 
@@ -251,7 +253,7 @@ enum GlassStyler {
         for bar in bars {
             // Opaque white blocks inside the bar would hide the glass.
             bar.clearOpaqueWhiteBackgrounds()
-            bar.applyGlassBackground(cornerRadius: 0, capsule: true, tint: UIColor.white.withAlphaComponent(0.35), insets: UIEdgeInsets(top: 8, left: 16, bottom: 8, right: 16), clear: true)
+            bar.applyGlassBackground(cornerRadius: 0, capsule: true, tint: UIColor.white.withAlphaComponent(0.55), insets: UIEdgeInsets(top: 8, left: 16, bottom: 8, right: 16))
             root.bringSubviewToFront(bar)
         }
     }
@@ -278,27 +280,52 @@ enum GlassStyler {
                   container.frame.width >= root.bounds.width * 0.8, container.frame.height >= root.bounds.height * 0.3,
                   container.frame.maxY <= root.bounds.height + 1 else { continue }
 
-            // What the bottom of the list is currently held against.
-            let held = root.constraints.first { constraint in
+            // What the bottom of the list is currently held against. Views hanging off the list's bottom edge (such as a
+            // "Show More" button) also pin to it, so pick the constraint to the safe area, a bar or a spacer.
+            let bottomConstraints = root.constraints.filter { constraint in
                 guard constraint.isActive, constraint.relation == .equal else { return false }
                 return (constraint.firstItem === container && constraint.firstAttribute == .bottom)
                     || (constraint.secondItem === container && constraint.secondAttribute == .bottom)
             }
-            guard let held else { continue }
-            let other: AnyObject? = held.firstItem === container ? held.secondItem : held.firstItem
-            let anchor: NSLayoutYAxisAnchor
-            if let bar = other as? UIView, bars.contains(where: { $0 === bar }) {
-                anchor = bar.topAnchor
-            } else if other is UILayoutGuide || other === root {
-                anchor = root.safeAreaLayoutGuide.bottomAnchor
-            } else if let spacer = other as? UIView, spacer.superview === root, let barTop = bars.map({ $0.frame.minY }).min(),
-                      spacer.frame.height <= 100, spacer.frame.minY >= container.frame.maxY - 1, spacer.frame.minY <= barTop + 24 {
-                // A strip between the list and the bottom bar (such as a selection bar that appears on demand).
-                anchor = spacer.topAnchor
-            } else {
-                continue
+            var held: NSLayoutConstraint?
+            var anchor: NSLayoutYAxisAnchor?
+            for constraint in bottomConstraints {
+                let other: AnyObject? = constraint.firstItem === container ? constraint.secondItem : constraint.firstItem
+                if let bar = other as? UIView, bars.contains(where: { $0 === bar }) {
+                    anchor = bar.topAnchor
+                } else if other is UILayoutGuide || other === root {
+                    anchor = root.safeAreaLayoutGuide.bottomAnchor
+                } else if let spacer = other as? UIView, spacer.superview === root, let barTop = bars.map({ $0.frame.minY }).min(),
+                          spacer.frame.height <= 100, spacer.frame.minY >= container.frame.maxY - 1, spacer.frame.minY <= barTop + 24 {
+                    // A strip between the list and the bottom bar (such as a selection bar that appears on demand).
+                    anchor = spacer.topAnchor
+                }
+                if anchor != nil { held = constraint; break }
             }
+            if anchor == nil {
+                // The list's bottom may be set only through a view that hangs below it (a "Show More" button) and
+                // is itself pinned to the safe area; dropping that link frees the list's bottom without moving the view.
+                for constraint in bottomConstraints {
+                    guard let view = constraint.firstItem as? UIView, view !== container, constraint.firstAttribute == .bottom else { continue }
+                    let pinned = root.constraints.contains { other in
+                        guard other.isActive, other !== constraint else { return false }
+                        let toGuide = { (item: AnyObject?) in item is UILayoutGuide || item === root }
+                        return (other.firstItem === view && other.firstAttribute == .bottom && toGuide(other.secondItem))
+                            || (other.secondItem === view && other.secondAttribute == .bottom && toGuide(other.firstItem))
+                    }
+                    if pinned { held = constraint; anchor = root.safeAreaLayoutGuide.bottomAnchor; break }
+                }
+            }
+            guard let held, let anchor else { continue }
+
+            // Views that hung off the list's bottom edge keep their place relative to the old edge.
+            let listBottomOffset = held.firstItem === container ? held.constant : -held.constant
+            let dependents = bottomConstraints.filter { $0 !== held && $0.firstItem !== container && $0.firstItem is UIView && $0.firstAttribute == .bottom }
             held.isActive = false
+            for dependent in dependents {
+                dependent.isActive = false
+                (dependent.firstItem as? UIView)?.bottomAnchor.constraint(equalTo: anchor, constant: listBottomOffset + dependent.constant).isActive = true
+            }
             container.bottomAnchor.constraint(equalTo: root.bottomAnchor).isActive = true
 
             let tracker = GlassBottomInsetView()
@@ -328,7 +355,7 @@ enum GlassStyler {
                     strip.leadingAnchor.constraint(equalTo: root.leadingAnchor),
                     strip.trailingAnchor.constraint(equalTo: root.trailingAnchor)
                 ])
-                strip.applyGlassBackground(cornerRadius: 0, clear: true)
+                strip.applyGlassBackground(cornerRadius: 0, tint: UIColor.white.withAlphaComponent(0.55))
             }
             objc_setAssociatedObject(container, &bottomKey, true, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
             root.setNeedsLayout()
