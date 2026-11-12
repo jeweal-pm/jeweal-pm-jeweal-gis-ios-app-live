@@ -181,13 +181,28 @@ enum GlassStyler {
     }
 }
 
-private extension UIColor {
+extension UIColor {
     var isNearWhite: Bool {
         var white: CGFloat = 0, alpha: CGFloat = 0
         if getWhite(&white, alpha: &alpha) { return white > 0.93 }
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
         getRed(&r, green: &g, blue: &b, alpha: &alpha)
         return min(r, g, b) > 0.93
+    }
+}
+
+extension UIView {
+
+    /// Makes opaque white (or near white) blocks in this view's subtree clear so a glass layer behind shows through.
+    /// Images, labels (thin separators) and buttons are left alone.
+    func clearOpaqueWhiteBackgrounds() {
+        for inner in subviews {
+            if !(inner is UIImageView), !(inner is UILabel), !(inner is UIButton),
+               let fill = inner.backgroundColor, fill.cgColor.alpha > 0.9, fill.isNearWhite {
+                inner.backgroundColor = .clear
+            }
+            inner.clearOpaqueWhiteBackgrounds()
+        }
     }
 }
 

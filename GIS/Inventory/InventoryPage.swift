@@ -341,6 +341,7 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        if #available(iOS 26.0, *) { installGlassTopChrome() }
         installMultiPDFExportButton()
         installInventorySelectionBar()
         updateMultiPDFExportButtonVisibility()
@@ -793,6 +794,7 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
     }
     
     override func viewDidLayoutSubviews() {
+        if #available(iOS 26.0, *) { updateGlassTopInsets() }
 
  
     }
@@ -3281,6 +3283,114 @@ extension InventoryPage: ExpandableSearchBarDelegate {
             mFilters.modalPresentationStyle = .automatic
             mFilters.transitioningDelegate = self
             self.present(mFilters, animated: true)
+        }
+    }
+}
+
+
+// MARK: - Liquid Glass top bar (iOS 26+)
+
+private enum GlassTopKeys {
+    static var container: UInt8 = 0
+}
+
+@available(iOS 26.0, *)
+extension InventoryPage {
+
+    /// The glass bar holding the header, the Summary / My Inventory tabs, the count tiles and the item card.
+    /// The lists run underneath it, so rows scroll up behind the glass and show through faintly.
+    private var glassTop: UIView? {
+        objc_getAssociatedObject(self, &GlassTopKeys.container) as? UIView
+    }
+
+    /// Moves the top part of the screen out of the page's layout stack into one glass container above the
+    /// lists, and lets the lists start at the top of the screen. If the layout is not as expected, nothing changes.
+    func installGlassTopChrome() {
+        guard glassTop == nil,
+              let bodyStack = mSummaryTableView.superview as? UIStackView,
+              mMyInventoryTableView.superview === bodyStack,
+              let root = bodyStack.superview,
+              let tabsMarker: UIView = mSummaryLabel,
+              let tabs = root.subviews.first(where: { tabsMarker.isDescendant(of: $0) }),
+              let header = root.subviews.first(where: { $0 !== tabs && $0 !== bodyStack && !$0.isHidden && $0.subviews.contains { $0 is UIButton || $0.subviews.contains { $0 is UIButton } } })
+        else { return }
+
+        // The count tiles, the summary card and the item card sit between the tabs and the lists.
+        let chromeViews: [UIView] = [mTotalSummaryView, mSummaryDetailsView, mInventoryDetailsView].compactMap { chrome in
+            bodyStack.arrangedSubviews.first { chrome.isDescendant(of: $0) }
+        }
+        guard !chromeViews.isEmpty else { return }
+        let ordered = bodyStack.arrangedSubviews.filter { view in chromeViews.contains { $0 === view } }
+
+        let container = UIView()
+        container.translatesAutoresizingMaskIntoConstraints = false
+        let chromeStack = UIStackView()
+        chromeStack.axis = .vertical
+        chromeStack.spacing = bodyStack.spacing
+        chromeStack.translatesAutoresizingMaskIntoConstraints = false
+
+        for view in ordered {
+            bodyStack.removeArrangedSubview(view)
+            view.removeFromSuperview()
+            chromeStack.addArrangedSubview(view)
+        }
+        header.removeFromSuperview()
+        tabs.removeFromSuperview()
+        for view in [header, tabs] { view.translatesAutoresizingMaskIntoConstraints = false }
+
+        container.addSubview(header)
+        container.addSubview(tabs)
+        container.addSubview(chromeStack)
+        root.addSubview(container)
+
+        NSLayoutConstraint.activate([
+            container.topAnchor.constraint(equalTo: root.topAnchor),
+            container.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            container.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+
+            header.topAnchor.constraint(equalTo: container.safeAreaLayoutGuide.topAnchor),
+            header.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            header.heightAnchor.constraint(equalToConstant: 60),
+
+            tabs.topAnchor.constraint(equalTo: header.bottomAnchor),
+            tabs.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
+            tabs.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -16),
+            tabs.heightAnchor.constraint(equalToConstant: 40),
+
+            chromeStack.topAnchor.constraint(equalTo: tabs.bottomAnchor, constant: 16),
+            chromeStack.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            chromeStack.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            chromeStack.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -8),
+
+            // The lists now start at the top of the screen, behind the glass.
+            bodyStack.topAnchor.constraint(equalTo: root.topAnchor)
+        ])
+
+        // White blocks would hide the glass.
+        for view in [header, tabs] + ordered {
+            view.backgroundColor = .clear
+            view.clearOpaqueWhiteBackgrounds()
+        }
+        container.applyGlassBackground(cornerRadius: 0)
+
+        for table in [mSummaryTableView, mMyInventoryTableView] {
+            table?.contentInsetAdjustmentBehavior = .never
+            table?.backgroundColor = .clear
+        }
+        objc_setAssociatedObject(self, &GlassTopKeys.container, container, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+    }
+
+    /// Keeps the first row just below the glass bar, whatever its current height.
+    func updateGlassTopInsets() {
+        guard let container = glassTop else { return }
+        let inset = container.frame.height
+        for table in [mSummaryTableView, mMyInventoryTableView] {
+            guard let table, abs(table.contentInset.top - inset) > 0.5 else { continue }
+            let wasAtTop = table.contentOffset.y <= -table.contentInset.top + 1
+            table.contentInset.top = inset
+            table.verticalScrollIndicatorInsets.top = inset
+            if wasAtTop { table.setContentOffset(CGPoint(x: 0, y: -inset), animated: false) }
         }
     }
 }
