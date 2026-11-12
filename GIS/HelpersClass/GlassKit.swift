@@ -354,7 +354,10 @@ enum GlassStyler {
             scrolls.forEach { $0.backgroundColor = .clear }
 
             // No action bar and no tab bar: a thin glass strip over the safe area, so rows fade out behind it.
-            if bars.isEmpty, controller.tabBarController == nil, root.safeAreaInsets.bottom > 0,
+            // Popup sheets (such as Choose Customer) keep their own rounded bottom edge, so they get no strip.
+            let isPopup = controller.isBeingPresented || controller.presentingViewController != nil
+                || controller.navigationController?.presentingViewController != nil
+            if bars.isEmpty, !isPopup, controller.tabBarController == nil, root.safeAreaInsets.bottom > 0,
                !root.subviews.contains(where: { $0 is GlassBottomStripView }) {
                 let strip = GlassBottomStripView()
                 strip.translatesAutoresizingMaskIntoConstraints = false
