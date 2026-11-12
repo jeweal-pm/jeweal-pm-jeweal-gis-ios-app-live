@@ -154,6 +154,7 @@ enum GlassStyler {
     @available(iOS 26.0, *)
     private static func styleScrollUnderTop(of controller: UIViewController) {
         guard !(controller is InventoryPage) else { return } // Inventory builds its own glass bar
+        guard !(controller is CustomerPicker) else { return } // Choose Customer builds its own bar and floating search
         let root = controller.view!
         root.layoutIfNeeded()
         guard root.bounds.width > 0 else { return }
@@ -226,6 +227,7 @@ enum GlassStyler {
             var candidate = field.superview
             var depth = 0
             while let view = candidate, view !== root, depth < 4 {
+                if view.subviews.contains(where: { $0 is GlassBackgroundView }) { break } // already glass (set by the screen)
                 if view.layer.cornerRadius >= 12, view.layer.borderWidth > 0, view.bounds.height <= 64 {
                     view.layer.borderWidth = 0
                     view.applyGlassBackground(capsule: true)

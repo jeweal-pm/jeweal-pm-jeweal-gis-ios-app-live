@@ -117,8 +117,14 @@ class CustomerPicker: UIViewController , UITableViewDelegate ,UITableViewDataSou
     
     var delegate:GetCustomerDataDelegate? = nil
     
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if #available(iOS 26.0, *) { updateGlassInsets() }
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
+        if #available(iOS 26.0, *) { installGlassFloatingSearch() }
         mUserLoginToken = UserDefaults.standard.string(forKey: "token")
         mUserLoginTokenPos = UserDefaults.standard.string(forKey: "token_pos")
         
@@ -691,4 +697,93 @@ class CustomerPicker: UIViewController , UITableViewDelegate ,UITableViewDataSou
         mGetCustomers()
     }
     
+}
+
+// MARK: - Liquid Glass: short top bar, floating search pill and a separate round filter button (iOS 26+)
+
+private enum CustomerPickerGlassKeys {
+    static var installed: UInt8 = 0
+    static var searchRow: UInt8 = 0
+}
+
+@available(iOS 26.0, *)
+extension CustomerPicker {
+
+    /// The glass bar covers only the title row. The search pill floats over the list (rows pass behind it), and the
+    /// filter button becomes its own round glass button next to the pill. If the layout is not as expected, nothing changes.
+    func installGlassFloatingSearch() {
+        guard objc_getAssociatedObject(self, &CustomerPickerGlassKeys.installed) == nil,
+              let table = mCustomerTableView, let root = table.superview, root === view,
+              let header = root.subviews.first(where: { mHCustomerLABEL.isDescendant(of: $0) }),
+              let searchRow = root.subviews.first(where: { mSearchField.isDescendant(of: $0) }),
+              let pill = searchRow.subviews.first(where: { mSearchField.isDescendant(of: $0) }),
+              let mic = pill.subviews.first(where: { $0.subviews.contains { $0 === sMicImage } || sMicImage.isDescendant(of: $0) }),
+              let filter = pill.subviews.last(where: { $0 !== mic && !($0 is UITextField) && $0.frame.minX > mic.frame.maxX - 1 })
+        else { return }
+
+        // The list starts at the top of the screen, behind the bar and the search pill.
+        let held = root.constraints.first { $0.isActive && $0.firstItem === table && $0.firstAttribute == .top }
+        held?.isActive = false
+        table.topAnchor.constraint(equalTo: root.topAnchor).isActive = true
+        table.contentInsetAdjustmentBehavior = .never
+        table.backgroundColor = .clear
+
+        // Bar behind the title row only.
+        let bar = GlassBarView()
+        bar.translatesAutoresizingMaskIntoConstraints = false
+        bar.isUserInteractionEnabled = false
+        root.sendSubviewToBack(table)
+        root.insertSubview(bar, aboveSubview: table)
+        NSLayoutConstraint.activate([
+            bar.topAnchor.constraint(equalTo: root.topAnchor),
+            bar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            bar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            bar.bottomAnchor.constraint(equalTo: header.bottomAnchor)
+        ])
+        bar.applyGlassBackground(cornerRadius: 0)
+        header.backgroundColor = .clear
+        header.clearOpaqueWhiteBackgrounds()
+        // Not tracked by the bar: the inset below also has to clear the search row (see updateGlassInsets).
+
+        // Filter becomes its own round button, to the right of the pill.
+        filter.removeFromSuperview()
+        searchRow.addSubview(filter)
+        filter.translatesAutoresizingMaskIntoConstraints = false
+        filter.constraints.filter { $0.isActive && $0.secondItem == nil && ($0.firstAttribute == .width || $0.firstAttribute == .height) }
+            .forEach { $0.isActive = false }
+        searchRow.constraints.filter { $0.isActive && ($0.firstItem === pill || $0.secondItem === pill) && ($0.firstAttribute == .trailing || $0.secondAttribute == .trailing) }
+            .forEach { $0.isActive = false }
+        NSLayoutConstraint.activate([
+            filter.trailingAnchor.constraint(equalTo: searchRow.trailingAnchor),
+            filter.centerYAnchor.constraint(equalTo: searchRow.centerYAnchor),
+            filter.widthAnchor.constraint(equalToConstant: 40),
+            filter.heightAnchor.constraint(equalToConstant: 40),
+            pill.trailingAnchor.constraint(equalTo: filter.leadingAnchor, constant: -8)
+        ])
+        filter.backgroundColor = .clear
+        filter.applyGlassBackground(capsule: true, tint: UIColor.white.withAlphaComponent(0.55))
+
+        // The pill floats as glass; the search row has no background of its own.
+        searchRow.backgroundColor = .clear
+        pill.layer.borderWidth = 0
+        pill.backgroundColor = .clear
+        pill.clearOpaqueWhiteBackgrounds()
+        filter.clearOpaqueWhiteBackgrounds()
+        pill.applyGlassBackground(capsule: true, tint: UIColor.white.withAlphaComponent(0.55))
+
+        objc_setAssociatedObject(self, &CustomerPickerGlassKeys.searchRow, searchRow, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        objc_setAssociatedObject(self, &CustomerPickerGlassKeys.installed, bar, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+    }
+
+    /// Rows start below the search pill (and the customer summary when it shows).
+    func updateGlassInsets() {
+        guard let searchRow = objc_getAssociatedObject(self, &CustomerPickerGlassKeys.searchRow) as? UIView,
+              let table = mCustomerTableView else { return }
+        let inset = searchRow.frame.maxY + 8
+        guard abs(table.contentInset.top - inset) > 0.5 else { return }
+        let atTop = table.contentOffset.y <= -table.contentInset.top + 1
+        table.contentInset.top = inset
+        table.verticalScrollIndicatorInsets.top = inset
+        if atTop { table.setContentOffset(CGPoint(x: 0, y: -inset), animated: false) }
+    }
 }
