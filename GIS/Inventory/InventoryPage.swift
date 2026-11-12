@@ -3425,20 +3425,21 @@ extension InventoryPage {
         ])
         // The room below the last row has to hold it, above the bar.
         root.subviews.compactMap { $0 as? GlassBottomInsetView }.first?.extra = { [weak showMore] in
-            (showMore?.isHidden ?? true) ? 0 : 40
+            (showMore?.isHidden ?? true) ? 0 : 64
         }
         objc_setAssociatedObject(self, &GlassTopKeys.showMore, true, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     }
 
     private func positionShowMore(in table: UITableView) {
         guard let showMore = mShowMoreInventory, showMore.superview === table else { return }
-        showMore.frame = CGRect(x: 0, y: table.contentSize.height, width: table.bounds.width, height: 40)
+        // 12 pt above and 12 pt below the 40 pt button, so it does not crowd the last row or the bar.
+        showMore.frame = CGRect(x: 0, y: table.contentSize.height + 12, width: table.bounds.width, height: 40)
         table.bringSubviewToFront(showMore)
         // Re-measure the room below the list only when it no longer matches, so this cannot loop.
         if let tracker = view.subviews.compactMap({ $0 as? GlassBottomInsetView }).first {
             // Set every time: the bar tracker may not have existed yet when Show More was first placed.
-            tracker.extra = { [weak showMore] in (showMore?.isHidden ?? true) ? 0 : 40 }
-            if abs(table.contentInset.bottom - (tracker.bounds.height + (showMore.isHidden ? 0 : 40))) > 0.5 {
+            tracker.extra = { [weak showMore] in (showMore?.isHidden ?? true) ? 0 : 64 }
+            if abs(table.contentInset.bottom - (tracker.bounds.height + (showMore.isHidden ? 0 : 64))) > 0.5 {
                 tracker.setNeedsLayout()
             }
         }
