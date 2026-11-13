@@ -107,6 +107,20 @@ class SKUProductSummary: UIViewController , UITableViewDelegate, UITableViewData
     private var productShareOptionsOverlay: UIView?
     private var productPDFURL: URL?
     private var productIDForPDF = ""
+    /// Every product id the detail data carries, in the order the share (PDF) API should be asked about them.
+    /// The API answers "No products found" for an id it does not know, so the next one is tried.
+    private var shareIDCandidates: [String] = []
+
+    private func registerShareCandidates(from data: NSDictionary) {
+        let keys = ["product_id", "parentproduct_id", "main_po_product_id", "baseVariant_id", "po_product_id", "id", "_id"]
+        var ids = keys.compactMap { key -> String? in
+            let value = "\(data[key] ?? "")".trimmingCharacters(in: .whitespacesAndNewlines)
+            return value.isEmpty || value == "<null>" || value == "--" ? nil : value
+        }
+        ids.append(mKey.trimmingCharacters(in: .whitespacesAndNewlines))
+        var seen = Set<String>()
+        shareIDCandidates = ids.filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
     private let productHeaderHeight: CGFloat = 56
     private let usesSwiftUIProductSummary = true
     private let swiftUIViewModel = GISProductSummaryViewModel()
@@ -259,6 +273,7 @@ class SKUProductSummary: UIViewController , UITableViewDelegate, UITableViewData
     private func applySwiftUIProductData(_ data: NSDictionary) {
         let product = GISProductSummary(data: data, fallbackStockID: "")
         productIDForPDF = product.shareID == "--" ? mKey : product.shareID
+        registerShareCandidates(from: data)
         DispatchQueue.main.async { [weak self] in
             self?.swiftUIViewModel.load(data)
         }
@@ -541,10 +556,21 @@ class SKUProductSummary: UIViewController , UITableViewDelegate, UITableViewData
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let exportType = mType.lowercased() == "catalog" ? "catalog" : "inventory"
         showProductLoading()
+
+        // First choice is the id this screen already uses; if the server does not know it, try the other ids
+        // the detail carries, then the same ids as the other kind of product (inventory / catalog).
+        let otherType = exportType == "catalog" ? "inventory" : "catalog"
+        var attempts: [(id: String, type: String)] = [(productId, exportType)]
+        attempts += shareIDCandidates.map { ($0, exportType) }
+        attempts += shareIDCandidates.prefix(2).map { ($0, otherType) }
+        var seen = Set<String>()
+        attempts = attempts.filter { seen.insert("\($0.id)|\($0.type)").inserted }
+        let first = attempts.removeFirst()
         requestProductPDF(
-            productId: productId,
-            exportType: exportType,
-            websiteURL: websiteURL.isEmpty ? "ios.gis247.net" : websiteURL
+            productId: first.id,
+            exportType: first.type,
+            websiteURL: websiteURL.isEmpty ? "ios.gis247.net" : websiteURL,
+            remaining: attempts
         )
     }
 
@@ -552,7 +578,8 @@ class SKUProductSummary: UIViewController , UITableViewDelegate, UITableViewData
         productId: String,
         exportType: String,
         websiteURL: String,
-        usingLegacyProductID: Bool = false
+        usingLegacyProductID: Bool = false,
+        remaining: [(id: String, type: String)] = []
     ) {
         let params: [String: Any] = [
             "product_id": usingLegacyProductID ? productId : [productId],
@@ -577,14 +604,26 @@ class SKUProductSummary: UIViewController , UITableViewDelegate, UITableViewData
                     productId: productId,
                     exportType: exportType,
                     websiteURL: websiteURL,
-                    usingLegacyProductID: true
+                    usingLegacyProductID: true,
+                    remaining: remaining
                 )
                 return
             }
 
+            let pdfURLString = self.pdfURLString(from: response)
+            let succeeded = status && "\(response.value(forKey: "code") ?? "")" == "200" && URL(string: pdfURLString) != nil
+            if !succeeded, let next = remaining.first {
+                // "No products found" for this id: ask about the next id / type instead of failing.
+                self.requestProductPDF(
+                    productId: next.id,
+                    exportType: next.type,
+                    websiteURL: websiteURL,
+                    remaining: Array(remaining.dropFirst())
+                )
+                return
+            }
             self.stopProductLoading()
 
-            let pdfURLString = self.pdfURLString(from: response)
             print("========== PRODUCT PDF RESPONSE ==========")
             print("Share product_id =", [productId])
             print("Share type =", exportType)
@@ -988,6 +1027,7 @@ class SKUProductSummary: UIViewController , UITableViewDelegate, UITableViewData
         productIDForPDF = shareProductID.isEmpty
             ? mKey.trimmingCharacters(in: .whitespacesAndNewlines)
             : shareProductID
+        registerShareCandidates(from: mData)
 
         if isCatalogProduct {
             // Catalog products are not stock records, so no Stock ID exists.
