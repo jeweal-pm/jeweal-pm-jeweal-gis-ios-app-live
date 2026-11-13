@@ -53,29 +53,76 @@ public class StoreItem: UITableViewCell {
         super.setSelected(selected, animated: animated)
     }
 
-    /// Rows sit directly on the glass sheet: transparent, name on the left and the
-    /// domain on the right (the storyboard splits the row into two equal white halves).
+    private let iconView = UIImageView()
+    private let textStack = UIStackView()
+    private var didBuildLayout = false
+    private var textLeadingConstraint: NSLayoutConstraint?
+
+    /// Rows sit directly on the white sheet (design "Organization"): a round icon on the left, the name over the
+    /// domain in grey. The storyboard's two-column row is replaced; its labels and the full-row select button stay.
     private func styleForGlassSheet() {
         backgroundColor = .clear
         contentView.backgroundColor = .clear
+        selectionStyle = .none
         clearBackgrounds(in: contentView)
+        guard !didBuildLayout, let host = mSelect.superview else { return }
+        didBuildLayout = true
 
-        guard let nameContainer = mStoreName.superview,
-              let domainContainer = mStoreDomain.superview else { return }
-        (nameContainer.superview as? UIStackView)?.distribution = .fill
-        (nameContainer.superview as? UIStackView)?.spacing = 8
-        // The fixed 40pt container heights would fight the 48pt row.
-        [nameContainer, domainContainer].forEach { container in
-            container.constraints
-                .filter { $0.firstAttribute == .height && $0.secondItem == nil }
-                .forEach { $0.isActive = false }
-        }
-        nameContainer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        domainContainer.setContentHuggingPriority(.required, for: .horizontal)
-        domainContainer.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let storyboardRow = mStoreName.superview?.superview?.superview
         mStoreName.font = UIFont(name: "SegoeUI", size: 16) ?? .systemFont(ofSize: 16)
-        mStoreDomain.font = UIFont(name: "SegoeUI", size: 14) ?? .systemFont(ofSize: 14)
-        mStoreDomain.textAlignment = .right
+        mStoreName.textColor = UIColor(white: 0.1, alpha: 1)
+        mStoreName.textAlignment = .left
+        mStoreDomain.font = UIFont(name: "SegoeUI", size: 13) ?? .systemFont(ofSize: 13)
+        mStoreDomain.textColor = UIColor(white: 0.6, alpha: 1)
+        mStoreDomain.textAlignment = .left
+
+        textStack.axis = .vertical
+        textStack.spacing = 2
+        textStack.alignment = .leading
+        textStack.translatesAutoresizingMaskIntoConstraints = false
+        [mStoreName, mStoreDomain].forEach { label in
+            label.translatesAutoresizingMaskIntoConstraints = false
+            textStack.addArrangedSubview(label)
+        }
+        storyboardRow?.isHidden = true
+
+        iconView.translatesAutoresizingMaskIntoConstraints = false
+        iconView.contentMode = .scaleAspectFit
+        iconView.tintColor = UIColor(white: 0.78, alpha: 1)
+        iconView.layer.cornerRadius = 18
+        iconView.clipsToBounds = true
+        iconView.image = UIImage(systemName: "globe", withConfiguration: UIImage.SymbolConfiguration(pointSize: 28, weight: .ultraLight))
+
+        host.insertSubview(iconView, belowSubview: mSelect)
+        host.insertSubview(textStack, belowSubview: mSelect)
+        let textLeading = textStack.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 24)
+        textLeadingConstraint = textLeading
+        NSLayoutConstraint.activate([
+            iconView.leadingAnchor.constraint(equalTo: host.leadingAnchor, constant: 16),
+            iconView.centerYAnchor.constraint(equalTo: host.centerYAnchor),
+            iconView.widthAnchor.constraint(equalToConstant: 36),
+            iconView.heightAnchor.constraint(equalToConstant: 36),
+            textLeading,
+            textStack.trailingAnchor.constraint(lessThanOrEqualTo: host.trailingAnchor),
+            textStack.centerYAnchor.constraint(equalTo: host.centerYAnchor)
+        ])
+    }
+
+    /// Organizations show the icon (the organization's logo when the data carries one, else a globe); stores are a plain name.
+    func configure(showsIcon: Bool, logoURL: String?) {
+        iconView.isHidden = !showsIcon
+        // Without the icon the name starts where the icon would have.
+        textLeadingConstraint?.constant = showsIcon ? 24 : -36
+        mStoreDomain.isHidden = !showsIcon || (mStoreDomain.text ?? "").isEmpty
+        guard showsIcon else { return }
+        iconView.sd_cancelCurrentImageLoad()
+        iconView.image = UIImage(systemName: "globe", withConfiguration: UIImage.SymbolConfiguration(pointSize: 28, weight: .ultraLight))
+        iconView.contentMode = .scaleAspectFit
+        if let logoURL, let url = URL(string: logoURL), ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+            iconView.sd_setImage(with: url, placeholderImage: iconView.image) { [weak self] image, _, _, _ in
+                if image != nil { self?.iconView.contentMode = .scaleAspectFill }
+            }
+        }
     }
 
     private func clearBackgrounds(in view: UIView) {
@@ -338,7 +385,7 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
             .first { $0.firstItem === headerView && $0.firstAttribute == .top }?.constant = -3
         storeTableTopConstraint = mStoreView.constraints
             .first { $0.firstItem === mStoreTableView && $0.firstAttribute == .top }
-        storeTableTopConstraint?.constant = mOrganizationSubtitle.isHidden ? -2 : 10
+        storeTableTopConstraint?.constant = 0
         mStoreView.constraints
             .first { $0.firstItem === mStoreTableView && $0.firstAttribute == .leading }?.constant = 24
         mStoreView.constraints
@@ -348,20 +395,15 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
 
         mStoreView.backgroundColor = .clear
 
-        // Design: 363x424 card, top corners 34pt and bottom corners 58pt (they follow the screen's rounded corners).
-        let effectView: UIVisualEffectView
-        if #available(iOS 26.0, *) {
-            effectView = UIVisualEffectView(effect: UIGlassEffect(style: .regular))
-            effectView.cornerConfiguration = .corners(
-                topLeftRadius: .fixed(34),
-                topRightRadius: .fixed(34),
-                bottomLeftRadius: .fixed(58),
-                bottomRightRadius: .fixed(58)
-            )
-        } else {
-            // Before iOS 26 there is no Liquid Glass: use a light frosted blur with the same corners.
-            effectView = StoreCardBlurView(effect: UIBlurEffect(style: .systemThinMaterialLight))
-        }
+        // Design "Organization": a white 363x424 card with top corners 34pt and bottom corners 58pt (they follow the
+        // screen's rounded corners) and a soft shadow all around.
+        let effectView = StoreCardBlurView(effect: nil)
+        effectView.contentView.backgroundColor = .white
+        mStoreView.clipsToBounds = false
+        mStoreView.layer.shadowColor = UIColor.black.cgColor
+        mStoreView.layer.shadowOpacity = 0.16
+        mStoreView.layer.shadowRadius = 24
+        mStoreView.layer.shadowOffset = CGSize(width: 0, height: 10)
         effectView.isUserInteractionEnabled = false
         effectView.translatesAutoresizingMaskIntoConstraints = false
         mStoreView.insertSubview(effectView, at: 0)
@@ -379,12 +421,10 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
         mStoreHeader.font = UIFont(name: "SegoeUI-Semibold", size: 17)
             ?? UIFont.systemFont(ofSize: 17, weight: .semibold)
 
-        // With the subtitle the list starts lower, so the subtitle stays with the title.
-        storeTableTopConstraint?.constant = 10
-        guard mOrganizationSubtitle.superview == nil else {
-            mOrganizationSubtitle.isHidden = false
-            return
-        }
+        // The new design has the title only, then the list.
+        storeTableTopConstraint?.constant = 0
+        mOrganizationSubtitle.isHidden = true
+        guard mOrganizationSubtitle.superview == nil else { return }
 
         mOrganizationSubtitle.translatesAutoresizingMaskIntoConstraints = false
         mOrganizationSubtitle.text = "Select an organization to continue"
@@ -1431,7 +1471,10 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
                 if mKey == "org" {
                     cells.mStoreName.text = mData.value(forKey: "organization") as? String
                     cells.mStoreDomain.text = mData.value(forKey: "domain") as? String
-                    
+                    let logo = ["logo", "organization_logo", "logo_url", "image", "organization_image"]
+                        .compactMap { "\(mData[$0] ?? "")".trimmingCharacters(in: .whitespacesAndNewlines) }
+                        .first { !$0.isEmpty && $0 != "<null>" }
+                    cells.configure(showsIcon: true, logoURL: logo)
                 }else if mKey == "store"{
                     
                     // Some vouchers have no name set; fall back to the location name.
@@ -1441,6 +1484,7 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
                         ? mData.value(forKey: "location_name") as? String
                         : voucherName
                     cells.mStoreDomain.text = ""
+                    cells.configure(showsIcon: false, logoURL: nil)
                 }
             }
             return cells
@@ -1520,7 +1564,7 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
     }
     
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        return 48
+        return mKey == "org" ? 68 : 48
         
     }
 }
