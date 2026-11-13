@@ -1635,6 +1635,7 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
                 }
 
                 UserDefaults.standard.set(logoURL, forKey: self.brandLogoURLKey)
+                OrganizationLogoCache.saveForCurrentOrganization(logoURL)
                 self.mOrganizationImage.contentMode = .scaleAspectFit
                 self.mOrganizationImage.downlaodImageFromUrl(urlString: logoURL)
             }

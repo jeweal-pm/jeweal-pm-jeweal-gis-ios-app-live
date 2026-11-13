@@ -434,6 +434,7 @@ class LanguageController: UIViewController , UITableViewDelegate ,  UITableViewD
                             let brandLogoURL = "\(mData.value(forKey: "brand_logo") ?? "")"
                             // Keep the active company's logo available to Home as well.
                             UserDefaults.standard.set(brandLogoURL, forKey: "brand_logo")
+                            OrganizationLogoCache.saveForCurrentOrganization(brandLogoURL)
                             self.mBrandImage.downlaodImageFromUrl(urlString: brandLogoURL)
 //                            self.mProfilePicture.downlaodImageFromUrl(urlString: "\(mData.value(forKey: "myProfile") ?? "")")
                             let profileURL = "\(mData.value(forKey: "myProfile") ?? "")"

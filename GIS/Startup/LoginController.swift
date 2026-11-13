@@ -12,6 +12,30 @@ import Alamofire
 import Security
 
 
+/// Company logos for the Organization picker. The organization list itself carries no logo; the logo (`brand_logo`)
+/// arrives with the profile after login, so it is remembered per organization and shown the next time the list opens.
+enum OrganizationLogoCache {
+    private static let key = "brand_logo_by_organization"
+
+    /// Remembers `url` as the logo of the organization currently logged in.
+    static func saveForCurrentOrganization(_ url: String) {
+        let logo = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !logo.isEmpty, let orgId = UserDefaults.standard.string(forKey: "organization_id"), !orgId.isEmpty else { return }
+        var all = UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]
+        all[orgId] = logo
+        UserDefaults.standard.set(all, forKey: key)
+    }
+
+    static func url(for organizationId: String) -> String? {
+        // The logo already cached for the current session counts for the current organization.
+        if let saved = UserDefaults.standard.string(forKey: "brand_logo"), !saved.isEmpty,
+           UserDefaults.standard.string(forKey: "organization_id") == organizationId {
+            saveForCurrentOrganization(saved)
+        }
+        return (UserDefaults.standard.dictionary(forKey: key) as? [String: String])?[organizationId]
+    }
+}
+
 /// Frosted blur with different top (34pt) and bottom (58pt) corner radii, for iOS versions without Liquid Glass.
 private final class StoreCardBlurView: UIVisualEffectView {
     private let cornerMask = CAShapeLayer()
@@ -120,7 +144,7 @@ public class StoreItem: UITableViewCell {
         iconView.contentMode = .scaleAspectFit
         if let logoURL, let url = URL(string: logoURL), ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
             iconView.sd_setImage(with: url, placeholderImage: iconView.image) { [weak self] image, _, _, _ in
-                if image != nil { self?.iconView.contentMode = .scaleAspectFill }
+                if image != nil { self?.iconView.contentMode = .scaleAspectFit; self?.iconView.backgroundColor = .white }
             }
         }
     }
@@ -1471,9 +1495,11 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
                 if mKey == "org" {
                     cells.mStoreName.text = mData.value(forKey: "organization") as? String
                     cells.mStoreDomain.text = mData.value(forKey: "domain") as? String
-                    let logo = ["logo", "organization_logo", "logo_url", "image", "organization_image"]
-                        .compactMap { "\(mData[$0] ?? "")".trimmingCharacters(in: .whitespacesAndNewlines) }
-                        .first { !$0.isEmpty && $0 != "<null>" }
+                    let orgLogoKeys = ["logo", "organization_logo", "logo_url", "brand_logo"]
+                    let logo = (mData["organization_id"] as? String).flatMap { OrganizationLogoCache.url(for: $0) }
+                        ?? orgLogoKeys
+                            .compactMap { "\(mData[$0] ?? "")".trimmingCharacters(in: .whitespacesAndNewlines) }
+                            .first { !$0.isEmpty && $0 != "<null>" }
                     cells.configure(showsIcon: true, logoURL: logo)
                 }else if mKey == "store"{
                     
