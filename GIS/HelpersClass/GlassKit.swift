@@ -781,7 +781,12 @@ enum GlassFloatingSearch {
             var enclosingStack: UIStackView?
             var climbing: UIView? = field
             while let view = climbing, view !== searchRow {
-                if let stack = view.superview as? UIStackView, stack.arrangedSubviews.contains(view) { enclosingStack = stack; break }
+                // Only a stack that arranges the pill itself (an outlined, rounded view) next to separate buttons counts;
+                // a stack inside the pill (search icon, field, mic, scan) is the pill's own content.
+                if let stack = view.superview as? UIStackView, stack.arrangedSubviews.contains(view) {
+                    if view.layer.cornerRadius >= 12 || view.layer.borderWidth > 0 { enclosingStack = stack }
+                    break
+                }
                 climbing = view.superview
             }
             if let stack = enclosingStack {

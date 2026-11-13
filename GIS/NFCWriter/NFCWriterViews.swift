@@ -58,36 +58,35 @@ struct NFCWriterProduct: Identifiable, Equatable {
         if productId.isEmpty { print("NFCWriter: no product id on order line, keys = \(item.allKeys)") }
     }
 
-    /// The kind of order a purchase-history order or one of its lines belongs to ("pos_order", "custom_order", ...),
-    /// or nil when the data does not say.
-    private static func orderKind(of dictionary: NSDictionary) -> String? {
-        for key in ["order_type", "orderType", "transaction_type", "sale_type", "invoice_type"] {
-            let value = "\(dictionary[key] ?? "")".trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            if !value.isEmpty, value != "<null>", value != "(null)" { return value }
-        }
-        return nil
+    /// POS sales are the orders numbered "<store code><digits>" (IOS06, IOS34). The other kinds carry a dash or no
+    /// letters: custom orders (CO-12), reserves (RS-004), repairs (RO-1), exchanges (EX-1), quotations (QIOS-03) and
+    /// online orders (21). An order without a number cannot be told apart, so it is kept.
+    private static func isPOSOrder(_ order: NSDictionary) -> Bool {
+        let number = "\(order["order_no"] ?? "")".trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !number.isEmpty, number != "<null>" else { return true }
+        return number.range(of: #"^[A-Za-z]+\d+$"#, options: .regularExpression) != nil
     }
 
-    /// "pos", "pos_order", "pos-order", "pos order"; not words that merely contain the letters (deposit).
-    private static func isPOS(_ kind: String) -> Bool {
-        kind == "pos" || kind == "posorder" || kind.hasPrefix("pos_") || kind.hasPrefix("pos-") || kind.hasPrefix("pos ")
+    /// Only lines of stock the shop actually sold can get a link: custom designs and made-to-order lines have no
+    /// stock id, so the product page cannot be found for them.
+    private static func isLinkable(_ line: NSDictionary) -> Bool {
+        let stock = "\(line["stock_id"] ?? "")".trimmingCharacters(in: .whitespacesAndNewlines)
+        if stock.isEmpty || stock == "<null>" || stock == "-" || stock == "--" { return false }
+        let design = "\(line["isDesign"] ?? line["is_design"] ?? "")".lowercased()
+        return !["1", "true", "yes"].contains(design)
     }
 
-    /// Flattens the cart lines of the purchase-history orders into one product list. Only POS items are offered;
-    /// lines of custom, repair or other order types are left out. When the data does not say what kind an order is,
-    /// the line is kept, because nothing can be ruled out.
+    /// Flattens the cart lines of the purchase-history orders into one product list. Only POS items are offered:
+    /// lines of custom, reserve, repair, exchange, quotation and online orders are left out.
     static func products(fromOrders orders: NSArray) -> [NFCWriterProduct] {
         var result = [NFCWriterProduct]()
         for (orderIndex, order) in orders.enumerated() {
             guard let order = order as? NSDictionary,
-                  let cart = order["cart"] as? NSArray else { continue }
-            if orderIndex == 0 { print("NFCWriter: order keys = \(order.allKeys), kind = \(orderKind(of: order) ?? "none")") }
+                  let cart = order["cart"] as? NSArray,
+                  isPOSOrder(order) else { continue }
             let date = "\(order["date"] ?? "")"
-            let orderKindValue = orderKind(of: order)
             for (itemIndex, item) in cart.enumerated() {
-                guard let item = item as? NSDictionary else { continue }
-                // A line's own order type wins over the order's.
-                if let kind = orderKind(of: item) ?? orderKindValue, !isPOS(kind) { continue }
+                guard let item = item as? NSDictionary, isLinkable(item) else { continue }
                 result.append(NFCWriterProduct(item: item, date: date, id: "\(orderIndex)-\(itemIndex)"))
             }
         }
