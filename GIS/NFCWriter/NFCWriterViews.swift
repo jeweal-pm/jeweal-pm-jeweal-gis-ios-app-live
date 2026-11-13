@@ -58,15 +58,36 @@ struct NFCWriterProduct: Identifiable, Equatable {
         if productId.isEmpty { print("NFCWriter: no product id on order line, keys = \(item.allKeys)") }
     }
 
-    /// Flattens every cart line of the purchase-history orders into one product list.
+    /// The kind of order a purchase-history order or one of its lines belongs to ("pos_order", "custom_order", ...),
+    /// or nil when the data does not say.
+    private static func orderKind(of dictionary: NSDictionary) -> String? {
+        for key in ["order_type", "orderType", "transaction_type", "sale_type", "invoice_type"] {
+            let value = "\(dictionary[key] ?? "")".trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            if !value.isEmpty, value != "<null>", value != "(null)" { return value }
+        }
+        return nil
+    }
+
+    /// "pos", "pos_order", "pos-order", "pos order"; not words that merely contain the letters (deposit).
+    private static func isPOS(_ kind: String) -> Bool {
+        kind == "pos" || kind == "posorder" || kind.hasPrefix("pos_") || kind.hasPrefix("pos-") || kind.hasPrefix("pos ")
+    }
+
+    /// Flattens the cart lines of the purchase-history orders into one product list. Only POS items are offered;
+    /// lines of custom, repair or other order types are left out. When the data does not say what kind an order is,
+    /// the line is kept, because nothing can be ruled out.
     static func products(fromOrders orders: NSArray) -> [NFCWriterProduct] {
         var result = [NFCWriterProduct]()
         for (orderIndex, order) in orders.enumerated() {
             guard let order = order as? NSDictionary,
                   let cart = order["cart"] as? NSArray else { continue }
+            if orderIndex == 0 { print("NFCWriter: order keys = \(order.allKeys), kind = \(orderKind(of: order) ?? "none")") }
             let date = "\(order["date"] ?? "")"
+            let orderKindValue = orderKind(of: order)
             for (itemIndex, item) in cart.enumerated() {
                 guard let item = item as? NSDictionary else { continue }
+                // A line's own order type wins over the order's.
+                if let kind = orderKind(of: item) ?? orderKindValue, !isPOS(kind) { continue }
                 result.append(NFCWriterProduct(item: item, date: date, id: "\(orderIndex)-\(itemIndex)"))
             }
         }
