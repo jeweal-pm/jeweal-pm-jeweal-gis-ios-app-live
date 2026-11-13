@@ -26,6 +26,12 @@ enum OrganizationLogoCache {
         UserDefaults.standard.set(all, forKey: key)
     }
 
+    static func save(_ url: String, forOrganization organizationId: String) {
+        var all = UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]
+        all[organizationId] = url
+        UserDefaults.standard.set(all, forKey: key)
+    }
+
     static func url(for organizationId: String) -> String? {
         // The logo already cached for the current session counts for the current organization.
         if let saved = UserDefaults.standard.string(forKey: "brand_logo"), !saved.isEmpty,
@@ -33,6 +39,53 @@ enum OrganizationLogoCache {
             saveForCurrentOrganization(saved)
         }
         return (UserDefaults.standard.dictionary(forKey: key) as? [String: String])?[organizationId]
+    }
+}
+
+/// Reads the logo of organizations that have none cached yet, so the picker can show it before the user enters one.
+/// For each such organization it signs in with the saved credentials, reads `brand_logo` from the profile and signs out
+/// again. It uses its own tokens and never touches the stored session. Organizations that ask for a one-time code,
+/// or that fail in any way, are skipped.
+enum OrganizationLogoFetcher {
+    private static var isRunning = false
+
+    static func fetchMissing(organizations: [NSDictionary], username: String, password: String, onLogo: @escaping () -> Void) {
+        guard !isRunning, !username.isEmpty, !password.isEmpty, Reachability.isConnectedToNetwork() else { return }
+        let pending = organizations.compactMap { $0["organization_id"] as? String }
+            .filter { !$0.isEmpty && OrganizationLogoCache.url(for: $0) == nil }
+        guard !pending.isEmpty else { return }
+        isRunning = true
+        next(Array(pending.prefix(12)), username: username, password: password, onLogo: onLogo)
+    }
+
+    private static func next(_ ids: [String], username: String, password: String, onLogo: @escaping () -> Void) {
+        guard let orgId = ids.first else { isRunning = false; return }
+        let rest = Array(ids.dropFirst())
+        func finish() { next(rest, username: username, password: password, onLogo: onLogo) }
+
+        let appVersion = "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] ?? "").\(Bundle.main.infoDictionary?["CFBundleVersion"] ?? "")"
+        let loginParams: [String: String] = ["username": username, "password": password, "organization_id": orgId,
+                                             "platform": mGetDeviceInfo(), "agent": appVersion]
+        AF.request(mLoginUser, method: .post, parameters: loginParams, encoding: JSONEncoding.default).responseJSON { response in
+            guard let json = response.value as? NSDictionary, json["code"] as? Int == 200,
+                  let data = json["data"] as? NSDictionary,
+                  "\(data["twofactorauth"] ?? "0")" == "0",
+                  case let token = "\(data["login_token"] ?? "")", !token.isEmpty, token != "<null>" else { finish(); return }
+
+            let headers: HTTPHeaders = ["Authorization": token, "agent": appVersion, "platform": mGetDeviceInfo()]
+            AF.request(mFetchProfileDetails, method: .post, parameters: nil, headers: headers).responseJSON { profile in
+                    if let profileJSON = profile.value as? NSDictionary, profileJSON["code"] as? Int == 200,
+                   let details = profileJSON["data"] as? NSDictionary,
+                   case let logo = "\(details["brand_logo"] ?? "")".trimmingCharacters(in: .whitespacesAndNewlines),
+                   !logo.isEmpty, logo != "<null>" {
+                    OrganizationLogoCache.save(logo, forOrganization: orgId)
+                    DispatchQueue.main.async { onLogo() }
+                }
+                // Sign out again so no session is left open for this organization.
+                let logoutParams: [String: String] = ["token": token, "platform": mGetDeviceInfo(), "agent": appVersion]
+                AF.request(mLogOutUser, method: .post, parameters: logoutParams, encoding: JSONEncoding.default).responseJSON { _ in finish() }
+            }
+        }
     }
 }
 
@@ -1010,6 +1063,14 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
                         self.mStoreTableView.dataSource = self
                         self.mStoreTableView.reloadData()
                         self.showStoreContentView()
+                        // Logos are not in the list; read the missing ones in the background and refresh as they arrive.
+                        OrganizationLogoFetcher.fetchMissing(
+                            organizations: organizationsForSelection.compactMap { $0 as? NSDictionary },
+                            username: self.mCredentialUserName, password: self.mCredentialPassword
+                        ) { [weak self] in
+                            guard let self, self.mKey == "org" else { return }
+                            self.mStoreTableView.reloadData()
+                        }
                     } else {
                         
                     }
