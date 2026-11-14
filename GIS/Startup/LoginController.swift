@@ -10,35 +10,42 @@ import AVFoundation
 import SafariServices
 import Alamofire
 import Security
+import SDWebImage
 
 
 /// Company logos for the Organization picker. The organization list itself carries no logo; the logo (`brand_logo`)
 /// arrives with the profile after login, so it is remembered per organization and shown the next time the list opens.
 enum OrganizationLogoCache {
-    private static let key = "brand_logo_by_organization"
+    // v2: older entries could belong to the wrong organization, so they are fetched again.
+    private static let key = "brand_logo_by_organization_v2"
 
     /// Remembers `url` as the logo of the organization currently logged in.
     static func saveForCurrentOrganization(_ url: String) {
         let logo = url.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !logo.isEmpty, let orgId = UserDefaults.standard.string(forKey: "organization_id"), !orgId.isEmpty else { return }
-        var all = UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]
-        all[orgId] = logo
-        UserDefaults.standard.set(all, forKey: key)
+        save(logo, forOrganization: orgId)
     }
 
     static func save(_ url: String, forOrganization organizationId: String) {
         var all = UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]
         all[organizationId] = url
         UserDefaults.standard.set(all, forKey: key)
+        prefetch([url])
+    }
+
+    /// Warms the image cache so the picker shows the logos the moment it opens.
+    static func prefetchAll() {
+        prefetch(Array((UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]).values))
+    }
+
+    private static func prefetch(_ urls: [String]) {
+        let list = urls.compactMap { URL(string: $0) }
+        guard !list.isEmpty else { return }
+        SDWebImagePrefetcher.shared.prefetchURLs(list)
     }
 
     static func url(for organizationId: String) -> String? {
-        // The logo already cached for the current session counts for the current organization.
-        if let saved = UserDefaults.standard.string(forKey: "brand_logo"), !saved.isEmpty,
-           UserDefaults.standard.string(forKey: "organization_id") == organizationId {
-            saveForCurrentOrganization(saved)
-        }
-        return (UserDefaults.standard.dictionary(forKey: key) as? [String: String])?[organizationId]
+        (UserDefaults.standard.dictionary(forKey: key) as? [String: String])?[organizationId]
     }
 }
 
@@ -50,18 +57,27 @@ enum OrganizationLogoFetcher {
     private static var isRunning = false
 
     static func fetchMissing(organizations: [NSDictionary], username: String, password: String, onLogo: @escaping () -> Void) {
+        print("OrgLogo fetchMissing: running=\(isRunning) hasUser=\(!username.isEmpty) hasPassword=\(!password.isEmpty) online=\(Reachability.isConnectedToNetwork())")
         guard !isRunning, !username.isEmpty, !password.isEmpty, Reachability.isConnectedToNetwork() else { return }
         let pending = organizations.compactMap { $0["organization_id"] as? String }
             .filter { !$0.isEmpty && OrganizationLogoCache.url(for: $0) == nil }
+        print("OrgLogo fetchMissing: \(pending.count) organizations without a cached logo")
         guard !pending.isEmpty else { return }
         isRunning = true
-        next(Array(pending.prefix(12)), username: username, password: password, onLogo: onLogo)
+        // All organizations are read at the same time so the logos arrive together, not one after another.
+        let ids = Array(pending.prefix(12))
+        var remaining = ids.count
+        for orgId in ids {
+            fetchOne(orgId, username: username, password: password, onLogo: onLogo) {
+                DispatchQueue.main.async {
+                    remaining -= 1
+                    if remaining == 0 { isRunning = false }
+                }
+            }
+        }
     }
 
-    private static func next(_ ids: [String], username: String, password: String, onLogo: @escaping () -> Void) {
-        guard let orgId = ids.first else { isRunning = false; return }
-        let rest = Array(ids.dropFirst())
-        func finish() { next(rest, username: username, password: password, onLogo: onLogo) }
+    private static func fetchOne(_ orgId: String, username: String, password: String, onLogo: @escaping () -> Void, finish: @escaping () -> Void) {
 
         let appVersion = "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] ?? "").\(Bundle.main.infoDictionary?["CFBundleVersion"] ?? "")"
         let loginParams: [String: String] = ["username": username, "password": password, "organization_id": orgId,
@@ -70,10 +86,15 @@ enum OrganizationLogoFetcher {
             guard let json = response.value as? NSDictionary, json["code"] as? Int == 200,
                   let data = json["data"] as? NSDictionary,
                   "\(data["twofactorauth"] ?? "0")" == "0",
-                  case let token = "\(data["login_token"] ?? "")", !token.isEmpty, token != "<null>" else { finish(); return }
+                  case let token = "\(data["login_token"] ?? "")", !token.isEmpty, token != "<null>" else {
+                print("OrgLogo \(orgId): sign-in skipped - code=\(String(describing: (response.value as? NSDictionary)?["code"])) message=\(String(describing: (response.value as? NSDictionary)?["message"])) twofactor=\(String(describing: ((response.value as? NSDictionary)?["data"] as? NSDictionary)?["twofactorauth"])) error=\(String(describing: response.error))")
+                finish(); return
+            }
 
             let headers: HTTPHeaders = ["Authorization": token, "agent": appVersion, "platform": mGetDeviceInfo()]
             AF.request(mFetchProfileDetails, method: .post, parameters: nil, headers: headers).responseJSON { profile in
+                    let profileDetails = (profile.value as? NSDictionary)?["data"] as? NSDictionary
+                    print("OrgLogo \(orgId): profile code=\(String(describing: (profile.value as? NSDictionary)?["code"])) brand_logo=\(String(describing: profileDetails?["brand_logo"]))")
                     if let profileJSON = profile.value as? NSDictionary, profileJSON["code"] as? Int == 200,
                    let details = profileJSON["data"] as? NSDictionary,
                    case let logo = "\(details["brand_logo"] ?? "")".trimmingCharacters(in: .whitespacesAndNewlines),
@@ -92,9 +113,12 @@ enum OrganizationLogoFetcher {
 /// Frosted blur with different top (34pt) and bottom (58pt) corner radii, for iOS versions without Liquid Glass.
 private final class StoreCardBlurView: UIVisualEffectView {
     private let cornerMask = CAShapeLayer()
+    /// Liquid Glass shapes itself with cornerConfiguration; a layer mask would flatten its corners.
+    var usesCornerConfiguration = false
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        guard !usesCornerConfiguration else { return }
         let rect = bounds
         let top: CGFloat = 34, bottom: CGFloat = 58
         let path = UIBezierPath()
@@ -142,19 +166,21 @@ public class StoreItem: UITableViewCell {
         contentView.backgroundColor = .clear
         selectionStyle = .none
         clearBackgrounds(in: contentView)
-        guard !didBuildLayout, let host = mSelect.superview else { return }
+        // The Home screen's "Change Store" list reuses this cell class without the select button wired up
+        // (mSelect is nil there); it keeps the storyboard layout, only the new Organization sheet is restyled.
+        guard !didBuildLayout, let host = mSelect?.superview else { return }
         didBuildLayout = true
 
         let storyboardRow = mStoreName.superview?.superview?.superview
         mStoreName.font = UIFont(name: "SegoeUI", size: 16) ?? .systemFont(ofSize: 16)
         mStoreName.textColor = UIColor(white: 0.1, alpha: 1)
         mStoreName.textAlignment = .left
-        mStoreDomain.font = UIFont(name: "SegoeUI", size: 13) ?? .systemFont(ofSize: 13)
+        mStoreDomain.font = UIFont(name: "SegoeUI", size: 14) ?? .systemFont(ofSize: 14)
         mStoreDomain.textColor = UIColor(white: 0.6, alpha: 1)
         mStoreDomain.textAlignment = .left
 
         textStack.axis = .vertical
-        textStack.spacing = 2
+        textStack.spacing = 4
         textStack.alignment = .leading
         textStack.translatesAutoresizingMaskIntoConstraints = false
         [mStoreName, mStoreDomain].forEach { label in
@@ -165,20 +191,21 @@ public class StoreItem: UITableViewCell {
 
         iconView.translatesAutoresizingMaskIntoConstraints = false
         iconView.contentMode = .scaleAspectFit
-        iconView.tintColor = UIColor(white: 0.78, alpha: 1)
-        iconView.layer.cornerRadius = 18
+        iconView.tintColor = UIColor(white: 0.72, alpha: 1)
+        iconView.backgroundColor = .white
+        iconView.layer.cornerRadius = 26
         iconView.clipsToBounds = true
-        iconView.image = UIImage(systemName: "globe", withConfiguration: UIImage.SymbolConfiguration(pointSize: 28, weight: .ultraLight))
+        iconView.image = UIImage(systemName: "globe", withConfiguration: UIImage.SymbolConfiguration(pointSize: 40, weight: .ultraLight))
 
         host.insertSubview(iconView, belowSubview: mSelect)
         host.insertSubview(textStack, belowSubview: mSelect)
-        let textLeading = textStack.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 24)
+        let textLeading = textStack.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 16)
         textLeadingConstraint = textLeading
         NSLayoutConstraint.activate([
             iconView.leadingAnchor.constraint(equalTo: host.leadingAnchor, constant: 16),
             iconView.centerYAnchor.constraint(equalTo: host.centerYAnchor),
-            iconView.widthAnchor.constraint(equalToConstant: 36),
-            iconView.heightAnchor.constraint(equalToConstant: 36),
+            iconView.widthAnchor.constraint(equalToConstant: 52),
+            iconView.heightAnchor.constraint(equalToConstant: 52),
             textLeading,
             textStack.trailingAnchor.constraint(lessThanOrEqualTo: host.trailingAnchor),
             textStack.centerYAnchor.constraint(equalTo: host.centerYAnchor)
@@ -189,15 +216,15 @@ public class StoreItem: UITableViewCell {
     func configure(showsIcon: Bool, logoURL: String?) {
         iconView.isHidden = !showsIcon
         // Without the icon the name starts where the icon would have.
-        textLeadingConstraint?.constant = showsIcon ? 24 : -36
+        textLeadingConstraint?.constant = showsIcon ? 16 : -52
         mStoreDomain.isHidden = !showsIcon || (mStoreDomain.text ?? "").isEmpty
         guard showsIcon else { return }
         iconView.sd_cancelCurrentImageLoad()
-        iconView.image = UIImage(systemName: "globe", withConfiguration: UIImage.SymbolConfiguration(pointSize: 28, weight: .ultraLight))
+        iconView.image = UIImage(systemName: "globe", withConfiguration: UIImage.SymbolConfiguration(pointSize: 40, weight: .ultraLight))
         iconView.contentMode = .scaleAspectFit
         if let logoURL, let url = URL(string: logoURL), ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
             iconView.sd_setImage(with: url, placeholderImage: iconView.image) { [weak self] image, _, _, _ in
-                if image != nil { self?.iconView.contentMode = .scaleAspectFit; self?.iconView.backgroundColor = .white }
+                if image != nil { self?.iconView.contentMode = .scaleAspectFit }
             }
         }
     }
@@ -254,6 +281,9 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
     @IBOutlet weak var mDotSquare: UIImageView!
     @IBOutlet weak var mStoreTableView: UITableView!
     var mStoreData = NSArray()
+    private let storeBackButton = UIButton(type: .system)
+    /// The organizations shown before a store list replaced them, so "<" can return to them.
+    private var organizationListForBack: NSArray?
     var mKey = ""
     var mCurrency = ""
     var mLocationId = ""
@@ -288,7 +318,7 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        
+        OrganizationLogoCache.prefetchAll()
         
         mOTPView.isHidden = true
         mOTPOne.delegate = self
@@ -474,11 +504,23 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
 
         // Design "Organization": a white 363x424 card with top corners 34pt and bottom corners 58pt (they follow the
         // screen's rounded corners) and a soft shadow all around.
-        let effectView = StoreCardBlurView(effect: nil)
-        effectView.contentView.backgroundColor = .white
+        // Liquid Glass background (frosted blur before iOS 26).
+        let effectView: StoreCardBlurView
+        if #available(iOS 26.0, *) {
+            let glass = UIGlassEffect(style: .regular)
+            glass.isInteractive = false
+            effectView = StoreCardBlurView(effect: glass)
+            effectView.usesCornerConfiguration = true
+            effectView.cornerConfiguration = .corners(
+                topLeftRadius: .fixed(34), topRightRadius: .fixed(34),
+                bottomLeftRadius: .fixed(58), bottomRightRadius: .fixed(58)
+            )
+        } else {
+            effectView = StoreCardBlurView(effect: UIBlurEffect(style: .systemUltraThinMaterialLight))
+        }
         mStoreView.clipsToBounds = false
         mStoreView.layer.shadowColor = UIColor.black.cgColor
-        mStoreView.layer.shadowOpacity = 0.16
+        mStoreView.layer.shadowOpacity = 0.12
         mStoreView.layer.shadowRadius = 24
         mStoreView.layer.shadowOffset = CGSize(width: 0, height: 10)
         effectView.isUserInteractionEnabled = false
@@ -493,6 +535,7 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
     }
 
     private func configureOrganizationSheetHeader() {
+        storeBackButton.isHidden = true
         mStoreHeader.text = "Organization"
         mStoreHeader.textColor = .black
         mStoreHeader.font = UIFont(name: "SegoeUI-Semibold", size: 17)
@@ -535,7 +578,34 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
         ])
     }
 
+    /// "<" on the Change Store sheet: back to the Organization list.
+    private func installStoreBackButtonIfNeeded() {
+        guard storeBackButton.superview == nil else { return }
+        storeBackButton.translatesAutoresizingMaskIntoConstraints = false
+        storeBackButton.setImage(UIImage(systemName: "chevron.left",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)), for: .normal)
+        storeBackButton.tintColor = UIColor(white: 0.16, alpha: 1)
+        storeBackButton.addTarget(self, action: #selector(didTapStoreBack), for: .touchUpInside)
+        mStoreView.addSubview(storeBackButton)
+        NSLayoutConstraint.activate([
+            storeBackButton.leadingAnchor.constraint(equalTo: mStoreView.leadingAnchor, constant: 14),
+            storeBackButton.centerYAnchor.constraint(equalTo: mStoreHeader.centerYAnchor),
+            storeBackButton.widthAnchor.constraint(equalToConstant: 44),
+            storeBackButton.heightAnchor.constraint(equalToConstant: 44)
+        ])
+    }
+
+    @objc private func didTapStoreBack() {
+        guard let organizations = organizationListForBack else { return }
+        mKey = "org"
+        configureOrganizationSheetHeader()
+        mStoreData = organizations
+        mStoreTableView.reloadData()
+    }
+
     private func configureStoreSheetHeader() {
+        installStoreBackButtonIfNeeded()
+        storeBackButton.isHidden = organizationListForBack == nil
         mStoreHeader.text = "Change Store"
         mOrganizationSubtitle.isHidden = true
         storeTableTopConstraint?.constant = -2
@@ -1052,6 +1122,7 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
                            let onlyOrganization = organizationsForSelection.firstObject as? NSDictionary {
                             print("mGetOrganization -> selecting the only available organization")
                             keepsLoadingForAutomaticSelection = true
+                            self.organizationListForBack = nil
                             self.selectOrganization(onlyOrganization)
                             return
                         }
@@ -1059,6 +1130,7 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
                         self.mKey = "org"
                         self.configureOrganizationSheetHeader()
                         self.mStoreData = organizationsForSelection
+                        self.organizationListForBack = organizationsForSelection
                         self.mStoreTableView.delegate = self
                         self.mStoreTableView.dataSource = self
                         self.mStoreTableView.reloadData()
@@ -1651,7 +1723,7 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
     }
     
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        return mKey == "org" ? 68 : 48
+        return mKey == "org" ? 80 : 48
         
     }
 }
