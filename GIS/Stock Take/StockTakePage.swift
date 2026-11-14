@@ -444,6 +444,9 @@ private final class StockTakeCollaborationService {
         let userID = Auth.auth().currentUser?.uid ?? ""
         let roomRef = root.child(roomID)
         roomRef.runTransactionBlock { currentData in
+            // The first pass can run before the room is in the local cache (value is nil). Aborting then would
+            // report "already saving" without ever asking the server, so retry with the server's value instead.
+            if currentData.value == nil || currentData.value is NSNull { return TransactionResult.success(withValue: currentData) }
             guard var room = currentData.value as? [String: Any],
                   room["mode"] as? String != "solo",
                   (room["saveStatus"] as? String ?? "active") == "active"
@@ -465,6 +468,8 @@ private final class StockTakeCollaborationService {
     func completeSave(roomID: String, success: Bool) {
         let userID = Auth.auth().currentUser?.uid ?? ""
         root.child(roomID).runTransactionBlock { currentData in
+            // Same as claimSave: a nil first pass must not abort before the server value arrives.
+            if currentData.value == nil || currentData.value is NSNull { return TransactionResult.success(withValue: currentData) }
             guard var room = currentData.value as? [String: Any],
                   room["savedBy"] as? String == userID
             else { return TransactionResult.abort() }
