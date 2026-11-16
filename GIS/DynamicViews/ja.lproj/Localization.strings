@@ -24,6 +24,7 @@
 "Login" = "ログイン";
 "Now! Quick login with PIN" = "ピンコードでのクイックログイン";
 "Organization" = "組織";
+"Select an organization to continue" = "続行するには組織を選択してください";
 "Choose Store" = "お店の選択";
     
 /**Startup*/ //    スタート
@@ -50,7 +51,7 @@
 "Summary" = "購入まとめ";
 "My Inventory" = "わたしの在庫";
 "Stock" = "在庫";
-"Reserved" = "予約";
+"Reserved" = "予約済み";
 "Reserve" = "予約";
 "RESERVE" = "予約";
 
@@ -342,7 +343,7 @@
 "Clarity" =  "明瞭さ";
 "Weight" =  "重量";
 "Setting" =  "付く";
-"Certificate" =  "Certificate";
+"Certificate" =  "鑑定書";
 "Document ID" =  "ドキュメント ID";
 "Transaction Date" =  "取引日";
 "Store name" =  "店名";
@@ -417,7 +418,7 @@
 "Search to view stock information" =  "ストック情報を検索";
 "Available" =  "利用可能";
 "Sold" =  "Sold";
-"Reserved" =  "Reserved";
+"Reserved" =  "予約済み";
 "Stock" =  "ストック";
 "Create your own" =  "自分で作る";
 "Remark" =  "備考";
@@ -697,3 +698,9 @@
 "Verification approved. Wait to complete." = "認証が承認されました。完了までお待ちください。";
 "Verify" = "認証する";
 "Verification is not available yet." = "現在、認証は利用できません。";
+
+/**Inventory selection & status*/
+"Item selected" = "件選択済み";
+"Items selected" = "件選択済み";
+"WareHouse" = "倉庫";
+"Transit" = "輸送中";

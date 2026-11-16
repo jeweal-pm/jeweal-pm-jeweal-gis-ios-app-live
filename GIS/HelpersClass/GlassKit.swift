@@ -134,6 +134,9 @@ enum GlassStyler {
         guard String(reflecting: type(of: controller)).hasPrefix("GIS.") else { return }
         // Stock Take lays out its own overlay UI; restyling the storyboard views underneath breaks it.
         guard !(controller is StockTakePage) else { return }
+        // Quoted Items is a sheet whose header holds the search, the grabber and the quotation note in one stack;
+        // restyling it moved the list up under the note, so it keeps its storyboard layout.
+        guard !(controller is QuotedItems) else { return }
         let root = controller.view!
         // Standard title row + search row + list: short glass bar and a floating glass search pill.
         if !(controller is InventoryPage), !(controller is POSCatalog) { GlassFloatingSearch.installIfStandard(for: controller) }

@@ -22,6 +22,7 @@
 "Login"   =   "ลงชื่อเข้าใช้";
 "Now! Quick login with PIN"   =   "ลงชื่อเข้าใช้รวดเร็วกว่าด้วย PIN !";
 "Organization"   =   "องค์กร";
+"Select an organization to continue" = "เลือกองค์กรเพื่อดำเนินการต่อ";
 "Choose Store"  =    "เลือกสาขา";
 
 /**Startup*/   // "เริ่มต้น"
@@ -339,7 +340,7 @@
 "Clarity" =  "ความใส";
 "Weight" =  "น้ำหนัก";
 "Setting" =  "การฝัง";
-"Certificate" =  "Certificate";
+"Certificate" =  "ใบรับรอง";
 "Document ID" =  "รหัสเอกสาร";
 "Transaction Date" =  "วันที่ธุรกรรม";
 "Store name" =  "ชื่อร้านค้า";
@@ -689,3 +690,9 @@
 "Verification approved. Wait to complete." = "อนุมัติการยืนยันตัวตนแล้ว รอให้เสร็จสมบูรณ์";
 "Verify" = "ยืนยัน";
 "Verification is not available yet." = "ยังไม่สามารถยืนยันตัวตนได้ในขณะนี้";
+
+/**Inventory selection & status*/
+"Item selected" = "รายการที่เลือก";
+"Items selected" = "รายการที่เลือก";
+"WareHouse" = "คลังสินค้า";
+"Transit" = "ระหว่างขนส่ง";

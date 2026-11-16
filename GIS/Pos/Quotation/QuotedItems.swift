@@ -44,6 +44,35 @@ class QuotedItems: UIViewController , UITableViewDelegate, UITableViewDataSource
      }
     
     
+    private var didStyleSearchGlass = false
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // The sheet keeps its storyboard layout; only the search pill becomes Liquid Glass.
+        guard #available(iOS 26.0, *), !didStyleSearchGlass, let pill = mSearchField.superview, let row = pill.superview else { return }
+        didStyleSearchGlass = true
+        // A plain glass capsule behind the field: no outline, and the magnifier icon stays as it is.
+        pill.layer.borderWidth = 0
+        pill.layer.shadowOpacity = 0
+        pill.backgroundColor = .clear
+        pill.clipsToBounds = false
+        // The outline and white fill belong to the row around the pill (storyboard: border 1, radius 20).
+        row.layer.borderWidth = 0
+        row.layer.shadowOpacity = 0
+        row.backgroundColor = .clear
+        let glass = UIVisualEffectView(effect: UIGlassEffect(style: .regular))
+        glass.cornerConfiguration = .capsule()
+        glass.isUserInteractionEnabled = false
+        glass.translatesAutoresizingMaskIntoConstraints = false
+        row.insertSubview(glass, at: 0)
+        NSLayoutConstraint.activate([
+            glass.leadingAnchor.constraint(equalTo: row.leadingAnchor),
+            glass.trailingAnchor.constraint(equalTo: row.trailingAnchor),
+            glass.topAnchor.constraint(equalTo: row.topAnchor),
+            glass.bottomAnchor.constraint(equalTo: row.bottomAnchor)
+        ])
+    }
+
     @IBAction func mEditSearch(_ sender: UITextField) {
         if sender.text == "" {
             self.mData = mMasterData

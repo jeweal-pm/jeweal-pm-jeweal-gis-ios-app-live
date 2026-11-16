@@ -7,8 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		7A1C00082F0000000000C001 /* GlassKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00072F0000000000C001 /* GlassKit.swift */; };
-		7A1C00062F0000000000B001 /* GISAppIntentsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00052F0000000000B001 /* GISAppIntentsTests.swift */; };
 		065CE7492D196AC1000589D8 /* QRCodeView.xib in Resources */ = {isa = PBXBuildFile; fileRef = 065CE7482D196AC1000589D8 /* QRCodeView.xib */; };
 		065CE74B2D196D0F000589D8 /* QRCodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 065CE74A2D196D0F000589D8 /* QRCodeView.swift */; };
 		065CE7532D19CE41000589D8 /* Stripe in Frameworks */ = {isa = PBXBuildFile; productRef = 065CE7522D19CE41000589D8 /* Stripe */; };
@@ -142,6 +140,8 @@
 		7A1C00022F0000000000A001 /* TraceabilityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00012F0000000000A001 /* TraceabilityView.swift */; };
 		7A1C00042F0000000000A001 /* TraceabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00032F0000000000A001 /* TraceabilityTests.swift */; };
 		7A1C00062F0000000000A001 /* ATIDTextStreamParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00052F0000000000A001 /* ATIDTextStreamParser.swift */; };
+		7A1C00062F0000000000B001 /* GISAppIntentsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00052F0000000000B001 /* GISAppIntentsTests.swift */; };
+		7A1C00082F0000000000C001 /* GlassKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00072F0000000000C001 /* GlassKit.swift */; };
 		843A3A20272D9ED6002E4F0F /* CircularProgressBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843A3A17272D9ED2002E4F0F /* CircularProgressBar.swift */; };
 		843A3A21272D9ED6002E4F0F /* Constants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843A3A18272D9ED2002E4F0F /* Constants.swift */; };
 		843A3A22272D9ED6002E4F0F /* CellAnimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843A3A19272D9ED3002E4F0F /* CellAnimator.swift */; };
@@ -358,8 +358,6 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		7A1C00072F0000000000C001 /* GlassKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassKit.swift; sourceTree = "<group>"; };
-		7A1C00052F0000000000B001 /* GISAppIntentsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GISAppIntentsTests.swift; sourceTree = "<group>"; };
 		065CE7482D196AC1000589D8 /* QRCodeView.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = QRCodeView.xib; sourceTree = "<group>"; };
 		065CE74A2D196D0F000589D8 /* QRCodeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRCodeView.swift; sourceTree = "<group>"; };
 		065CE7562D19CEE3000589D8 /* StripeManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StripeManager.swift; sourceTree = "<group>"; };
@@ -527,6 +525,8 @@
 		7A1C00012F0000000000A001 /* TraceabilityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TraceabilityView.swift; sourceTree = "<group>"; };
 		7A1C00032F0000000000A001 /* TraceabilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TraceabilityTests.swift; sourceTree = "<group>"; };
 		7A1C00052F0000000000A001 /* ATIDTextStreamParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ATIDTextStreamParser.swift; sourceTree = "<group>"; };
+		7A1C00052F0000000000B001 /* GISAppIntentsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GISAppIntentsTests.swift; sourceTree = "<group>"; };
+		7A1C00072F0000000000C001 /* GlassKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassKit.swift; sourceTree = "<group>"; };
 		843A3A17272D9ED2002E4F0F /* CircularProgressBar.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CircularProgressBar.swift; sourceTree = "<group>"; };
 		843A3A18272D9ED2002E4F0F /* Constants.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Constants.swift; sourceTree = "<group>"; };
 		843A3A19272D9ED3002E4F0F /* CellAnimator.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CellAnimator.swift; sourceTree = "<group>"; };
@@ -2334,7 +2334,7 @@
 				CODE_SIGN_ENTITLEMENTS = GIS/GIS.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 96;
+				CURRENT_PROJECT_VERSION = 101;
 				DEFINES_MODULE = YES;
 				DEVELOPMENT_ASSET_PATHS = "";
 				EXCLUDED_ARCHS = "";
@@ -2348,7 +2348,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 4.0.13;
+				MARKETING_VERSION = 4.0.14;
 				OTHER_CODE_SIGN_FLAGS = "--generate-entitlement-der";
 				PRODUCT_BUNDLE_IDENTIFIER = com.gis247;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -2370,7 +2370,7 @@
 				CODE_SIGN_ENTITLEMENTS = GIS/GIS.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 96;
+				CURRENT_PROJECT_VERSION = 101;
 				DEFINES_MODULE = YES;
 				DEVELOPMENT_ASSET_PATHS = "";
 				EXCLUDED_ARCHS = "";
@@ -2384,7 +2384,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 4.0.13;
+				MARKETING_VERSION = 4.0.14;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gis247;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";

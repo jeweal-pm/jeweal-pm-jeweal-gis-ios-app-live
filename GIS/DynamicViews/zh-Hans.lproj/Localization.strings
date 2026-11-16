@@ -24,6 +24,7 @@
 "Login" = "登录";
 "Now! Quick login with PIN" = "使用PIN码更快登录";
 "Organization" = "团体";
+"Select an organization to continue" = "选择一个组织以继续";
 "Choose Store" = "选分店";
     
 /**Startup*/  //  开始
@@ -348,7 +349,7 @@
 "Clarity" =  "透明度";
 "Weight" =  "重量";
 "Setting" =  "嵌入";
-"Certificate" =  "Certificate";
+"Certificate" =  "证书";
 "Document ID" =  "文档 ID";
 "Transaction Date" =  "交易记录日期";
 "Store name" =  "商店名称";
@@ -690,3 +691,9 @@
 "Verification approved. Wait to complete." = "验证已通过，等待完成。";
 "Verify" = "验证";
 "Verification is not available yet." = "暂时无法进行验证。";
+
+/**Inventory selection & status*/
+"Item selected" = "项已选择";
+"Items selected" = "项已选择";
+"WareHouse" = "仓库";
+"Transit" = "运输中";

@@ -22,6 +22,7 @@
 "Login" = "Login";
 "Now! Quick login with PIN" = "Now! Quick login with PIN";
 "Organization" = "Organization";
+"Select an organization to continue" = "Select an organization to continue";
 "Choose Store" = "Choose Store";
     
 /**Startup*/    /**Startup*/
@@ -593,3 +594,9 @@
 "Verification approved. Wait to complete." = "Verification approved. Wait to complete.";
 "Verify" = "Verify";
 "Verification is not available yet." = "Verification is not available yet.";
+
+/**Inventory selection & status*/
+"Item selected" = "Item selected";
+"Items selected" = "Items selected";
+"WareHouse" = "WareHouse";
+"Transit" = "Transit";

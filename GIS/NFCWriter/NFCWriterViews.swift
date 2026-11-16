@@ -58,13 +58,21 @@ struct NFCWriterProduct: Identifiable, Equatable {
         if productId.isEmpty { print("NFCWriter: no product id on order line, keys = \(item.allKeys)") }
     }
 
-    /// POS sales are the orders numbered "<store code><digits>" (IOS06, IOS34). The other kinds carry a dash or no
-    /// letters: custom orders (CO-12), reserves (RS-004), repairs (RO-1), exchanges (EX-1), quotations (QIOS-03) and
-    /// online orders (21). An order without a number cannot be told apart, so it is kept.
+    /// POS sales are numbered "<prefix><digits>" with or without a dash (IOS06, DPOS-01), and the prefix depends on
+    /// the organization. The other kinds have their own fixed prefixes, which are left out: custom orders (CO-12),
+    /// reserves (RS-004), repairs (RO-1), exchanges (EX-1) and quotations ("Q" + store code, QIOS-03). Online
+    /// orders (21) are plain digits. An order without a number cannot be told apart, so it is kept.
     private static func isPOSOrder(_ order: NSDictionary) -> Bool {
         let number = "\(order["order_no"] ?? "")".trimmingCharacters(in: .whitespacesAndNewlines)
         guard !number.isEmpty, number != "<null>" else { return true }
-        return number.range(of: #"^[A-Za-z]+\d+$"#, options: .regularExpression) != nil
+        guard let regex = try? NSRegularExpression(pattern: #"^([A-Za-z]+)-?(\d+)$"#),
+              let match = regex.firstMatch(in: number, range: NSRange(number.startIndex..., in: number)),
+              let prefixRange = Range(match.range(at: 1), in: number) else { return false }
+        let prefix = number[prefixRange].uppercased()
+        let nonPOSPrefixes: Set<String> = ["CO", "RS", "RO", "EX"]
+        if nonPOSPrefixes.contains(prefix) { return false }
+        if prefix.hasPrefix("Q"), prefix.count > 1 { return false }
+        return true
     }
 
     /// Only lines of stock the shop actually sold can get a link: custom designs and made-to-order lines have no

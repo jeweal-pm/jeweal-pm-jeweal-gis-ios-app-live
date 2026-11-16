@@ -46,6 +46,7 @@ let mLogOutUser = BaseUrl+"Auth/Mobile/logoutquick"
 let mLoginUserWithPin = BaseUrl+"Auth/Mobile/loginquick"
 let mVerifyPin = BaseUrl+"pos/common/loginPINVerfy"
 let mFetchStores = BaseUrl + "Mobile/getVoucherList"
+let mFetchLocationList = BaseUrl + "App/location/locationList"
 let mFetchProfileDetails = BaseUrl+"Mobile/getProfile"
 
 let mResetPassword = BaseUrl+"Auth/Mobile/forgotPassword"

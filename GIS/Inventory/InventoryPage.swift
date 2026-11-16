@@ -499,7 +499,7 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
         mHeight.constant = shouldShow ? 90 : 0
         mReserveButtonView.isHidden = !shouldShow
         inventorySelectionBar?.isHidden = !shouldShow
-        selectedItemCountLabel?.text = "\(selectedCount) Item\(selectedCount == 1 ? "" : "s") selected"
+        selectedItemCountLabel?.text = "\(selectedCount) " + (selectedCount == 1 ? "Item selected" : "Items selected").localizedString
         selectedItemsShareButton?.isEnabled = shouldShow
         // Reserved items can be selected (e.g. for sharing) but cannot be reserved again.
         let canReserve = shouldShow && !selectedInventoryHasReservedItem
@@ -1232,32 +1232,32 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
                         if  statusType == "stock" {
                             self.mProductStatus.textColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
                             self.mStatusDot.backgroundColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
-                            self.mProductStatus.text = "Stock"
+                            self.mProductStatus.text = "Stock".localizedString
                         }else if statusType == "reserve" {
                             self.mProductStatus.textColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
                             self.mStatusDot.backgroundColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
-                            self.mProductStatus.text = "Reserved"
+                            self.mProductStatus.text = "Reserved".localizedString
                         }else if statusType == "custom_order" {
                             self.mProductStatus.textColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
                             self.mStatusDot.backgroundColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
-                            self.mProductStatus.text = "Reserved"
+                            self.mProductStatus.text = "Reserved".localizedString
                         }else if statusType == "repair_order"  {
                             self.mProductStatus.textColor = #colorLiteral(red: 0.662745098, green: 0.6078431373, blue: 0.7411764706, alpha: 1)
                             self.mStatusDot.backgroundColor = #colorLiteral(red: 0.662745098, green: 0.6078431373, blue: 0.7411764706, alpha: 1)
-                            self.mProductStatus.text = "Repair"
+                            self.mProductStatus.text = "Repair".localizedString
                         }else if statusType == "warehouse" {
                             self.mProductStatus.textColor = #colorLiteral(red: 0.4392156863, green: 0.4392156863, blue: 0.4392156863, alpha: 1)
                             self.mStatusDot.backgroundColor = #colorLiteral(red: 0.4392156863, green: 0.4392156863, blue: 0.4392156863, alpha: 1)
-                            self.mProductStatus.text = "WareHouse"
+                            self.mProductStatus.text = "WareHouse".localizedString
                         }else if statusType == "transit" {
                             self.mProductStatus.textColor = #colorLiteral(red: 0.5843137503, green: 0.8235294223, blue: 0.4196078479, alpha: 1)
                             self.mStatusDot.backgroundColor = #colorLiteral(red: 0.5843137503, green: 0.8235294223, blue: 0.4196078479, alpha: 1)
-                            self.mProductStatus.text = "Transit"
+                            self.mProductStatus.text = "Transit".localizedString
                         }
                     }else{
                         self.mProductStatus.textColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
-                        self.mProductStatus.text = "Stock"
+                        self.mProductStatus.text = "Stock".localizedString
                     }
                 }
             }
@@ -2477,7 +2477,7 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
                             "reserve": (#colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1), #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1), "Reserved"),
                             "custom_order": (#colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1), #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1), "Reserved"),
                             "repair_order": (#colorLiteral(red: 0.662745098, green: 0.6078431373, blue: 0.7411764706, alpha: 1), #colorLiteral(red: 0.662745098, green: 0.6078431373, blue: 0.7411764706, alpha: 1), "Repair"),
-                            "warehouse": (#colorLiteral(red: 0.4392156863, green: 0.4392156863, blue: 0.4392156863, alpha: 1), #colorLiteral(red: 0.4392156863, green: 0.4392156863, blue: 0.4392156863, alpha: 1), "Warehouse"),
+                            "warehouse": (#colorLiteral(red: 0.4392156863, green: 0.4392156863, blue: 0.4392156863, alpha: 1), #colorLiteral(red: 0.4392156863, green: 0.4392156863, blue: 0.4392156863, alpha: 1), "WareHouse"),
                             "transit": (#colorLiteral(red: 0.5843137503, green: 0.8235294223, blue: 0.4196078479, alpha: 1), #colorLiteral(red: 0.5843137503, green: 0.8235294223, blue: 0.4196078479, alpha: 1), "Transit")
                         ]
                         
@@ -2485,11 +2485,11 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
                            let status = statusProperties[statusType] {
                             self.mProductStatus.textColor = status.textColor
                             self.mStatusDot.backgroundColor = status.backgroundColor
-                            self.mProductStatus.text = status.statusText
+                            self.mProductStatus.text = status.statusText.localizedString
                         } else {
                             self.mProductStatus.textColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
                             self.mStatusDot.backgroundColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
-                            self.mProductStatus.text = "Stock"
+                            self.mProductStatus.text = "Stock".localizedString
                         }
                     }
                     if !key.trim().isEmpty {

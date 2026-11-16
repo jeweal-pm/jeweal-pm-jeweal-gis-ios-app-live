@@ -22,6 +22,7 @@ Created by admin on 15/11/21.
 "Login" = "Login";
 "Now! Quick login with PIN" = "Now! Quick login with PIN";
 "Organization" = "Organization";
+"Select an organization to continue" = "Выберите организацию, чтобы продолжить";
 "Choose Store" = "Choose Store";
 
 /**Startup*/    /**Startup*/
@@ -684,3 +685,9 @@ Created by admin on 15/11/21.
 "Verification approved. Wait to complete." = "Проверка одобрена. Ожидайте завершения.";
 "Verify" = "Проверить";
 "Verification is not available yet." = "Проверка пока недоступна.";
+
+/**Inventory selection & status*/
+"Item selected" = "элемент выбран";
+"Items selected" = "элементов выбрано";
+"WareHouse" = "склад";
+"Transit" = "в пути";

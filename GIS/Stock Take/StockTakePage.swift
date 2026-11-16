@@ -1441,6 +1441,9 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
     private var referenceBottomButtons: [String: UIButton] = [:]
     private var referenceBottomLabels: [String: UILabel] = [:]
     private var referenceLegacyLineMask: UIView?
+    // Keeps legacy storyboard controls alive for their existing actions while
+    // preventing their layout from appearing behind the replacement UI.
+    private var referenceLegacyContentMask: UIView?
     private var referenceSummaryCards: [UIView] = []
     private var referenceSummaryStackTopConstraint: NSLayoutConstraint?
     private var referenceSummaryValueLabels: [UILabel] = []
@@ -1564,6 +1567,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
         referenceSummaryOverlay?.removeFromSuperview()
         referenceBottomOverlay?.removeFromSuperview()
         referenceLegacyLineMask?.removeFromSuperview()
+        referenceLegacyContentMask?.removeFromSuperview()
         referenceSummaryCards.removeAll()
         referenceSummaryValueLabels.removeAll()
         referenceSummaryDetailLabels.removeAll()
@@ -1576,6 +1580,23 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
         // independent of the storyboard constraints.
         mSearchStock?.superview?.isHidden = true
         sMicParentView?.isHidden = true
+        mStockTakeHeaderLABEL?.isHidden = true
+
+        // The previous storyboard hierarchy still supplies existing scanner
+        // bindings, but must not leak visually behind the custom Stock Take
+        // layout (duplicate title, home icon, and coloured summary cards).
+        let legacyContentMask = UIView()
+        legacyContentMask.translatesAutoresizingMaskIntoConstraints = false
+        legacyContentMask.backgroundColor = .white
+        legacyContentMask.isUserInteractionEnabled = false
+        view.addSubview(legacyContentMask)
+        referenceLegacyContentMask = legacyContentMask
+        NSLayoutConstraint.activate([
+            legacyContentMask.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            legacyContentMask.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            legacyContentMask.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            legacyContentMask.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
+        ])
 
         // Header
         let header = UIView()
@@ -3347,6 +3368,9 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
         updateReferencePlayButton()
 
         // Keep the new interactive controls above every legacy storyboard view.
+        if let legacyMask = referenceLegacyContentMask {
+            view.bringSubviewToFront(legacyMask)
+        }
         if let header = referenceHeaderOverlay {
             view.bringSubviewToFront(header)
         }

@@ -23,6 +23,7 @@ Created by admin on 15/11/21.
 "Login" =      "تسجيل الدخول";
 "Now! Quick login with PIN" =       "حاليا! تسجيل الدخول السريع باستخدام رقم التعريف";
 "Organization" =       "منظمة";
+"Select an organization to continue" = "اختر مؤسسة للمتابعة";
 "Choose Store" =       "اختر المتجر";
 
 /**Startup*/    /**بدء*/
@@ -682,3 +683,9 @@ Created by admin on 15/11/21.
 "Verification approved. Wait to complete." = "تمت الموافقة على التحقق. بانتظار الاكتمال.";
 "Verify" = "تحقق";
 "Verification is not available yet." = "التحقق غير متاح حاليًا.";
+
+/**Inventory selection & status*/
+"Item selected" = "عنصر محدد";
+"Items selected" = "عناصر محددة";
+"WareHouse" = "مستودع";
+"Transit" = "قيد النقل";

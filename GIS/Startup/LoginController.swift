@@ -49,6 +49,19 @@ enum OrganizationLogoCache {
     }
 }
 
+/// Remembers each store's city (location id -> city) so the Change Store list shows it without waiting for the network.
+enum StoreCityCache {
+    private static let key = "store_city_by_location_id"
+
+    static func load() -> [String: String] {
+        UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]
+    }
+
+    static func save(_ cities: [String: String]) {
+        UserDefaults.standard.set(cities, forKey: key)
+    }
+}
+
 /// Reads the logo of organizations that have none cached yet, so the picker can show it before the user enters one.
 /// For each such organization it signs in with the saved credentials, reads `brand_logo` from the profile and signs out
 /// again. It uses its own tokens and never touches the stored session. Organizations that ask for a one-time code,
@@ -281,6 +294,8 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
     @IBOutlet weak var mDotSquare: UIImageView!
     @IBOutlet weak var mStoreTableView: UITableView!
     var mStoreData = NSArray()
+    /// City of each store (location id -> city) from App/location/locationList, shown after the store name.
+    private var storeCityByLocationId: [String: String] = StoreCityCache.load()
     private let storeBackButton = UIButton(type: .system)
     /// The organizations shown before a store list replaced them, so "<" can return to them.
     private var organizationListForBack: NSArray?
@@ -536,7 +551,7 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
 
     private func configureOrganizationSheetHeader() {
         storeBackButton.isHidden = true
-        mStoreHeader.text = "Organization"
+        mStoreHeader.text = "Organization".localizedString
         mStoreHeader.textColor = .black
         mStoreHeader.font = UIFont(name: "SegoeUI-Semibold", size: 17)
             ?? UIFont.systemFont(ofSize: 17, weight: .semibold)
@@ -547,7 +562,7 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
         guard mOrganizationSubtitle.superview == nil else { return }
 
         mOrganizationSubtitle.translatesAutoresizingMaskIntoConstraints = false
-        mOrganizationSubtitle.text = "Select an organization to continue"
+        mOrganizationSubtitle.text = "Select an organization to continue".localizedString
         mOrganizationSubtitle.textAlignment = .center
         mOrganizationSubtitle.textColor = UIColor(
             red: 134.0 / 255.0,
@@ -1398,6 +1413,31 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
         
     }
     
+    /// Reads each store's city so the list can show it after the name. Without it the names are shown alone.
+    private func fetchStoreCities(loginToken: String) {
+        let params: [String: Any] = [
+            "search": "", "limit": "100", "skip": 0,
+            "filter": ["name": [], "type": [], "city": [], "code": [], "currency": [], "zone": ["min": 0, "max": 100]],
+            "sort": [String: Any]()
+        ]
+        AF.request(mFetchLocationList, method: .post, parameters: params, encoding: JSONEncoding.default,
+                   headers: ["Authorization": loginToken]).responseJSON { [weak self] response in
+            guard let self,
+                  let json = response.value as? NSDictionary, json["code"] as? Int == 200,
+                  let locations = json["data"] as? [NSDictionary] else { return }
+            var cities: [String: String] = [:]
+            for location in locations {
+                let id = "\(location["id"] ?? "")"
+                let city = "\(location["city"] ?? "")".trimmingCharacters(in: .whitespacesAndNewlines)
+                if !id.isEmpty, !city.isEmpty, city != "<null>" { cities[id] = city }
+            }
+            // Merged into what is saved so the next visit shows the cities with the names at once.
+            self.storeCityByLocationId.merge(cities) { _, new in new }
+            StoreCityCache.save(self.storeCityByLocationId)
+            if self.mKey == "store" { self.mStoreTableView.reloadData() }
+        }
+    }
+
     func mFetchStoresLocations(){
         
         mUserLoginToken = UserDefaults.standard.string(forKey: "token")
@@ -1475,6 +1515,7 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
                             self.mStoreTableView.reloadData()
                             CommonClass.stopLoader()
                             self.mStoreContentView.isHidden = false
+                            self.fetchStoreCities(loginToken: loginToken)
                         }else{
                             CommonClass.stopLoader()
                             self.showNoStoresFoundOverlay()
@@ -1639,9 +1680,20 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
                     // Some vouchers have no name set; fall back to the location name.
                     let voucherName = (mData.value(forKey: "voucher_name") as? String)?
                         .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                    cells.mStoreName.text = voucherName.isEmpty
-                        ? mData.value(forKey: "location_name") as? String
-                        : voucherName
+                    let storeName = (voucherName.isEmpty ? mData.value(forKey: "location_name") as? String : voucherName) ?? ""
+                    let city = storeCityByLocationId["\(mData.value(forKey: "location_id") ?? "")"] ?? ""
+                    if city.isEmpty {
+                        cells.mStoreName.text = storeName
+                    } else {
+                        // The city follows the name in a slightly smaller, lighter type.
+                        let nameFont = cells.mStoreName.font ?? UIFont.systemFont(ofSize: 16)
+                        let text = NSMutableAttributedString(string: storeName, attributes: [.font: nameFont])
+                        text.append(NSAttributedString(string: "  \(city)", attributes: [
+                            .font: nameFont.withSize(max(nameFont.pointSize - 3, 10)),
+                            .foregroundColor: UIColor(white: 0.55, alpha: 1)
+                        ]))
+                        cells.mStoreName.attributedText = text
+                    }
                     cells.mStoreDomain.text = ""
                     cells.configure(showsIcon: false, logoURL: nil)
                 }

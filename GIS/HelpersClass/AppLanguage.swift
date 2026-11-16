@@ -23,6 +23,23 @@ class AppLanguage {
     
     // Bundle for the selected language
     var bundle: Bundle?
+    private var restoredSaved = false
+
+    // Screens shown before LanguageController / HomePage (Login, Organization) still use the language
+    // saved by the last session: load its bundle the first time a string is localized.
+    func restoreSavedIfNeeded() {
+        guard bundle == nil, !restoredSaved else { return }
+        restoredSaved = true
+        switch UserDefaults.standard.string(forKey: "LANG") {
+        case "TH": set(index: .thai)
+        case "JA": set(index: .japanese)
+        case "AR": set(index: .arabic)
+        case "CH": set(index: .chinese)
+        case "RU": set(index: .russian)
+        case "EN": set(index: .english)
+        default: break
+        }
+    }
     
     // Set the app's language
     func set(index: Languages) {
@@ -111,6 +128,7 @@ public extension String {
 
 private extension String {
     func toLocal() -> String {
+        AppLanguage.shared.restoreSavedIfNeeded()
         // Check if the localization bundle is available
         if let bundle = AppLanguage.shared.bundle {
             // If available, use NSLocalizedString with the bundle
