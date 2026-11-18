@@ -13,8 +13,9 @@ import Security
 import SDWebImage
 
 
-/// Company logos for the Organization picker. The organization list itself carries no logo; the logo (`brand_logo`)
-/// arrives with the profile after login, so it is remembered per organization and shown the next time the list opens.
+/// Company logos for the Organization picker. The organization list carries `brand_logo` for each organization; it is
+/// remembered per organization so the logo shows at once the next time. Organizations whose list entry has no logo
+/// (older servers) get it from the profile after login instead.
 enum OrganizationLogoCache {
     // v2: older entries could belong to the wrong organization, so they are fetched again.
     private static let key = "brand_logo_by_organization_v2"
@@ -1142,6 +1143,14 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
                             return
                         }
 
+                        // The list carries each organization's logo; remember it so no background sign-in is needed.
+                        for case let organization as NSDictionary in organizationsForSelection {
+                            let logo = "\(organization["brand_logo"] ?? "")".trimmingCharacters(in: .whitespacesAndNewlines)
+                            if let orgId = organization["organization_id"] as? String, !orgId.isEmpty,
+                               !logo.isEmpty, logo != "<null>", OrganizationLogoCache.url(for: orgId) != logo {
+                                OrganizationLogoCache.save(logo, forOrganization: orgId)
+                            }
+                        }
                         self.mKey = "org"
                         self.configureOrganizationSheetHeader()
                         self.mStoreData = organizationsForSelection
@@ -1681,11 +1690,12 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
                     let voucherName = (mData.value(forKey: "voucher_name") as? String)?
                         .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                     let storeName = (voucherName.isEmpty ? mData.value(forKey: "location_name") as? String : voucherName) ?? ""
-                    let city = storeCityByLocationId["\(mData.value(forKey: "location_id") ?? "")"] ?? ""
+                    // The country follows the name in a slightly smaller, lighter type.
+                    let storeCountry = "\(mData["country"] ?? "")".trimmingCharacters(in: .whitespacesAndNewlines)
+                    let city = storeCountry == "<null>" ? "" : storeCountry
                     if city.isEmpty {
                         cells.mStoreName.text = storeName
                     } else {
-                        // The city follows the name in a slightly smaller, lighter type.
                         let nameFont = cells.mStoreName.font ?? UIFont.systemFont(ofSize: 16)
                         let text = NSMutableAttributedString(string: storeName, attributes: [.font: nameFont])
                         text.append(NSAttributedString(string: "  \(city)", attributes: [
@@ -1705,15 +1715,20 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
     }
     
     
+    /// The select button only covers part of the redesigned row (the icon and the padding are outside it), so a tap
+    /// anywhere else on the row selects it too.
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        
-        
+        tableView.deselectRow(at: indexPath, animated: false)
+        selectRow(at: indexPath.row)
     }
     
     @IBAction func mSelectOrgStore(_ sender: UIButton) {
-        
+        selectRow(at: sender.tag)
+    }
+
+    private func selectRow(at row: Int) {
         print("mSelectOrgStore")
-        guard let mData = mStoreData[sender.tag] as? NSDictionary else {return}
+        guard row >= 0, row < mStoreData.count, let mData = mStoreData[row] as? NSDictionary else {return}
         print("mSelectOrgStore mKey = \(mKey)")
         print("Organization =", mData)
         if mKey == "org" {
