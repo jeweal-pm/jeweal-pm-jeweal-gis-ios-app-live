@@ -557,9 +557,9 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
         mStoreHeader.font = UIFont(name: "SegoeUI-Semibold", size: 17)
             ?? UIFont.systemFont(ofSize: 17, weight: .semibold)
 
-        // The new design has the title only, then the list.
-        storeTableTopConstraint?.constant = 0
-        mOrganizationSubtitle.isHidden = true
+        // The subtitle sits under the title, so the list starts a little lower.
+        storeTableTopConstraint?.constant = 10
+        mOrganizationSubtitle.isHidden = false
         guard mOrganizationSubtitle.superview == nil else { return }
 
         mOrganizationSubtitle.translatesAutoresizingMaskIntoConstraints = false
@@ -1698,7 +1698,8 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
                     } else {
                         let nameFont = cells.mStoreName.font ?? UIFont.systemFont(ofSize: 16)
                         let text = NSMutableAttributedString(string: storeName, attributes: [.font: nameFont])
-                        text.append(NSAttributedString(string: "  \(city)", attributes: [
+                        // An em space plus a space: a clear gap between the store name and its country.
+                        text.append(NSAttributedString(string: "\u{2003} \(city)", attributes: [
                             .font: nameFont.withSize(max(nameFont.pointSize - 3, 10)),
                             .foregroundColor: UIColor(white: 0.55, alpha: 1)
                         ]))
