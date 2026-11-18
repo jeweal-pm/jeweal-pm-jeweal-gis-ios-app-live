@@ -137,6 +137,9 @@ enum GlassStyler {
         // Quoted Items is a sheet whose header holds the search, the grabber and the quotation note in one stack;
         // restyling it moved the list up under the note, so it keeps its storyboard layout.
         guard !(controller is QuotedItems) else { return }
+        // Product edit sheet: its APPLY bar holds a single button, but the button's own title label counted as a
+        // second control, so the bar became a tall glass capsule with APPLY stuck at its top over the form.
+        guard !(controller is ProductStoneEdit) else { return }
         let root = controller.view!
         // Standard title row + search row + list: short glass bar and a floating glass search pill.
         if !(controller is InventoryPage), !(controller is POSCatalog) { GlassFloatingSearch.installIfStandard(for: controller) }
