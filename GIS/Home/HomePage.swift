@@ -410,6 +410,7 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
 
                             let faroActive = "\(mData["faro_active"] ?? "0")" == "1"
                                 UserDefaults.standard.set(faroActive, forKey: "faro_active")
+                            DispatchQueue.main.async { self.refreshFaroButtons(isActive: faroActive) }
 
                             // Shared Stock Take is available for every GIS account;
                             // it no longer depends on a per-account POS setting.
@@ -1271,12 +1272,18 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
     
     private static let nfcCircleTag = 7001
 
+    /// The NFC artwork supplied by design (24pt); the system symbol is only a fallback if it is missing.
+    private func nfcIcon(fallback: UIImage.SymbolConfiguration) -> UIImage? {
+        UIImage(named: "nfc_writer_ic")?.withRenderingMode(.alwaysOriginal)
+            ?? UIImage(systemName: "wave.3.right", withConfiguration: fallback)
+    }
+
     /// The round floating buttons: Liquid Glass circles on iOS 26+, white circles before (the artwork no longer has a disc).
     private func applyGlassToFloatingButtons() {
         let nfcSymbol = UIImage.SymbolConfiguration(pointSize: 22, weight: .semibold)
         for button in [scanQrButton, faroButton, scanNfcButton] where button.superview != nil {
             if button === scanNfcButton {
-                button.setImage(UIImage(systemName: "wave.3.right", withConfiguration: nfcSymbol), for: .normal)
+                button.setImage(nfcIcon(fallback: nfcSymbol), for: .normal)
                 button.tintColor = UIColor(white: 0.12, alpha: 1)
             } else {
                 // Keep the artwork's own colours (the Faro glyph is a gradient).
@@ -1293,6 +1300,7 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
     }
 
     private func setupScanQrButton() {
+        guard scanQrButton.superview == nil else { return }
         scanQrButton.translatesAutoresizingMaskIntoConstraints = false
 
         scanQrButton.setImage(
@@ -1339,10 +1347,7 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
         scanNfcButton.translatesAutoresizingMaskIntoConstraints = false
         scanNfcButton.backgroundColor = .clear
         scanNfcButton.tintColor = UIColor(white: 0.12, alpha: 1)
-        scanNfcButton.setImage(
-            UIImage(systemName: "wave.3.right", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)),
-            for: .normal
-        )
+        scanNfcButton.setImage(nfcIcon(fallback: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)), for: .normal)
         // The QR button's artwork is a 47pt white circle centered in its 56pt frame, so draw the same circle
         // here (behind the button, so the icon stays visible); the button frame (56pt) is identical to the
         // QR button, so both line up and look the same size.
@@ -1400,7 +1405,31 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
         }
     }
     
+    /// The Faro and QR buttons depend on the store's `faro_active` setting, which arrives from the POS settings call
+    /// after the page has loaded. Without this they only appeared on a later visit (and the NFC button was left
+    /// where it sits when they are missing).
+    private func refreshFaroButtons(isActive: Bool) {
+        let isShown = faroButton.superview != nil
+        guard isActive != isShown else { return }
+        if isActive {
+            setupFaroButton()
+            setupScanQrButton()
+        } else {
+            faroButton.removeFromSuperview()
+            scanQrButton.removeFromSuperview()
+        }
+        #if NFC_WRITER
+        // The NFC button stacks above the QR button, so place it again for the new layout.
+        scanNfcButton.removeFromSuperview()
+        view.viewWithTag(Self.nfcCircleTag)?.removeFromSuperview()
+        scanNfcButton.removeTarget(nil, action: nil, for: .allEvents)
+        setupScanNfcButton()
+        #endif
+        applyGlassToFloatingButtons()
+    }
+
     private func setupFaroButton() {
+        guard faroButton.superview == nil else { return }
 
         faroButton.translatesAutoresizingMaskIntoConstraints = false
 

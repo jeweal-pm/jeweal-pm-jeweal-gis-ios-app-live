@@ -15,6 +15,8 @@ import Alamofire
 
 struct NFCWriterProduct: Identifiable, Equatable {
     let id: String
+    /// Identifies this order line across visits (the list index in `id` shifts when new orders arrive).
+    let writeKey: String
     let name: String
     let sku: String
     let stockId: String
@@ -27,12 +29,13 @@ struct NFCWriterProduct: Identifiable, Equatable {
     /// 24-character product id used in the product page link (empty when the order line has none).
     let productId: String
 
-    init(item: NSDictionary, date: String, id: String) {
+    init(item: NSDictionary, date: String, id: String, orderNo: String = "") {
         func value(_ key: String) -> String {
             let string = item[key].map { "\($0)" } ?? ""
             return string == "<null>" ? "" : string
         }
         self.id = id
+        writeKey = "\(orderNo)|\(value("stock_id"))|\(date)"
         name = value("name")
         sku = value("SKU")
         stockId = value("stock_id")
@@ -93,12 +96,31 @@ struct NFCWriterProduct: Identifiable, Equatable {
                   let cart = order["cart"] as? NSArray,
                   isPOSOrder(order) else { continue }
             let date = "\(order["date"] ?? "")"
+            let orderNo = "\(order["order_no"] ?? "")"
             for (itemIndex, item) in cart.enumerated() {
                 guard let item = item as? NSDictionary, isLinkable(item) else { continue }
-                result.append(NFCWriterProduct(item: item, date: date, id: "\(orderIndex)-\(itemIndex)"))
+                result.append(NFCWriterProduct(item: item, date: date, id: "\(orderIndex)-\(itemIndex)", orderNo: orderNo))
             }
         }
         return result
+    }
+}
+
+// MARK: - Written items
+
+/// Remembers which order lines have been written to an NFC tag on this device, so the list can mark them.
+enum NFCWrittenStore {
+    private static var key: String { "nfc_written_items_\(UserDefaults.standard.string(forKey: "organization_id") ?? "")" }
+
+    static func contains(_ writeKey: String) -> Bool {
+        (UserDefaults.standard.stringArray(forKey: key) ?? []).contains(writeKey)
+    }
+
+    static func mark(_ writeKey: String) {
+        var keys = UserDefaults.standard.stringArray(forKey: key) ?? []
+        guard !keys.contains(writeKey) else { return }
+        keys.append(writeKey)
+        UserDefaults.standard.set(keys, forKey: key)
     }
 }
 
@@ -107,14 +129,19 @@ struct NFCWriterProduct: Identifiable, Equatable {
 enum NFCProductLink {
     /// The same link the Product Detail "share" button produces (Mobile/catalog/getProductDetailPdf).
     /// Order lines of the purchase history carry no product id, so it is looked up from the stock id first.
-    static func resolveURL(for product: NFCWriterProduct, completion: @escaping (String) -> Void) {
+    /// The completion gets the link, or an empty link plus a message when the server rejected the item.
+    static func resolveURL(for product: NFCWriterProduct, completion: @escaping (String, String?) -> Void) {
         if !product.productId.isEmpty {
-            tryShareLink(candidates: [(product.productId, "inventory")], fallbackPoProductId: nil, completion: completion)
+            requestNFCPdf(poProductId: product.productId, stockId: product.stockId) { link, error in
+                if let error = error { completion("", error); return }
+                if !link.isEmpty { completion(link, nil); return }
+                tryShareLink(candidates: [(product.productId, "inventory")], fallbackPoProductId: nil) { completion($0, nil) }
+            }
             return
         }
         guard !product.stockId.isEmpty else {
             print("NFCWriter: order line has no product id and no stock id")
-            completion("")
+            completion("", nil)
             return
         }
 
@@ -122,12 +149,44 @@ enum NFCProductLink {
         AF.request(mSearchItems, method: .post, parameters: params, headers: sGisHeaders2).responseJSON { response in
             print("NFCWriter: search stock \(product.stockId) response = \(String(describing: response.value))")
             guard let json = response.value, let id = findProductId(in: json) else {
-                DispatchQueue.main.async { completion("") }
+                DispatchQueue.main.async { completion("", nil) }
                 return
             }
-            // The inventory share uses the stock's po_product_id; if that finds nothing, fall back to the
-            // product id from the detail endpoint (inventory, then catalog).
-            tryShareLink(candidates: [(id, "inventory")], fallbackPoProductId: id, completion: completion)
+            // The NFC link comes from the dedicated endpoint (the Inventory Details PDF of this stock). If it gives
+            // nothing, fall back to the general share link: the stock's po_product_id, then the product id from the
+            // detail endpoint (inventory, then catalog).
+            requestNFCPdf(poProductId: id, stockId: product.stockId) { link, error in
+                if let error = error { completion("", error); return }
+                if !link.isEmpty { completion(link, nil); return }
+                tryShareLink(candidates: [(id, "inventory")], fallbackPoProductId: id) { completion($0, nil) }
+            }
+        }
+    }
+
+    /// Mobile/customer/nfcWritePdf: the PDF link of one stock for the NFC tag. Each write is one item, so both ids
+    /// are single strings. The server answers 400 "Invalid po_product_id" or 404 "Stock not found" for ids it does not
+    /// accept; those are returned as a message instead of falling back to a link that could belong to another stock.
+    private static func requestNFCPdf(poProductId: String, stockId: String, completion: @escaping (String, String?) -> Void) {
+        let website = (UserDefaults.standard.string(forKey: "website_url") ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let params: [String: Any] = [
+            "po_product_id": poProductId,
+            "stock_id": stockId,
+            "website_url": website.isEmpty ? "ios.gis247.net" : website
+        ]
+        mGetData(url: BaseUrl + "Mobile/customer/nfcWritePdf", headers: sGisHeaders, params: params) { response, _ in
+            let link = shareURL(from: response)
+            print("NFCWriter: nfcWritePdf for \(poProductId) / \(stockId) = '\(link)' response = \(response)")
+            let code = "\(response["code"] ?? "")"
+            var error: String?
+            if link.isEmpty {
+                if code == "404" {
+                    error = "This item's stock was not found. It may have been removed or changed."
+                } else if code == "400" {
+                    error = "This item cannot be linked because its product information is invalid."
+                }
+            }
+            DispatchQueue.main.async { completion(link, error) }
         }
     }
 
@@ -196,9 +255,10 @@ enum NFCProductLink {
         func clean(_ value: Any?) -> String {
             "\(value ?? "")".trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "<null>", with: "")
         }
-        // Prefer the direct (shorter) PDF address over the encoded ios.gis247.net/reports/... link.
+        // The backend encrypts `url` (ios.gis247.net/reports/...) on purpose and asks for it to be mapped; the plain
+        // S3 address in `printURLdecode` is only the fallback when `url` is empty.
         func pick(_ dictionary: NSDictionary) -> String {
-            [dictionary["printURLdecode"], dictionary["url"], dictionary["pdf_url"], dictionary["link"]].map(clean).first { !$0.isEmpty } ?? ""
+            [dictionary["url"], dictionary["printURLdecode"], dictionary["pdf_url"], dictionary["link"]].map(clean).first { !$0.isEmpty } ?? ""
         }
         let root = pick(response)
         if !root.isEmpty { return root }
@@ -340,6 +400,12 @@ private struct NFCWriterProductRow: View {
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(NFCStyle.teal)
                         .underline()
+                    // A tag was already written for this line.
+                    if style == .list, NFCWrittenStore.contains(product.writeKey) {
+                        Image("nfc_written_ic")
+                            .resizable()
+                            .frame(width: 16, height: 16)
+                    }
                     Text(variantText)
                         .font(.system(size: 12))
                         .foregroundColor(Color(white: 0.15))
@@ -515,10 +581,11 @@ struct NFCWriterFormView: View {
         .onAppear {
             guard url.isEmpty else { isLoadingLink = false; return }
             isLoadingLink = true
-            NFCProductLink.resolveURL(for: product) { link in
+            NFCProductLink.resolveURL(for: product) { link, error in
                 isLoadingLink = false
                 // Never overwrite something the user already typed.
                 if url.isEmpty { url = link }
+                if let error = error { errorMessage = error }
             }
         }
         .alert(isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
@@ -575,6 +642,7 @@ struct NFCWriterFormView: View {
             switch result {
             case .success:
                 isWritten = true
+                NFCWrittenStore.mark(product.writeKey)
             case .failure(let message):
                 errorMessage = message
             case .cancelled:

@@ -101,7 +101,7 @@ class CustomerPurchaseHistory: UIViewController , UITableViewDelegate,UITableVie
         let nfcRow = UIButton(type: .system)
         var config = UIButton.Configuration.plain()
         config.title = "NFC Writer"
-        config.image = UIImage(systemName: "dot.radiowaves.right")
+        config.image = UIImage(named: "nfc_writer_ic")?.withRenderingMode(.alwaysOriginal) ?? UIImage(systemName: "dot.radiowaves.right")
         config.imagePadding = 14
         config.baseForegroundColor = UIColor(named: "themeText") ?? .darkGray
         config.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 20)
