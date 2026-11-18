@@ -127,6 +127,8 @@ class InventoryReservedItems: UIViewController, UITableViewDelegate, UITableView
                             self.mSize.text = !sizeName.isEmpty ? sizeName : "--"
 
                             self.mCollectionName.text = "\(mData.value(forKey: "Collection_name") ?? mData.value(forKey: "collection_name") ?? "--")"
+                            // The dot beside it is the reserve colour; the label says what it means (it was left as "--").
+                            self.mStatusName.text = "Reserved".localizedString
                         }
                         self.mReserveTable.delegate = self
                         self.mReserveTable.dataSource = self
@@ -485,6 +487,8 @@ class InventoryReservedItems: UIViewController, UITableViewDelegate, UITableView
                 let sizeName = "\(mData.value(forKey: "Size_name") ?? mData.value(forKey: "size_name") ?? "--")"
                 self.mSize.text = !sizeName.isEmpty ? sizeName : "--"
                 self.mCollectionName.text = "\(mData.value(forKey: "Collection_name") ?? mData.value(forKey: "collection_name") ?? "--")"
+                // The dot beside it is the reserve colour; the label says what it means (it was left as "--").
+                self.mStatusName.text = "Reserved".localizedString
             }
         }
         cell.layoutSubviews()
