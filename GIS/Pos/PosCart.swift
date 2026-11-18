@@ -2316,7 +2316,7 @@ class PosCart:UIViewController, UIViewControllerTransitioningDelegate ,GetCustom
         
         mCustomerId  = UserDefaults.standard.string( forKey: "DEFAULTCUSTOMER") ?? ""
         if mCustomerId == "" {
-            mOpenCustomerSheet()
+            // No customer yet: the page opens without asking. The customer button (and actions that need one) open the picker.
         }else{
             if let clearCart = UserDefaults.standard.string(forKey: "mClearCart"),
                clearCart == "mClearCart" {
