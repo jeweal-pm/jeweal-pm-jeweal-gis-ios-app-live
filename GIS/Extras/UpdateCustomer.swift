@@ -343,6 +343,7 @@ class UpdateCustomer: UIViewController , UITableViewDataSource, UITableViewDeleg
     
     override func viewWillAppear(_ animated: Bool) {
         self.mHProfileLABEL.text = "Edit Customer".localizedString
+        installBusinessCardButton(titleLabel: mHProfileLABEL)
         
         
         self.mCustomerInfoLABEL.text = "Customer Information".localizedString
@@ -833,6 +834,12 @@ class UpdateCustomer: UIViewController , UITableViewDataSource, UITableViewDeleg
     
     //MARK: UIImagePickerControllerDelegate
     func imagePickerController(_ picker: UIImagePickerController,didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey : Any]) {
+        
+        // Business card photo: read it and fill the form instead of uploading it.
+        if mOpenImageFor == "card" {
+            finishBusinessCardPicking(picker, info: info)
+            return
+        }
         
         guard let uiImage = info[UIImagePickerController.InfoKey.originalImage] as? UIImage else { return }
         

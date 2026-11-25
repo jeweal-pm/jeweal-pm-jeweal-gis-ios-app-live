@@ -7,6 +7,7 @@
 //
 
 import UIKit
+import Vision
 import Alamofire
 import DropDown
 import CountryPicker
@@ -292,6 +293,7 @@ class CreateCustomer: UIViewController , UITableViewDataSource, UITableViewDeleg
     
     override func viewWillAppear(_ animated: Bool) {
         self.mHProfileLABEL.text = "Create Customer".localizedString
+        installBusinessCardButton(titleLabel: mHProfileLABEL)
         self.mCustomerInfoLABEL.text = "Customer Information".localizedString
         self.mTitleLABEL.text = "Title".localizedString
         self.CustomerIdLABEL.text = "Customer Id".localizedString
@@ -818,6 +820,11 @@ class CreateCustomer: UIViewController , UITableViewDataSource, UITableViewDeleg
     func imagePickerController(_ picker: UIImagePickerController,
     didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey : Any]) {
         
+        // Business card photo: read it and fill the form instead of uploading it.
+        if mOpenImageFor == "card" {
+            finishBusinessCardPicking(picker, info: info)
+            return
+        }
         
         if mOpenImageFor == "profile" {
             let image = (info[UIImagePickerController.InfoKey.originalImage] as? UIImage)
@@ -1701,3 +1708,302 @@ class CreateCustomer: UIViewController , UITableViewDataSource, UITableViewDeleg
     
 
 }
+
+
+// MARK: - Business card scanning (Create / Edit Customer)
+
+/// What could be read from a business card photo. Empty strings mean "not found" and leave the form field alone.
+struct BusinessCardInfo {
+    var firstName = ""
+    var lastName = ""
+    var jobTitle = ""
+    var company = ""
+    var email = ""
+    var phoneCode = ""
+    var phone = ""
+    var address = ""
+    var zip = ""
+
+    var isEmpty: Bool {
+        [firstName, lastName, company, email, phone, address].allSatisfy { $0.isEmpty }
+    }
+}
+
+/// Turns the recognised text lines of a business card (reading order) into customer fields. English and Thai cards.
+enum BusinessCardParser {
+
+    private static let companyWords = ["co.,", "co.", "ltd", "limited", "inc", "corp", "company", "group", "gallery", "jewel", "gems",
+                                       "diamond", "trading", "holding", "บริษัท", "จำกัด", "หจก", "ห้างหุ้นส่วน", "มหาชน", "ร้าน"]
+    private static let titleWords = ["manager", "director", "ceo", "cfo", "coo", "president", "sales", "executive", "owner", "founder",
+                                     "partner", "consultant", "designer", "engineer", "officer", "assistant", "supervisor", "head of",
+                                     "ผู้จัดการ", "ผู้อำนวยการ", "กรรมการ", "เจ้าของ", "ประธาน", "หัวหน้า", "ฝ่ายขาย"]
+    private static let addressWords = ["road", " rd", "street", " st.", "soi", "floor", "fl.", "bldg", "building", "tower", "district",
+                                       "province", "bangkok", "thailand", "moo", "tambon", "amphoe", "sukhumvit", "silom", "sathorn",
+                                       "ถนน", "ซอย", "แขวง", "เขต", "อำเภอ", "ตำบล", "จังหวัด", "หมู่", "ชั้น", "อาคาร", "กรุงเทพ", "ประเทศ"]
+    private static let namePrefixes = ["mr.", "mr", "mrs.", "mrs", "ms.", "ms", "miss", "dr.", "dr", "khun", "คุณ", "นางสาว", "นาง", "นาย", "ดร."]
+    private static let labelPrefixes = ["tel", "tel.", "phone", "mobile", "mob", "mob.", "cell", "m", "t", "e", "email", "e-mail", "fax", "f", "add", "address", "web"]
+
+    // Longest first, so "+852" is not read as "+85".
+    private static let callingCodes = ["971", "852", "886", "880", "966", "974", "353", "351", "358", "420",
+                                       "66", "65", "60", "62", "63", "84", "81", "82", "86", "91", "92", "94", "95", "61", "64",
+                                       "44", "49", "33", "39", "34", "31", "41", "46", "47", "45", "27", "20", "90", "55", "52",
+                                       "7", "1"]
+
+    static func parse(lines rawLines: [String]) -> BusinessCardInfo {
+        var info = BusinessCardInfo()
+        var lines = rawLines.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        var used = Set<Int>()
+
+        // E-mail.
+        for (i, line) in lines.enumerated() {
+            if let mail = firstMatch(in: line, pattern: "[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}") {
+                info.email = mail.lowercased()
+                used.insert(i)
+                break
+            }
+        }
+
+        // Phone: a mobile number is preferred over a landline; fax lines are ignored.
+        var best: (score: Int, digits: String)?
+        for (i, line) in lines.enumerated() {
+            let lower = line.lowercased()
+            if lower.contains("fax") || lower.hasPrefix("f:") || lower.hasPrefix("f.") || lower.hasPrefix("f ") { continue }
+            for candidate in matches(in: line, pattern: "\\+?\\(?\\d[\\d\\s().\\-]{6,}\\d") {
+                let hasPlus = candidate.trimmingCharacters(in: .whitespaces).hasPrefix("+")
+                let digits = candidate.filter { $0.isNumber }
+                guard (8...15).contains(digits.count) else { continue }
+                var score = 1
+                if lower.contains("mob") || lower.contains("cell") || lower.hasPrefix("m:") || lower.hasPrefix("m ") || lower.contains("มือถือ") { score += 3 }
+                if lower.contains("tel") || lower.contains("phone") || lower.hasPrefix("t:") || lower.contains("โทร") { score += 1 }
+                if digits.hasPrefix("06") || digits.hasPrefix("08") || digits.hasPrefix("09") { score += 2 }   // Thai mobile prefixes
+                if best == nil || score > best!.score { best = (score, (hasPlus ? "+" : "") + digits) }
+                used.insert(i)
+            }
+        }
+        if let best = best { (info.phoneCode, info.phone) = splitPhone(best.digits) }
+
+        // Remove web addresses so they are not mistaken for names or addresses.
+        for (i, line) in lines.enumerated() {
+            let lower = line.lowercased()
+            if lower.hasPrefix("www.") || lower.hasPrefix("http") || lower.contains("www.") { used.insert(i) }
+        }
+
+        // Company, job title.
+        for (i, line) in lines.enumerated() where !used.contains(i) {
+            let lower = line.lowercased()
+            if info.company.isEmpty, companyWords.contains(where: { lower.contains($0) }) {
+                info.company = line; used.insert(i); continue
+            }
+            if info.jobTitle.isEmpty, titleWords.contains(where: { lower.contains($0) }) {
+                info.jobTitle = line; used.insert(i)
+            }
+        }
+
+        // Address lines, then the postcode.
+        var addressLines: [String] = []
+        for (i, line) in lines.enumerated() where !used.contains(i) {
+            let lower = " " + line.lowercased()
+            let hasDigit = line.contains { $0.isNumber }
+            if addressWords.contains(where: { lower.contains($0) }) && (hasDigit || lower.contains("bangkok") || lower.contains("กรุงเทพ")) {
+                // OCR keeps the line-end comma of "Road," -> avoid "Road,,".
+                addressLines.append(strippedLabel(line).trimmingCharacters(in: CharacterSet(charactersIn: ", ")))
+                used.insert(i)
+            }
+        }
+        info.address = addressLines.joined(separator: ", ")
+        if let zip = firstMatch(in: info.address, pattern: "(?<!\\d)\\d{5}(?!\\d)") { info.zip = zip }
+
+        // Name: the first remaining line made of letters only (1–4 words), without a job title.
+        lines = lines.map { $0 }
+        for (i, line) in lines.enumerated() where !used.contains(i) {
+            if line.contains(where: { $0.isNumber }) || line.contains("@") { continue }
+            var words = line.split(separator: " ").map(String.init)
+            while let first = words.first, namePrefixes.contains(first.lowercased()) { words.removeFirst() }
+            // Thai prefixes are written without a space: "คุณสมชาย".
+            if let first = words.first, let prefix = ["นางสาว", "คุณ", "นาง", "นาย", "ดร."].first(where: { first.hasPrefix($0) && first.count > $0.count }) {
+                words[0] = String(first.dropFirst(prefix.count))
+            }
+            guard (1...4).contains(words.count), words.joined().count >= 2 else { continue }
+            if words.count == 1, labelPrefixes.contains(words[0].lowercased()) { continue }
+            info.firstName = words[0]
+            info.lastName = words.dropFirst().joined(separator: " ")
+            used.insert(i)
+            break
+        }
+        return info
+    }
+
+    /// "+66812345678" -> ("+66", "812345678"); "0812345678" -> ("", "0812345678") and the form keeps its current code.
+    private static func splitPhone(_ digits: String) -> (code: String, number: String) {
+        guard digits.hasPrefix("+") else { return ("", digits) }
+        let body = String(digits.dropFirst())
+        for code in callingCodes where body.hasPrefix(code) {
+            var number = String(body.dropFirst(code.count))
+            if number.hasPrefix("0") { number.removeFirst() }
+            return ("+" + code, number)
+        }
+        return ("", body)
+    }
+
+    /// "Add: 458/7 ..." -> "458/7 ..."
+    private static func strippedLabel(_ line: String) -> String {
+        for label in ["address:", "address", "add:", "add.", "addr:"] where line.lowercased().hasPrefix(label) {
+            return String(line.dropFirst(label.count)).trimmingCharacters(in: .whitespaces)
+        }
+        return line
+    }
+
+    private static func firstMatch(in text: String, pattern: String) -> String? {
+        matches(in: text, pattern: pattern).first
+    }
+
+    private static func matches(in text: String, pattern: String) -> [String] {
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        let range = NSRange(text.startIndex..., in: text)
+        return regex.matches(in: text, range: range).compactMap { Range($0.range, in: text).map { String(text[$0]) } }
+    }
+}
+
+
+/// Reads the text of a business card photo (Apple Vision, on the device: nothing is uploaded).
+enum BusinessCardScanner {
+
+    /// Recognised text lines, top to bottom.
+    static func recognize(_ image: UIImage, completion: @escaping ([String]) -> Void) {
+        guard let cgImage = image.cgImage else { completion([]); return }
+        let orientation = CGImagePropertyOrientation(image.imageOrientation)
+        DispatchQueue.global(qos: .userInitiated).async {
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .accurate
+            request.usesLanguageCorrection = false
+            let supported = (try? request.supportedRecognitionLanguages()) ?? []
+            request.recognitionLanguages = ["en-US", "th-TH"].filter { supported.contains($0) }
+            try? VNImageRequestHandler(cgImage: cgImage, orientation: orientation).perform([request])
+            let lines = (request.results ?? [])
+                .sorted { $0.boundingBox.midY > $1.boundingBox.midY }   // Vision's origin is the bottom-left corner
+                .compactMap { $0.topCandidates(1).first?.string }
+            DispatchQueue.main.async { completion(lines) }
+        }
+    }
+}
+
+private extension CGImagePropertyOrientation {
+    init(_ orientation: UIImage.Orientation) {
+        switch orientation {
+        case .up: self = .up
+        case .upMirrored: self = .upMirrored
+        case .down: self = .down
+        case .downMirrored: self = .downMirrored
+        case .left: self = .left
+        case .leftMirrored: self = .leftMirrored
+        case .right: self = .right
+        case .rightMirrored: self = .rightMirrored
+        @unknown default: self = .up
+        }
+    }
+}
+
+/// Create Customer and Edit Customer share the same form fields, so they share the scan button and the auto fill.
+protocol BusinessCardFilling: UIViewController, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+    var imagePicker: UIImagePickerController { get set }
+    var mOpenImageFor: String { get set }
+    var mFirstName: UITextField! { get }
+    var mLastName: UITextField! { get }
+    var mEmail: UITextField! { get }
+    var mPhoneCode: UITextField! { get }
+    var mPhoneNumber: UITextField! { get }
+    var mAddress: UITextView! { get }
+    var mZipCode: UITextField! { get }
+    var mBCompany: UITextField! { get }
+}
+
+extension BusinessCardFilling {
+
+    private var scanButtonTag: Int { 940_517 }
+
+    /// Puts a "scan business card" button at the right end of the screen's title bar (found through its title label).
+    func installBusinessCardButton(titleLabel: UILabel?) {
+        guard view.viewWithTag(scanButtonTag) == nil else { return }
+        var header: UIView? = titleLabel
+        while let current = header, current.superview !== view { header = current.superview }
+        guard let bar = header, bar !== titleLabel else { return }
+
+        let button = UIButton(type: .system, primaryAction: UIAction { [weak self] action in
+            self?.openBusinessCardScanner(from: action.sender as? UIView)
+        })
+        button.tag = scanButtonTag
+        button.setImage(UIImage(systemName: "camera.viewfinder", withConfiguration: UIImage.SymbolConfiguration(pointSize: 22, weight: .regular)), for: .normal)
+        button.tintColor = UIColor(named: "themeColor") ?? UIColor(red: 0.24, green: 0.70, blue: 0.62, alpha: 1)
+        button.accessibilityLabel = "Scan business card"
+        button.translatesAutoresizingMaskIntoConstraints = false
+        bar.addSubview(button)
+        NSLayoutConstraint.activate([
+            button.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -16),
+            button.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            button.widthAnchor.constraint(equalToConstant: 44),
+            button.heightAnchor.constraint(equalToConstant: 44)
+        ])
+    }
+
+    /// Asks whether to take a photo of the card or pick one from the library (only the library on a device without a camera).
+    func openBusinessCardScanner(from sourceView: UIView? = nil) {
+        let sheet = UIAlertController(title: "Scan business card", message: nil, preferredStyle: .actionSheet)
+        if UIImagePickerController.isSourceTypeAvailable(.camera) {
+            sheet.addAction(UIAlertAction(title: "Take Photo", style: .default) { [weak self] _ in self?.presentBusinessCardPicker(.camera) })
+        }
+        sheet.addAction(UIAlertAction(title: "Choose from Library", style: .default) { [weak self] _ in self?.presentBusinessCardPicker(.photoLibrary) })
+        sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        // An action sheet on iPad must be anchored to a view.
+        if let popover = sheet.popoverPresentationController {
+            popover.sourceView = sourceView ?? view
+            popover.sourceRect = sourceView?.bounds ?? CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+        }
+        present(sheet, animated: true)
+    }
+
+    private func presentBusinessCardPicker(_ source: UIImagePickerController.SourceType) {
+        mOpenImageFor = "card"
+        imagePicker.delegate = self
+        imagePicker.sourceType = source
+        imagePicker.allowsEditing = false
+        present(imagePicker, animated: true)
+    }
+
+    /// Call from `didFinishPickingMediaWithInfo` when `mOpenImageFor == "card"`.
+    func finishBusinessCardPicking(_ picker: UIImagePickerController, info: [UIImagePickerController.InfoKey: Any]) {
+        mOpenImageFor = ""
+        let image = info[.originalImage] as? UIImage
+        picker.dismiss(animated: true) { [weak self] in
+            guard let self = self, let image = image else { return }
+            CommonClass.showFullLoader(view: self.view)
+            BusinessCardScanner.recognize(image) { lines in
+                CommonClass.stopLoader()
+                let info = BusinessCardParser.parse(lines: lines)
+                if info.isEmpty {
+                    CommonClass.showSnackBar(message: "Could not read the business card. Please try again in good light.")
+                } else {
+                    self.applyBusinessCard(info)
+                    CommonClass.showSnackBar(message: "Business card scanned. Please check the details.")
+                }
+            }
+        }
+    }
+
+    /// Fills only what was found; fields the card did not give are left as they are.
+    func applyBusinessCard(_ info: BusinessCardInfo) {
+        if !info.firstName.isEmpty { mFirstName.text = info.firstName }
+        if !info.lastName.isEmpty { mLastName.text = info.lastName }
+        if !info.email.isEmpty { mEmail.text = info.email }
+        if !info.phoneCode.isEmpty { mPhoneCode.text = info.phoneCode }
+        if !info.phone.isEmpty { mPhoneNumber.text = info.phone }
+        if !info.address.isEmpty {
+            mAddress.text = info.address
+            mAddress.textColor = UIColor(named: "themeLightText") ?? .label
+        }
+        if !info.zip.isEmpty { mZipCode.text = info.zip }
+        if !info.company.isEmpty { mBCompany.text = info.company }
+    }
+}
+
+extension CreateCustomer: BusinessCardFilling {}
+extension UpdateCustomer: BusinessCardFilling {}

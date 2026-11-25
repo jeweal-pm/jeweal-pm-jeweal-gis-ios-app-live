@@ -146,7 +146,7 @@
 	<key>NSBluetoothPeripheralUsageDescription</key>
 	<string>Our App uses bluetooth to find, connect and transfer data using RFID</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Our App uses camera for scanning stocks</string>
+	<string>Our App uses camera for scanning stocks and business cards</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Our App uses camera for scanning stocks</string>
 	<key>NSMicrophoneUsageDescription</key>
