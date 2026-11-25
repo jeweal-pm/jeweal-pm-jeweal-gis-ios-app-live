@@ -1475,6 +1475,9 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
     // Programmatic Power sheet matching the supplied reference image.
     private var referencePowerSheet: UIView?
     private weak var referencePowerSlider: UISlider?
+    /// Zebra SDK calls (read power, set power, regions) are Bluetooth round trips: run them here, never on the main thread.
+    private let zebraPowerQueue = DispatchQueue(label: "gis.zebra.power", qos: .userInitiated)
+    private var referenceCachedRegions: [(code: String, name: String)] = []
     private weak var referenceFrequencySlider: UISlider?
     private weak var referencePowerValueLabel: UILabel?
     private weak var referenceFrequencyValueLabel: UILabel?
@@ -8220,8 +8223,8 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
         return imageView
     }
 
-    private func makeFrequencyCountryMenu() -> UIMenu {
-        let readerRegions = ZebraRFIDService.shared.supportedRegulatoryRegions()
+    private func makeFrequencyCountryMenu(readerRegions prefetched: [(code: String, name: String)]? = nil) -> UIMenu {
+        let readerRegions = prefetched ?? ZebraRFIDService.shared.supportedRegulatoryRegions()
         if !readerRegions.isEmpty {
             var actions: [UIAction] = [
                 UIAction(title: "Thailand (TH)") { [weak self] _ in
@@ -8278,10 +8281,6 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
         referencePowerNoDeviceSheet?.isHidden = true
         mPowerView?.isHidden = true
 
-        if isZebraRFIDConnected {
-            _ = ZebraRFIDService.shared.refreshCurrentPower()
-        }
-
         if referencePowerSheet == nil {
             let sheet = UIView()
             sheet.translatesAutoresizingMaskIntoConstraints = false
@@ -8329,10 +8328,16 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
             sheet.addSubview(powerHigh)
 
             let powerSlider = makeReferenceSlider()
+            // While dragging only the label follows the thumb; the reader is programmed when the finger lifts.
+            powerSlider.addTarget(
+                self,
+                action: #selector(referencePowerSliderDragging(_:)),
+                for: .valueChanged
+            )
             powerSlider.addTarget(
                 self,
                 action: #selector(referencePowerSliderChanged(_:)),
-                for: .valueChanged
+                for: [.touchUpInside, .touchUpOutside, .touchCancel]
             )
             sheet.addSubview(powerSlider)
 
@@ -8357,7 +8362,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
             frequencySelector.imageEdgeInsets = UIEdgeInsets(top: 0, left: 8, bottom: 0, right: -8)
             frequencySelector.accessibilityLabel = "RFID regulatory region"
             frequencySelector.showsMenuAsPrimaryAction = true
-            frequencySelector.menu = makeFrequencyCountryMenu()
+            frequencySelector.menu = makeFrequencyCountryMenu(readerRegions: referenceCachedRegions)
             sheet.addSubview(frequencySelector)
 
             referencePowerSlider = powerSlider
@@ -8444,12 +8449,33 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
 
         let selectedCountry = UserDefaults.standard.string(forKey: "StockTakeRFIDFrequencyCountry") ?? "TH"
         referenceFrequencySelector?.setTitle(selectedCountry, for: .normal)
-        referenceFrequencySelector?.menu = makeFrequencyCountryMenu()
+        referenceFrequencySelector?.menu = makeFrequencyCountryMenu(readerRegions: referenceCachedRegions)
 
         referencePowerSheet?.isHidden = false
         view.bringSubviewToFront(referencePowerSheet!)
         syncReferenceOverlayVisibility()
         updateScannerControls()
+
+        // The sheet is already on screen; read the reader's real power and regions in the background.
+        if isZebraRFIDConnected && !isATIDRFIDConnected {
+            zebraPowerQueue.async { [weak self] in
+                let current = ZebraRFIDService.shared.refreshCurrentPower()
+                let regions = ZebraRFIDService.shared.supportedRegulatoryRegions()
+                DispatchQueue.main.async {
+                    guard let self = self, !(self.referencePowerSheet?.isHidden ?? true) else { return }
+                    self.referenceCachedRegions = regions
+                    self.referenceFrequencySelector?.menu = self.makeFrequencyCountryMenu(readerRegions: regions)
+                    let minPower = ZebraRFIDService.shared.minPower
+                    let maxPower = ZebraRFIDService.shared.maxPower
+                    let range = max(1, maxPower - minPower)
+                    // Do not move the thumb while the user is dragging it.
+                    if !(self.referencePowerSlider?.isTracking ?? false) {
+                        self.referencePowerSlider?.setValue(Float(max(0, min(1, Double(current - minPower) / Double(range)))), animated: false)
+                        self.referencePowerValueLabel?.text = "\(current) / \(maxPower)"
+                    }
+                }
+            }
+        }
     }
 
     @objc private func closeReferencePowerSheet() {
@@ -8459,6 +8485,20 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
         updateScannerControls()
     }
 
+    /// Live feedback while dragging: only the label follows; nothing is sent to the reader yet.
+    @objc private func referencePowerSliderDragging(_ sender: UISlider) {
+        if isATIDRFIDConnected {
+            referencePowerValueLabel?.text = String(format: "%.1f / 30.0 dBm", Double(sender.value) * 30.0)
+            return
+        }
+        let minPower = ZebraRFIDService.shared.minPower
+        let maxPower = ZebraRFIDService.shared.maxPower
+        let range = max(1, maxPower - minPower)
+        let requested = minPower + Int32((Double(range) * Double(sender.value)).rounded())
+        referencePowerValueLabel?.text = "\(requested) / \(maxPower)"
+    }
+
+    /// The finger lifted: program the reader (off the main thread for Zebra) and show the power it really applied.
     @objc private func referencePowerSliderChanged(_ sender: UISlider) {
         if isATIDRFIDConnected {
             // AT388: power range 0–3000 centi-dBm (0–30 dBm).
@@ -8482,32 +8522,22 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
             (Double(range) * Double(sender.value)).rounded()
         )
 
-        let success = ZebraRFIDService.shared.setPowerValue(requestedPower)
-        let actualPower = ZebraRFIDService.shared.currentPower
-
-        let normalized = Float(
-            max(
-                0,
-                min(
-                    1,
-                    Double(actualPower - minPower) / Double(range)
-                )
-            )
-        )
-
-        sender.setValue(normalized, animated: false)
-        referencePowerValueLabel?.text = "\(actualPower) / \(maxPower)"
-
-        print(
-            "🦓 Power slider =",
-            requestedPower,
-            "actual =",
-            actualPower,
-            "success =",
-            success
-        )
+        zebraPowerQueue.async { [weak self] in
+            let success = ZebraRFIDService.shared.setPowerValue(requestedPower)
+            let actualPower = ZebraRFIDService.shared.currentPower
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                // Only snap the thumb back when the reader refused the value; otherwise leave it where the user put it.
+                if !success {
+                    let normalized = Float(max(0, min(1, Double(actualPower - minPower) / Double(range))))
+                    self.referencePowerSlider?.setValue(normalized, animated: true)
+                    self.referencePowerValueLabel?.text = "\(actualPower) / \(maxPower)"
+                    CommonClass.showSnackBar(message: "Unable to set reader power")
+                }
+                print("🦓 Power slider =", requestedPower, "actual =", actualPower, "success =", success)
+            }
+        }
     }
-
 
     @IBAction func mMore(_ sender: UIButton) {
         // Save is disabled during Pause according to the reference flow.
