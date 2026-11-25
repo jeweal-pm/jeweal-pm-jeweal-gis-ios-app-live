@@ -492,6 +492,59 @@ class LoginWithPin: UIViewController {
             params["pin"] = mPin
         }
         
+        // The answer of the quick-login call, also used when a waiting login is approved by the signed-in user.
+        func handlePinLoginResult(_ jsonResult: NSDictionary) {
+                        if jsonResult.value(forKey: "code") as? Int == 200 {
+                        
+                            if let mData = jsonResult.value(forKey: "data") as? NSDictionary {
+                                let mToken = "\(mData.value(forKey: "login_token") ?? "")"
+                                UserDefaults.standard.set(mToken, forKey: "token")
+                                HomePage.pendingHolidayWelcome = true
+                                //------------------------------------------------------
+                                // Save website_url from JWT
+                                //------------------------------------------------------
+
+                                if let payload = self.decodeJWT(mToken),
+                                   let admin = payload["admin"] as? [String: Any],
+                                   let domain = admin["domain"] as? String {
+                                
+                                    let website = domain
+                                        .replacingOccurrences(of: "https://", with: "")
+                                        .replacingOccurrences(of: "http://", with: "")
+                                        .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+                                
+                                    UserDefaults.standard.set(website, forKey: "website_url")
+                                
+                                    print("website_url =", website)
+                                }
+                                //------------------------------------------------------
+                                self.mGeneratePOSToken()
+                            }
+                        } else  if jsonResult.value(forKey: "code") as? Int == 400 {
+                            CommonClass.stopLoader()
+                            self.mPin = ""
+                            self.mDelete(count: 0)
+                            Animations.requireUserAtencion(on: self.mPinOne)
+                            Animations.requireUserAtencion(on: self.mPinTwo)
+                            Animations.requireUserAtencion(on: self.mPinThree)
+                            Animations.requireUserAtencion(on: self.mPinFour)
+                            Animations.requireUserAtencion(on: self.mPinFive)
+                            Animations.requireUserAtencion(on: self.mPinSix)
+                        
+                            AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+                        
+                            CommonClass.showSnackBar(message: "\(jsonResult.value(forKey: "message") ?? "")")
+                        
+                        }else if jsonResult.value(forKey: "code") as? Int == 403 {
+                            CommonClass.stopLoader()
+                            CommonClass.showSnackBar(message: "Session Expired!! Please Re-login.")
+                            self.navigationController?.popViewController(animated: true)
+                        }else{
+                            CommonClass.stopLoader()
+                            CommonClass.showSnackBar(message: "Something went wrong!")
+                        }
+        }
+        
         if Reachability.isConnectedToNetwork() == true {
             CommonClass.showFullLoader(view: self.view)
             AF.request(urlPath, method:.post, parameters: params).responseJSON
@@ -514,55 +567,11 @@ class LoginWithPin: UIViewController {
                         return
                     }
                     
-                    if jsonResult.value(forKey: "code") as? Int == 200 {
-                        
-                        if let mData = jsonResult.value(forKey: "data") as? NSDictionary {
-                            let mToken = "\(mData.value(forKey: "login_token") ?? "")"
-                            UserDefaults.standard.set(mToken, forKey: "token")
-                            HomePage.pendingHolidayWelcome = true
-                            //------------------------------------------------------
-                            // Save website_url from JWT
-                            //------------------------------------------------------
-
-                            if let payload = self.decodeJWT(mToken),
-                               let admin = payload["admin"] as? [String: Any],
-                               let domain = admin["domain"] as? String {
-                                
-                                let website = domain
-                                    .replacingOccurrences(of: "https://", with: "")
-                                    .replacingOccurrences(of: "http://", with: "")
-                                    .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-                                
-                                UserDefaults.standard.set(website, forKey: "website_url")
-                                
-                                print("website_url =", website)
-                            }
-                            //------------------------------------------------------
-                            self.mGeneratePOSToken()
-                        }
-                    } else  if jsonResult.value(forKey: "code") as? Int == 400 {
+                    if LoginChallengeFlow.startIfNeeded(jsonResult, on: self, onApproved: { CommonClass.showFullLoader(view: self.view); handlePinLoginResult($0) }) {
                         CommonClass.stopLoader()
-                        self.mPin = ""
-                        self.mDelete(count: 0)
-                        Animations.requireUserAtencion(on: self.mPinOne)
-                        Animations.requireUserAtencion(on: self.mPinTwo)
-                        Animations.requireUserAtencion(on: self.mPinThree)
-                        Animations.requireUserAtencion(on: self.mPinFour)
-                        Animations.requireUserAtencion(on: self.mPinFive)
-                        Animations.requireUserAtencion(on: self.mPinSix)
-                        
-                        AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
-                        
-                        CommonClass.showSnackBar(message: "\(jsonResult.value(forKey: "message") ?? "")")
-                        
-                    }else if jsonResult.value(forKey: "code") as? Int == 403 {
-                        CommonClass.stopLoader()
-                        CommonClass.showSnackBar(message: "Session Expired!! Please Re-login.")
-                        self.navigationController?.popViewController(animated: true)
-                    }else{
-                        CommonClass.stopLoader()
-                        CommonClass.showSnackBar(message: "Something went wrong!")
+                        return
                     }
+                    handlePinLoginResult(jsonResult)
                     
                 }
                 

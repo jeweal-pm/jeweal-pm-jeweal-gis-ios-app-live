@@ -102,6 +102,9 @@ enum OrganizationLogoFetcher {
                   "\(data["twofactorauth"] ?? "0")" == "0",
                   case let token = "\(data["login_token"] ?? "")", !token.isEmpty, token != "<null>" else {
                 print("OrgLogo \(orgId): sign-in skipped - code=\(String(describing: (response.value as? NSDictionary)?["code"])) message=\(String(describing: (response.value as? NSDictionary)?["message"])) twofactor=\(String(describing: ((response.value as? NSDictionary)?["data"] as? NSDictionary)?["twofactorauth"])) error=\(String(describing: response.error))")
+                // The account is signed in elsewhere: nobody is waiting on this background sign-in, so withdraw it
+                // instead of asking the signed-in user to accept or deny it.
+                if let answer = response.value as? NSDictionary { LoginChallengeFlow.cancelSilently(answer) }
                 finish(); return
             }
 
@@ -1210,6 +1213,48 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
                                       "agent":"\(bundleShortVersionString).\(bundleVersion)"]
         
         print("mLoginWithPassword params = \(params)")
+        // The answer of the login call, also used when a waiting login is approved by the signed-in user.
+        func handleLoginResult(_ jsonResult: NSDictionary) {
+                        print("jsonResult code = \(String(describing: jsonResult.value(forKey: "code")))")
+                        if jsonResult.value(forKey: "code") as? Int == 200 {
+                            if let mData = jsonResult.value(forKey: "data") as? NSDictionary {
+
+                                let mToken = "\(mData.value(forKey: "login_token") ?? "")"
+                                UserDefaults.standard.set(mToken, forKey: "token")
+                                HomePage.pendingHolidayWelcome = true
+
+                                if "\(mData.value(forKey: "twofactorauth") ?? "0")" == "0" {
+                                
+                                    let mUDID = "\(mData.value(forKey: "mobileUDID") ?? "")"
+                                    UserDefaults.standard.set(mUDID, forKey: "mobileUDID")
+                                    self.saveCredentials(username: userNmae, password: password)
+                                    self.mFetchStoresLocations()
+                                }else{
+                                    self.mStoreContentView.isHidden = true
+                                
+                                    self.mOTPView.isHidden = false
+                                    self.mOTPOne.text = ""
+                                    self.mOTPTwo.text = ""
+                                    self.mOTPThree.text = ""
+                                    self.mOTPFour.text = ""
+                                    self.mOTPFive.text = ""
+                                    self.mOTPSix.text = ""
+                                    self.mCountDownTimer =  Timer()
+                                    self.mCountDown.isHidden = true
+                                    self.mResendBUTTON.setTitleColor(#colorLiteral(red: 0.3607843137, green: 0.7803921569, blue: 0.7568627451, alpha: 1), for: .normal)
+                                    self.mResendBUTTON.isUserInteractionEnabled = true
+                                
+                                }
+                            } else {
+                                CommonClass.showSnackBar(message: "OOP's something went wrong!")
+                                return
+                            }
+                        } else if jsonResult.value(forKey: "code") as? Int == 400 {
+                        
+                            CommonClass.showSnackBar(message: "\(jsonResult.value(forKey: "message")!)")
+                        }
+        }
+        
         if Reachability.isConnectedToNetwork() == true {
             CommonClass.showFullLoader(view: self.view)
             print("mLoginWithPassword urlPath = \(urlPath)")
@@ -1235,44 +1280,8 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
                         CommonClass.showSnackBar(message: "OOP's something went wrong!")
                         return
                     }
-                    print("jsonResult code = \(String(describing: jsonResult.value(forKey: "code")))")
-                    if jsonResult.value(forKey: "code") as? Int == 200 {
-                        if let mData = jsonResult.value(forKey: "data") as? NSDictionary {
-
-                            let mToken = "\(mData.value(forKey: "login_token") ?? "")"
-                            UserDefaults.standard.set(mToken, forKey: "token")
-                            HomePage.pendingHolidayWelcome = true
-
-                            if "\(mData.value(forKey: "twofactorauth") ?? "0")" == "0" {
-                                
-                                let mUDID = "\(mData.value(forKey: "mobileUDID") ?? "")"
-                                UserDefaults.standard.set(mUDID, forKey: "mobileUDID")
-                                self.saveCredentials(username: userNmae, password: password)
-                                self.mFetchStoresLocations()
-                            }else{
-                                self.mStoreContentView.isHidden = true
-                                
-                                self.mOTPView.isHidden = false
-                                self.mOTPOne.text = ""
-                                self.mOTPTwo.text = ""
-                                self.mOTPThree.text = ""
-                                self.mOTPFour.text = ""
-                                self.mOTPFive.text = ""
-                                self.mOTPSix.text = ""
-                                self.mCountDownTimer =  Timer()
-                                self.mCountDown.isHidden = true
-                                self.mResendBUTTON.setTitleColor(#colorLiteral(red: 0.3607843137, green: 0.7803921569, blue: 0.7568627451, alpha: 1), for: .normal)
-                                self.mResendBUTTON.isUserInteractionEnabled = true
-                                
-                            }
-                        } else {
-                            CommonClass.showSnackBar(message: "OOP's something went wrong!")
-                            return
-                        }
-                    } else if jsonResult.value(forKey: "code") as? Int == 400 {
-                        
-                        CommonClass.showSnackBar(message: "\(jsonResult.value(forKey: "message")!)")
-                    }
+                    if LoginChallengeFlow.startIfNeeded(jsonResult, on: self, onApproved: { handleLoginResult($0) }) { return }
+                    handleLoginResult(jsonResult)
                     
                 }
                 
@@ -1294,6 +1303,44 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
         else { return }
         
         let params:[String:String] = ["authToken" :mAuthToken ,"otp":otp ,"platform":mGetDeviceInfo(), "agent":"\(bundleShortVersionString).\(bundleVersion)"]
+        
+        // The answer of the verification call, also used when a waiting login is approved by the signed-in user.
+        func handleVerifyResult(_ jsonResult: NSDictionary) {
+                        if jsonResult.value(forKey: "code") as? Int == 200 {
+                        
+                            self.mCountDownTimer.invalidate()
+                            self.mCountDownTimer =  Timer()
+                            self.mCountDown.isHidden = true
+                            self.mOTPView.isHidden = true
+                            self.mResendBUTTON.setTitleColor(#colorLiteral(red: 0.3607843137, green: 0.7803921569, blue: 0.7568627451, alpha: 1), for: .normal)
+                            self.mResendBUTTON.isUserInteractionEnabled = true
+                        
+                            if let mData = jsonResult.value(forKey: "data") as? NSDictionary {
+                                let mToken = "\(mData.value(forKey: "login_token") ?? "")"
+                                let udid = "\(mData.value(forKey: "mobileUDID") ?? "")"
+                                UserDefaults.standard.set(udid, forKey: "mobileUDID")
+                                UserDefaults.standard.set(mToken, forKey: "token")
+                                HomePage.pendingHolidayWelcome = true
+                                if !self.mCredentialUserName.isEmpty && !self.mCredentialPassword.isEmpty {
+                                    self.saveCredentials(username: self.mCredentialUserName, password: self.mCredentialPassword)
+                                }
+                                self.mFetchStoresLocations()
+                            
+                            }else{
+                                if let mMessage = jsonResult.value(forKey: "message") as? String {
+                                    if mMessage == "invalid otp" {
+                                        CommonClass.showSnackBar(message: "Please enter a valid OTP!")
+                                    }else{
+                                        CommonClass.showSnackBar(message: mMessage)
+                                    }
+                                }
+                            }
+                        
+                        } else if jsonResult.value(forKey: "code") as? Int == 400 {
+                        
+                            CommonClass.showSnackBar(message: "Invalid OTP!")
+                        }
+        }
         
         if Reachability.isConnectedToNetwork() == true {
             CommonClass.showFullLoader(view: self.view)
@@ -1318,40 +1365,8 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
                         return
                     }
                     
-                    if jsonResult.value(forKey: "code") as? Int == 200 {
-                        
-                        self.mCountDownTimer.invalidate()
-                        self.mCountDownTimer =  Timer()
-                        self.mCountDown.isHidden = true
-                        self.mOTPView.isHidden = true
-                        self.mResendBUTTON.setTitleColor(#colorLiteral(red: 0.3607843137, green: 0.7803921569, blue: 0.7568627451, alpha: 1), for: .normal)
-                        self.mResendBUTTON.isUserInteractionEnabled = true
-                        
-                        if let mData = jsonResult.value(forKey: "data") as? NSDictionary {
-                            let mToken = "\(mData.value(forKey: "login_token") ?? "")"
-                            let udid = "\(mData.value(forKey: "mobileUDID") ?? "")"
-                            UserDefaults.standard.set(udid, forKey: "mobileUDID")
-                            UserDefaults.standard.set(mToken, forKey: "token")
-                            HomePage.pendingHolidayWelcome = true
-                            if !self.mCredentialUserName.isEmpty && !self.mCredentialPassword.isEmpty {
-                                self.saveCredentials(username: self.mCredentialUserName, password: self.mCredentialPassword)
-                            }
-                            self.mFetchStoresLocations()
-                            
-                        }else{
-                            if let mMessage = jsonResult.value(forKey: "message") as? String {
-                                if mMessage == "invalid otp" {
-                                    CommonClass.showSnackBar(message: "Please enter a valid OTP!")
-                                }else{
-                                    CommonClass.showSnackBar(message: mMessage)
-                                }
-                            }
-                        }
-                        
-                    } else if jsonResult.value(forKey: "code") as? Int == 400 {
-                        
-                        CommonClass.showSnackBar(message: "Invalid OTP!")
-                    }
+                    if LoginChallengeFlow.startIfNeeded(jsonResult, on: self, onApproved: { handleVerifyResult($0) }) { return }
+                    handleVerifyResult(jsonResult)
                 }
                 
             }
@@ -2408,5 +2423,406 @@ private final class StoreSetupGuideController: UIViewController {
         }, completion: { _ in
             base.dismiss(animated: false)
         })
+    }
+}
+
+
+// MARK: - Concurrent login approval
+//
+// When an account that already has an active session is used to log in somewhere else, the login API answers with
+// `data.session_challenge == true` and a `challenge_id` instead of a token. The new device then waits (and can cancel)
+// while the device that is logged in is asked to Accept or Deny. This lives in this file so it needs no project changes.
+
+private let mLoginChallengeStatus = BaseUrl + "Auth/Mobile/login-challenge-status"
+private let mLoginChallengeContinue = BaseUrl + "Auth/Mobile/login-challenge-continue"
+private let mLoginChallengePending = BaseUrl + "Auth/Mobile/login-challenge-pending"
+private let mLoginChallengeOwnerRespond = BaseUrl + "Auth/Mobile/login-challenge-owner-respond"
+private let mSessionAway = BaseUrl + "Auth/Mobile/session-away"
+
+private func loginChallengeHeaders(withToken: Bool) -> HTTPHeaders {
+    var headers: HTTPHeaders = ["agent": agent, "platform": mGetDeviceInfo(), "Content-Type": "application/json"]
+    if withToken { headers["Authorization"] = UserDefaults.standard.string(forKey: "token") ?? "" }
+    return headers
+}
+
+private func topViewController() -> UIViewController? {
+    let window = UIApplication.shared.connectedScenes
+        .compactMap { $0 as? UIWindowScene }
+        .flatMap { $0.windows }
+        .first(where: { $0.isKeyWindow })
+    var top = window?.rootViewController
+    while let presented = top?.presentedViewController { top = presented }
+    return top
+}
+
+/// The "Waiting for confirmation" screen of the device that is trying to log in.
+final class LoginChallengeFlow {
+
+    private static var active: LoginChallengeFlow?
+
+    /// The request this device itself is waiting on (nil when it is not logging in).
+    static var activeChallengeId: String? { active?.challengeId }
+
+    private let challengeId: String
+    private var remainingMs: Int
+    private weak var presenter: UIViewController?
+    private let onApproved: (NSDictionary) -> Void
+    private var alert: GISDialogViewController?
+    private var timer: Timer?
+    private var requestInFlight = false
+    private var finished = false
+
+    /// True when `json` is a "wait for the owner" answer. In that case no token is saved; `onApproved` is called with
+    /// the final login answer (the same shape as a normal login) when the owner accepts or the wait ends.
+    static func startIfNeeded(_ json: NSDictionary, on presenter: UIViewController, onApproved: @escaping (NSDictionary) -> Void) -> Bool {
+        guard json["code"] as? Int == 200, let data = json["data"] as? NSDictionary, isChallenge(data),
+              let id = data["challenge_id"] as? String, !id.isEmpty else { return false }
+        active?.finish()
+        let flow = LoginChallengeFlow(challengeId: id, waitMs: (data["wait_ms"] as? Int) ?? 60000, presenter: presenter, onApproved: onApproved)
+        active = flow
+        flow.begin()
+        flow.acceptOwnSession()
+        return true
+    }
+
+    static func isChallenge(_ data: NSDictionary) -> Bool {
+        let token = "\(data["login_token"] ?? "")"
+        guard token.isEmpty || token == "<null>" else { return false }
+        return (data["session_challenge"] as? Bool) == true || "\(data["session_challenge"] ?? "")" == "1"
+    }
+
+    /// For sign-ins nobody is waiting on (e.g. the background organization logo fetch): withdraw the request at once so the
+    /// signed-in user is not asked about it.
+    static func cancelSilently(_ json: NSDictionary) {
+        guard let data = json["data"] as? NSDictionary, isChallenge(data), let id = data["challenge_id"] as? String, !id.isEmpty else { return }
+        AF.request(mLoginChallengeContinue, method: .post, parameters: ["challenge_id": id, "continue": false],
+                   encoding: JSONEncoding.default, headers: loginChallengeHeaders(withToken: false)).responseJSON { _ in }
+    }
+
+    private init(challengeId: String, waitMs: Int, presenter: UIViewController, onApproved: @escaping (NSDictionary) -> Void) {
+        self.challengeId = challengeId
+        self.remainingMs = waitMs
+        self.presenter = presenter
+        self.onApproved = onApproved
+    }
+
+    private var message: String {
+        "Please wait. Another session is already logged in. We asked that user to confirm. You can login after they accept, or after the wait ends.\n\nPlease wait: \(max(0, remainingMs / 1000))s"
+    }
+
+    private func begin() {
+        let alert = GISDialogViewController(title: "Waiting for confirmation", message: message,
+                                            actions: [.init(title: "Cancel") { [weak self] in self?.cancel() }])
+        self.alert = alert
+        presenter?.present(alert, animated: true)
+        timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in self?.tick() }
+        poll()
+    }
+
+    /// The app opens on the Login screen even while its previous session is still alive on the server, so logging in again
+    /// would ask this very device to approve itself. This device's saved token proves the old session is its own: use it to
+    /// accept the request at once. If the old session belongs to another device the server refuses and the wait goes on.
+    private func acceptOwnSession() {
+        let oldToken = UserDefaults.standard.string(forKey: "token") ?? ""
+        guard !oldToken.isEmpty else { return }
+        LoginChallengeMonitor.shared.ignoreToken(oldToken)   // the accept ends that session; do not treat it as a forced logout
+        AF.request(mLoginChallengeOwnerRespond, method: .post, parameters: ["challenge_id": challengeId, "allow": true],
+                   encoding: JSONEncoding.default, headers: loginChallengeHeaders(withToken: true)).responseJSON { _ in }
+    }
+
+    private func tick() {
+        remainingMs -= 1000
+        alert?.message = message
+        poll()
+    }
+
+    private func poll() {
+        guard !finished, !requestInFlight else { return }
+        requestInFlight = true
+        AF.request(mLoginChallengeStatus, method: .post, parameters: ["challenge_id": challengeId],
+                   encoding: JSONEncoding.default, headers: loginChallengeHeaders(withToken: false)).responseJSON { [weak self] response in
+            guard let self = self, !self.finished else { return }
+            self.requestInFlight = false
+            // A dropped connection is not an answer: keep waiting and ask again.
+            guard let json = response.value as? NSDictionary else { return }
+            let data = json["data"] as? NSDictionary
+            let token = "\(data?["login_token"] ?? "")"
+            if json["code"] as? Int == 200, !token.isEmpty, token != "<null>" {
+                self.finish { self.onApproved(json) }
+            } else if json["code"] as? Int == 200, (data?["waiting"] as? Bool) == true {
+                if let ms = data?["wait_ms"] as? Int { self.remainingMs = ms }
+                self.alert?.message = self.message
+            } else {
+                let text = "\(json["message"] ?? "Login failed. Please try again.")"
+                self.finish { CommonClass.showSnackBar(message: text) }
+            }
+        }
+    }
+
+    private func cancel() {
+        guard !finished else { return }
+        finished = true
+        timer?.invalidate()
+        LoginChallengeFlow.active = nil
+        AF.request(mLoginChallengeContinue, method: .post, parameters: ["challenge_id": challengeId, "continue": false],
+                   encoding: JSONEncoding.default, headers: loginChallengeHeaders(withToken: false)).responseJSON { response in
+            let text = ((response.value as? NSDictionary)?["message"] as? String) ?? "Login cancelled. You can try again anytime."
+            CommonClass.showSnackBar(message: text)
+        }
+    }
+
+    private func finish(then action: (() -> Void)? = nil) {
+        finished = true
+        timer?.invalidate()
+        if LoginChallengeFlow.active === self { LoginChallengeFlow.active = nil }
+        if let alert = alert, alert.presentingViewController != nil {
+            alert.dismiss(animated: true) { action?() }
+        } else {
+            action?()
+        }
+    }
+}
+
+/// The popup of the device that is already logged in: "Someone wants to login" with Accept / Deny.
+/// It asks the server every 5 seconds while the app is in the foreground and signed in.
+final class LoginChallengeMonitor {
+
+    static let shared = LoginChallengeMonitor()
+
+    private var pollTimer: Timer?
+    private var countdownTimer: Timer?
+    private var requestInFlight = false
+    private var alert: GISDialogViewController?
+    private var shownChallengeId: String?
+    private var remainingMs = 0
+
+    /// The token the server has already ended (after Accept, no answer, or "Token mismatch"). Polling resumes with the next login's token.
+    private var rejectedToken = ""
+
+    private var isSignedIn: Bool {
+        let token = UserDefaults.standard.string(forKey: "token") ?? ""
+        let pos = UserDefaults.standard.string(forKey: "token_pos") ?? ""
+        return !token.isEmpty && !pos.isEmpty && token != rejectedToken
+    }
+
+    /// Stops asking with a token whose session is ending on purpose (the device accepts its own login request).
+    func ignoreToken(_ token: String) {
+        rejectedToken = token
+        dismissDecision()
+    }
+
+    func start() {
+        guard pollTimer == nil else { return }
+        pollTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) { [weak self] _ in self?.poll() }
+        poll()
+    }
+
+    func stop() {
+        pollTimer?.invalidate()
+        pollTimer = nil
+    }
+
+    /// Tells the server the app is being closed or sent to the background (Auth/Mobile/session-away).
+    func sessionAway() {
+        guard isSignedIn else { return }
+        var task = UIBackgroundTaskIdentifier.invalid
+        task = UIApplication.shared.beginBackgroundTask { UIApplication.shared.endBackgroundTask(task) }
+        AF.request(mSessionAway, method: .post, parameters: [String: String](), encoding: JSONEncoding.default,
+                   headers: loginChallengeHeaders(withToken: true)).responseJSON { _ in
+            if task != .invalid { UIApplication.shared.endBackgroundTask(task) }
+        }
+    }
+
+    private func poll() {
+        guard isSignedIn, !requestInFlight, UIApplication.shared.applicationState == .active else { return }
+        requestInFlight = true
+        let askedWithToken = UserDefaults.standard.string(forKey: "token") ?? ""
+        AF.request(mLoginChallengePending, method: .post, parameters: [String: String](), encoding: JSONEncoding.default,
+                   headers: loginChallengeHeaders(withToken: true)).responseJSON { [weak self] response in
+            guard let self = self else { return }
+            self.requestInFlight = false
+            // The answer to a question asked with a token that has since been ended on purpose is stale.
+            guard askedWithToken != self.rejectedToken else { return }
+            guard let json = response.value as? NSDictionary else { return }
+            // The request is this device's own login: accept it quietly instead of asking the user about themselves.
+            if (json["needs_decision"] as? Bool) == true, let id = json["challenge_id"] as? String, id == LoginChallengeFlow.activeChallengeId {
+                self.ignoreToken(askedWithToken)
+                AF.request(mLoginChallengeOwnerRespond, method: .post, parameters: ["challenge_id": id, "allow": true],
+                           encoding: JSONEncoding.default, headers: loginChallengeHeaders(withToken: true)).responseJSON { _ in }
+                return
+            }
+            if json["code"] as? Int == 403 || (json["force_logout"] as? Bool) == true {
+                // This device is itself waiting to log in: the old token is simply dead. Do not sign out / reset the Login screen.
+                if LoginChallengeFlow.activeChallengeId != nil { self.rejectedToken = askedWithToken; return }
+                self.forceLogout(message: "\(json["message"] ?? "You have been signed out.")")
+            } else if (json["needs_decision"] as? Bool) == true, let id = json["challenge_id"] as? String, !id.isEmpty {
+                self.showDecision(challengeId: id, waitMs: (json["wait_ms"] as? Int) ?? 60000)
+            } else if (json["pending"] as? Bool) != true {
+                self.dismissDecision()
+            }
+        }
+    }
+
+    private func decisionMessage() -> String {
+        "Someone is trying to login with your account. Accept = let them in (you sign out). Deny = keep your session. No action = auto logout.\n\nAuto logout in: \(max(0, remainingMs / 1000))s"
+    }
+
+    private func showDecision(challengeId: String, waitMs: Int) {
+        remainingMs = waitMs
+        if shownChallengeId == challengeId { alert?.message = decisionMessage(); return }
+        guard let top = topViewController() else { return }
+        shownChallengeId = challengeId
+        let alert = GISDialogViewController(title: "Someone wants to login", message: decisionMessage(), actions: [
+            .init(title: "Deny") { [weak self] in self?.respond(challengeId: challengeId, allow: false) },
+            .init(title: "Accept") { [weak self] in self?.respond(challengeId: challengeId, allow: true) }
+        ])
+        self.alert = alert
+        top.present(alert, animated: true)
+        countdownTimer?.invalidate()
+        countdownTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            guard let self = self else { return }
+            self.remainingMs -= 1000
+            self.alert?.message = self.decisionMessage()
+            // No answer within the wait: the signed-in user is logged out.
+            if self.remainingMs <= 0 {
+                self.dismissDecision()
+                self.forceLogout(message: "You were signed out because the login request was not answered.")
+            }
+        }
+    }
+
+    private func dismissDecision() {
+        countdownTimer?.invalidate()
+        countdownTimer = nil
+        shownChallengeId = nil
+        alert?.dismiss(animated: true)
+        alert = nil
+    }
+
+    private func respond(challengeId: String, allow: Bool) {
+        dismissDecision()
+        AF.request(mLoginChallengeOwnerRespond, method: .post, parameters: ["challenge_id": challengeId, "allow": allow],
+                   encoding: JSONEncoding.default, headers: loginChallengeHeaders(withToken: true)).responseJSON { [weak self] response in
+            let json = response.value as? NSDictionary
+            let text = "\(json?["message"] ?? "")"
+            if json?["code"] as? Int == 403 || (json?["force_logout"] as? Bool) == true {
+                self?.forceLogout(message: text)
+            } else if !text.isEmpty {
+                CommonClass.showSnackBar(message: text)
+            }
+        }
+    }
+
+    private func forceLogout(message: String) {
+        // Keep the timer running (the next login must be watched too) but stop asking with the dead token.
+        rejectedToken = UserDefaults.standard.string(forKey: "token") ?? ""
+        dismissDecision()
+        mSESSION = ""
+        let nav = topViewController()?.navigationController
+            ?? (UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+                .first(where: { $0.isKeyWindow })?.rootViewController as? UINavigationController)
+        CommonClass.sessionExpired(isExpired: true, navigation: nav)
+        if !message.isEmpty { CommonClass.showSnackBar(message: message) }
+    }
+}
+
+
+/// A white rounded dialog with a title, a grey message and teal text buttons on the right, the same look as the Android
+/// dialogs. Used for the login approval screens instead of the system alert (its glass buttons and cut-off text).
+final class GISDialogViewController: UIViewController {
+
+    struct Action {
+        let title: String
+        let handler: () -> Void
+    }
+
+    private let titleText: String
+    private let actions: [Action]
+    // A text view, not a label: a label in this dialog drew only three lines and cut the rest with "…".
+    private let messageLabel = UITextView()
+    private let teal = #colorLiteral(red: 0.2392156863, green: 0.7019607843, blue: 0.6196078431, alpha: 1)
+
+    var message: String {
+        didSet { messageLabel.text = message; messageLabel.invalidateIntrinsicContentSize(); view.setNeedsLayout() }
+    }
+
+    init(title: String, message: String, actions: [Action]) {
+        self.titleText = title
+        self.message = message
+        self.actions = actions
+        super.init(nibName: nil, bundle: nil)
+        modalPresentationStyle = .overFullScreen
+        modalTransitionStyle = .crossDissolve
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = UIColor.black.withAlphaComponent(0.5)
+
+        let card = UIView()
+        card.backgroundColor = .white
+        card.layer.cornerRadius = 28
+        card.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(card)
+
+        let titleLabel = UILabel()
+        titleLabel.text = titleText
+        titleLabel.numberOfLines = 0
+        titleLabel.font = UIFont(name: "SegoeUI", size: 22) ?? .systemFont(ofSize: 22)
+        titleLabel.textColor = #colorLiteral(red: 0.1058823529, green: 0.1098039216, blue: 0.1176470588, alpha: 1)
+
+        messageLabel.text = message
+        messageLabel.isEditable = false
+        messageLabel.isSelectable = false
+        messageLabel.isScrollEnabled = false
+        messageLabel.backgroundColor = .clear
+        messageLabel.textContainerInset = .zero
+        messageLabel.textContainer.lineFragmentPadding = 0
+        messageLabel.font = UIFont(name: "SegoeUI", size: 15) ?? .systemFont(ofSize: 15)
+        messageLabel.textColor = #colorLiteral(red: 0.5764705882, green: 0.5764705882, blue: 0.5921568627, alpha: 1)
+
+        let buttons = UIStackView()
+        buttons.axis = .horizontal
+        buttons.spacing = 24
+        buttons.alignment = .center
+        for (index, action) in actions.enumerated() {
+            let button = UIButton(type: .system)
+            button.setTitle(action.title, for: .normal)
+            button.titleLabel?.font = UIFont(name: "SegoeUI", size: 16) ?? .systemFont(ofSize: 16)
+            button.tintColor = teal
+            button.tag = index
+            button.addTarget(self, action: #selector(tapped(_:)), for: .touchUpInside)
+            buttons.addArrangedSubview(button)
+        }
+        let buttonRow = UIStackView(arrangedSubviews: [UIView(), buttons])
+        buttonRow.axis = .horizontal
+
+        let stack = UIStackView(arrangedSubviews: [titleLabel, messageLabel, buttonRow])
+        stack.axis = .vertical
+        stack.spacing = 16
+        stack.setCustomSpacing(24, after: messageLabel)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(stack)
+
+        let width = card.widthAnchor.constraint(equalToConstant: 340)
+        width.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            card.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            card.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            width,
+            card.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 32),
+            card.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -32),
+            stack.topAnchor.constraint(equalTo: card.topAnchor, constant: 24),
+            stack.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 24),
+            stack.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -24),
+            stack.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -16)
+        ])
+    }
+
+    @objc private func tapped(_ sender: UIButton) {
+        let action = actions[sender.tag]
+        dismiss(animated: true) { action.handler() }
     }
 }

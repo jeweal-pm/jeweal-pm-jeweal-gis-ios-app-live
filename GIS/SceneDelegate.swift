@@ -87,6 +87,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneDidBecomeActive(_ scene: UIScene) {
         print("Scene became active.")
+        // Ask the server every few seconds whether someone is trying to log in with this account.
+        LoginChallengeMonitor.shared.start()
         // Uncomment and implement if you have a trigger for donating intents.
         // triggerQuickViewSearchIntent(with: "SB025")
     }
@@ -263,5 +265,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneDidDisconnect(_ scene: UIScene) {}
     func sceneWillResignActive(_ scene: UIScene) {}
     func sceneWillEnterForeground(_ scene: UIScene) {}
-    func sceneDidEnterBackground(_ scene: UIScene) {}
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        LoginChallengeMonitor.shared.stop()
+        LoginChallengeMonitor.shared.sessionAway()
+    }
 }
