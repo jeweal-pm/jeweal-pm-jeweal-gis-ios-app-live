@@ -275,6 +275,12 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
     
     var mInventoryData = NSMutableArray()
     var mSummaryData = NSArray()
+    // Summary list paging (Mobile/my/getSummery takes skip/limit): 100 rows per page, then a "Show More" button.
+    let mSummaryPageSize = 100
+    var mSummarySkipCount = 0
+    var mSummaryHasMore = false
+    var mSummaryLoadingMore = false
+    var mSummaryKey = ""
     var mSummarySearchStart: CFAbsoluteTime = 0 // TEMPORARY timing log
     
     var mIndexInv = -1
@@ -371,6 +377,12 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
         mMyInventoryTableView.reloadData()
     
         mStoneOne.numberOfLines = 1
+        // "pcs   carats c" must stay on one line: wrapped, the carats were pushed onto a second line that is clipped.
+        for weightLabel in [mStoneOneWeight, mStoneTwoWeight] {
+            weightLabel?.numberOfLines = 1
+            weightLabel?.adjustsFontSizeToFitWidth = true
+            weightLabel?.minimumScaleFactor = 0.6
+        }
         
         let tap = UITapGestureRecognizer(target: self, action: #selector(onTap))
         tap.delegate = self
@@ -1435,7 +1447,7 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
 
                             let ctsText = formatter.string(from: NSNumber(value: stone1.cts)) ?? "0"
                             self.mStoneOneWeight.text =
-                                "\(stone1.pcs)      \(ctsText) c "
+                                "\(stone1.pcs)   \(ctsText) c"
                         }
 
 
@@ -1450,7 +1462,7 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
 
                             let ctsText = formatter.string(from: NSNumber(value: stone2.cts)) ?? "0"
                             self.mStoneTwoWeight.text =
-                                "\(stone2.pcs)     \(ctsText) c "
+                                "\(stone2.pcs)   \(ctsText) c"
                         }
 
                     } else {
@@ -1511,15 +1523,16 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
                     self.mCertificateNumber.text = "\(mData.value(forKey: "certificate_number") ?? "--")"
                     
                     self.mStoneOne.numberOfLines = 0
-                    self.mStoneOneWeight.numberOfLines = 0
+                    // Weight labels stay on one line (shrinking to fit) so "pcs   carats c" is never wrapped or clipped.
+                    self.mStoneOneWeight.numberOfLines = 1
                     self.mStoneTwo.numberOfLines = 0
-                    self.mStoneTwoWeight.numberOfLines = 0
+                    self.mStoneTwoWeight.numberOfLines = 1
                     self.mStoneOne.lineBreakMode = .byWordWrapping
-                    self.mStoneOneWeight.lineBreakMode = .byWordWrapping
+                    self.mStoneOneWeight.lineBreakMode = .byTruncatingTail
                     self.mStoneOne.textAlignment = .left
                     self.mStoneOneWeight.textAlignment = .right
                     self.mStoneTwo.lineBreakMode = .byWordWrapping
-                    self.mStoneTwoWeight.lineBreakMode = .byWordWrapping
+                    self.mStoneTwoWeight.lineBreakMode = .byTruncatingTail
                     self.mStoneTwo.textAlignment = .left
                     self.mStoneTwoWeight.textAlignment = .right
                     
@@ -2182,6 +2195,20 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
 
 
 
+    /// This page starts the inventory list, the Summary list and the SKU card at the same time. They share one full-screen
+    /// loader, so it is counted: it goes away only when the last of them has answered, not when the first one has.
+    private var mLoadingCount = 0
+    
+    func mBeginLoading() {
+        mLoadingCount += 1
+        if mLoadingCount == 1 { CommonClass.showFullLoader(view: self.view) }
+    }
+    
+    func mEndLoading() {
+        mLoadingCount = max(0, mLoadingCount - 1)
+        if mLoadingCount == 0 { CommonClass.stopLoader() }
+    }
+    
     func mGetInventoryData(key : String){
 
         let mPriceData = NSMutableDictionary()
@@ -2220,10 +2247,10 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
         total(before) = \(mInventoryTotal)
         ===============================
         """)
-        CommonClass.showFullLoader(view: self.view)
+        mBeginLoading()
         AF.request(urlPath, method:.post,parameters: params ,encoding: JSONEncoding.default, headers: sGisHeaders2).responseJSON
         { response in
-            CommonClass.stopLoader()
+            self.mEndLoading()
             print("mGetInventoryData response = ",response)
             guard response.error == nil else {
                 
@@ -2389,7 +2416,7 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
                                     let ctsText = formatter.string(from: NSNumber(value: value.cts)) ?? "0"
 
                                     self.mStoneOneWeight.text =
-                                        "\(value.pcs)      \(ctsText) c "
+                                        "\(value.pcs)   \(ctsText) c"
 //                                    self.mStoneOneWeight.text =
 //                                        "\(value.pcs)             \(ctsText) c "
 //                                    self.mStoneOneWeight.text =
@@ -2414,7 +2441,7 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
                                     let ctsText = formatter.string(from: NSNumber(value: value.cts)) ?? "0"
 
                                     self.mStoneTwoWeight.text =
-                                        "\(value.pcs)             \(ctsText) c "
+                                        "\(value.pcs)   \(ctsText) c"
 //                                    self.mStoneTwoWeight.text =
 //                                        "\(value.pcs)                   \(String(format: "%.3f", value.cts)) c"
                                 }
@@ -2714,7 +2741,9 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
     }
     
    
-    func mSummerySkuDetails(id: String){
+    /// `showsLoader`: the first Summary page keeps its loader up until this card (SKU, name, location...) has its data too,
+    /// so the loader no longer disappears while the card is still empty.
+    func mSummerySkuDetails(id: String, showsLoader: Bool = false){
         
         let params:[String: Any] = ["id":id]
         
@@ -2722,12 +2751,14 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
             CommonClass.showSnackBar(message: "Please connect to internet.")
             return
         }
+        if showsLoader { mBeginLoading() }
         let urlPath = sSummerySkuDetails
         print("mSummerySkuDetails URL:  \(urlPath)")
         print("mSummerySkuDetails URL:  \(params)")
         let skuTimingStart = CFAbsoluteTimeGetCurrent() // TEMPORARY timing log
         AF.request(urlPath, method: .post, parameters: params, encoding: JSONEncoding.default, headers: sGisHeaders)
             .responseJSON { response in
+                defer { if showsLoader { self.mEndLoading() } }
                 print("IMGTIMING [2 sku details API] \(String(format: "%.2f", CFAbsoluteTimeGetCurrent() - skuTimingStart))s")
                 print("mSummerySkuDetails response:  \(response)")
                 guard let jsonData = response.data else {
@@ -2793,7 +2824,18 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
         
     }
     
-    func mGetInventorySummaryData(key : String){
+    func mGetInventorySummaryData(key : String, loadMore: Bool = false){
+        
+        // Searching, filtering or refreshing starts again from the first page; "load more" continues after the rows already shown.
+        if loadMore {
+            guard mSummaryHasMore, !mSummaryLoadingMore else { return }
+            mSummaryLoadingMore = true
+            mUpdateSummaryFooter()
+        } else {
+            mSummarySkipCount = 0
+            mSummaryHasMore = false
+            mSummaryKey = key
+        }
         
         let mPriceData = NSMutableDictionary()
         mPriceData.setValue(mMinPrices, forKey: "min")
@@ -2812,17 +2854,30 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
         
         let urlPath =  mGetInventorySummary
     
-        let params = ["location":mLocation,"filter": mFilterData ,"search":key ] as [String : Any]
+        let skip = loadMore ? mSummarySkipCount : 0
+        // getSummery payload as agreed with the backend: filter keys item/metal/Size/collection/stone/shape/pointer/status/location,
+        // Price and status_type at the top level (shape, pointer and status_type are not used in the app yet).
+        let summaryFilter: [String: Any] = [
+            "item": mItemsId, "metal": mMetalsId, "Size": mSizeId, "collection": mCollectionId,
+            "stone": mStonesId, "shape": [String](), "pointer": [String](), "status": mStatusId,
+            "location": mLocationsId
+        ]
+        let params = ["location":mLocation,"filter": summaryFilter ,"search":key,
+                      "skip": skip, "limit": mSummaryPageSize,
+                      "Price": ["min": mMinPrices, "max": mMaxPrices],
+                      "status_type": [String]()] as [String : Any]
       
         print("mGetInventorySummaryData urlPath: \(urlPath)")
         print("mGetInventorySummaryData params: \(params)")
         let timingStart = CFAbsoluteTimeGetCurrent() // TEMPORARY timing log
         mSummarySearchStart = timingStart
         if Reachability.isConnectedToNetwork() == true {
-            CommonClass.showFullLoader(view: self.view)
+            if !loadMore { mBeginLoading() }
             AF.request(urlPath, method:.post,parameters: params, encoding: JSONEncoding.default,  headers: sGisHeaders).responseJSON
             { response in
-                CommonClass.stopLoader()
+                if !loadMore { self.mEndLoading() }
+                self.mSummaryLoadingMore = false
+                if loadMore { self.mUpdateSummaryFooter() }
                 print("IMGTIMING [1 search API] key='\(key)' \(String(format: "%.2f", CFAbsoluteTimeGetCurrent() - timingStart))s")
                 print("mGetInventorySummaryData response: \(response)")
                 if(response.error != nil){
@@ -2855,10 +2910,26 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
                             self.mTotalAvailableSummary.text = "\(mValue.value(forKey: "available") ?? "--")"
                         }
                         
+                        if loadMore {
+                            // Next page: append the rows and keep the selected row and scroll position.
+                            if let more = jsonResult.value(forKey: "data") as? NSArray, more.count > 0 {
+                                self.mSummaryData = (self.mSummaryData as Array) + (more as Array) as NSArray
+                                self.mSummarySkipCount += more.count
+                                self.mSummaryHasMore = self.mSummaryMoreRows(total: jsonResult.value(forKey: "total"), pageCount: more.count)
+                                self.mSummaryTableView.reloadData()
+                            } else {
+                                self.mSummaryHasMore = false
+                            }
+                            self.mUpdateSummaryFooter()
+                            return
+                        }
+                        
                         if let mData = jsonResult.value(forKey: "data") as? NSArray, mData.count > 0 {
                            
                             if let data = mData[0] as? NSDictionary {
-                                self.mSummerySkuDetails(id: "\(data.value(forKey: "po_product_id") ?? "")")
+                                self.mSummarySkipCount = mData.count
+                                self.mSummaryHasMore = self.mSummaryMoreRows(total: jsonResult.value(forKey: "total"), pageCount: mData.count)
+                                self.mSummerySkuDetails(id: "\(data.value(forKey: "po_product_id") ?? "")", showsLoader: true)
                                 
                                 self.mIndexSum = -1
                                 
@@ -2866,6 +2937,7 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
                                 self.mSummaryTableView.delegate = self
                                 self.mSummaryTableView.dataSource = self
                                 self.mSummaryTableView.reloadData()
+                                self.mUpdateSummaryFooter()
                             }
                         }else{
                             self.mTotalStockSummary.text = "--"
@@ -3118,6 +3190,45 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
         }
         
         
+    }
+
+    // Summary list footer: a "Show More" button while the server has more rows, nothing otherwise.
+    func mUpdateSummaryFooter() {
+        guard mSummaryHasMore else {
+            mSummaryTableView.tableFooterView = UIView(frame: .zero)
+            return
+        }
+        // While the next page loads the button gives way to a spinner.
+        if mSummaryLoadingMore {
+            let holder = UIView(frame: CGRect(x: 0, y: 0, width: mSummaryTableView.bounds.width, height: 44))
+            let spinner = UIActivityIndicatorView(style: .medium)
+            spinner.color = #colorLiteral(red: 0.2392156863, green: 0.7019607843, blue: 0.6196078431, alpha: 1)
+            spinner.center = CGPoint(x: holder.bounds.midX, y: holder.bounds.midY)
+            spinner.autoresizingMask = [.flexibleLeftMargin, .flexibleRightMargin, .flexibleTopMargin, .flexibleBottomMargin]
+            spinner.startAnimating()
+            holder.addSubview(spinner)
+            mSummaryTableView.tableFooterView = holder
+            return
+        }
+        let button = UIButton(type: .system)
+        button.frame = CGRect(x: 0, y: 0, width: mSummaryTableView.bounds.width, height: 44)
+        button.setTitle("Show More", for: .normal)
+        button.tintColor = #colorLiteral(red: 0.2392156863, green: 0.7019607843, blue: 0.6196078431, alpha: 1)
+        button.titleLabel?.font = UIFont.systemFont(ofSize: 14)
+        button.addTarget(self, action: #selector(mShowMoreSummary), for: .touchUpInside)
+        mSummaryTableView.tableFooterView = button
+    }
+    
+    /// Whether more Summary rows exist: the API's `total` when it sends one, otherwise "the page came back full".
+    func mSummaryMoreRows(total: Any?, pageCount: Int) -> Bool {
+        if let total = (total as? NSNumber)?.intValue ?? Int("\(total ?? "")") {
+            return mSummarySkipCount < total
+        }
+        return pageCount >= mSummaryPageSize
+    }
+    
+    @objc func mShowMoreSummary() {
+        mGetInventorySummaryData(key: mSummaryKey, loadMore: true)
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {

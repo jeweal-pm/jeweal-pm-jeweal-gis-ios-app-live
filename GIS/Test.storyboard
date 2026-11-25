@@ -1116,9 +1116,9 @@
                                 <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="120" id="Xxo-E0-elz"/>
-                                    <constraint firstAttribute="trailing" secondItem="Gb8-un-2EU" secondAttribute="trailing" constant="16" id="ZMh-Dc-Shx"/>
+                                    <constraint firstAttribute="trailing" secondItem="Gb8-un-2EU" secondAttribute="trailing" constant="32" id="ZMh-Dc-Shx"/>
                                     <constraint firstAttribute="bottom" secondItem="Gb8-un-2EU" secondAttribute="bottom" constant="32" id="eDw-6l-TOS"/>
-                                    <constraint firstItem="Gb8-un-2EU" firstAttribute="leading" secondItem="mgp-jr-3j2" secondAttribute="leading" constant="16" id="tkg-rg-NFY"/>
+                                    <constraint firstItem="Gb8-un-2EU" firstAttribute="leading" secondItem="mgp-jr-3j2" secondAttribute="leading" constant="32" id="tkg-rg-NFY"/>
                                 </constraints>
                             </view>
                             <view hidden="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="Kwo-LD-XOB">

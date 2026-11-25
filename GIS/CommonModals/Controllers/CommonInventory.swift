@@ -1166,15 +1166,20 @@ class CommonInventory:UIViewController , UITableViewDelegate , UITableViewDataSo
                 print("FULL ITEM =", mData)
                 print("============================================")
                 self.mStoneOne.numberOfLines = 0
-                self.mStoneOneWeight.numberOfLines = 0
+                // Weight labels stay on one line (shrinking to fit) so "pcs   carats c" is never wrapped or clipped.
+                self.mStoneOneWeight.numberOfLines = 1
                 self.mStoneTwo.numberOfLines = 0
-                self.mStoneTwoWeight.numberOfLines = 0
+                self.mStoneTwoWeight.numberOfLines = 1
+                for weightLabel in [self.mStoneOneWeight, self.mStoneTwoWeight] {
+                    weightLabel?.adjustsFontSizeToFitWidth = true
+                    weightLabel?.minimumScaleFactor = 0.6
+                }
                 self.mStoneOne.lineBreakMode = .byWordWrapping
-                self.mStoneOneWeight.lineBreakMode = .byWordWrapping
+                self.mStoneOneWeight.lineBreakMode = .byTruncatingTail
                 self.mStoneOne.textAlignment = .left
                 self.mStoneOneWeight.textAlignment = .right
                 self.mStoneTwo.lineBreakMode = .byWordWrapping
-                self.mStoneTwoWeight.lineBreakMode = .byWordWrapping
+                self.mStoneTwoWeight.lineBreakMode = .byTruncatingTail
                 self.mStoneTwo.textAlignment = .left
                 self.mStoneTwoWeight.textAlignment = .right
                 
@@ -1607,7 +1612,7 @@ class CommonInventory:UIViewController , UITableViewDelegate , UITableViewDataSo
 //            mStoneOneWeight.text =
 //                "\(first.pcs)                   \(formatCTS(first.totalWt))c"
             mStoneOneWeight.text =
-                "\(first.pcs)                   \(String(format: "%.2f", first.totalWt)) c"
+                "\(first.pcs)   \(String(format: "%.2f", first.totalWt)) c"
         }
 
         // Stone 2
@@ -1619,7 +1624,7 @@ class CommonInventory:UIViewController , UITableViewDelegate , UITableViewDataSo
 //            mStoneTwoWeight.text =
 //                "\(second.pcs)                   \(formatCTS(second.totalWt))c"
             mStoneTwoWeight.text =
-                "\(second.pcs)                   \(String(format: "%.2f", second.totalWt)) c"
+                "\(second.pcs)   \(String(format: "%.2f", second.totalWt)) c"
 
         } else {
 

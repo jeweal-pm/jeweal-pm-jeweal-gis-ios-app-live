@@ -127,6 +127,8 @@ class PrintItem: UIViewController , UITableViewDelegate , UITableViewDataSource 
         
         mHeading.text = "Inventory".localizedString
         mPrintLABEL.text = "Print".localizedString
+        // The Print button (PDF of the whole inventory) is removed: that request made the server hang.
+        mPrintLABEL.superview?.isHidden = true
         
         navigationController?.interactivePopGestureRecognizer?.delegate = self
 

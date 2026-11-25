@@ -147,7 +147,9 @@ enum GlassStyler {
         styleSearchPills(in: root)
         let bars = bottomBars(in: root)
         extendUnderBottom(of: controller, bars: bars)
-        styleBottomBars(bars, in: root)
+        // Quick View's bar sits over white cards and rows, so the usual white-tinted glass reads as a white block behind
+        // the ADD TO ORDER / RESERVE buttons; it keeps the glass, without the white tint.
+        styleBottomBars(bars, in: root, untinted: controller is QuickView)
     }
 
     private static func allSubviews(of view: UIView) -> [UIView] {
@@ -268,11 +270,11 @@ enum GlassStyler {
 
     /// The action bar floats as a glass capsule, like the system tab bar, with the list visible behind it.
     @available(iOS 26.0, *)
-    private static func styleBottomBars(_ bars: [UIView], in root: UIView) {
+    private static func styleBottomBars(_ bars: [UIView], in root: UIView, untinted: Bool = false) {
         for bar in bars {
             // Opaque white blocks inside the bar would hide the glass.
             bar.clearOpaqueWhiteBackgrounds()
-            bar.applyGlassBackground(cornerRadius: 0, capsule: true, tint: UIColor.white.withAlphaComponent(0.55), insets: UIEdgeInsets(top: 8, left: 16, bottom: 8, right: 16))
+            bar.applyGlassBackground(cornerRadius: 0, capsule: true, tint: UIColor.white.withAlphaComponent(untinted ? 0 : 0.55), insets: UIEdgeInsets(top: 8, left: 16, bottom: 8, right: 16))
             // Above the list, but not above popups or dimming layers the screen adds later.
             if let barIndex = root.subviews.firstIndex(of: bar),
                let list = root.subviews.last(where: { ($0 is UIScrollView || $0 is UIStackView) && !($0 is GlassBarView) }),
