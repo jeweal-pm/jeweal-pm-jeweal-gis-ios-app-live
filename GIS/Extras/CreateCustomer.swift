@@ -293,7 +293,7 @@ class CreateCustomer: UIViewController , UITableViewDataSource, UITableViewDeleg
     
     override func viewWillAppear(_ animated: Bool) {
         self.mHProfileLABEL.text = "Create Customer".localizedString
-        installBusinessCardButton(titleLabel: mHProfileLABEL)
+        installBusinessCardButton(titleLabel: mHProfileLABEL, saveButton: mSaveButton)
         self.mCustomerInfoLABEL.text = "Customer Information".localizedString
         self.mTitleLABEL.text = "Title".localizedString
         self.CustomerIdLABEL.text = "Customer Id".localizedString
@@ -1922,7 +1922,7 @@ extension BusinessCardFilling {
     private var scanButtonTag: Int { 940_517 }
 
     /// Puts a "scan business card" button at the right end of the screen's title bar (found through its title label).
-    func installBusinessCardButton(titleLabel: UILabel?) {
+    func installBusinessCardButton(titleLabel: UILabel?, saveButton: UIView? = nil) {
         guard view.viewWithTag(scanButtonTag) == nil else { return }
         var header: UIView? = titleLabel
         while let current = header, current.superview !== view { header = current.superview }
@@ -1938,9 +1938,9 @@ extension BusinessCardFilling {
         button.translatesAutoresizingMaskIntoConstraints = false
         bar.addSubview(button)
         NSLayoutConstraint.activate([
-            button.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -16),
+            trailing,
             button.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
-            button.widthAnchor.constraint(equalToConstant: 44),
+            button.widthAnchor.constraint(equalToConstant: 40),
             button.heightAnchor.constraint(equalToConstant: 44)
         ])
     }
@@ -1966,6 +1966,13 @@ extension BusinessCardFilling {
         imagePicker.delegate = self
         imagePicker.sourceType = source
         imagePicker.allowsEditing = false
+        // Sit right next to the Save icon when it is in the same header bar, so the two icons read as a pair.
+        let trailing: NSLayoutConstraint
+        if let save = saveButton, save.isDescendant(of: bar), !save.isHidden {
+            trailing = button.trailingAnchor.constraint(equalTo: save.leadingAnchor, constant: 0)
+        } else {
+            trailing = button.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: self is UpdateCustomer ? -64 : -16)
+        }
         present(imagePicker, animated: true)
     }
 

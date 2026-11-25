@@ -343,7 +343,7 @@ class UpdateCustomer: UIViewController , UITableViewDataSource, UITableViewDeleg
     
     override func viewWillAppear(_ animated: Bool) {
         self.mHProfileLABEL.text = "Edit Customer".localizedString
-        installBusinessCardButton(titleLabel: mHProfileLABEL)
+        installBusinessCardButton(titleLabel: mHProfileLABEL, saveButton: mSaveButton)
         
         
         self.mCustomerInfoLABEL.text = "Customer Information".localizedString
