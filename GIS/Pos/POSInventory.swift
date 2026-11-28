@@ -364,7 +364,7 @@ class POSInventory: UIViewController , UITableViewDelegate , UITableViewDataSour
             cells.mStockName.text = "\(mData.value(forKey: "SKU") ?? "--")"
             cells.mStockId.text = "\(mData.value(forKey: "stock_id") ?? "--")"
             cells.mQuantity.text = "\(mData.value(forKey: "po_QTY") ?? "--")"
-            if UIDevice.current.userInterfaceIdiom == .pad {
+            if DuoLayout.usesTabletLayout {
                 cells.mAmount.text =  "\(mData.value(forKey: "Retail_price") ?? "--")"
             }else{
                 cells.mAmount.text =  "\(mData.value(forKey: "price") ?? "--")"

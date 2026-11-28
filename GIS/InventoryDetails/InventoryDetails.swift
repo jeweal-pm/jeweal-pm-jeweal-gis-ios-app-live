@@ -383,7 +383,7 @@ class InventoryDetails: UIViewController , UITableViewDelegate, UITableViewDataS
         self.mMainImage.downlaodImageFromUrl(urlString: "\(mAllImageArray[indexPath.row])")
     
         
-        if UIDevice.current.userInterfaceIdiom == .pad {
+        if DuoLayout.usesTabletLayout {
 
             self.mMainImage.contentMode = .scaleAspectFit
 

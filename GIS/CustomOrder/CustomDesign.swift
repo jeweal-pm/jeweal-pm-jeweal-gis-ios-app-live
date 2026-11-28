@@ -547,7 +547,7 @@ class CustomDesign: UIViewController,
     
     @IBAction func mRemove(_ sender: UIButton) {
         
-        if (UIDevice.current.userInterfaceIdiom == .pad) {
+        if (DuoLayout.usesTabletLayout) {
             let alert:UIAlertController=UIAlertController(title: "Remove Image", message: nil, preferredStyle: UIAlertController.Style.actionSheet)
             
             let cameraAction = UIAlertAction(title: "Remove", style: UIAlertAction.Style.default) {
@@ -715,7 +715,7 @@ class CustomDesign: UIViewController,
         if  self.mImagesArray.count  < 5 {
             mKey = ""
             
-            if (UIDevice.current.userInterfaceIdiom == .pad) {
+            if (DuoLayout.usesTabletLayout) {
                 let alert:UIAlertController=UIAlertController(title: "Choose Image", message: nil, preferredStyle: .actionSheet)
                 
                 
@@ -835,7 +835,7 @@ class CustomDesign: UIViewController,
     @IBAction func mChooseLogoImage(_ sender: Any) {
         mKey = "1"
         
-        if (UIDevice.current.userInterfaceIdiom == .pad) {
+        if (DuoLayout.usesTabletLayout) {
             let alert:UIAlertController=UIAlertController(title: "Choose Image", message: nil, preferredStyle: .actionSheet)
             
             

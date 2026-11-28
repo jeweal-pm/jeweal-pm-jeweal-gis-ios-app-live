@@ -209,6 +209,7 @@
 		C58ED7E630A4C89000814F0A /* GISItemSnippet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58ED7E530A4C89000814F0A /* GISItemSnippet.swift */; };
 		C58ED7ED30A4C9B800814F0A /* GISVisualSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58ED7EC30A4C9B800814F0A /* GISVisualSearch.swift */; };
 		C58ED7F930A569FD00814F0A /* TextScanSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58ED7F830A569FD00814F0A /* TextScanSupport.swift */; };
+		C5BA210D30B993220061E9D3 /* DuoLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5BA210C30B993220061E9D3 /* DuoLayout.swift */; };
 		C5D052F430289EBE00CBEA51 /* FloatingCartButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5D052F330289EBD00CBEA51 /* FloatingCartButton.swift */; };
 		C5D052F63028A54E00CBEA51 /* ToastView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5D052F53028A54D00CBEA51 /* ToastView.swift */; };
 		C5D052F83028A6EE00CBEA51 /* BottomSummaryBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5D052F73028A6EE00CBEA51 /* BottomSummaryBar.swift */; };
@@ -608,6 +609,7 @@
 		C58ED7E530A4C89000814F0A /* GISItemSnippet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GISItemSnippet.swift; sourceTree = "<group>"; };
 		C58ED7EC30A4C9B800814F0A /* GISVisualSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GISVisualSearch.swift; sourceTree = "<group>"; };
 		C58ED7F830A569FD00814F0A /* TextScanSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextScanSupport.swift; sourceTree = "<group>"; };
+		C5BA210C30B993220061E9D3 /* DuoLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoLayout.swift; sourceTree = "<group>"; };
 		C5D052F330289EBD00CBEA51 /* FloatingCartButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingCartButton.swift; sourceTree = "<group>"; };
 		C5D052F53028A54D00CBEA51 /* ToastView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastView.swift; sourceTree = "<group>"; };
 		C5D052F73028A6EE00CBEA51 /* BottomSummaryBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BottomSummaryBar.swift; sourceTree = "<group>"; };
@@ -1376,6 +1378,7 @@
 				843A3A1B272D9ED4002E4F0F /* Validation.swift */,
 				06AE78EF2B738F89007AADC2 /* SpeechRecognizer.swift */,
 				C500651430762D3C00BB2A42 /* ExpandableSearchBar.swift */,
+				C5BA210C30B993220061E9D3 /* DuoLayout.swift */,
 			);
 			path = HelpersClass;
 			sourceTree = "<group>";
@@ -1855,6 +1858,7 @@
 				D9DC6DE2258BAAC6005C6264 /* UnscannedStock.swift in Sources */,
 				C5D05308302C830A00CBEA51 /* DiscoveryGlow.swift in Sources */,
 				D9064A6B260C866E00D856D1 /* POSCatalog.swift in Sources */,
+				C5BA210D30B993220061E9D3 /* DuoLayout.swift in Sources */,
 				742C106C2934AFCE004D7CE8 /* DeviceProtocol.swift in Sources */,
 				74A39BCC2851C6880038C0DC /* TrackStocks.swift in Sources */,
 				7A1C00022F0000000000A001 /* TraceabilityView.swift in Sources */,
@@ -2353,6 +2357,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.gis247;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) iPhone_Duo";
 				SWIFT_OBJC_BRIDGING_HEADER = "$(PROJECT_DIR)/GIS/R_900_5000/GIS-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
@@ -2388,6 +2393,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.gis247;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) iPhone_Duo";
 				SWIFT_OBJC_BRIDGING_HEADER = "$(PROJECT_DIR)/GIS/R_900_5000/GIS-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";

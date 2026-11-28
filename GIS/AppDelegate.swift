@@ -163,6 +163,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         
         mLogOut()
     }
+    /// iPhones stay portrait only, as before. The foldable iPhone Duo (iPhone_Duo) can be turned to landscape when it is open;
+    /// closed (the small outer display) it stays portrait, as landscape is too small there.
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        if DuoLayout.isDuo { return DuoLayout.usesTabletLayout ? .all : .portrait }
+        return UIDevice.current.userInterfaceIdiom == .pad ? .all : .portrait
+    }
+
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         FirebaseApp.configure()
         GISMinimumVersionGate.check()

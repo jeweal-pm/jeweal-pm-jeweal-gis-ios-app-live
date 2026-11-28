@@ -221,8 +221,17 @@ class CommonCatalog: UIViewController, UICollectionViewDelegate, UICollectionVie
         
         
         override func viewDidLayoutSubviews() {
-
+            #if iPhone_Duo
+            // The cells are sized from the collection's width: lay them out again when the Duo is folded / unfolded / rotated.
+            if duoCatalogWidth != mCatalogCollectionView.bounds.width {
+                duoCatalogWidth = mCatalogCollectionView.bounds.width
+                mCatalogCollectionView.collectionViewLayout.invalidateLayout()
+            }
+            #endif
         }
+        #if iPhone_Duo
+        private var duoCatalogWidth: CGFloat = 0
+        #endif
         
       
         
@@ -922,7 +931,7 @@ class CommonCatalog: UIViewController, UICollectionViewDelegate, UICollectionVie
         
         if collectionView == mCatalogCollectionView {
             
-            if UIDevice.current.userInterfaceIdiom == .pad {
+            if DuoLayout.usesTabletLayout {
                 return CGSize(width: mCatalogCollectionView.bounds.width/3 , height: 350)
             }else{
                 if let layout = collectionViewLayout as? UICollectionViewFlowLayout {

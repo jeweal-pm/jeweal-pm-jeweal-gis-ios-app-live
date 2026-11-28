@@ -30,7 +30,7 @@ class WishlistExportOptionsController: UIViewController, UIGestureRecognizerDele
     // MARK: - UI Setup
 
     private func setupUI() {
-        let isIPad = UIDevice.current.userInterfaceIdiom == .pad
+        let isIPad = DuoLayout.usesTabletLayout
 
         // Tap outside to dismiss
         let dimTap = UITapGestureRecognizer(target: self, action: #selector(dismissModal))
@@ -161,7 +161,7 @@ class WishlistExportOptionsController: UIViewController, UIGestureRecognizerDele
         isSelected: Bool,
         action: Selector
     ) -> (container: UIView, titleLabel: UILabel) {
-        let isIPad = UIDevice.current.userInterfaceIdiom == .pad
+        let isIPad = DuoLayout.usesTabletLayout
 
         // Figma: card 193.5 Fill × 212 Hug, radius 4, padding 10, gap 10, bg #F9F9F9
         let container = UIView()

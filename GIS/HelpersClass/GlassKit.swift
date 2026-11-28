@@ -149,7 +149,13 @@ enum GlassStyler {
         extendUnderBottom(of: controller, bars: bars)
         // Quick View's bar sits over white cards and rows, so the usual white-tinted glass reads as a white block behind
         // the ADD TO ORDER / RESERVE buttons; it keeps the glass, without the white tint.
-        styleBottomBars(bars, in: root, untinted: controller is QuickView)
+        #if iPhone_Duo
+        // On the wide Duo screens the white tint over the white rows hid the glass: the Inventory bar shows the plain glass.
+        let duoUntinted = DuoLayout.isDuo && controller is InventoryPage
+        #else
+        let duoUntinted = false
+        #endif
+        styleBottomBars(bars, in: root, untinted: controller is QuickView || duoUntinted)
     }
 
     private static func allSubviews(of view: UIView) -> [UIView] {

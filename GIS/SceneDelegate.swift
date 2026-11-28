@@ -24,7 +24,20 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         if let url = connectionOptions.urlContexts.first?.url {
             handleSharedStockTakeLink(url)
         }
+        #if iPhone_Duo
+        // iPhone Duo: fit the window to the free area as early as possible, before the first screen is laid out.
+        DispatchQueue.main.async { [weak self] in
+            if let window = self?.window { DuoWindowFitter.install(on: window) }
+        }
+        #endif
     }
+
+    #if iPhone_Duo
+    @available(iOS 26.0, *)
+    func windowScene(_ windowScene: UIWindowScene, didUpdateEffectiveGeometry previousEffectiveGeometry: UIWindowScene.Geometry) {
+        DuoWindowFitter.shared?.fit()
+    }
+    #endif
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
         guard let url = URLContexts.first?.url else { return }
@@ -89,6 +102,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         print("Scene became active.")
         // Ask the server every few seconds whether someone is trying to log in with this account.
         LoginChallengeMonitor.shared.start()
+        #if iPhone_Duo
+        if let window { DuoWindowFitter.install(on: window) }
+        #endif
         // Uncomment and implement if you have a trigger for donating intents.
         // triggerQuickViewSearchIntent(with: "SB025")
     }

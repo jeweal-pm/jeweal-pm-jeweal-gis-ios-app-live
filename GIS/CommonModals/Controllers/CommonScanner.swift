@@ -213,7 +213,7 @@ class CommonScanner: UIViewController,
 
     override var supportedInterfaceOrientations:
         UIInterfaceOrientationMask {
-        if UIDevice.current.userInterfaceIdiom == .pad {
+        if DuoLayout.usesTabletLayout {
             return .all
         }
         return .portrait
@@ -318,7 +318,7 @@ class CommonScanner: UIViewController,
 
         let safeTop = view.safeAreaInsets.top
         let safeBottom = view.safeAreaInsets.bottom
-        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        let isPad = DuoLayout.usesTabletLayout
 
         // iPad: keep the frame compact and move it lower for better balance.
         let horizontalMargin: CGFloat = isPad ? 50 : 42

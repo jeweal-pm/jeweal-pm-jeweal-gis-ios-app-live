@@ -1021,7 +1021,27 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         configureLoginBackground()
+        #if iPhone_Duo
+        duoSeparatePinBlock()
+        #endif
     }
+
+    #if iPhone_Duo
+    /// The closed iPhone Duo is a short screen: the "Quick Log in with PIN" icon sat right under (and touching) the LOG IN button.
+    /// Keep a gap between them, using the free room at the bottom first and lifting LOG IN for what is still missing.
+    private func duoSeparatePinBlock() {
+        guard DuoLayout.isDuo, let dot = mDotSquare, let label = mQuickLoginText, let pin = mLoginWithPinButton, let login = mLoginButton else { return }
+        let pinBlock: [UIView] = [dot, label, pin]
+        (pinBlock + [login]).forEach { $0.transform = .identity }
+        let gap: CGFloat = 28
+        let bottomLimit = view.bounds.height - view.safeAreaInsets.bottom - 8
+        let need = max(0, login.frame.maxY + gap - dot.frame.minY)
+        let room = max(0, bottomLimit - max(pin.frame.maxY, label.frame.maxY))
+        let down = min(need, room)
+        pinBlock.forEach { $0.transform = CGAffineTransform(translationX: 0, y: down) }
+        if need > down { login.transform = CGAffineTransform(translationX: 0, y: -(need - down)) }
+    }
+    #endif
     
     
     @objc func keyboardWillShow(notification: Notification) {
@@ -1817,7 +1837,7 @@ final class StoreSetupEmptyStateController: UIViewController {
     private let dimView = UIView()
     private var hasAnimatedIn = false
     // iPad layout follows the tablet design (sheet 80pt from the top, 40pt corners, 52pt buttons).
-    private let isPad = UIDevice.current.userInterfaceIdiom == .pad
+    private let isPad = DuoLayout.usesTabletLayout
     private let detailLabel = UILabel()
     private lazy var detailHeight: NSLayoutConstraint = detailLabel.heightAnchor.constraint(equalToConstant: 42)
     /// The white bottom sheet. Internal so tests can check its layout.
@@ -2032,7 +2052,7 @@ private final class StoreSetupGuideController: UIViewController {
     private var looper: AVPlayerLooper?
     private var page = 0
     // iPad layout follows the tablet design (sheet 80pt from the top, 40pt corners, 52pt buttons).
-    private let isPad = UIDevice.current.userInterfaceIdiom == .pad
+    private let isPad = DuoLayout.usesTabletLayout
 
     private let titles = [
         "Open Store Setup",

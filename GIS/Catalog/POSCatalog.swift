@@ -132,6 +132,9 @@ class POSCatalog: UIViewController, UICollectionViewDelegate, UICollectionViewDa
     @IBOutlet weak var mCheckUncheckCustomer: UIImageView!
     @IBOutlet weak var mBackView: UIView!
     @IBOutlet weak var mCatalogCollectionView: UICollectionView!
+    #if iPhone_Duo
+    private var duoCatalogWidth: CGFloat = 0
+    #endif
     
     @IBOutlet weak var mChooseCutomerButton: UIButton!
     @IBOutlet weak var mSearchField: UITextField!
@@ -388,6 +391,13 @@ class POSCatalog: UIViewController, UICollectionViewDelegate, UICollectionViewDa
     
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        #if iPhone_Duo
+        // The cells are sized from the collection's width: lay them out again when the Duo is folded / unfolded / rotated.
+        if duoCatalogWidth != mCatalogCollectionView.bounds.width {
+            duoCatalogWidth = mCatalogCollectionView.bounds.width
+            mCatalogCollectionView.collectionViewLayout.invalidateLayout()
+        }
+        #endif
         roundHeaderAvatar()
         if #available(iOS 26.0, *) { updateGlassCatalogInsets() }
     }
@@ -1316,7 +1326,7 @@ class POSCatalog: UIViewController, UICollectionViewDelegate, UICollectionViewDa
         if collectionView == mCatalogCollectionView {
             
             if let layout = collectionViewLayout as? UICollectionViewFlowLayout {
-                if UIDevice.current.userInterfaceIdiom == .pad {
+                if DuoLayout.usesTabletLayout {
                     return CGSize(width: mCatalogCollectionView.bounds.width/3 , height: 350)
                 } else {
                     layout.minimumInteritemSpacing = 0

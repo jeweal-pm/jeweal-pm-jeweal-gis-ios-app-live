@@ -270,7 +270,7 @@ class CommonPurchaseHistory: UIViewController, UITableViewDelegate, UITableViewD
             formatter.maximumFractionDigits = 2
 
             let mCurrencySymbol = "\(UserDefaults.standard.string(forKey: "currencySymbol") ?? "$")"
-            if UIDevice.current.userInterfaceIdiom == .pad {
+            if DuoLayout.usesTabletLayout {
 //                cell.mAmount.text = "\(mData.value(forKey: "amount") ?? "0.0")"
                 cell.mAmount.text = "\(mCurrencySymbol)\(formatter.string(from: NSNumber(value: amount)) ?? "0.00")"
             }else{

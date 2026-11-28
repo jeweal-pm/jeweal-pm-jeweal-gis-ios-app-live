@@ -748,7 +748,7 @@ class UpdateCustomer: UIViewController , UITableViewDataSource, UITableViewDeleg
     func mOpenCam() {
         
         
-        if (UIDevice.current.userInterfaceIdiom == .pad) {
+        if (DuoLayout.usesTabletLayout) {
             let alert:UIAlertController=UIAlertController(title: "Choose Image", message: nil, preferredStyle: .actionSheet)
             
             

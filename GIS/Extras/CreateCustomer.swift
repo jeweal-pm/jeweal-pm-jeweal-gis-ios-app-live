@@ -8,6 +8,9 @@
 
 import UIKit
 import Vision
+import Speech
+import AVFoundation
+import PhotosUI
 import Alamofire
 import DropDown
 import CountryPicker
@@ -291,9 +294,15 @@ class CreateCustomer: UIViewController , UITableViewDataSource, UITableViewDeleg
     
     private var selectedPhoneCodeIndex = 0
     
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        stopVoiceEntry()   // never keep the microphone open after leaving the form
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         self.mHProfileLABEL.text = "Create Customer".localizedString
         installBusinessCardButton(titleLabel: mHProfileLABEL, saveButton: mSaveButton)
+        installVoiceEntryButton()
         self.mCustomerInfoLABEL.text = "Customer Information".localizedString
         self.mTitleLABEL.text = "Title".localizedString
         self.CustomerIdLABEL.text = "Customer Id".localizedString
@@ -408,6 +417,56 @@ class CreateCustomer: UIViewController , UITableViewDataSource, UITableViewDeleg
     }
     
     
+    private var errorHighlights: [(line: UILabel, lineColor: UIColor?, caption: UILabel?, captionColor: UIColor?)] = []
+    var voiceDictation: VoiceDictation?
+    var voiceLastActive: VoiceFormField?
+    var voiceExtraInset: CGFloat = 0
+
+    /// Shows the message, scrolls to the field that is still empty and turns its caption and underline red.
+    private func showFieldError(_ message: String, field: UIView) {
+        CommonClass.showSnackBar(message: message)
+        var scroll: UIScrollView?
+        var node: UIView? = field.superview
+        while let v = node, scroll == nil { scroll = v as? UIScrollView; node = v.superview }
+        if let scroll = scroll {
+            let rect = field.convert(field.bounds, to: scroll).insetBy(dx: 0, dy: -70)
+            scroll.scrollRectToVisible(rect, animated: true)
+        }
+        // The row of the field is the nearest container that holds its 1pt underline label and the caption above it.
+        func labels(in view: UIView) -> [UILabel] { view.subviews.flatMap { ($0 as? UILabel).map { [$0] } ?? [] + labels(in: $0) } }
+        var container: UIView? = field.superview
+        while let v = container, !(v is UIScrollView) {
+            let all = labels(in: v)
+            if let line = all.first(where: { $0.bounds.height <= 1.5 && $0.bounds.width > 20 }) {
+                let top = field.convert(field.bounds, to: v).minY
+                let caption = all.filter { $0 !== line && $0.convert($0.bounds, to: v).maxY <= top + 2 }
+                    .max(by: { $0.convert($0.bounds, to: v).maxY < $1.convert($1.bounds, to: v).maxY })
+                errorHighlights.append((line, line.backgroundColor, caption, caption?.textColor))
+                line.backgroundColor = .systemRed
+                caption?.textColor = .systemRed
+                break
+            }
+            container = v.superview
+        }
+    }
+
+    /// Puts the underlines and captions the last failed check turned red back to normal.
+    private func clearFieldErrors() {
+        for item in errorHighlights {
+            item.line.backgroundColor = item.lineColor
+            item.caption?.textColor = item.captionColor
+        }
+        errorHighlights.removeAll()
+    }
+
+    /// Empties the fields a business card scan can fill, so a new card never mixes with the data of the previous one.
+    func clearBusinessCardFields() {
+        [mFirstName, mLastName, mEmail, mPhoneCode, mPhoneNumber, mZipCode, mCity, mProvince, mCountry, mBCompany].forEach { $0?.text = "" }
+        mCountryId = ""
+        mAddress.text = mPlaceHolderAddress
+        mAddress.textColor = .placeholderText
+    }
+
     func textFieldDidEndEditing(_ textField: UITextField) {
         print("textFieldDidEndEditing = \(textField)")
         
@@ -722,7 +781,7 @@ class CreateCustomer: UIViewController , UITableViewDataSource, UITableViewDeleg
     func mOpenCam() {
         
   
-            if (UIDevice.current.userInterfaceIdiom == .pad) {
+            if (DuoLayout.usesTabletLayout) {
                 let alert:UIAlertController=UIAlertController(title: "Choose Image", message: nil, preferredStyle: .actionSheet)
                 
                 
@@ -1162,45 +1221,46 @@ class CreateCustomer: UIViewController , UITableViewDataSource, UITableViewDeleg
 //        }
         
         print("CREATE CUSTOMER PARAMS =", mParams)
+        clearFieldErrors()
         
         if mTitle.text == "" {
-            CommonClass.showSnackBar(message: "Please choose title.")
+            showFieldError("Please choose title.", field: mTitle)
         }else if mFirstName.text == "" {
-            CommonClass.showSnackBar(message: "Please fill first name.")
+            showFieldError("Please fill first name.", field: mFirstName)
         }else if mLastName.text == ""{
-            CommonClass.showSnackBar(message: "Please fill last name.")
+            showFieldError("Please fill last name.", field: mLastName)
         }else if mYear.text == "" {
-            CommonClass.showSnackBar(message: "Please fill Date of Birth.")
+            showFieldError("Please fill Date of Birth.", field: mYear)
         }else if mGender.text == "" {
-            CommonClass.showSnackBar(message: "Please choose Gender.")
+            showFieldError("Please choose Gender.", field: mGender)
         }else if mGroup.text == "" {
-            CommonClass.showSnackBar(message: "Please choose Group.")
+            showFieldError("Please choose Group.", field: mGroup)
         }else if mNationality.text == "" {
-            CommonClass.showSnackBar(message: "Please fill Nationality.")
+            showFieldError("Please fill Nationality.", field: mNationality)
         }else if mAddress.text == "" ||  mAddress.text == mPlaceHolderAddress {
-            CommonClass.showSnackBar(message: "Please fill Address.")
+            showFieldError("Please fill Address.", field: mAddress)
         }else if mCountry.text == "" {
-            CommonClass.showSnackBar(message: "Please choose Country.")
+            showFieldError("Please choose Country.", field: mCountry)
         }else if mProvince.text == "" {
-            CommonClass.showSnackBar(message: "Please fill Province/State.")
+            showFieldError("Please fill Province/State.", field: mProvince)
         }else if mCity.text == "" {
-            CommonClass.showSnackBar(message: "Please fill City.")
-        }else if mPhoneCode.text == "" {
-            CommonClass.showSnackBar(message: "Please fill Phone code.")
+            showFieldError("Please fill City.", field: mCity)
         }else if mZipCode.text == "" {
-            CommonClass.showSnackBar(message: "Please fill Zip code.")
+            showFieldError("Please fill Zip code.", field: mZipCode)
+        }else if mPhoneCode.text == "" {
+            showFieldError("Please fill Phone code.", field: mPhoneCode)
         }else if mPhoneNumber.text == "" {
-            CommonClass.showSnackBar(message: "Please fill Phone number.")
+            showFieldError("Please fill Phone number.", field: mPhoneNumber)
         }else if mEmail.text == "" {
-            CommonClass.showSnackBar(message: "Please fill Email address.")
+            showFieldError("Please fill Email address.", field: mEmail)
         }else if mBAddress.text == "" ||  mBAddress.text == mPlaceHolderAddress {
-            CommonClass.showSnackBar(message: "Please fill Billing address.")
+            showFieldError("Please fill Billing address.", field: mBAddress)
         }else if mBCountry.text == "" {
-            CommonClass.showSnackBar(message: "Please choose Billing Country.")
+            showFieldError("Please choose Billing Country.", field: mBCountry)
         }else if mBState.text == "" {
-            CommonClass.showSnackBar(message: "Please fill Billing State.")
+            showFieldError("Please fill Billing State.", field: mBState)
         }else if mBCity.text == "" {
-            CommonClass.showSnackBar(message: "Please fill Billing City.")
+            showFieldError("Please fill Billing City.", field: mBCity)
         }else if mSameShippingAddress == "1" {
             
             // Temporarily disabled as requested.
@@ -1234,13 +1294,13 @@ class CreateCustomer: UIViewController , UITableViewDataSource, UITableViewDeleg
             
         }else{
             if mSAddress.text == "" ||  mSAddress.text == mPlaceHolderAddress {
-                CommonClass.showSnackBar(message: "Please fill Shipping address.")
+                showFieldError("Please fill Shipping address.", field: mSAddress)
             }else if mSCountry.text == "" {
-                CommonClass.showSnackBar(message: "Please choose Shipping Country.")
+                showFieldError("Please choose Shipping Country.", field: mSCountry)
             }else if mSState.text == "" {
-                CommonClass.showSnackBar(message: "Please fill Shipping State.")
+                showFieldError("Please fill Shipping State.", field: mSState)
             }else if msCity.text == "" {
-                CommonClass.showSnackBar(message: "Please fill Shipping city.")
+                showFieldError("Please fill Shipping city.", field: msCity)
             }else {
                if mDataHandling == "uncheck" {
                    CommonClass.showSnackBar(message: "Please check Data Handling.")
@@ -1723,6 +1783,9 @@ struct BusinessCardInfo {
     var phone = ""
     var address = ""
     var zip = ""
+    var country = ""
+    var city = ""
+    var province = ""
 
     var isEmpty: Bool {
         [firstName, lastName, company, email, phone, address].allSatisfy { $0.isEmpty }
@@ -1734,7 +1797,7 @@ enum BusinessCardParser {
 
     private static let companyWords = ["co.,", "co.", "ltd", "limited", "inc", "corp", "company", "group", "gallery", "jewel", "gems",
                                        "diamond", "trading", "holding", "บริษัท", "จำกัด", "หจก", "ห้างหุ้นส่วน", "มหาชน", "ร้าน"]
-    private static let titleWords = ["manager", "director", "ceo", "cfo", "coo", "president", "sales", "executive", "owner", "founder",
+    private static let titleWords = ["analyst", "manager", "director", "ceo", "cfo", "coo", "president", "sales", "executive", "owner", "founder",
                                      "partner", "consultant", "designer", "engineer", "officer", "assistant", "supervisor", "head of",
                                      "ผู้จัดการ", "ผู้อำนวยการ", "กรรมการ", "เจ้าของ", "ประธาน", "หัวหน้า", "ฝ่ายขาย"]
     private static let addressWords = ["road", " rd", "street", " st.", "soi", "floor", "fl.", "bldg", "building", "tower", "district",
@@ -1789,6 +1852,7 @@ enum BusinessCardParser {
         }
 
         // Company, job title.
+        var nameCandidates: [(index: Int, words: [String], score: Int)] = []
         for (i, line) in lines.enumerated() where !used.contains(i) {
             let lower = line.lowercased()
             if info.company.isEmpty, companyWords.contains(where: { lower.contains($0) }) {
@@ -1813,6 +1877,21 @@ enum BusinessCardParser {
         info.address = addressLines.joined(separator: ", ")
         if let zip = firstMatch(in: info.address, pattern: "(?<!\\d)\\d{5}(?!\\d)") { info.zip = zip }
 
+        // For Thai cards in the format district, Bangkok postcode, Thailand,
+        // keep the full address and also fill the separate form fields.
+        let parts = info.address.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        if firstMatch(in: info.address.lowercased(), pattern: "\\bthailand\\b") != nil || info.address.contains("ประเทศไทย") {
+            info.country = "Thailand"
+        }
+        if !info.country.isEmpty,
+           let cityIndex = parts.firstIndex(where: { $0.lowercased().contains("bangkok") || $0.contains("กรุงเทพ") }) {
+            info.city = parts[cityIndex].contains("กรุงเทพ") ? "กรุงเทพมหานคร" : "Bangkok"
+            if cityIndex > 0 {
+                let district = parts[cityIndex - 1]
+                if !district.contains(where: { $0.isNumber }), !district.isEmpty { info.province = district }
+            }
+        }
+
         // Name: the first remaining line made of letters only (1–4 words), without a job title.
         lines = lines.map { $0 }
         for (i, line) in lines.enumerated() where !used.contains(i) {
@@ -1825,10 +1904,13 @@ enum BusinessCardParser {
             }
             guard (1...4).contains(words.count), words.joined().count >= 2 else { continue }
             if words.count == 1, labelPrefixes.contains(words[0].lowercased()) { continue }
-            info.firstName = words[0]
-            info.lastName = words.dropFirst().joined(separator: " ")
-            used.insert(i)
-            break
+            let nextIsTitle = i + 1 < lines.count && titleWords.contains { lines[i + 1].lowercased().contains($0) }
+            let score = (words.count >= 2 ? 2 : 0) + (nextIsTitle ? 4 : 0)
+            nameCandidates.append((i, words, score))
+        }
+        if let candidate = nameCandidates.max(by: { $0.score < $1.score }) {
+            info.firstName = candidate.words[0]
+            info.lastName = candidate.words.dropFirst().joined(separator: " ")
         }
         return info
     }
@@ -1870,7 +1952,7 @@ enum BusinessCardScanner {
 
     /// Recognised text lines, top to bottom.
     static func recognize(_ image: UIImage, completion: @escaping ([String]) -> Void) {
-        guard let cgImage = image.cgImage else { completion([]); return }
+        guard let cgImage = image.cgImage else { DispatchQueue.main.async { completion([]) }; return }
         let orientation = CGImagePropertyOrientation(image.imageOrientation)
         DispatchQueue.global(qos: .userInitiated).async {
             let request = VNRecognizeTextRequest()
@@ -1904,7 +1986,7 @@ private extension CGImagePropertyOrientation {
 }
 
 /// Create Customer and Edit Customer share the same form fields, so they share the scan button and the auto fill.
-protocol BusinessCardFilling: UIViewController, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+protocol BusinessCardFilling: UIViewController, UIImagePickerControllerDelegate, UINavigationControllerDelegate, PHPickerViewControllerDelegate {
     var imagePicker: UIImagePickerController { get set }
     var mOpenImageFor: String { get set }
     var mFirstName: UITextField! { get }
@@ -1914,6 +1996,12 @@ protocol BusinessCardFilling: UIViewController, UIImagePickerControllerDelegate,
     var mPhoneNumber: UITextField! { get }
     var mAddress: UITextView! { get }
     var mZipCode: UITextField! { get }
+    var mCountry: UITextField! { get }
+    var mCity: UITextField! { get }
+    var mProvince: UITextField! { get }
+    var mCountryList: [String] { get }
+    var mCountryListId: [String] { get }
+    var mCountryId: String { get set }
     var mBCompany: UITextField! { get }
 }
 
@@ -1937,6 +2025,15 @@ extension BusinessCardFilling {
         button.accessibilityLabel = "Scan business card"
         button.translatesAutoresizingMaskIntoConstraints = false
         bar.addSubview(button)
+        // Sit right next to the Save icon when it is in the same header bar, so the two icons read as a pair.
+        let trailing: NSLayoutConstraint
+        if let save = saveButton, save.isDescendant(of: bar), !save.isHidden {
+            // The Save button frame is wider than its icon: anchor to the icon itself so the gap is measured icon to icon.
+            let saveIcon: UIView = (save as? UIButton)?.imageView ?? save
+            trailing = button.trailingAnchor.constraint(equalTo: saveIcon.leadingAnchor, constant: -4)
+        } else {
+            trailing = button.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: self is UpdateCustomer ? -64 : -16)
+        }
         NSLayoutConstraint.activate([
             trailing,
             button.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
@@ -1947,17 +2044,12 @@ extension BusinessCardFilling {
 
     /// Asks whether to take a photo of the card or pick one from the library (only the library on a device without a camera).
     func openBusinessCardScanner(from sourceView: UIView? = nil) {
-        let sheet = UIAlertController(title: "Scan business card", message: nil, preferredStyle: .actionSheet)
+        let sheet = UIAlertController(title: "Scan Business Card", message: "Take a photo or choose a business card image to automatically fill customer details. Please review the information before saving.", preferredStyle: .alert)
         if UIImagePickerController.isSourceTypeAvailable(.camera) {
             sheet.addAction(UIAlertAction(title: "Take Photo", style: .default) { [weak self] _ in self?.presentBusinessCardPicker(.camera) })
         }
-        sheet.addAction(UIAlertAction(title: "Choose from Library", style: .default) { [weak self] _ in self?.presentBusinessCardPicker(.photoLibrary) })
+        sheet.addAction(UIAlertAction(title: "Choose Photo", style: .default) { [weak self] _ in self?.presentBusinessCardLibrary() })
         sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-        // An action sheet on iPad must be anchored to a view.
-        if let popover = sheet.popoverPresentationController {
-            popover.sourceView = sourceView ?? view
-            popover.sourceRect = sourceView?.bounds ?? CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
-        }
         present(sheet, animated: true)
     }
 
@@ -1966,14 +2058,51 @@ extension BusinessCardFilling {
         imagePicker.delegate = self
         imagePicker.sourceType = source
         imagePicker.allowsEditing = false
-        // Sit right next to the Save icon when it is in the same header bar, so the two icons read as a pair.
-        let trailing: NSLayoutConstraint
-        if let save = saveButton, save.isDescendant(of: bar), !save.isHidden {
-            trailing = button.trailingAnchor.constraint(equalTo: save.leadingAnchor, constant: 0)
-        } else {
-            trailing = button.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: self is UpdateCustomer ? -64 : -16)
-        }
         present(imagePicker, animated: true)
+    }
+
+    private func presentBusinessCardLibrary() {
+        var configuration = PHPickerConfiguration()
+        configuration.filter = .images
+        configuration.selectionLimit = 1
+        let picker = PHPickerViewController(configuration: configuration)
+        picker.delegate = self
+        present(picker, animated: true)
+    }
+
+    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        picker.dismiss(animated: true) { [weak self] in
+            guard let self, let provider = results.first?.itemProvider, provider.canLoadObject(ofClass: UIImage.self) else { return }
+            CommonClass.showFullLoader(view: self.view)
+            provider.loadObject(ofClass: UIImage.self) { object, _ in
+                guard let image = object as? UIImage else {
+                    DispatchQueue.main.async { CommonClass.stopLoader(); CommonClass.showSnackBar(message: "Could not load the selected image.") }
+                    return
+                }
+                self.scanBusinessCard(image)
+            }
+        }
+    }
+
+    private func scanBusinessCard(_ image: UIImage) {
+        // The photo library hands the image over on a background thread, and the form fields can only be touched on the main one.
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in self?.scanBusinessCard(image) }
+            return
+        }
+        // Create Customer starts a new customer from every card: forget what the previous card filled in.
+        (self as? CreateCustomer)?.clearBusinessCardFields()
+        BusinessCardScanner.recognize(image) { [weak self] lines in
+            CommonClass.stopLoader()
+            guard let self else { return }
+            let info = BusinessCardParser.parse(lines: lines)
+            if info.isEmpty {
+                CommonClass.showSnackBar(message: "Could not read the business card. Please try again in good light.")
+            } else {
+                self.applyBusinessCard(info)
+                CommonClass.showSnackBar(message: "Business card scanned. Please check the details.")
+            }
+        }
     }
 
     /// Call from `didFinishPickingMediaWithInfo` when `mOpenImageFor == "card"`.
@@ -1983,16 +2112,7 @@ extension BusinessCardFilling {
         picker.dismiss(animated: true) { [weak self] in
             guard let self = self, let image = image else { return }
             CommonClass.showFullLoader(view: self.view)
-            BusinessCardScanner.recognize(image) { lines in
-                CommonClass.stopLoader()
-                let info = BusinessCardParser.parse(lines: lines)
-                if info.isEmpty {
-                    CommonClass.showSnackBar(message: "Could not read the business card. Please try again in good light.")
-                } else {
-                    self.applyBusinessCard(info)
-                    CommonClass.showSnackBar(message: "Business card scanned. Please check the details.")
-                }
-            }
+            self.scanBusinessCard(image)
         }
     }
 
@@ -2008,9 +2128,630 @@ extension BusinessCardFilling {
             mAddress.textColor = UIColor(named: "themeLightText") ?? .label
         }
         if !info.zip.isEmpty { mZipCode.text = info.zip }
+        if !info.city.isEmpty { mCity.text = info.city }
+        if !info.province.isEmpty { mProvince.text = info.province }
+        if !info.country.isEmpty,
+           let index = mCountryList.firstIndex(where: { $0.caseInsensitiveCompare(info.country) == .orderedSame }),
+           mCountryListId.indices.contains(index) {
+            mCountry.text = mCountryList[index]
+            mCountryId = mCountryListId[index]
+        }
         if !info.company.isEmpty { mBCompany.text = info.company }
     }
 }
 
 extension CreateCustomer: BusinessCardFilling {}
 extension UpdateCustomer: BusinessCardFilling {}
+
+
+// MARK: - Voice entry (speak the customer details instead of typing them)
+
+/// The form fields a spoken sentence can fill.
+enum VoiceFormField: CaseIterable {
+    case title, firstName, middleName, lastName, gender, group, nationality, address, country, province, city, zip, phoneCode, phone, email
+}
+
+/// Turns what the user says ("name payak last name timjumlong phone 0 8 1 ...") into field values. The whole transcript is parsed again at every
+/// partial result, so the form follows the speech in real time. A keyword starts a new value; the words after it belong to that field.
+enum VoiceFormParser {
+
+    /// Spoken keywords (lower case). English ones are whole words; Thai ones are matched at the start of a word because Thai is written without spaces.
+    private static let keywords: [(phrase: [String], field: VoiceFormField)] = [
+        (["first", "name"], .firstName), (["name"], .firstName), (["ชื่อจริง"], .firstName), (["ชื่อ"], .firstName),
+        (["middle", "name"], .middleName), (["ชื่อกลาง"], .middleName),
+        (["last", "name"], .lastName), (["family", "name"], .lastName), (["surname"], .lastName), (["นามสกุล"], .lastName),
+        (["title"], .title), (["คำนำหน้า"], .title),
+        (["gender"], .gender), (["เพศ"], .gender),
+        (["group"], .group), (["กลุ่ม"], .group),
+        (["nationality"], .nationality), (["สัญชาติ"], .nationality),
+        (["address"], .address), (["ที่อยู่"], .address),
+        (["country"], .country), (["ประเทศ"], .country),
+        (["province"], .province), (["state"], .province), (["จังหวัด"], .province),
+        (["city"], .city), (["district"], .city), (["เมือง"], .city),
+        (["zip", "code"], .zip), (["postal", "code"], .zip), (["zip"], .zip), (["postcode"], .zip), (["รหัสไปรษณีย์"], .zip),
+        (["phone", "code"], .phoneCode), (["country", "code"], .phoneCode),
+        (["phone", "number"], .phone), (["mobile", "number"], .phone), (["phone"], .phone), (["mobile"], .phone), (["tel"], .phone), (["เบอร์โทร"], .phone), (["โทร"], .phone),
+        (["e-mail"], .email), (["email"], .email), (["อีเมล"], .email),
+        // 中文 (no spaces between words: these are cut out of the heard text, see splitUnspaced)
+        (["名字"], .firstName), (["名"], .firstName), (["中间名"], .middleName), (["姓氏"], .lastName), (["姓"], .lastName),
+        (["性别"], .gender), (["国籍"], .nationality), (["地址"], .address), (["国家"], .country), (["省份"], .province), (["城市"], .city),
+        (["邮政编码"], .zip), (["邮编"], .zip), (["区号"], .phoneCode), (["电话号码"], .phone), (["电话"], .phone), (["手机"], .phone), (["电子邮件"], .email), (["邮箱"], .email),
+        // 日本語
+        (["名前"], .firstName), (["苗字"], .lastName), (["姓"], .lastName), (["性別"], .gender), (["住所"], .address), (["国名"], .country),
+        (["都道府県"], .province), (["市区町村"], .city), (["郵便番号"], .zip), (["国番号"], .phoneCode), (["電話番号"], .phone), (["電話"], .phone), (["携帯"], .phone),
+        (["メールアドレス"], .email), (["メール"], .email),
+        // Русский
+        (["имя"], .firstName), (["отчество"], .middleName), (["фамилия"], .lastName), (["пол"], .gender), (["гражданство"], .nationality), (["адрес"], .address),
+        (["страна"], .country), (["область"], .province), (["регион"], .province), (["город"], .city), (["почтовый", "индекс"], .zip), (["индекс"], .zip),
+        (["код", "страны"], .phoneCode), (["телефонный", "код"], .phoneCode), (["номер", "телефона"], .phone), (["телефон"], .phone), (["мобильный"], .phone),
+        (["электронная", "почта"], .email), (["почта"], .email), (["имейл"], .email),
+        // العربية
+        (["الاسم", "الأول"], .firstName), (["الاسم"], .firstName), (["الاسم", "الأوسط"], .middleName), (["اسم", "العائلة"], .lastName), (["العائلة"], .lastName), (["اللقب"], .lastName),
+        (["الجنس"], .gender), (["الجنسية"], .nationality), (["العنوان"], .address), (["الدولة"], .country), (["البلد"], .country), (["المحافظة"], .province), (["المدينة"], .city),
+        (["الرمز", "البريدي"], .zip), (["رمز", "الدولة"], .phoneCode), (["رقم", "الهاتف"], .phone), (["الهاتف"], .phone), (["رقم", "الجوال"], .phone), (["الجوال"], .phone),
+        (["البريد", "الإلكتروني"], .email), (["البريد"], .email), (["الايميل"], .email)
+    ].sorted { $0.0.count > $1.0.count }
+
+    /// Spoken corrections: "delete / clear <field>" empties the field, "edit / correct / change <field> <new value>" replaces it. Without a field name they
+    /// restart the field being spoken: the words said after them are its new value.
+    private enum Command { case delete, edit }
+    private static let commands: [(word: String, command: Command)] = [
+        ("delete", .delete), ("clear", .delete), ("remove", .delete), ("erase", .delete), ("ลบ", .delete), ("ล้าง", .delete),
+        ("删除", .delete), ("清除", .delete), ("削除", .delete), ("消去", .delete), ("удалить", .delete), ("удали", .delete), ("очистить", .delete), ("احذف", .delete), ("امسح", .delete),
+        ("edit", .edit), ("correct", .edit), ("correction", .edit), ("change", .edit), ("แก้ไข", .edit), ("แก้", .edit),
+        ("修改", .edit), ("更正", .edit), ("修正", .edit), ("訂正", .edit), ("исправить", .edit), ("исправь", .edit), ("измени", .edit), ("عدل", .edit), ("صحح", .edit)
+    ]
+
+    /// Keywords of languages written without spaces (中文, 日本語): cut out of a heard word, longest first.
+    private static let unspacedKeywords: [String] = (keywords.map { $0.phrase }.filter { $0.count == 1 && isCJK($0[0]) }.map { $0[0] } + commands.map { $0.word }.filter(isCJK))
+        .sorted { $0.count > $1.count }
+
+    private static func isCJK(_ text: String) -> Bool { text.unicodeScalars.contains { ($0.value >= 0x3040 && $0.value <= 0x30FF) || ($0.value >= 0x4E00 && $0.value <= 0x9FFF) } }
+
+    /// "名字张三姓李" -> ["名字", "张三", "姓", "李"]
+    private static func splitUnspaced(_ word: String) -> [String] {
+        guard isCJK(word) else { return [word] }
+        var tokens: [String] = []
+        var buffer = ""
+        var rest = Substring(word)
+        while !rest.isEmpty {
+            if let key = unspacedKeywords.first(where: { rest.hasPrefix($0) }) {
+                if !buffer.isEmpty { tokens.append(buffer); buffer = "" }
+                tokens.append(key)
+                rest = rest.dropFirst(key.count)
+            } else {
+                buffer.append(rest.removeFirst())
+            }
+        }
+        if !buffer.isEmpty { tokens.append(buffer) }
+        return tokens
+    }
+
+    private static let digitWords: [String: String] = [
+        "zero": "0", "oh": "0", "o": "0", "one": "1", "two": "2", "to": "2", "too": "2", "three": "3", "four": "4", "for": "4", "five": "5",
+        "six": "6", "seven": "7", "eight": "8", "nine": "9", "plus": "+",
+        "ศูนย์": "0", "หนึ่ง": "1", "สอง": "2", "สาม": "3", "สี่": "4", "ห้า": "5", "หก": "6", "เจ็ด": "7", "แปด": "8", "เก้า": "9",
+        "零": "0", "〇": "0", "一": "1", "二": "2", "三": "3", "四": "4", "五": "5", "六": "6", "七": "7", "八": "8", "九": "9", "加": "+", "プラス": "+",
+        "ゼロ": "0", "イチ": "1", "ニ": "2", "サン": "3", "ヨン": "4", "ゴ": "5", "ロク": "6", "ナナ": "7", "ハチ": "8", "キュウ": "9",
+        "ноль": "0", "один": "1", "два": "2", "три": "3", "четыре": "4", "пять": "5", "шесть": "6", "семь": "7", "восемь": "8", "девять": "9", "плюс": "+",
+        "صفر": "0", "واحد": "1", "اثنان": "2", "ثلاثة": "3", "أربعة": "4", "خمسة": "5", "ستة": "6", "سبعة": "7", "ثمانية": "8", "تسعة": "9", "زائد": "+"
+    ]
+
+    /// The value spoken for each field so far, in the order the fields were first mentioned, and the field the user is saying right now.
+    static func parse(_ transcript: String) -> (values: [(field: VoiceFormField, text: String)], active: VoiceFormField?, cleared: Set<VoiceFormField>) {
+        var words = transcript.lowercased().split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        // A last word that may be the start of a two-word keyword ("last" of "last name") is not a value yet.
+        if let tail = words.last, ["first", "last", "middle", "family", "postal", "почтовый", "электронная", "телефонный", "اسم", "رمز"].contains(tail) { words.removeLast() }
+        words = words.flatMap(splitUnspaced)
+        var segments: [(field: VoiceFormField, words: [String], cleared: Bool)] = []
+        var pending: Command?
+        var i = 0
+        while i < words.count {
+            if let command = commands.first(where: { $0.word == words[i] })?.command { pending = command; i += 1; continue }
+            var matched = false
+            for (phrase, field) in keywords {
+                let thai = phrase.count == 1 && phrase[0].unicodeScalars.contains { $0.value >= 0x0E00 && $0.value <= 0x0E7F }
+                if thai {
+                    if words[i].hasPrefix(phrase[0]) {
+                        segments.append((field, [], pending == .delete))
+                        let rest = String(words[i].dropFirst(phrase[0].count))
+                        if !rest.isEmpty { segments[segments.count - 1].words.append(rest) }
+                        i += 1; matched = true; break
+                    }
+                } else if i + phrase.count <= words.count, Array(words[i..<(i + phrase.count)]) == phrase {
+                    segments.append((field, [], pending == .delete))
+                    i += phrase.count; matched = true; break
+                }
+            }
+            if matched { pending = nil; continue }
+            // "delete" / "edit" with no field name: what was said for the field being spoken is dropped, these words are its new value.
+            if pending != nil, !segments.isEmpty { segments[segments.count - 1].words = [] }
+            pending = nil
+            if !segments.isEmpty { segments[segments.count - 1].words.append(words[i]) }
+            i += 1
+        }
+        // The command was the last thing said: the field being spoken is emptied and waits for its new value.
+        if pending != nil, !segments.isEmpty { segments[segments.count - 1].words = []; segments[segments.count - 1].cleared = true }
+        var values: [(VoiceFormField, String)] = []
+        var cleared = Set<VoiceFormField>()
+        for segment in segments {
+            let text = format(segment.words, as: segment.field)
+            if segment.cleared && text.isEmpty { cleared.insert(segment.field) } else if !text.isEmpty { cleared.remove(segment.field) }
+            if let index = values.firstIndex(where: { $0.0 == segment.field }) { values[index].1 = text } else { values.append((segment.field, text)) }
+        }
+        return (values.map { (field: $0.0, text: $0.1) }, segments.last?.field, cleared)
+    }
+
+    private static func format(_ words: [String], as field: VoiceFormField) -> String {
+        switch field {
+        case .email:
+            let map = ["at": "@", "แอท": "@", "dot": ".", "จุด": ".", "underscore": "_", "dash": "-", "hyphen": "-", "minus": "-",
+                       "艾特": "@", "点": ".", "アットマーク": "@", "アット": "@", "ドット": ".", "собака": "@", "точка": ".", "آت": "@", "ات": "@", "نقطة": "."]
+            return words.map { map[$0] ?? $0 }.joined().replacingOccurrences(of: " ", with: "")
+        case .phone, .zip, .phoneCode:
+            // 中文/日本語 digits come as one word ("一三八零"): look them up one character at a time.
+            let joined = words.map { word in digitWords[word] ?? (isCJK(word) ? word.map { digitWords[String($0)] ?? String($0) }.joined() : word) }.joined()
+            let digits = joined.filter { $0.isNumber || $0 == "+" }
+            return field == .phoneCode ? (digits.hasPrefix("+") || digits.isEmpty ? digits : "+" + digits) : digits.filter { $0.isNumber }
+        case .address:
+            return words.map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ")
+        default:
+            return words.joined(separator: " ").capitalized
+        }
+    }
+}
+
+/// Listens to the microphone and reports the whole transcript (and the sound level for the wave) while it is running.
+final class VoiceDictation {
+    var onTranscript: ((String) -> Void)?
+    var onLevel: ((Float) -> Void)?
+    var onError: ((String) -> Void)?
+    private(set) var isRunning = false
+
+    private var recognizer: SFSpeechRecognizer?
+    private let engine = AVAudioEngine()
+    private var request: SFSpeechAudioBufferRecognitionRequest?
+    private var task: SFSpeechRecognitionTask?
+    private var committed = ""      // text of the finished recognition rounds (one round lasts about a minute)
+    private var failures = 0
+
+    func start(localeIdentifier: String) {
+        #if targetEnvironment(simulator)
+        // Simulator builds only: launched with `-voiceTest "Name Payak. ..."`, those words are "heard" one by one instead of the microphone (the simulator has none).
+        if let all = UserDefaults.standard.string(forKey: "voiceTest"), !all.isEmpty {
+            // One script, or "en-US::words|||th-TH::words|||..." with one script per language.
+            let scripts = all.components(separatedBy: "|||").map { $0.components(separatedBy: "::") }
+            let script = scripts.first { $0.count == 2 && $0[0] == localeIdentifier }?[1] ?? (scripts.count == 1 && scripts[0].count == 1 ? scripts[0][0] : "")
+            if !script.isEmpty { runScript(script) }
+            return
+        }
+        #endif
+        SFSpeechRecognizer.requestAuthorization { [weak self] status in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                guard status == .authorized else { self.onError?("Allow Speech Recognition for GIS in Settings to speak the details."); return }
+                AVAudioSession.sharedInstance().requestRecordPermission { granted in
+                    DispatchQueue.main.async {
+                        guard granted else { self.onError?("Allow the Microphone for GIS in Settings to speak the details."); return }
+                        self.begin(localeIdentifier: localeIdentifier)
+                    }
+                }
+            }
+        }
+    }
+
+    private func begin(localeIdentifier: String) {
+        guard !isRunning else { return }
+        recognizer = SFSpeechRecognizer(locale: Locale(identifier: localeIdentifier))
+        guard let recognizer, recognizer.isAvailable else { onError?("Speech recognition is not available for this language right now."); return }
+        committed = ""
+        failures = 0
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker])
+            try session.setActive(true, options: .notifyOthersOnDeactivation)
+            let input = engine.inputNode
+            let format = input.outputFormat(forBus: 0)
+            input.removeTap(onBus: 0)
+            input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
+                self?.request?.append(buffer)
+                guard let samples = buffer.floatChannelData?[0] else { return }
+                let count = Int(buffer.frameLength)
+                var sum: Float = 0
+                for index in 0..<count { sum += samples[index] * samples[index] }
+                let rms = sqrt(sum / Float(max(count, 1)))
+                let level = max(0, min(1, (20 * log10(max(rms, 0.000_01)) + 50) / 50))   // -50 dB ... 0 dB -> 0 ... 1
+                DispatchQueue.main.async { self?.onLevel?(level) }
+            }
+            engine.prepare()
+            try engine.start()
+            isRunning = true
+            beginRound()
+        } catch {
+            onError?("Could not start the microphone.")
+            stop()
+        }
+    }
+
+    private func beginRound() {
+        guard isRunning, let recognizer else { return }
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.shouldReportPartialResults = true
+        self.request = request
+        var current = ""
+        task = recognizer.recognitionTask(with: request) { [weak self] result, error in
+            DispatchQueue.main.async {
+                guard let self, self.isRunning, self.request === request else { return }
+                if let result {
+                    current = result.bestTranscription.formattedString
+                    self.failures = 0
+                    self.onTranscript?(self.join(self.committed, current))
+                }
+                if (result?.isFinal ?? false) || error != nil {
+                    // The round ended (time limit, a pause or an error): keep what was heard and listen again until Stop.
+                    self.committed = self.join(self.committed, current)
+                    if error != nil && current.isEmpty { self.failures += 1 }
+                    if self.failures >= 4 { self.onError?("Could not hear anything. Please try again."); self.stop(); return }
+                    self.request?.endAudio()
+                    self.task?.cancel()
+                    self.beginRound()
+                }
+            }
+        }
+    }
+
+    #if targetEnvironment(simulator)
+    private var scriptTimer: Timer?
+
+    private func runScript(_ script: String) {
+        let words = script.split(separator: " ").map(String.init)
+        var index = 0, wait = 10, tick = 0
+        isRunning = true
+        scriptTimer = Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { [weak self] timer in
+            guard let self, self.isRunning else { timer.invalidate(); return }
+            tick += 1
+            if index < words.count {
+                wait -= 1
+                if wait <= 0 {
+                    index += 1
+                    self.onTranscript?(words.prefix(index).map { $0.hasSuffix(".") ? String($0.dropLast()) : $0 }.joined(separator: " "))
+                    wait = words[index - 1].hasSuffix(".") ? 14 : 7
+                }
+                let speaking = wait > 3
+                let wobble = 0.6 + 0.4 * pow(sin(Double(tick) * 0.37 + 1), 2)
+                self.onLevel?(speaking ? Float(0.35 + 0.55 * abs(sin(Double(tick) * 0.9)) * wobble) : 0.06)
+            } else {
+                self.onLevel?(0.05)
+            }
+        }
+    }
+    #endif
+
+    private func join(_ a: String, _ b: String) -> String { [a, b].filter { !$0.isEmpty }.joined(separator: " ") }
+
+    func stop() {
+        isRunning = false
+        #if targetEnvironment(simulator)
+        scriptTimer?.invalidate()
+        #endif
+        request?.endAudio()
+        task?.cancel()
+        task = nil
+        request = nil
+        if engine.isRunning { engine.stop() }
+        engine.inputNode.removeTap(onBus: 0)
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+}
+
+/// The same small wave as the Faro voice search: 34 capsules (3pt wide, 5-34pt tall), the newest sound enters on the right and moves left.
+final class VoiceWaveView: UIView {
+    private let barCount = 34
+    private var levels = [CGFloat](repeating: 0.03, count: 34)
+
+    override init(frame: CGRect) { super.init(frame: frame); backgroundColor = .clear; isOpaque = false }
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func push(_ level: Float) {
+        levels.removeFirst()
+        levels.append(CGFloat(max(0, min(1, level))))
+        setNeedsDisplay()
+    }
+
+    func reset() { levels = [CGFloat](repeating: 0.03, count: barCount); setNeedsDisplay() }
+
+    override func draw(_ rect: CGRect) {
+        UIColor(red: 0.18, green: 0.72, blue: 0.68, alpha: 1).setFill()   // Faro's wave colour
+        let barWidth: CGFloat = 3
+        let gap = max(2, min(8, (rect.width - barWidth * CGFloat(barCount)) / CGFloat(barCount - 1)))
+        let total = barWidth * CGFloat(barCount) + gap * CGFloat(barCount - 1)
+        var x = (rect.width - total) / 2
+        for level in levels {
+            let height = max(5, min(34, 5 + level * 29))
+            UIBezierPath(roundedRect: CGRect(x: x, y: (rect.height - height) / 2, width: barWidth, height: height), cornerRadius: barWidth / 2).fill()
+            x += barWidth + gap
+        }
+    }
+}
+
+extension CreateCustomer {
+
+    private var voiceButtonTag: Int { 880_011 }
+    private var voicePanelTag: Int { 880_012 }
+
+    /// A microphone button in the header, left of the business card scan button.
+    func installVoiceEntryButton() {
+        guard view.viewWithTag(voiceButtonTag) == nil, let camera = view.viewWithTag(940_517), let bar = camera.superview else { return }
+        let button = UIButton(type: .system, primaryAction: UIAction { [weak self] _ in self?.toggleVoiceEntry() })
+        button.tag = voiceButtonTag
+        button.setImage(UIImage(systemName: "mic.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .regular)), for: .normal)
+        button.tintColor = UIColor(named: "themeColor") ?? UIColor(red: 0.24, green: 0.70, blue: 0.62, alpha: 1)
+        button.accessibilityLabel = "Speak customer details"
+        button.translatesAutoresizingMaskIntoConstraints = false
+        bar.addSubview(button)
+        NSLayoutConstraint.activate([
+            button.trailingAnchor.constraint(equalTo: camera.leadingAnchor, constant: 0),
+            button.centerYAnchor.constraint(equalTo: camera.centerYAnchor),
+            button.widthAnchor.constraint(equalToConstant: 40),
+            button.heightAnchor.constraint(equalToConstant: 44)
+        ])
+    }
+
+    private func toggleVoiceEntry() {
+        if let panel = view.viewWithTag(voicePanelTag) as? VoicePanelView, !panel.isHidden { stopVoiceEntry() } else { startVoiceEntry() }
+    }
+
+    func startVoiceEntry() {
+        view.endEditing(true)
+        let panel: VoicePanelView
+        if let existing = view.viewWithTag(voicePanelTag) as? VoicePanelView { panel = existing } else {
+            panel = VoicePanelView()
+            panel.tag = voicePanelTag
+            panel.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(panel)
+            NSLayoutConstraint.activate([
+                panel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
+                panel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
+                panel.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8)
+            ])
+            panel.onStop = { [weak self] in self?.stopVoiceEntry() }
+            panel.onLanguage = { [weak self] in self?.restartVoiceEntry() }
+        }
+        view.bringSubviewToFront(panel)
+        panel.isHidden = false
+        panel.reset()
+        view.layoutIfNeeded()
+        // Fields scrolled up from behind the panel stay visible.
+        if let scroll = voiceScrollView(), voiceExtraInset == 0 {
+            voiceExtraInset = panel.bounds.height + 16
+            scroll.contentInset.bottom += voiceExtraInset
+            scroll.verticalScrollIndicatorInsets.bottom += voiceExtraInset
+        }
+        let dictation = VoiceDictation()
+        voiceDictation = dictation
+        voiceLastActive = nil
+        dictation.onLevel = { [weak panel] level in panel?.wave.push(level) }
+        dictation.onError = { [weak self] message in CommonClass.showSnackBar(message: message); self?.stopVoiceEntry() }
+        dictation.onTranscript = { [weak self, weak panel] text in
+            panel?.setTranscript(text)
+            self?.applyVoice(text)
+        }
+        dictation.start(localeIdentifier: panel.localeIdentifier)
+    }
+
+    private func restartVoiceEntry() {
+        voiceDictation?.stop()
+        voiceDictation = nil
+        startVoiceEntry()
+    }
+
+    func stopVoiceEntry() {
+        voiceDictation?.stop()
+        voiceDictation = nil
+        if let panel = view.viewWithTag(voicePanelTag) as? VoicePanelView { panel.isHidden = true; panel.wave.reset() }
+        if let scroll = voiceScrollView(), voiceExtraInset != 0 {
+            scroll.contentInset.bottom -= voiceExtraInset
+            scroll.verticalScrollIndicatorInsets.bottom -= voiceExtraInset
+        }
+        voiceExtraInset = 0
+    }
+
+    private func voiceScrollView() -> UIScrollView? {
+        var node: UIView? = mFirstName.superview
+        while let v = node { if let scroll = v as? UIScrollView { return scroll }; node = v.superview }
+        return nil
+    }
+
+    /// Fills the form from what has been said so far and scrolls to the field being spoken.
+    private func applyVoice(_ transcript: String) {
+        let parsed = VoiceFormParser.parse(transcript)
+        // Fields the user said to delete are emptied (a new value spoken afterwards fills them again).
+        for field in parsed.cleared {
+            switch field {
+            case .title: mTitle.text = ""
+            case .firstName: mFirstName.text = ""
+            case .middleName: mMiddleName.text = ""
+            case .lastName: mLastName.text = ""
+            case .gender: mGender.text = ""
+            case .group: mGroup.text = ""
+            case .nationality: mNationality.text = ""
+            case .address: mAddress.text = ""
+            case .country: mCountry.text = ""
+            case .province: mProvince.text = ""
+            case .city: mCity.text = ""
+            case .zip: mZipCode.text = ""
+            case .phoneCode: mPhoneCode.text = ""
+            case .phone: mPhoneNumber.text = ""
+            case .email: mEmail.text = ""
+            }
+        }
+        for (field, text) in parsed.values where !text.isEmpty {
+            switch field {
+            case .title: if let match = mTitleList.first(where: { $0.lowercased().hasPrefix(text.lowercased().replacingOccurrences(of: ".", with: "")) || text.lowercased().hasPrefix($0.lowercased()) }) { mTitle.text = match }
+            case .firstName: mFirstName.text = text
+            case .middleName: mMiddleName.text = text
+            case .lastName: mLastName.text = text
+            case .gender:
+                let spoken = text.lowercased()
+                let synonyms = ["man": "Male", "boy": "Male", "woman": "Female", "lady": "Female", "girl": "Female", "ชาย": "Male", "หญิง": "Female",
+                                "男": "Male", "女": "Female", "мужчина": "Male", "мужской": "Male", "муж": "Male", "женщина": "Female", "женский": "Female", "жен": "Female",
+                                "ذكر": "Male", "أنثى": "Female", "انثى": "Female"]
+                if let match = mGenderList.first(where: { spoken.hasPrefix($0.lowercased()) }) ?? synonyms.first(where: { spoken.contains($0.key) }).map({ $0.value }) { mGender.text = match }
+            case .group: if let match = mGroupList.first(where: { text.lowercased().hasPrefix($0.lowercased()) }) { mGroup.text = match }
+            case .nationality: mNationality.text = text
+            case .address:
+                mAddress.text = text
+                mAddress.textColor = UIColor(named: "themeLightText") ?? .label
+            case .country:
+                // "Thailand" said in each language (the list of countries is English).
+                let thailand = ["ไทย", "ประเทศไทย", "泰国", "タイ", "таиланд", "تايلاند"]
+                let spoken = thailand.contains(text.lowercased()) ? "Thailand" : text
+                if let index = mCountryList.firstIndex(where: { $0.caseInsensitiveCompare(spoken) == .orderedSame }) ?? mCountryList.firstIndex(where: { $0.lowercased().hasPrefix(spoken.lowercased()) }),
+                   mCountryListId.indices.contains(index) {
+                    mCountry.text = mCountryList[index]
+                    mCountryId = mCountryListId[index]
+                }
+            case .province: mProvince.text = text
+            case .city: mCity.text = text
+            case .zip: mZipCode.text = text
+            case .phoneCode: mPhoneCode.text = text
+            case .phone: mPhoneNumber.text = text
+            case .email: mEmail.text = text
+            }
+        }
+        // Follow the speech: bring the field being spoken into view (once per field).
+        if let active = parsed.active, active != voiceLastActive, let target = voiceView(for: active) {
+            voiceLastActive = active
+            // Put the field in the middle of the part of the form that is not covered by the voice panel.
+            if let scroll = voiceScrollView() {
+                let rect = target.convert(target.bounds, to: scroll)
+                let top = scroll.adjustedContentInset.top
+                let visible = scroll.bounds.height - top - voiceExtraInset
+                let maxY = max(-top, scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height)
+                let y = min(max(rect.midY - top - visible / 2, -top), maxY)
+                scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: y), animated: true)
+            }
+        }
+    }
+
+    private func voiceView(for field: VoiceFormField) -> UIView? {
+        switch field {
+        case .title: return mTitle
+        case .firstName: return mFirstName
+        case .middleName: return mMiddleName
+        case .lastName: return mLastName
+        case .gender: return mGender
+        case .group: return mGroup
+        case .nationality: return mNationality
+        case .address: return mAddress
+        case .country: return mCountry
+        case .province: return mProvince
+        case .city: return mCity
+        case .zip: return mZipCode
+        case .phoneCode: return mPhoneCode
+        case .phone: return mPhoneNumber
+        case .email: return mEmail
+        }
+    }
+}
+
+/// Bottom panel while speaking: the wave, what was heard, the language (EN / TH) and Stop.
+final class VoicePanelView: UIView {
+    let wave = VoiceWaveView()
+    private let transcript = UILabel()
+    private let language = UIButton(type: .system)
+    private let stop = UIButton(type: .system)
+    var onStop: (() -> Void)?
+    var onLanguage: (() -> Void)?
+    private(set) var localeIdentifier = "en-US"
+
+    /// The languages of the app: locale for the recogniser, short name on the button, name in the menu and an example sentence.
+    static let languages: [(locale: String, short: String, name: String, example: String)] = [
+        ("en-US", "EN", "English", "Name Payak, last name Timjumlong"),
+        ("th-TH", "TH", "ไทย", "ชื่อ สมชาย นามสกุล ใจดี"),
+        ("zh-CN", "中文", "中文", "名字 张三 姓 李"),
+        ("ja-JP", "日本語", "日本語", "名前 太郎 姓 田中"),
+        ("ru-RU", "RU", "Русский", "имя Иван фамилия Петров"),
+        ("ar-SA", "AR", "العربية", "الاسم أحمد اسم العائلة علي")
+    ]
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .white
+        layer.cornerRadius = 16
+        layer.shadowColor = UIColor.black.cgColor
+        layer.shadowOpacity = 0.18
+        layer.shadowRadius = 12
+        layer.shadowOffset = CGSize(width: 0, height: 2)
+        let teal = UIColor(named: "themeColor") ?? UIColor(red: 0.36, green: 0.78, blue: 0.76, alpha: 1)
+
+        wave.translatesAutoresizingMaskIntoConstraints = false
+        transcript.translatesAutoresizingMaskIntoConstraints = false
+        transcript.font = UIFont.systemFont(ofSize: 14)
+        transcript.textColor = UIColor(white: 0.35, alpha: 1)
+        transcript.numberOfLines = 3
+        transcript.lineBreakMode = .byTruncatingHead   // the newest words stay visible
+        transcript.textAlignment = .center
+        setTranscript("")
+
+        language.translatesAutoresizingMaskIntoConstraints = false
+        language.setTitle("EN", for: .normal)
+        language.setTitleColor(teal, for: .normal)
+        language.titleLabel?.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
+        language.layer.cornerRadius = 8
+        language.layer.borderWidth = 1
+        language.layer.borderColor = teal.cgColor
+        language.showsMenuAsPrimaryAction = true
+        language.menu = UIMenu(children: Self.languages.map { item in
+            UIAction(title: item.name) { [weak self] _ in
+                guard let self, self.localeIdentifier != item.locale else { return }
+                self.localeIdentifier = item.locale
+                self.language.setTitle(item.short, for: .normal)
+                self.setTranscript("")
+                self.onLanguage?()
+            }
+        })
+
+        stop.translatesAutoresizingMaskIntoConstraints = false
+        stop.setTitle("Stop", for: .normal)
+        stop.setTitleColor(.white, for: .normal)
+        stop.titleLabel?.font = UIFont.systemFont(ofSize: 16, weight: .semibold)
+        stop.backgroundColor = UIColor(red: 0.90, green: 0.22, blue: 0.21, alpha: 1)
+        stop.layer.cornerRadius = 8
+        stop.addAction(UIAction { [weak self] _ in self?.onStop?() }, for: .touchUpInside)
+
+        [wave, transcript, language, stop].forEach(addSubview)
+        NSLayoutConstraint.activate([
+            wave.topAnchor.constraint(equalTo: topAnchor, constant: 14),
+            wave.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
+            wave.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+            wave.heightAnchor.constraint(equalToConstant: 34),
+
+            transcript.topAnchor.constraint(equalTo: wave.bottomAnchor, constant: 8),
+            transcript.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
+            transcript.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+            transcript.heightAnchor.constraint(greaterThanOrEqualToConstant: 36),
+
+            language.topAnchor.constraint(equalTo: transcript.bottomAnchor, constant: 10),
+            language.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
+            language.widthAnchor.constraint(equalToConstant: 72),
+            language.heightAnchor.constraint(equalToConstant: 40),
+            language.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -14),
+
+            stop.leadingAnchor.constraint(equalTo: language.trailingAnchor, constant: 12),
+            stop.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+            stop.centerYAnchor.constraint(equalTo: language.centerYAnchor),
+            stop.heightAnchor.constraint(equalToConstant: 40)
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func setTranscript(_ text: String) {
+        let example = Self.languages.first { $0.locale == localeIdentifier }?.example ?? ""
+        transcript.text = text.isEmpty ? "Listening… say e.g. \"\(example)\"" : text
+        transcript.textColor = text.isEmpty ? UIColor(white: 0.6, alpha: 1) : UIColor(white: 0.2, alpha: 1)
+    }
+
+    func reset() { wave.reset(); setTranscript("") }
+}

@@ -258,7 +258,7 @@ class QuickViewSearch: UIViewController, UITableViewDelegate , UITableViewDataSo
             
         } else if mType == "Quick View"{
             var isIpad = false
-            if UIDevice.current.userInterfaceIdiom == .pad {
+            if DuoLayout.usesTabletLayout {
                 isIpad = true
             }
             urlPath =  mQuickViewSearch

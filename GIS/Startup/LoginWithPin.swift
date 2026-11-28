@@ -87,8 +87,35 @@ class LoginWithPin: UIViewController {
     }
 
     override func viewDidLayoutSubviews() {
-
+        #if iPhone_Duo
+        duoShrinkPinContent()
+        #endif
     }
+
+    #if iPhone_Duo
+    /// iPhone Duo (short screen): "Login with Password" stays in its corner, as everywhere else, but the keypad was so tall that its bottom row ran
+    /// under it. The title, dots and keypad keep their layout and are scaled down together, from the top, until the keypad ends above it.
+    private func duoShrinkPinContent() {
+        guard DuoLayout.isDuo, let link = mLoginWIthPassButton else { return }
+        // Everything from the "Enter Pin" title down (title, dots, "Forgot your PIN?", keypad) except the corner link; the back arrow above stays.
+        let all = view.subviews.filter { $0 !== link && !($0 is UIImageView) && !$0.isHidden && $0.alpha > 0 }
+        all.forEach { $0.transform = .identity }
+        link.transform = .identity
+        guard let titleTop = all.compactMap({ $0 as? UILabel }).map({ $0.frame.minY }).min() else { return }
+        let content = all.filter { $0.frame.minY >= titleTop - 1 }
+        guard !content.isEmpty else { return }
+        guard let top = content.map({ $0.frame.minY }).min(), let bottom = content.map({ $0.frame.maxY }).max() else { return }
+        let room = (link.frame.minY - 8) - top
+        let scale = max(0.7, min(1, room / (bottom - top)))
+        guard scale < 0.999 else { return }
+        let centerX = view.bounds.midX
+        for item in content {
+            let c = item.center
+            let target = CGPoint(x: centerX + scale * (c.x - centerX), y: top + scale * (c.y - top))
+            item.transform = CGAffineTransform(translationX: target.x - c.x, y: target.y - c.y).scaledBy(x: scale, y: scale)
+        }
+    }
+    #endif
 
     @IBAction func mBack(_ sender: Any) {
         self.navigationController?.popViewController(animated: true)

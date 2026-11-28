@@ -568,7 +568,7 @@ class MixAndMatchJewelry:UIViewController , UITableViewDelegate , UITableViewDat
             cells.mStockName.text = "\(mData.value(forKey: "SKU") ?? "--")"
             cells.mStockId.text = "\(mData.value(forKey: "stock_id") ?? "--")"
             cells.mQuantity.text = "\(mData.value(forKey: "po_QTY") ?? "--") Pcs"
-            if UIDevice.current.userInterfaceIdiom == .pad {
+            if DuoLayout.usesTabletLayout {
                 let price = Double("\(mData.value(forKey: "price") ?? "0")") ?? 0
                 cells.mAmount.text = formatPrice(price)
 //                cells.mAmount.text =  "\(mData.value(forKey: "price") ?? "--")"

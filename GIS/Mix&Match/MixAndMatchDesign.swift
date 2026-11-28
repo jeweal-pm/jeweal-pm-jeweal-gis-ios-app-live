@@ -353,7 +353,7 @@ import RSSelectionMenu
      
      @IBAction func mChooseLogoImage(_ sender: Any) {
          mKey = "1"
-         if (UIDevice.current.userInterfaceIdiom == .pad) {
+         if (DuoLayout.usesTabletLayout) {
              let alert:UIAlertController=UIAlertController(title: "Choose Image", message: nil, preferredStyle: .actionSheet)
                     let cameraAction = UIAlertAction(title: "Camera", style: UIAlertAction.Style.default) {
                         UIAlertAction in

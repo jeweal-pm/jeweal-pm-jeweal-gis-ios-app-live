@@ -17,7 +17,7 @@ final class KycVerifyWebViewController: UIViewController, WKNavigationDelegate, 
     /// The same user agent Mobile Safari sends on this device and iOS version.
     static func safariUserAgent(
         systemVersion: String = UIDevice.current.systemVersion,
-        isPad: Bool = UIDevice.current.userInterfaceIdiom == .pad
+        isPad: Bool = DuoLayout.usesTabletLayout
     ) -> String {
         let osVersion = systemVersion.replacingOccurrences(of: ".", with: "_")
         let device = isPad ? "iPad; CPU OS \(osVersion)" : "iPhone; CPU iPhone OS \(osVersion)"

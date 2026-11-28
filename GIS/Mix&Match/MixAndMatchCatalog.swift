@@ -814,7 +814,7 @@ class MixAndMatchCatalog: UIViewController, UICollectionViewDelegate, UICollecti
         if collectionView == mCatalogCollectionView {
             
             let layout = collectionViewLayout as? UICollectionViewFlowLayout
-            if UIDevice.current.userInterfaceIdiom == .pad {
+            if DuoLayout.usesTabletLayout {
                 return CGSize(width: mCatalogCollectionView.bounds.width/3 , height: 350)
             }else{
                 layout?.minimumInteritemSpacing = 0

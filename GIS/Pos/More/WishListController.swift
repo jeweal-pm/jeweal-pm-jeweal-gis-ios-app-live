@@ -202,7 +202,7 @@ class WishListController: UIViewController , UICollectionViewDelegate , UICollec
 
             
                             if let layout = collectionViewLayout as? UICollectionViewFlowLayout {
-                                if UIDevice.current.userInterfaceIdiom == .pad {
+                                if DuoLayout.usesTabletLayout {
                                     return CGSize(width: mCatalogCollectionView.bounds.width/3 , height: 350)
                                 }else{
                                     layout.minimumInteritemSpacing = 0

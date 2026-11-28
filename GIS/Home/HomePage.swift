@@ -122,7 +122,24 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
 
     /// Keeps the home menu as a two-column grid. When Diamond is unavailable,
     /// the next menu tile moves into its position instead of stretching Inventory.
+    /// Tiles per row: two, as always. On the iPhone Duo the wider screens get more columns (closed 3, open 4).
+    private var menuColumns: Int {
+        #if iPhone_Duo
+        if DuoLayout.isDuo {
+            let width = view.bounds.width
+            // closed 382pt: 2 (the right side is kept free for the floating buttons), open portrait 669pt and landscape 867pt: 4
+            return width >= 560 ? 4 : 2
+        }
+        #endif
+        return 2
+    }
+    private var lastMenuColumns = 2
+    private var lastMenuArguments: (diamond: Bool, trace: Bool)?
+
     private func updateMenuGrid(showingDiamond: Bool, showingTrace: Bool) {
+        lastMenuArguments = (showingDiamond, showingTrace)
+        let columns = menuColumns
+        lastMenuColumns = columns
         let diamondTile: UIView
         if let cachedDiamondTile = diamondMenuTile {
             diamondTile = cachedDiamondTile
@@ -161,15 +178,17 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
                 $0.removeFromSuperview()
             }
 
-            let firstTileIndex = index * 2
-            for tileIndex in firstTileIndex..<min(firstTileIndex + 2, visibleTiles.count) {
-                row.addArrangedSubview(visibleTiles[tileIndex])
+            let firstTileIndex = index * columns
+            if firstTileIndex < visibleTiles.count {
+                for tileIndex in firstTileIndex..<min(firstTileIndex + columns, visibleTiles.count) {
+                    row.addArrangedSubview(visibleTiles[tileIndex])
+                }
             }
 
             // Keep the final menu item the same width as every other tile.
             // A .fillEqually row with only one arrangedSubview would otherwise
             // stretch Graph across both columns when Diamond is hidden.
-            if row.arrangedSubviews.count == 1 {
+            while row.arrangedSubviews.count > 0 && row.arrangedSubviews.count < columns {
                 let spacerTile = UIView()
                 spacerTile.backgroundColor = .clear
                 spacerTile.isUserInteractionEnabled = false
@@ -208,9 +227,11 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
     }
     
     override func viewWillAppear(_ animated: Bool) {
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            mStackTrailing.constant = 124
-            mStackLeading.constant = 124
+        if DuoLayout.usesTabletLayout {
+            // An iPad keeps the wide margins; the open iPhone Duo uses most of its width (more tile columns instead).
+            let sideMargin: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 124 : 24
+            mStackTrailing.constant = sideMargin
+            mStackLeading.constant = sideMargin
             mLogoWidth.constant = 160
             mLogoHeight.constant = 118
         }
@@ -726,6 +747,17 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         layoutHolidayAnimation()
+        #if iPhone_Duo
+        // Folding / unfolding / turning the Duo changes how many tile columns fit.
+        if DuoLayout.isDuo {
+            // The closed Duo keeps a free column on the right for the floating NFC / scan / Faro buttons, so they do not cover the tiles.
+            let trailing: CGFloat = DuoLayout.usesTabletLayout ? 24 : 16 + 66
+            if mStackTrailing.constant != trailing { mStackTrailing.constant = trailing }
+        }
+        if DuoLayout.isDuo, menuColumns != lastMenuColumns, let arguments = lastMenuArguments {
+            updateMenuGrid(showingDiamond: arguments.diamond, showingTrace: arguments.trace)
+        }
+        #endif
     }
     
     @objc func openSwitchStore() {
