@@ -210,6 +210,10 @@
 		C58ED7ED30A4C9B800814F0A /* GISVisualSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58ED7EC30A4C9B800814F0A /* GISVisualSearch.swift */; };
 		C58ED7F930A569FD00814F0A /* TextScanSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58ED7F830A569FD00814F0A /* TextScanSupport.swift */; };
 		C5BA210D30B993220061E9D3 /* DuoLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5BA210C30B993220061E9D3 /* DuoLayout.swift */; };
+		C5C88B9730BAC2E900DAB618 /* VoiceFormParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C88B9630BAC2E900DAB618 /* VoiceFormParserTests.swift */; };
+		C5C88B9930BAC2EF00DAB618 /* BusinessCardParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C88B9830BAC2EF00DAB618 /* BusinessCardParserTests.swift */; };
+		C5C88B9B30BAC2FA00DAB618 /* DuoLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C88B9A30BAC2FA00DAB618 /* DuoLayoutTests.swift */; };
+		C5C88B9D30BAC2FF00DAB618 /* APIConfigurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C88B9C30BAC2FF00DAB618 /* APIConfigurationTests.swift */; };
 		C5D052F430289EBE00CBEA51 /* FloatingCartButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5D052F330289EBD00CBEA51 /* FloatingCartButton.swift */; };
 		C5D052F63028A54E00CBEA51 /* ToastView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5D052F53028A54D00CBEA51 /* ToastView.swift */; };
 		C5D052F83028A6EE00CBEA51 /* BottomSummaryBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5D052F73028A6EE00CBEA51 /* BottomSummaryBar.swift */; };
@@ -610,6 +614,10 @@
 		C58ED7EC30A4C9B800814F0A /* GISVisualSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GISVisualSearch.swift; sourceTree = "<group>"; };
 		C58ED7F830A569FD00814F0A /* TextScanSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextScanSupport.swift; sourceTree = "<group>"; };
 		C5BA210C30B993220061E9D3 /* DuoLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoLayout.swift; sourceTree = "<group>"; };
+		C5C88B9630BAC2E900DAB618 /* VoiceFormParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceFormParserTests.swift; sourceTree = "<group>"; };
+		C5C88B9830BAC2EF00DAB618 /* BusinessCardParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BusinessCardParserTests.swift; sourceTree = "<group>"; };
+		C5C88B9A30BAC2FA00DAB618 /* DuoLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoLayoutTests.swift; sourceTree = "<group>"; };
+		C5C88B9C30BAC2FF00DAB618 /* APIConfigurationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIConfigurationTests.swift; sourceTree = "<group>"; };
 		C5D052F330289EBD00CBEA51 /* FloatingCartButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingCartButton.swift; sourceTree = "<group>"; };
 		C5D052F53028A54D00CBEA51 /* ToastView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastView.swift; sourceTree = "<group>"; };
 		C5D052F73028A6EE00CBEA51 /* BottomSummaryBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BottomSummaryBar.swift; sourceTree = "<group>"; };
@@ -1312,6 +1320,10 @@
 				D968C9BB2538699C00D45A90 /* Info.plist */,
 				C58A3561309837D10010F666 /* KycProfileBannerTests.swift */,
 				C5F9F9EA309C1ED300DB946D /* StoreSheetTests.swift */,
+				C5C88B9630BAC2E900DAB618 /* VoiceFormParserTests.swift */,
+				C5C88B9830BAC2EF00DAB618 /* BusinessCardParserTests.swift */,
+				C5C88B9A30BAC2FA00DAB618 /* DuoLayoutTests.swift */,
+				C5C88B9C30BAC2FF00DAB618 /* APIConfigurationTests.swift */,
 			);
 			path = GISTests;
 			sourceTree = "<group>";
@@ -1977,11 +1989,15 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C5C88B9B30BAC2FA00DAB618 /* DuoLayoutTests.swift in Sources */,
+				C5C88B9930BAC2EF00DAB618 /* BusinessCardParserTests.swift in Sources */,
 				D968C9BA2538699C00D45A90 /* GISTests.swift in Sources */,
 				C5F9F9EB309C1ED300DB946D /* StoreSheetTests.swift in Sources */,
 				C58A3562309837D10010F666 /* KycProfileBannerTests.swift in Sources */,
 				7A1C00042F0000000000A001 /* TraceabilityTests.swift in Sources */,
 				7A1C00062F0000000000B001 /* GISAppIntentsTests.swift in Sources */,
+				C5C88B9730BAC2E900DAB618 /* VoiceFormParserTests.swift in Sources */,
+				C5C88B9D30BAC2FF00DAB618 /* APIConfigurationTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2407,7 +2423,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				INFOPLIST_FILE = GISTests/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -2428,7 +2444,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				INFOPLIST_FILE = GISTests/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -2448,6 +2464,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				INFOPLIST_FILE = GISUITests/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -2467,6 +2484,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				INFOPLIST_FILE = GISUITests/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
