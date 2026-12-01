@@ -80,6 +80,7 @@ class ReserveCart : UIViewController, UIViewControllerTransitioningDelegate ,Get
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        SalesPersonSelector.installHeaderButton(on: self, alignedWith: nil)
         mUserLoginToken = UserDefaults.standard.string(forKey: "token")
         mUserLoginTokenPos = UserDefaults.standard.string(forKey: "token_pos")
 

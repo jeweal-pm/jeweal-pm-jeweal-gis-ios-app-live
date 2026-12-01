@@ -2305,6 +2305,20 @@ class POSCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,
         return ""
     }
 
+    /// Opens the Sales Person's Transactions screen from the picker's profile icon.
+    /// The picker covers this screen, so present from the top-most controller.
+    private func openCheckoutSalesPersonProfile(for person: POSSalesPersonRow) {
+        let storyBoard = UIStoryboard(name: "posBoard", bundle: nil)
+        guard let mSalesPerson = storyBoard.instantiateViewController(withIdentifier: "SalesPerson") as? SalesPerson else { return }
+        mSalesPerson.mSalesPersonId = person.id
+        mSalesPerson.modalPresentationStyle = .overFullScreen
+        mSalesPerson.transitioningDelegate = self
+
+        var presenter: UIViewController = self
+        while let presented = presenter.presentedViewController { presenter = presented }
+        presenter.present(mSalesPerson, animated: true)
+    }
+
     private func showCheckoutSalesPersonPicker() {
         checkoutSalesPersonPicker?.removeFromSuperview()
 
@@ -2335,7 +2349,9 @@ class POSCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,
                     }
                 }
             },
-            onProfileTap: { _ in }
+            onProfileTap: { [weak self] person in
+                self?.openCheckoutSalesPersonProfile(for: person)
+            }
         )
 
         picker.translatesAutoresizingMaskIntoConstraints = false

@@ -63,70 +63,6 @@ enum StoreCityCache {
     }
 }
 
-/// Reads the logo of organizations that have none cached yet, so the picker can show it before the user enters one.
-/// For each such organization it signs in with the saved credentials, reads `brand_logo` from the profile and signs out
-/// again. It uses its own tokens and never touches the stored session. Organizations that ask for a one-time code,
-/// or that fail in any way, are skipped.
-enum OrganizationLogoFetcher {
-    private static var isRunning = false
-
-    static func fetchMissing(organizations: [NSDictionary], username: String, password: String, onLogo: @escaping () -> Void) {
-        print("OrgLogo fetchMissing: running=\(isRunning) hasUser=\(!username.isEmpty) hasPassword=\(!password.isEmpty) online=\(Reachability.isConnectedToNetwork())")
-        guard !isRunning, !username.isEmpty, !password.isEmpty, Reachability.isConnectedToNetwork() else { return }
-        let pending = organizations.compactMap { $0["organization_id"] as? String }
-            .filter { !$0.isEmpty && OrganizationLogoCache.url(for: $0) == nil }
-        print("OrgLogo fetchMissing: \(pending.count) organizations without a cached logo")
-        guard !pending.isEmpty else { return }
-        isRunning = true
-        // All organizations are read at the same time so the logos arrive together, not one after another.
-        let ids = Array(pending.prefix(12))
-        var remaining = ids.count
-        for orgId in ids {
-            fetchOne(orgId, username: username, password: password, onLogo: onLogo) {
-                DispatchQueue.main.async {
-                    remaining -= 1
-                    if remaining == 0 { isRunning = false }
-                }
-            }
-        }
-    }
-
-    private static func fetchOne(_ orgId: String, username: String, password: String, onLogo: @escaping () -> Void, finish: @escaping () -> Void) {
-
-        let appVersion = "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] ?? "").\(Bundle.main.infoDictionary?["CFBundleVersion"] ?? "")"
-        let loginParams: [String: String] = ["username": username, "password": password, "organization_id": orgId,
-                                             "platform": mGetDeviceInfo(), "agent": appVersion]
-        AF.request(mLoginUser, method: .post, parameters: loginParams, encoding: JSONEncoding.default).responseJSON { response in
-            guard let json = response.value as? NSDictionary, json["code"] as? Int == 200,
-                  let data = json["data"] as? NSDictionary,
-                  "\(data["twofactorauth"] ?? "0")" == "0",
-                  case let token = "\(data["login_token"] ?? "")", !token.isEmpty, token != "<null>" else {
-                print("OrgLogo \(orgId): sign-in skipped - code=\(String(describing: (response.value as? NSDictionary)?["code"])) message=\(String(describing: (response.value as? NSDictionary)?["message"])) twofactor=\(String(describing: ((response.value as? NSDictionary)?["data"] as? NSDictionary)?["twofactorauth"])) error=\(String(describing: response.error))")
-                // The account is signed in elsewhere: nobody is waiting on this background sign-in, so withdraw it
-                // instead of asking the signed-in user to accept or deny it.
-                if let answer = response.value as? NSDictionary { LoginChallengeFlow.cancelSilently(answer) }
-                finish(); return
-            }
-
-            let headers: HTTPHeaders = ["Authorization": token, "agent": appVersion, "platform": mGetDeviceInfo()]
-            AF.request(mFetchProfileDetails, method: .post, parameters: nil, headers: headers).responseJSON { profile in
-                    let profileDetails = (profile.value as? NSDictionary)?["data"] as? NSDictionary
-                    print("OrgLogo \(orgId): profile code=\(String(describing: (profile.value as? NSDictionary)?["code"])) brand_logo=\(String(describing: profileDetails?["brand_logo"]))")
-                    if let profileJSON = profile.value as? NSDictionary, profileJSON["code"] as? Int == 200,
-                   let details = profileJSON["data"] as? NSDictionary,
-                   case let logo = "\(details["brand_logo"] ?? "")".trimmingCharacters(in: .whitespacesAndNewlines),
-                   !logo.isEmpty, logo != "<null>" {
-                    OrganizationLogoCache.save(logo, forOrganization: orgId)
-                    DispatchQueue.main.async { onLogo() }
-                }
-                // Sign out again so no session is left open for this organization.
-                let logoutParams: [String: String] = ["token": token, "platform": mGetDeviceInfo(), "agent": appVersion]
-                AF.request(mLogOutUser, method: .post, parameters: logoutParams, encoding: JSONEncoding.default).responseJSON { _ in finish() }
-            }
-        }
-    }
-}
-
 /// Frosted blur with different top (34pt) and bottom (58pt) corner radii, for iOS versions without Liquid Glass.
 private final class StoreCardBlurView: UIVisualEffectView {
     private let cornerMask = CAShapeLayer()
@@ -1182,14 +1118,6 @@ class LoginController: UIViewController , UITableViewDataSource, UITableViewDele
                         self.mStoreTableView.dataSource = self
                         self.mStoreTableView.reloadData()
                         self.showStoreContentView()
-                        // Logos are not in the list; read the missing ones in the background and refresh as they arrive.
-                        OrganizationLogoFetcher.fetchMissing(
-                            organizations: organizationsForSelection.compactMap { $0 as? NSDictionary },
-                            username: self.mCredentialUserName, password: self.mCredentialPassword
-                        ) { [weak self] in
-                            guard let self, self.mKey == "org" else { return }
-                            self.mStoreTableView.reloadData()
-                        }
                     } else {
                         
                     }
@@ -2483,6 +2411,9 @@ final class LoginChallengeFlow {
     /// The request this device itself is waiting on (nil when it is not logging in).
     static var activeChallengeId: String? { active?.challengeId }
 
+    /// Requests started by a background sign-in (organization logo fetch) and withdrawn at once.
+    static var silentIds = Set<String>()
+
     private let challengeId: String
     private var remainingMs: Int
     private weak var presenter: UIViewController?
@@ -2501,7 +2432,6 @@ final class LoginChallengeFlow {
         let flow = LoginChallengeFlow(challengeId: id, waitMs: (data["wait_ms"] as? Int) ?? 60000, presenter: presenter, onApproved: onApproved)
         active = flow
         flow.begin()
-        flow.acceptOwnSession()
         return true
     }
 
@@ -2515,6 +2445,7 @@ final class LoginChallengeFlow {
     /// signed-in user is not asked about it.
     static func cancelSilently(_ json: NSDictionary) {
         guard let data = json["data"] as? NSDictionary, isChallenge(data), let id = data["challenge_id"] as? String, !id.isEmpty else { return }
+        silentIds.insert(id)   // the signed-in user must never be asked about a request nobody is waiting on
         AF.request(mLoginChallengeContinue, method: .post, parameters: ["challenge_id": id, "continue": false],
                    encoding: JSONEncoding.default, headers: loginChallengeHeaders(withToken: false)).responseJSON { _ in }
     }
@@ -2530,13 +2461,20 @@ final class LoginChallengeFlow {
         "Please wait. Another session is already logged in. We asked that user to confirm. You can login after they accept, or after the wait ends.\n\nPlease wait: \(max(0, remainingMs / 1000))s"
     }
 
+    /// Starts waiting. The "Waiting for confirmation" dialog is only shown when the old session is NOT this device's own
+    /// (the owner is somebody else), so the owner of the old session never sees a popup flash by.
     private func begin() {
+        timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in self?.tick() }
+        acceptOwnSession()
+        poll()
+    }
+
+    private func showWaitingDialog() {
+        guard !finished, alert == nil else { return }
         let alert = GISDialogViewController(title: "Waiting for confirmation", message: message,
                                             actions: [.init(title: "Cancel") { [weak self] in self?.cancel() }])
         self.alert = alert
         presenter?.present(alert, animated: true)
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in self?.tick() }
-        poll()
     }
 
     /// The app opens on the Login screen even while its previous session is still alive on the server, so logging in again
@@ -2544,10 +2482,23 @@ final class LoginChallengeFlow {
     /// accept the request at once. If the old session belongs to another device the server refuses and the wait goes on.
     private func acceptOwnSession() {
         let oldToken = UserDefaults.standard.string(forKey: "token") ?? ""
-        guard !oldToken.isEmpty else { return }
+        guard !oldToken.isEmpty else { showWaitingDialog(); return }
         LoginChallengeMonitor.shared.ignoreToken(oldToken)   // the accept ends that session; do not treat it as a forced logout
         AF.request(mLoginChallengeOwnerRespond, method: .post, parameters: ["challenge_id": challengeId, "allow": true],
-                   encoding: JSONEncoding.default, headers: loginChallengeHeaders(withToken: true)).responseJSON { _ in }
+                   encoding: JSONEncoding.default, headers: loginChallengeHeaders(withToken: true)).responseJSON { [weak self] response in
+            guard let self = self, !self.finished else { return }
+            let json = response.value as? NSDictionary
+            let refused = json == nil || json?["code"] as? Int != 200 || (json?["force_logout"] as? Bool) == true
+            // Refused: the old session may belong to another device, so that user has to answer. Do not show the dialog at
+            // once: the status poll normally returns the token a moment later (this device's own accept can be answered
+            // with a different code), and a dialog that flashes up and closes again is what the person saw. If the token
+            // has still not arrived after a short grace period, the wait is real: show the dialog.
+            if refused {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.showWaitingDialog() }
+            }
+        }
+        // Safety net: if nothing has finished shortly after, show the dialog so the user can see / cancel the wait.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.showWaitingDialog() }
     }
 
     private func tick() {
@@ -2662,7 +2613,9 @@ final class LoginChallengeMonitor {
             guard let self = self else { return }
             self.requestInFlight = false
             // The answer to a question asked with a token that has since been ended on purpose is stale.
-            guard askedWithToken != self.rejectedToken else { return }
+            guard !askedWithToken.isEmpty,
+                  askedWithToken != self.rejectedToken,
+                  askedWithToken == (UserDefaults.standard.string(forKey: "token") ?? "") else { return }
             guard let json = response.value as? NSDictionary else { return }
             // The request is this device's own login: accept it quietly instead of asking the user about themselves.
             if (json["needs_decision"] as? Bool) == true, let id = json["challenge_id"] as? String, id == LoginChallengeFlow.activeChallengeId {
@@ -2676,6 +2629,9 @@ final class LoginChallengeMonitor {
                 if LoginChallengeFlow.activeChallengeId != nil { self.rejectedToken = askedWithToken; return }
                 self.forceLogout(message: "\(json["message"] ?? "You have been signed out.")")
             } else if (json["needs_decision"] as? Bool) == true, let id = json["challenge_id"] as? String, !id.isEmpty {
+                // A request raised by this device's own background sign-in (organization logos) or by its own login in
+                // progress is not a stranger: asking about it only flashes a popup that disappears again.
+                if LoginChallengeFlow.silentIds.contains(id) || LoginChallengeFlow.activeChallengeId != nil { return }
                 self.showDecision(challengeId: id, waitMs: (json["wait_ms"] as? Int) ?? 60000)
             } else if (json["pending"] as? Bool) != true {
                 self.dismissDecision()

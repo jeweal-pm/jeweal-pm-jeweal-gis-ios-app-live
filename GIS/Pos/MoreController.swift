@@ -8,6 +8,7 @@
 import UIKit
 import Alamofire
 class MoreController: UIViewController, OpenCustomerMixMatchDelegate, UIViewControllerTransitioningDelegate {
+    var pendingSiriModule: String?
     //Labels
     @IBOutlet weak var mExchangeLABEL: UILabel!
     @IBOutlet weak var mRefundLABEL: UILabel!
@@ -160,6 +161,7 @@ class MoreController: UIViewController, OpenCustomerMixMatchDelegate, UIViewCont
                         if let check = data["Mix_And_Match"] as? Int, check == 0 {
                             self.disableMixNmatchView = true
                         }
+                        self.openPendingSiriModule(permissions: data)
                     }
                     break
                 case 403:
@@ -176,6 +178,30 @@ class MoreController: UIViewController, OpenCustomerMixMatchDelegate, UIViewCont
         }
 
         
+    }
+
+    private func openPendingSiriModule(permissions: [String: Any]) {
+        guard let module = pendingSiriModule else { return }
+        pendingSiriModule = nil
+        let permission: String
+        switch module {
+        case "customOrder": permission = "Custom_Order"
+        case "exchange": permission = "Exchange"
+        case "refund": permission = "Refund"
+        case "giftVoucher": permission = "Gift_Card"
+        default: return
+        }
+        guard let allowed = permissions[permission] as? Int, allowed != 0 else {
+            CommonClass.showSnackBar(message: "This module is not available for your account.")
+            return
+        }
+        switch module {
+        case "customOrder": mCustomOrder(self)
+        case "exchange": mExchange(self)
+        case "refund": mRefund(self)
+        case "giftVoucher": mGiftCard(self)
+        default: break
+        }
     }
     
     @IBAction func mExchange(_ sender: Any) {

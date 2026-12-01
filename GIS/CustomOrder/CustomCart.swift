@@ -736,6 +736,7 @@ class CustomCart: UIViewController, UIViewControllerTransitioningDelegate, UIGes
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        SalesPersonSelector.installHeaderButton(on: self, alignedWith: mHeadingLABEL)
         mCustomerId = UserDefaults.standard.string(forKey: "DEFAULTCUSTOMER") ?? ""
         mUserLoginToken = UserDefaults.standard.string(forKey: "token")
         mUserLoginTokenPos = UserDefaults.standard.string(forKey: "token_pos")

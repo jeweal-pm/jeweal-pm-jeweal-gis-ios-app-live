@@ -104,6 +104,7 @@ class POSCoupons: UIViewController ,GetCustomerDataDelegate, UIViewControllerTra
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        SalesPersonSelector.installHeaderButton(on: self, alignedWith: mHeaderLABEL)
         // Keep the Suggestions popup positioned relative to Remarks.
         // IMPORTANT: Do NOT move self.view when the keyboard appears.
         NotificationCenter.default.addObserver(

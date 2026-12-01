@@ -190,6 +190,7 @@ class ItemSearchPage: UIViewController ,  UITableViewDelegate , UITableViewDataS
     
     @IBOutlet weak var mReserveTotal: UILabel!
     var mLocationData = NSMutableArray()
+    var siriStockID: String?
     var mSearchKeys = ""
     var mSearchTypes = ""
     
@@ -296,6 +297,13 @@ class ItemSearchPage: UIViewController ,  UITableViewDelegate , UITableViewDataS
         mSearchField.delegate = self
         sSuggestionsTable.delegate = self
         sSuggestionsTable.dataSource = self
+        if let stockID = siriStockID, !stockID.isEmpty {
+            mSearchType = "inventory"
+            mSearchField.placeholder = "Search by Stock ID".localizedString
+            mSwitchIcon.image = UIImage(named: "stock_id_ic")
+            mSearchField.text = stockID
+            mSearchProductByKeys(value: stockID)
+        }
     }
     
     @objc
@@ -334,7 +342,7 @@ class ItemSearchPage: UIViewController ,  UITableViewDelegate , UITableViewDataS
         mBottomReserveListLABEL.text = "Reserve List".localizedString
         mBottomCustomerLABEL.text = "Customer".localizedString
         mBottomPreviewLABEL.text = "Preview".localizedString
-        mSearchField.placeholder = "Search by SKU".localizedString
+        mSearchField.placeholder = (mSearchType == "inventory" ? "Search by Stock ID" : "Search by SKU").localizedString
         mItemSearchLABEL.text = "Item Search".localizedString
         
         mOrderNowButton.setTitle("ORDER".localizedString, for: .normal)
@@ -642,7 +650,7 @@ class ItemSearchPage: UIViewController ,  UITableViewDelegate , UITableViewDataS
     
     @IBAction func mShowHideProductSummary(_ sender: UIButton) {
         
-        sender.isSelected = !sender.isSelected
+        sender.isSelected = mSearchType != "inventory"
         if sender.isSelected {
             mShowHideSummaryIcon.image = UIImage(named: "top_ic")
             UIView.animate(withDuration: 1.0) {

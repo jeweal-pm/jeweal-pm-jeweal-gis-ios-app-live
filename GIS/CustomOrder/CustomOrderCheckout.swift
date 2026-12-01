@@ -961,6 +961,7 @@ class CustomOrderCheckout: UIViewController, UITextFieldDelegate , UITableViewDe
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        SalesPersonSelector.installHeaderButton(on: self, alignedWith: mHCheckoutLABEL)
         mPageControl.translatesAutoresizingMaskIntoConstraints = false
         mPageControl.numberOfPages = 1
         mPageControl.currentPage = 0
@@ -4550,6 +4551,7 @@ class CustomOrderCheckout: UIViewController, UITextFieldDelegate , UITableViewDe
             }
         }
     @IBAction func mPayNow(_ sender: UIButton) {
+        guard SalesPersonSelector.requireSelection(on: self, retry: { [weak self] in self?.mPayNow(sender) }) else { return }
         sender.showAnimation{}
         if mOrderType == "refund_order" {
             mPayNowAlert()

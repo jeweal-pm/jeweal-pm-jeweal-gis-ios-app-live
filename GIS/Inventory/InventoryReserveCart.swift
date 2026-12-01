@@ -77,6 +77,7 @@ class InventoryReserveCart: UIViewController , GetCustomerDataDelegate , UIViewC
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        SalesPersonSelector.installHeaderButton(on: self, alignedWith: mReserveHeadingLABEL)
         
         mUserLoginToken = UserDefaults.standard.string(forKey: "token")
         mUserLoginTokenPos = UserDefaults.standard.string(forKey: "token_pos")

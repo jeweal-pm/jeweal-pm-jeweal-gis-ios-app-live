@@ -60,6 +60,7 @@ class DiamondReserveCart: UIViewController , GetCustomerDataDelegate , UIViewCon
     private var mNoteSuggestionsLockedFrame: CGRect?
     override func viewDidLoad() {
         super.viewDidLoad()
+        SalesPersonSelector.installHeaderButton(on: self, alignedWith: nil)
         
         let tapGesture = UITapGestureRecognizer(
             target: self,

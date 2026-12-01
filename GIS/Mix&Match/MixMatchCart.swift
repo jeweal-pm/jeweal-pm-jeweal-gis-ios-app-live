@@ -430,6 +430,7 @@ class MixMatchCart: UIViewController, UIViewControllerTransitioningDelegate, UIG
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SalesPersonSelector.installHeaderButton(on: self, alignedWith: mHeadingLABEL)
 
         // Main page: tap blank space to hide keyboard + Suggestions.
         installKeyboardDismissGesture(on: self.view)

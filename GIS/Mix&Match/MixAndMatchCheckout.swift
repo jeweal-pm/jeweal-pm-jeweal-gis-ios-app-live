@@ -353,6 +353,7 @@
         
         override func viewDidLoad() {
                 super.viewDidLoad()
+            SalesPersonSelector.installHeaderButton(on: self, alignedWith: mHCheckoutLABEL)
             setupCashPageControl()
             mUserLoginToken = UserDefaults.standard.string(forKey: "token")
             mUserLoginTokenPos = UserDefaults.standard.string(forKey: "token_pos")
@@ -1802,6 +1803,7 @@
         }
 
         @IBAction func mPayNow(_ sender: UIButton) {
+            guard SalesPersonSelector.requireSelection(on: self, retry: { [weak self] in self?.mPayNow(sender) }) else { return }
             sender.showAnimation{}
             mGiftFinalTotalAmount = "0"
             var mAmount = [Double]()

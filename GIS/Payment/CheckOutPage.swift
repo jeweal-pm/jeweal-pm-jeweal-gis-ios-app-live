@@ -330,6 +330,7 @@ class CheckOutPage: UIViewController, UITextFieldDelegate , UITableViewDelegate 
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        SalesPersonSelector.installHeaderButton(on: self, alignedWith: mHCheckoutLABEL)
         
         
         if mOrderType == "Sales Order" {
@@ -1639,6 +1640,7 @@ class CheckOutPage: UIViewController, UITextFieldDelegate , UITableViewDelegate 
     }
 
     @IBAction func mPayNow(_ sender: Any) {
+        guard SalesPersonSelector.requireSelection(on: self, retry: { [weak self] in self?.mPayNow(sender) }) else { return }
         mGiftFinalTotalAmount = "0"
         var mAmount = [Double]()
         for item in mGiftCardMethod {

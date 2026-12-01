@@ -89,6 +89,7 @@ class POSAllCoupons: UIViewController , UITableViewDelegate , UITableViewDataSou
     }
     override func viewDidLoad() {
         super.viewDidLoad()
+        SalesPersonSelector.installHeaderButton(on: self, alignedWith: mHeadingLABEL)
         
         
         self.mTotalAmount.text =  "00.00"

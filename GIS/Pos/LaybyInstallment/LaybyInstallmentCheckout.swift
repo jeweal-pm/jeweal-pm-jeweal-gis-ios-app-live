@@ -469,6 +469,7 @@ class LaybyInstallmentCheckout: UIViewController, UITextFieldDelegate , UITableV
     var mPayLayByData = NSArray()
     override func viewDidLoad() {
         super.viewDidLoad()
+        SalesPersonSelector.installHeaderButton(on: self, alignedWith: mHCheckoutLABEL)
         
         mUserLoginToken = UserDefaults.standard.string(forKey: "token")
         mUserLoginTokenPos = UserDefaults.standard.string(forKey: "token_pos")
@@ -2611,6 +2612,7 @@ class LaybyInstallmentCheckout: UIViewController, UITextFieldDelegate , UITableV
             }
         }
     @IBAction func mPayNow(_ sender: UIButton) {
+        guard SalesPersonSelector.requireSelection(on: self, retry: { [weak self] in self?.mPayNow(sender) }) else { return }
         sender.showAnimation{}
         if self.mPaymentType == "Installment" {
             if (Double(mBALANCEDUE.text?.replacingOccurrences(of: ",", with: "") ?? "") ?? 0.00) == 0 {

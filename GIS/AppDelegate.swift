@@ -180,6 +180,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                
         //IQKeyboardManager.shared.enable = true
         IQKeyboardManager.shared.isEnabled = true
+        // A tap outside the keyboard / field hides the keyboard on every screen (some screens had no tap handler of their own).
+        IQKeyboardManager.shared.resignOnTouchOutside = true
 
         UIViewController.swizzleLifecycleMethods()
         UITableViewCell.swizzleAwakeFromNib()

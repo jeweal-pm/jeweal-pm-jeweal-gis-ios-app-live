@@ -1,13 +1,31 @@
 {
-  "originHash" : "5a2a1c746e4db11aaad5831984db662dc0fc473ca21cb890ba9561486712dd9e",
+  "originHash" : "ac643cb3071b4c77b79344adf89fe59aa093c6c5aeb4e91646f6da7096a46590",
   "pins" : [
+    {
+      "identity" : "countrypicker",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/mobven/CountryPicker.git",
+      "state" : {
+        "revision" : "6225c2933fea6abdb8171718b22bbe289706a7aa",
+        "version" : "2.0.3"
+      }
+    },
+    {
+      "identity" : "paypal-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/paypal/paypal-ios",
+      "state" : {
+        "revision" : "2008a6de7c00a2ae53c669932d5fb19674c35b1e",
+        "version" : "2.0.1"
+      }
+    },
     {
       "identity" : "stripe-ios",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/stripe/stripe-ios.git",
       "state" : {
-        "revision" : "dfc152145ced35e248e6fda5a8d6eb620bfcd74f",
-        "version" : "24.25.0"
+        "revision" : "55dbee993d8a4df8977f2c21dd07ad35e7cfd50e",
+        "version" : "25.17.0"
       }
     }
   ],

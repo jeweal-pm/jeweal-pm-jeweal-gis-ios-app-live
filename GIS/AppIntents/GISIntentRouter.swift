@@ -10,11 +10,14 @@ import UIKit
 
 enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
     case notSignedIn
+    case returnHome
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .notSignedIn:
             return "Please sign in to GIS first."
+        case .returnHome:
+            return "Please return to the GIS home screen before opening another module."
         }
     }
 }
@@ -65,5 +68,43 @@ enum GISIntentRouter {
     static func openStockTake() async throws {
         print("GIS Siri: open stock take")
         try await readySceneDelegate().navigateToStockTake(with: "")
+    }
+
+    private static func homeNavigation() async throws -> (UINavigationController, HomePage) {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              let home = nav.topViewController as? HomePage,
+              home.presentedViewController == nil else { throw GISIntentError.returnHome }
+        return (nav, home)
+    }
+
+    @available(iOS 16.0, *)
+    static func openModule(_ module: GISVoiceModule) async throws {
+        let (nav, home) = try await homeNavigation()
+        switch module {
+        case .pos: home.openFromSiri(buttonName: "POS")
+        case .customer: home.openFromSiri(buttonName: "Customer")
+        default:
+            let storyboard = UIStoryboard(name: "posBoard", bundle: nil)
+            guard let tabs = storyboard.instantiateViewController(withIdentifier: "POSTabBarController") as? POSTabBarController else { return }
+            tabs.mIndex = 4
+            tabs.loadViewIfNeeded()
+            guard let more = tabs.viewControllers?[4] as? MoreController else { return }
+            more.pendingSiriModule = module.rawValue
+            nav.pushViewController(tabs, animated: true)
+        }
+    }
+
+    static func searchQuickView(sku: String) async throws {
+        _ = try await homeNavigation()
+        try await openQuickView(id: sku)
+    }
+
+    static func searchStockID(_ id: String) async throws {
+        let (nav, _) = try await homeNavigation()
+        let storyboard = UIStoryboard(name: "reserveBoard", bundle: nil)
+        guard let page = storyboard.instantiateViewController(withIdentifier: "ItemSearchPageNew") as? ItemSearchPage else { return }
+        page.siriStockID = id
+        nav.pushViewController(page, animated: true)
     }
 }

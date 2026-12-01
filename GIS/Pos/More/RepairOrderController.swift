@@ -86,6 +86,7 @@ class RepairOrderController :  UIViewController, UIViewControllerTransitioningDe
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        SalesPersonSelector.installHeaderButton(on: self, alignedWith: mHeadingLABEL)
         mUserLoginToken = UserDefaults.standard.string(forKey: "token")
         mUserLoginTokenPos = UserDefaults.standard.string(forKey: "token_pos")
         self.mNotes.keyboardType = .default
@@ -779,7 +780,15 @@ class RepairOrderController :  UIViewController, UIViewControllerTransitioningDe
 //        cell.mProductPrice.text = "\(mData.value(forKey: "price") ?? "")"
         cell.mProductPrice.textAlignment = .right
         cell.mProductPrice.contentHorizontalAlignment = .right
-        cell.mProductPrice.text = "\(mData.value(forKey: "currency") ?? "$") \(mData.value(forKey: "price") ?? "0.0")"
+        cell.mProductPrice.text = "\(mData.value(forKey: "price") ?? "0.0")".replacingOccurrences(of: ",", with: "")
+        let currencyLabel = UILabel()
+        currencyLabel.text = "\(mData.value(forKey: "currency") ?? "$") "
+        currencyLabel.font = cell.mProductPrice.font
+        currencyLabel.textColor = cell.mProductPrice.textColor
+        currencyLabel.sizeToFit()
+        cell.mProductPrice.leftView = currencyLabel
+        cell.mProductPrice.leftViewMode = .always
+        cell.mProductPrice.keyboardType = .decimalPad
         cell.mCurrency.isHidden = true
         cell.mStockId.text = "\(mData.value(forKey: "stock_id") ?? "")"
 

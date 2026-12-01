@@ -11,6 +11,8 @@ import Lottie
 import Alamofire
 import FirebaseStorage
 import FirebaseRemoteConfig
+import Speech
+import AVFoundation
 
 
 
@@ -105,6 +107,22 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
     private weak var diamondMenuTile: UIView?
     private weak var traceMenuTile: UIView?
     private let wallpaperImageView = UIImageView()
+    private let heyGStatus = UILabel()
+    private let heyGPanel = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterialDark))
+    private let heyGWave = VoiceWaveView()
+    private var heyGPreviewWaveTimer: Timer?
+    private let heyGEngine = AVAudioEngine()
+    private let heyGRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+    private var heyGRequest: SFSpeechAudioBufferRecognitionRequest?
+    private var heyGTask: SFSpeechRecognitionTask?
+    private let heyGFeatureEnabled = false
+    private var heyGEnabled = false
+    private var heyGGeneration = 0
+    private var heyGAwaitingCommand = false
+    private var heyGTimer: Timer?
+    private var heyGHasTap = false
+    private var heyGOptedOut = false
+    private var heyGFailures = 0
 
     // The Halloween welcome plays on app launch, after each login and after a store switch,
     // not when returning from another menu. Login screens set this flag before Home is shown.
@@ -529,6 +547,10 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        if heyGFeatureEnabled {
+            installHeyGOverlay()
+            if !heyGEnabled && !heyGOptedOut { toggleHeyG() }
+        }
 
         openPendingSharedStockTakeIfNeeded()
 
@@ -545,6 +567,19 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
                 HomePage.pendingHolidayWelcome = false
                 self.loadAndShowHolidayWelcome(retriesLeft: 2)
             }
+        }
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        if isMovingFromParent || isBeingDismissed { stopHeyG(); removeHeyGOverlay() }
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if navigationController?.viewControllers.contains(self) != true {
+            stopHeyG()
+            removeHeyGOverlay()
         }
     }
 
@@ -1743,6 +1778,476 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
         showStoreList(hideProfileActions: false)
     }
     
+    private func installHeyGOverlay() {
+        guard let window = view.window, heyGPanel.superview == nil else { return }
+        heyGStatus.font = .systemFont(ofSize: 13, weight: .medium)
+        heyGStatus.textColor = .white
+        heyGStatus.textAlignment = .left
+        heyGStatus.numberOfLines = 2
+        heyGPanel.layer.cornerRadius = 24
+        heyGPanel.clipsToBounds = true
+        heyGPanel.isHidden = true
+        heyGPanel.translatesAutoresizingMaskIntoConstraints = false
+        heyGStatus.translatesAutoresizingMaskIntoConstraints = false
+        window.addSubview(heyGPanel)
+        let title = UILabel()
+        title.text = "Hey G"
+        title.textColor = .white
+        title.font = .systemFont(ofSize: 17, weight: .semibold)
+        title.translatesAutoresizingMaskIntoConstraints = false
+        let close = UIButton(type: .system)
+        close.setImage(UIImage(systemName: "xmark"), for: .normal)
+        close.tintColor = .white
+        close.accessibilityLabel = "Close Hey G"
+        close.addTarget(self, action: #selector(closeHeyGPreview), for: .touchUpInside)
+        close.translatesAutoresizingMaskIntoConstraints = false
+        let waveform = heyGWave
+        waveform.translatesAutoresizingMaskIntoConstraints = false
+        [title, heyGStatus, waveform, close].forEach { heyGPanel.contentView.addSubview($0) }
+        NotificationCenter.default.addObserver(self, selector: #selector(stopHeyGForBackground), name: UIApplication.willResignActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(resumeHeyGForForeground), name: UIApplication.didBecomeActiveNotification, object: nil)
+        NSLayoutConstraint.activate([
+            heyGPanel.leadingAnchor.constraint(equalTo: window.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+            heyGPanel.trailingAnchor.constraint(equalTo: window.safeAreaLayoutGuide.trailingAnchor, constant: -16),
+            heyGPanel.bottomAnchor.constraint(equalTo: window.safeAreaLayoutGuide.bottomAnchor, constant: -12),
+            heyGPanel.heightAnchor.constraint(equalToConstant: 88),
+            title.leadingAnchor.constraint(equalTo: heyGPanel.leadingAnchor, constant: 18),
+            title.topAnchor.constraint(equalTo: heyGPanel.topAnchor, constant: 15),
+            heyGStatus.leadingAnchor.constraint(equalTo: title.trailingAnchor, constant: 12),
+            heyGStatus.centerYAnchor.constraint(equalTo: title.centerYAnchor),
+            heyGStatus.trailingAnchor.constraint(lessThanOrEqualTo: close.leadingAnchor, constant: -8),
+            waveform.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 5),
+            waveform.leadingAnchor.constraint(equalTo: heyGPanel.leadingAnchor, constant: 16),
+            waveform.trailingAnchor.constraint(equalTo: heyGPanel.trailingAnchor, constant: -16),
+            waveform.heightAnchor.constraint(equalToConstant: 34),
+            close.trailingAnchor.constraint(equalTo: heyGPanel.trailingAnchor, constant: -12),
+            close.topAnchor.constraint(equalTo: heyGPanel.topAnchor, constant: 8),
+            close.widthAnchor.constraint(equalToConstant: 32), close.heightAnchor.constraint(equalToConstant: 32)
+        ])
+    }
+
+    @objc private func stopHeyGForBackground() { stopHeyG() }
+    @objc private func resumeHeyGForForeground() {
+        guard heyGFeatureEnabled, !heyGOptedOut, !heyGEnabled, isHeyGSessionValid else { return }
+        toggleHeyG()
+    }
+
+    private var isHeyGSessionValid: Bool {
+        guard UIApplication.shared.applicationState == .active,
+              let navigationController, navigationController.viewControllers.contains(self) else { return false }
+        return true
+    }
+
+    /// Find the actual app screen, including screens inside tabs and presented sheets.
+    private var heyGActivePage: UIViewController? {
+        guard var current: UIViewController = navigationController else { return nil }
+        while true {
+            if let presented = current.presentedViewController, !presented.isBeingDismissed {
+                current = presented
+            } else if let navigation = current as? UINavigationController,
+                      let visible = navigation.visibleViewController {
+                current = visible
+            } else if let tab = current as? UITabBarController,
+                      let selected = tab.selectedViewController {
+                current = selected
+            } else {
+                return current
+            }
+        }
+    }
+
+    private func removeHeyGOverlay() {
+        NotificationCenter.default.removeObserver(self, name: UIApplication.willResignActiveNotification, object: nil)
+        NotificationCenter.default.removeObserver(self, name: UIApplication.didBecomeActiveNotification, object: nil)
+        heyGPanel.removeFromSuperview()
+    }
+
+    @objc private func closeHeyGPreview() {
+        if heyGEnabled { restartHeyG(after: 0.2) }
+        else { heyGPanel.isHidden = true }
+    }
+
+    @objc private func toggleHeyG() {
+        guard heyGFeatureEnabled else { return }
+        if heyGEnabled { heyGOptedOut = true; stopHeyG(); return }
+        heyGOptedOut = false
+        heyGGeneration += 1
+        let generation = heyGGeneration
+        SFSpeechRecognizer.requestAuthorization { [weak self] status in
+            AVAudioSession.sharedInstance().requestRecordPermission { granted in
+                DispatchQueue.main.async {
+                    guard let self, self.heyGGeneration == generation, self.isHeyGSessionValid else { return }
+                    guard status == .authorized && granted else {
+                        print("Hey G: microphone or speech access is not authorized")
+                        return
+                    }
+                    self.heyGEnabled = true
+                    self.heyGFailures = 0
+                    self.startHeyGRecognition()
+                }
+            }
+        }
+    }
+
+    private func showHeyGMessage(_ message: String) {
+        heyGStatus.text = message
+        heyGStatus.isHidden = false
+        heyGPanel.isHidden = false
+    }
+
+    private func startHeyGRecognition() {
+        guard heyGEnabled, let recognizer = heyGRecognizer,
+              recognizer.isAvailable else {
+            stopHeyG()
+            print("Hey G: speech recognition is unavailable")
+            return
+        }
+        #if !targetEnvironment(simulator)
+        guard recognizer.supportsOnDeviceRecognition else {
+            stopHeyG()
+            print("Hey G: on-device speech is unavailable")
+            return
+        }
+        #endif
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.record, mode: .measurement, options: .duckOthers)
+            try session.setActive(true, options: .notifyOthersOnDeactivation)
+            let request = SFSpeechAudioBufferRecognitionRequest()
+            #if targetEnvironment(simulator)
+            // Simulator may not provide an on-device speech model.
+            // Speech recognition can use Apple's service in this test build.
+            request.requiresOnDeviceRecognition = false
+            #else
+            request.requiresOnDeviceRecognition = true
+            #endif
+            request.shouldReportPartialResults = true
+            heyGRequest = request
+            let input = heyGEngine.inputNode
+            input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { [weak self] buffer, _ in
+                request.append(buffer)
+                guard let samples = buffer.floatChannelData?[0] else { return }
+                let count = Int(buffer.frameLength)
+                var sum: Float = 0
+                for index in 0..<count { sum += samples[index] * samples[index] }
+                let rms = sqrt(sum / Float(max(count, 1)))
+                let level = max(0, min(1, (20 * log10(max(rms, 0.000_01)) + 50) / 50))
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, !self.heyGPanel.isHidden else { return }
+                    self.heyGWave.push(level)
+                }
+            }
+            heyGHasTap = true
+            heyGEngine.prepare()
+            try heyGEngine.start()
+            print("Hey G: listening started")
+            heyGStatus.isHidden = true
+            let generation = heyGGeneration
+            heyGTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
+                DispatchQueue.main.async {
+                    guard let self, self.heyGEnabled, self.heyGGeneration == generation else { return }
+                    if let result {
+                        self.heyGFailures = 0
+                        self.handleHeyGTranscript(result.bestTranscription.formattedString, isFinal: result.isFinal)
+                    }
+                    guard self.heyGEnabled, self.heyGGeneration == generation else { return }
+                    if error != nil || result?.isFinal == true {
+                        if let error = error as NSError? {
+                            print("Hey G speech error: \(error.domain) code \(error.code)")
+                        }
+                        if let error = error as NSError?,
+                           !(error.domain == "kAFAssistantErrorDomain" && error.code == 1110) {
+                            self.heyGFailures += 1
+                        }
+                        if self.heyGFailures >= 3 {
+                            self.stopHeyG()
+                            print("Hey G: recognition stopped after repeated errors")
+                            return
+                        }
+                        self.restartHeyG(after: error == nil ? 0.2 : 2)
+                    }
+                }
+            }
+        } catch {
+            let error = error as NSError
+            print("Hey G audio error: \(error.domain) code \(error.code)")
+            stopHeyG()
+            print("Hey G: microphone unavailable")
+        }
+    }
+
+    private func restartHeyG(after delay: TimeInterval) {
+        stopHeyG()
+        let generation = heyGGeneration
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self, self.heyGFeatureEnabled, self.heyGGeneration == generation, !self.heyGOptedOut,
+                  self.isHeyGSessionValid else {
+                print("Hey G: restart skipped because session is no longer active")
+                return
+            }
+            self.heyGEnabled = true
+            self.startHeyGRecognition()
+        }
+    }
+
+    private func handleHeyGTranscript(_ transcript: String, isFinal: Bool) {
+        guard let wake = transcript.range(of: #"\bhey[\s,!.]+(?:gee|g)\b"#, options: [.regularExpression, .caseInsensitive]) else { return }
+        if !heyGAwaitingCommand {
+            print("Hey G: wake phrase detected")
+            heyGAwaitingCommand = true
+            showHeyGMessage("Listening… say a menu name")
+            heyGTimer?.invalidate()
+            heyGTimer = Timer.scheduledTimer(withTimeInterval: 8, repeats: false) { [weak self] _ in
+                self?.restartHeyG(after: 0.2)
+            }
+        }
+        let originalCommand = String(transcript[wake.upperBound...])
+        let command = originalCommand.lowercased()
+        let normalizedCommand = command.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        if ["back", "go back", "close pos", "exit pos", "leave pos"].contains(normalizedCommand) {
+            print("Hey G: back command detected, page=\(String(describing: heyGActivePage.map { type(of: $0) }))")
+            if let navigationController, navigationController.presentedViewController == nil,
+               navigationController.topViewController is POSTabBarController,
+               heyGActivePage is POSMain {
+                restartHeyG(after: 0.8)
+                navigationController.popToViewController(self, animated: true)
+            } else if let cart = heyGActivePage as? PosCart {
+                print("Hey G: invoking POS back action")
+                restartHeyG(after: 0.8)
+                cart.mBack(UIButton(type: .system))
+            } else {
+                print("Hey G: back command has no matching page")
+            }
+            return
+        }
+        if command.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("type "), !isFinal { return }
+        if ["close", "cancel", "dismiss", "close assistant", "cancel assistant", "dismiss assistant"].contains(command.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))) {
+            guard isFinal else { return }
+            restartHeyG(after: 0.2)
+            return
+        }
+        if isFinal && performHeyGTextAction(originalCommand) {
+            restartHeyG(after: 0.8)
+            return
+        }
+        if performHeyGPageAction(command.trimmingCharacters(in: .whitespacesAndNewlines)) {
+            restartHeyG(after: 0.8)
+            return
+        }
+        let trimmedCommand = command.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        if ["tap ", "press ", "click "].contains(where: { trimmedCommand.hasPrefix($0) }) {
+            if isFinal { _ = performHeyGVisibleButton(command) }
+            return
+        }
+        let choices: [(String, String, UIButton?)] = [
+            ("stock take", "StockTake", mSTOCKTAKEBUTTON), ("item search", "ItemSearch", mITEMSEARCHBUTTON),
+            ("quick view", "QuickView", mQUICKVIEWBUTTON), ("inventory", "Inventory", mINVENTORYBUTTON),
+            ("catalog", "Catalog", mCATALOGBUTTON), ("customer", "Customer", mCUSTOMERBUTTON),
+            ("diamond", "Diamond", mDIAMONDBUTTON), ("trace", "Trace", mTRACEBUTTON), ("pos", "POS", mPOSBUTTON)
+        ]
+        guard let choice = choices.first(where: { trimmedCommand == $0.0 || trimmedCommand == "open " + $0.0 || trimmedCommand == "go to " + $0.0 }),
+              let button = choice.2, button.isEnabled, button.isUserInteractionEnabled,
+              !button.isHidden, button.superview?.isHidden != true else { return }
+        guard let navigationController, isHeyGSessionValid,
+              navigationController.presentedViewController == nil else { return }
+        restartHeyG(after: 0.8)
+        if navigationController.topViewController !== self {
+            let prompt = UIAlertController(title: "Open \(choice.0)?", message: "You may lose unsaved changes on this page.", preferredStyle: .alert)
+            prompt.addAction(UIAlertAction(title: "Cancel", style: .cancel) { [weak self] _ in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self?.resumeHeyGForForeground() }
+            })
+            prompt.addAction(UIAlertAction(title: "Open", style: .default) { [weak self, weak navigationController] _ in
+                guard let self, let navigationController, navigationController.viewControllers.contains(self) else { return }
+                navigationController.popToViewController(self, animated: false)
+                self.handleButtonClicked(buttonName: choice.1)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.resumeHeyGForForeground() }
+            })
+            navigationController.present(prompt, animated: true)
+        } else {
+            handleButtonClicked(buttonName: choice.1)
+        }
+    }
+
+    /// Fill a uniquely named visible text field with “type ... in ...”.
+    private func performHeyGTextAction(_ command: String) -> Bool {
+        let spoken = command.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard spoken.lowercased().hasPrefix("type "),
+              let separator = spoken.range(of: " in ", options: [.caseInsensitive, .backwards]),
+              separator.lowerBound > spoken.index(spoken.startIndex, offsetBy: 5),
+              let page = heyGActivePage, !(page is UIAlertController),
+              let window = page.view.window else { return false }
+        let value = String(spoken[spoken.index(spoken.startIndex, offsetBy: 5)..<separator.lowerBound])
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = String(spoken[separator.upperBound...])
+            .trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)).lowercased()
+        guard !value.isEmpty, !name.isEmpty else { return false }
+
+        func fields(in view: UIView) -> [UITextField] {
+            guard !view.isHidden, view.alpha > 0.01, view.isUserInteractionEnabled else { return [] }
+            var result = view.subviews.flatMap { fields(in: $0) }
+            if let field = view as? UITextField, field.isEnabled, !field.isSecureTextEntry,
+               field.window === window,
+               !field.convert(field.bounds, to: window).intersection(window.bounds).isEmpty {
+                var labels = [field.accessibilityLabel, field.placeholder]
+                    .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+                if let customer = page as? CreateCustomer {
+                    let namedFields: [(UITextField?, String)] = [
+                        (customer.mFirstName, "first name"), (customer.mMiddleName, "middle name"),
+                        (customer.mLastName, "last name"), (customer.mCustomerId, "customer id"),
+                        (customer.mIdNumber, "id number"), (customer.mCity, "city"),
+                        (customer.mProvince, "province"), (customer.mZipCode, "zip code"),
+                        (customer.mPhoneNumber, "phone number"), (customer.mEmail, "email")
+                    ]
+                    labels += namedFields.compactMap { $0.0 === field ? $0.1 : nil }
+                }
+                if labels.contains(name) { result.append(field) }
+            }
+            return result
+        }
+        let matches = fields(in: page.view)
+        guard matches.count == 1, let field = matches.first,
+              field.delegate?.textField?(field, shouldChangeCharactersIn: NSRange(location: 0, length: (field.text ?? "").utf16.count), replacementString: value) != false else { return false }
+        field.text = value
+        field.sendActions(for: .editingChanged)
+        return true
+    }
+
+    /// A label must identify exactly one enabled, visible button on the current screen.
+    /// The confirmation also protects actions such as saving, deleting, and checkout.
+    private func performHeyGVisibleButton(_ command: String) -> Bool {
+        let text = command.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        guard let prefix = ["tap ", "press ", "click "].first(where: { text.hasPrefix($0) }),
+              let page = heyGActivePage, !(page is UIAlertController),
+              let window = page.view.window else { return false }
+        let name = String(text.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return false }
+
+        func buttons(in view: UIView) -> [UIButton] {
+            guard !view.isHidden, view.alpha > 0.01, view.isUserInteractionEnabled else { return [] }
+            var result = view.subviews.flatMap { buttons(in: $0) }
+            if let button = view as? UIButton, button.isEnabled,
+               button.window === window,
+               !button.convert(button.bounds, to: window).intersection(window.bounds).isEmpty {
+                var names = [button.accessibilityLabel, button.currentTitle]
+                    .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+                // Storyboard icon buttons often have no title; use their connected
+                // action's readable name only when it resolves to a unique button.
+                for target in button.allTargets {
+                    for selector in button.actions(forTarget: target, forControlEvent: .touchUpInside) ?? [] {
+                        var action = selector.replacingOccurrences(of: ":", with: "")
+                        if action.count > 1, action.first == "m" || action.first == "s" {
+                            let next = action.index(after: action.startIndex)
+                            if action[next].isUppercase { action.removeFirst() }
+                        }
+                        action = action.replacingOccurrences(of: "([a-z0-9])([A-Z])", with: "$1 $2", options: .regularExpression).lowercased()
+                        if !action.isEmpty { names.append(action) }
+                    }
+                }
+                if names.contains(name) { result.append(button) }
+            }
+            return result
+        }
+        let matches = buttons(in: page.view)
+        guard matches.count == 1, let button = matches.first else { return false }
+        stopHeyG()
+        let prompt = UIAlertController(title: "Press \(name)?", message: nil, preferredStyle: .alert)
+        prompt.addAction(UIAlertAction(title: "Cancel", style: .cancel) { [weak self] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self?.resumeHeyGForForeground() }
+        })
+        prompt.addAction(UIAlertAction(title: "Press", style: .default) { [weak self, weak button, weak page] _ in
+            guard let self, let button, let page, self.heyGActivePage === page,
+                  button.window != nil, button.isEnabled, !button.isHidden else { return }
+            button.sendActions(for: .touchUpInside)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.resumeHeyGForForeground() }
+        })
+        page.present(prompt, animated: true)
+        return true
+    }
+
+    // Only invoke existing screen actions; their normal validation and navigation remain in effect.
+    private func performHeyGPageAction(_ command: String) -> Bool {
+        guard let page = heyGActivePage, !(page is UIAlertController) else { return false }
+        let action = command.trimmingCharacters(in: .punctuationCharacters.union(.whitespacesAndNewlines))
+        let sender = UIButton(type: .system)
+
+        if let inventory = page as? InventoryPage {
+            switch action {
+            case "summary", "show summary": inventory.mSummary(sender)
+            case "my inventory", "show my inventory": inventory.mMyInventrory(sender)
+            case "search", "open search": inventory.mSearch(sender)
+            case "filter", "open filter", "open filters": inventory.mFilter(sender)
+            case "scan", "open scanner": inventory.mScanNow(sender)
+            case "preview", "open preview": inventory.mPreview(sender)
+            default: return false
+            }
+            return true
+        }
+        if let itemSearch = page as? ItemSearchPage {
+            switch action {
+            case "search", "open search": itemSearch.mGoToSearch(sender)
+            case "scan", "open scanner": itemSearch.mOpenScanner(sender)
+            case "customer", "open customer": itemSearch.mOpenCustomer(sender)
+            case "preview", "open preview": itemSearch.mPreview(sender)
+            default: return false
+            }
+            return true
+        }
+        if let customer = page as? PosCustomerSearch {
+            switch action {
+            case "create customer", "add customer", "new customer": customer.mAddNew(sender)
+            case "filter", "open filter", "open filters": customer.mShowFilter(sender)
+            default: return false
+            }
+            return true
+        }
+        if let customer = page as? CreateCustomer {
+            switch action {
+            case "scan business card", "business card": customer.openBusinessCardScanner()
+            case "open camera", "profile photo": customer.mOpenCamera(sender)
+            case "billing address", "show billing addresses": customer.mShowBillingAddresses(sender)
+            case "shipping address", "show shipping addresses": customer.mShowShippingAddresses(sender)
+            default: return false
+            }
+            return true
+        }
+        if let stock = page as? StockTakePage {
+            switch action {
+            case "connect", "connect reader": stock.mConnect(sender)
+            case "power", "reader power": stock.mPower(sender)
+            case "filter", "open filter", "open filters": stock.mFilter(sender)
+            case "total", "show total": stock.mTotalScanned(sender)
+            case "scanned", "show scanned": stock.mScanned(sender)
+            case "unscanned", "show unscanned": stock.mUnscanned(sender)
+            case "conflict", "show conflict": stock.mConflictUnknown(sender)
+            case "unknown", "show unknown": stock.mUnknownTags(sender)
+            default: return false
+            }
+            return true
+        }
+        return false
+    }
+
+    private func stopHeyG() {
+        let ownedAudio = heyGHasTap || heyGEngine.isRunning || heyGRequest != nil
+        heyGEnabled = false
+        heyGGeneration += 1
+        heyGAwaitingCommand = false
+        heyGTimer?.invalidate()
+        heyGTimer = nil
+        if heyGEngine.isRunning { heyGEngine.stop() }
+        if heyGHasTap { heyGEngine.inputNode.removeTap(onBus: 0); heyGHasTap = false }
+        heyGRequest?.endAudio()
+        heyGTask?.cancel()
+        heyGRequest = nil
+        heyGTask = nil
+        if ownedAudio { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
+        heyGStatus.isHidden = true
+        heyGPanel.isHidden = true
+        heyGPreviewWaveTimer?.invalidate()
+        heyGPreviewWaveTimer = nil
+        heyGWave.reset()
+    }
+
     @IBAction func mSiriPermission(_ sender: Any) {
         if let url = URL(string: "shortcuts://GIS") {
                if UIApplication.shared.canOpenURL(url) {
@@ -1754,6 +2259,10 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
    
      }
     
+    func openFromSiri(buttonName: String) {
+        handleButtonClicked(buttonName: buttonName)
+    }
+
     private func handleButtonClicked(buttonName: String){
         guard !isButtonProcessing else { return }
         isButtonProcessing = true
@@ -1885,6 +2394,9 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
     @IBAction func mLogoutAccount(_ sender: Any) {
         AppLanguage.shared.set(index: .english)
         mSESSION = "1"
+        // The old session is being ended deliberately. Ignore any outstanding
+        // approval-poll response before navigating to the login screen.
+        LoginChallengeMonitor.shared.ignoreToken(UserDefaults.standard.string(forKey: "token") ?? "")
         mLogOut()
         self.mStoreContentView.isHidden = true
         let storyBoard: UIStoryboard = UIStoryboard(name: "Main", bundle: nil)

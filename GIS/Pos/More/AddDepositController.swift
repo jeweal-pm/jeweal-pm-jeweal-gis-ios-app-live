@@ -386,6 +386,7 @@ class AddDepositController: UIViewController, UITextFieldDelegate , UITableViewD
     @IBOutlet weak var mGCurrency: UILabel!
     override func viewDidLoad() {
         super.viewDidLoad()
+        SalesPersonSelector.installHeaderButton(on: self, alignedWith: mHCheckoutLABEL)
         mGCurrency.text = UserDefaults.standard.string(forKey: "currencySymbol") ?? "$"
         mUserLoginToken = UserDefaults.standard.string(forKey: "token")
         mUserLoginTokenPos = UserDefaults.standard.string(forKey: "token_pos")
@@ -2037,6 +2038,7 @@ class AddDepositController: UIViewController, UITextFieldDelegate , UITableViewD
         }
     }
     @IBAction func mPayNow(_ sender: UIButton) {
+        guard SalesPersonSelector.requireSelection(on: self, retry: { [weak self] in self?.mPayNow(sender) }) else { return }
         sender.showAnimation{}
         
         if (Double((mTOTALAMOUNT.text ?? "").replacingOccurrences(of: ",", with: "")) ?? 0.00) != 0 {
