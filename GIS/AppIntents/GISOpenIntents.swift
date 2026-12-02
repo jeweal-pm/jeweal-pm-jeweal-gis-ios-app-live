@@ -130,17 +130,18 @@ struct SetGISFilterPriceIntent: GISForegroundIntent {
 
 @available(iOS 16.0, *)
 enum GISPOSItemAction: String, AppEnum {
-    case increase, decrease, remove
+    case increase, decrease, remove, chooseStock, editService, viewService
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "POS Item Action")
     static var caseDisplayRepresentations: [GISPOSItemAction: DisplayRepresentation] = [
-        .increase: "Increase Quantity", .decrease: "Decrease Quantity", .remove: "Remove Item"
+        .increase: "Increase Quantity", .decrease: "Decrease Quantity", .remove: "Remove Item",
+        .chooseStock: "Choose Stock", .editService: "Edit Service Labour", .viewService: "View Service Labour"
     ]
 }
 
 @available(iOS 16.0, *)
 struct ModifyGISPOSItemIntent: GISForegroundIntent {
     static var title: LocalizedStringResource = "Modify a POS Item"
-    @Parameter(title: "Action", requestValueDialog: "Increase, decrease, or remove?") var action: GISPOSItemAction
+    @Parameter(title: "Action", requestValueDialog: "What would you like to do with the item?") var action: GISPOSItemAction
     @Parameter(title: "Stock ID", requestValueDialog: "What is the stock ID?") var stockID: String
     static var parameterSummary: some ParameterSummary { Summary("\(\.$action) for stock ID \(\.$stockID)") }
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {

@@ -276,9 +276,9 @@ enum GISIntentRouter {
         guard matches.count == 1, let index = matches.first,
               let row = cart.mCartData[index] as? NSDictionary,
               let cartID = row["custom_cart_id"] as? String, !cartID.isEmpty,
-              (action == "remove" || index < cart.mCartDataMaster.count),
+              (!(action == "increase" || action == "decrease") || index < cart.mCartDataMaster.count),
               cart.mCartTable.cellForRow(at: IndexPath(row: index, section: 0)) != nil,
-              ["increase", "decrease", "remove"].contains(action) else { throw GISIntentError.buttonNotUnique }
+              ["increase", "decrease", "remove", "chooseStock", "editService", "viewService"].contains(action) else { throw GISIntentError.buttonNotUnique }
         let alert = UIAlertController(title: "Confirm item action", message: "\(action.capitalized) stock ID \(id)?", preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         alert.addAction(UIAlertAction(title: "Confirm", style: .default) { [weak cart, weak nav, weak tabs] _ in
@@ -287,15 +287,29 @@ enum GISIntentRouter {
                       nav.topViewController === tabs, tabs.selectedViewController === cart,
                       nav.presentedViewController == nil, cart.presentedViewController == nil,
                       index < cart.mCartData.count,
-                      (action == "remove" || index < cart.mCartDataMaster.count),
+                      (!(action == "increase" || action == "decrease") || index < cart.mCartDataMaster.count),
                       let current = cart.mCartData[index] as? NSDictionary,
                       current["custom_cart_id"] as? String == cartID,
                       current["stock_id"] as? String == row["stock_id"] as? String,
                       let cell = cart.mCartTable.cellForRow(at: IndexPath(row: index, section: 0)) as? CustomCartItems else { return }
+                let target: UIButton?
+                switch action {
+                case "increase": target = cell.mPlusButton
+                case "decrease": target = cell.mMinusButton
+                case "remove": target = cell.mRemoveButton
+                case "chooseStock": target = cell.mPickStockId
+                case "editService": target = cell.mEditServiceLabourButton
+                case "viewService": target = cell.mShowServiceLabourButton
+                default: return
+                }
+                guard let target = target, target.tag == index, target.window != nil else { return }
                 switch action {
                 case "increase": guard cell.mPlusButton.isEnabled, !cell.mPlusButton.isHidden else { return }; cart.mPlusButton(cell.mPlusButton)
                 case "decrease": guard cell.mMinusButton.isEnabled, !cell.mMinusButton.isHidden else { return }; cart.mMinusButton(cell.mMinusButton)
                 case "remove": guard cell.mRemoveButton.isEnabled, !cell.mRemoveButton.isHidden else { return }; cart.mRemoveCartItems(cell.mRemoveButton)
+                case "chooseStock": guard cell.mPickStockId.isEnabled, !cell.mPickStockId.isHidden else { return }; cart.mPickStockId(cell.mPickStockId)
+                case "editService": guard cell.mEditServiceLabourButton.isEnabled, !cell.mEditServiceLabourButton.isHidden else { return }; cart.mEditServiceLabour(cell.mEditServiceLabourButton)
+                case "viewService": guard cell.mShowServiceLabourButton.isEnabled, !cell.mShowServiceLabourButton.isHidden else { return }; cart.mShowServiceLabour(cell.mShowServiceLabourButton)
                 default: return
                 }
             }
