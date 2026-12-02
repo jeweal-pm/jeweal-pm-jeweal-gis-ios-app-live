@@ -207,9 +207,13 @@ enum GISIntentRouter {
     static func confirmVisibleButton(_ name: String) async throws {
         let scene = try await readySceneDelegate()
         guard let nav = scene.window?.rootViewController as? UINavigationController,
-              nav.presentedViewController == nil, let top = nav.topViewController else { throw GISIntentError.wrongPage }
-        let page = (top as? UITabBarController)?.selectedViewController ?? top
-        guard page is PosCart || page is POSCatalog || page is POSAddToCart || page is InventoryPage,
+              let top = nav.topViewController else { throw GISIntentError.wrongPage }
+        let base = (top as? UITabBarController)?.selectedViewController ?? top
+        guard base is PosCart || base is POSCatalog || base is POSAddToCart || base is InventoryPage else { throw GISIntentError.wrongPage }
+        let presented = base.presentedViewController ?? nav.presentedViewController
+        if let presented = presented, !(presented is CommonFilters) { throw GISIntentError.wrongPage }
+        let page = presented ?? base
+        guard (page === base || page is CommonFilters),
               page.isViewLoaded, let window = page.view.window, page.presentedViewController == nil else {
             throw GISIntentError.wrongPage
         }
@@ -251,10 +255,12 @@ enum GISIntentRouter {
         prompt.addAction(UIAlertAction(title: "Confirm", style: .default) { [weak button, weak page, weak window, weak nav] _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                 guard let button = button, let page = page, let window = window, let nav = nav,
-                      let top = nav.topViewController,
-                      ((top as? UITabBarController)?.selectedViewController ?? top) === page,
+                      let top = nav.topViewController else { return }
+                let base = (top as? UITabBarController)?.selectedViewController ?? top
+                guard
+                      (base.presentedViewController ?? nav.presentedViewController ?? base) === page,
                       page.view.window === window, button.window === window, button.isEnabled,
-                      !button.isHidden, nav.presentedViewController == nil,
+                      !button.isHidden,
                       page.presentedViewController == nil else { return }
                 let point = button.convert(CGPoint(x: button.bounds.midX, y: button.bounds.midY), to: window)
                 guard let hit = window.hitTest(point, with: nil), hit === button || hit.isDescendant(of: button) else { return }
