@@ -68,7 +68,7 @@ struct EnterGISCustomerTextIntent: GISForegroundIntent {
 @available(iOS 16.0, *)
 enum GISPageTool: String, AppEnum {
     case inventorySummary, inventoryList, inventorySearch, inventoryFilter, inventoryScanner
-    case inventoryCustomer, inventoryReserved, inventoryPreview
+    case inventoryCustomer, inventoryReserved, inventoryPreview, inventoryShowProductSummary, inventoryHideProductSummary
     case catalogFilter, catalogCustomer
     case catalogProductMetal, catalogProductStone, catalogProductSize, catalogProductImage, catalogProductShape, catalogProductPointer
     case catalogShowDescription, catalogHideDescription, catalogShowSummary, catalogHideSummary
@@ -83,6 +83,7 @@ enum GISPageTool: String, AppEnum {
         .inventorySearch: "Inventory Search", .inventoryFilter: "Inventory Filter",
         .inventoryScanner: "Inventory Scanner", .itemSearchScanner: "Item Search Scanner",
         .inventoryCustomer: "Inventory Customer", .inventoryReserved: "Inventory Reserved Items",
+        .inventoryShowProductSummary: "Show Inventory Product Summary", .inventoryHideProductSummary: "Hide Inventory Product Summary",
         .inventoryPreview: "Inventory Preview", .catalogFilter: "Catalog Filter",
         .catalogCustomer: "Catalog Customer",
         .catalogProductMetal: "Choose Product Metal", .catalogProductStone: "Choose Product Stone",

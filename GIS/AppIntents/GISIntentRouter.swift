@@ -240,6 +240,12 @@ enum GISIntentRouter {
             case "inventoryCustomer": inventory.mOpenCustomer(sender)
             case "inventoryReserved": inventory.mReserve(sender)
             case "inventoryPreview": inventory.mPreview(sender)
+            case "inventoryShowProductSummary":
+                guard let button = inventory.mShowHideButton, button.isEnabled, !button.isHidden else { throw GISIntentError.wrongPage }
+                if !button.isSelected { inventory.mShowHideProductSummary(button) }
+            case "inventoryHideProductSummary":
+                guard let button = inventory.mShowHideButton, button.isEnabled, !button.isHidden else { throw GISIntentError.wrongPage }
+                if button.isSelected { inventory.mShowHideProductSummary(button) }
             default: throw GISIntentError.wrongPage
             }
         } else if let catalog = page as? POSCatalog {
