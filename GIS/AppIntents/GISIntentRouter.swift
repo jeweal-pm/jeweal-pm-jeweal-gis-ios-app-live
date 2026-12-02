@@ -56,9 +56,9 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
         case .unsupportedSetting:
             return "I cannot draw that setting yet. Please use a halo, bezel, prong, channel, pave, tension, flush, or bar setting, for example, a ring with one round diamond in a halo setting."
         case .unsupportedPattern:
-            return "I can add a simple floral, leaf, twist, wave, star, chevron, or dotted pattern to a ring, bracelet, or bangle. For example, a ring with a floral pattern."
+            return "I can add a simple floral, leaf, twist, wave, star, chevron, or dotted pattern to a supported jewelry sketch. For example, a ring with a floral pattern."
         case .unsupportedSketchDescription:
-            return "I could not understand all the details in that description. I can currently draw a simple ring, bracelet, bangle, pendant, necklace, brooch, earring, or cufflink, with one to ten stones. Shapes include round, oval, heart, pear, marquise, square, diamond, princess, cushion, emerald, radiant, asscher, trillion, baguette, and octagon. Colors include black, blue, red, green, yellow, pink, and purple. Settings include halo, bezel, prong, channel, pave, tension, flush, and bar. Rings, bracelets, and bangles can have floral, leaf, twist, wave, star, chevron, or dotted patterns. Metals include gold, silver, rose gold, and white gold. Please try, a ring with three round blue diamonds."
+            return "I could not understand all the details in that description. I can currently draw a simple ring, bracelet, bangle, pendant, necklace, brooch, earring, or cufflink, with one to ten stones. Shapes include round, oval, heart, pear, marquise, square, diamond, princess, cushion, emerald, radiant, asscher, trillion, baguette, and octagon. Colors include black, blue, red, green, yellow, pink, and purple. Settings include halo, bezel, prong, channel, pave, tension, flush, and bar. Jewelry can have floral, leaf, twist, wave, star, chevron, or dotted patterns. Metals include gold, silver, rose gold, and white gold. Please try, a ring with three round blue diamonds."
         case .openPOS:
             return "Please open the POS cart first and close any open dialog."
         case .wrongPage:

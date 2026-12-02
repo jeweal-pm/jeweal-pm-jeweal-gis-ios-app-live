@@ -52,6 +52,25 @@ struct GISJewelryDescription {
         return .format
     }
 
+    // Keep small motifs away from the main gemstone and inside the sketch bounds.
+    static func patternPositions(kind: String, center: CGPoint, side: CGFloat) -> [(CGPoint, CGFloat)] {
+        switch kind {
+        case "ring", "bracelet", "bangle":
+            return [-1.0, 1.0].map { (CGPoint(x: center.x + CGFloat($0) * side * 0.25, y: center.y + side * 0.10), side * 0.045) }
+        case "pendant", "necklace":
+            return [-1.0, 1.0].map { (CGPoint(x: center.x + CGFloat($0) * side * 0.30, y: center.y - side * 0.10), side * 0.035) }
+        case "brooch":
+            return [-1.0, 1.0].map { (CGPoint(x: center.x + CGFloat($0) * side * 0.25, y: center.y), side * 0.035) }
+        case "earring", "earrings":
+            let offsets: [CGFloat] = kind == "earrings" ? [-0.20, 0.20] : [0]
+            return offsets.map { (CGPoint(x: center.x + $0 * side, y: center.y + side * 0.16), side * 0.025) }
+        case "cufflink", "cufflinks":
+            let offsets: [CGFloat] = kind == "cufflinks" ? [-0.20, 0.20] : [0]
+            return offsets.map { (CGPoint(x: center.x + $0 * side, y: center.y + side * 0.11), side * 0.018) }
+        default: return []
+        }
+    }
+
     static func parse(_ description: String) -> GISJewelryDescription? {
         let text = description.folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX")).lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         let pattern = #"^(?:(?:draw|sketch|create)\s+)?(?:(?:a|an)\s+)?(?:(gold|silver|rose gold|white gold)\s+)?(ring|bracelet|bangle|pendant|necklace|brooch|earring|earrings|cufflink|cufflinks)(?:\s+with\s+(?:(one|two|three|four|five|six|seven|eight|nine|ten|10|[1-9])\s+)?(?:(round|square|diamond|oval|heart|pear|marquise|princess|cushion|emerald|radiant|asscher|trillion|baguette|octagon)\s+)?(?:(black|blue|red|green|yellow|pink|purple)\s+)?(diamonds?|stones?|gems?))?(?:\s+in\s+(?:a\s+)?(halo|bezel|prong|channel|pave|tension|flush|bar)\s+setting)?(?:\s+with\s+(?:a\s+)?(floral|leaf|twist|wave|star|chevron|dotted)\s+pattern)?[.!]?$"#
@@ -66,7 +85,6 @@ struct GISJewelryDescription {
         let counts = ["one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10]
         let count = number.flatMap { counts[$0] ?? Int($0) } ?? (group(6) == nil && !["ring", "earring", "earrings", "cufflink", "cufflinks"].contains(kind) ? 0 : 1)
         guard group(7) == nil || count > 0 else { return nil }
-        guard group(8) == nil || ["ring", "bracelet", "bangle"].contains(kind) else { return nil }
         return GISJewelryDescription(kind: kind, stoneCount: count,
                                      stoneShape: group(4) ?? "diamond", stoneColor: group(5) ?? "black",
                                      metal: group(1) ?? "black", setting: group(7) ?? "none",
@@ -518,12 +536,11 @@ class CustomDesign: UIViewController,
             }
         default: return false
         }
-        // Simple decorative motifs on the two shoulders of a band.
+        // Draw each motif at positions appropriate for the selected jewelry.
         if description.pattern != "none" {
-            for sign in [CGFloat(-1), CGFloat(1)] {
-                let px = cx + sign * side * 0.25
-                let py = cy + side * 0.10
-                let r = side * 0.045
+            for (position, r) in GISJewelryDescription.patternPositions(kind: description.kind, center: CGPoint(x: cx, y: cy), side: side) {
+                let px = position.x
+                let py = position.y
                 switch description.pattern {
                 case "floral":
                     for petal in 0..<5 {
