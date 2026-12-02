@@ -9,6 +9,35 @@
 import AppIntents
 
 @available(iOS 16.0, *)
+enum GISFilterCategory: String, AppEnum {
+    case items, collections, metals, stones, sizes, locations, statuses
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Filter Category")
+    static var caseDisplayRepresentations: [GISFilterCategory: DisplayRepresentation] = [
+        .items: "Items", .collections: "Collections", .metals: "Metals", .stones: "Stones",
+        .sizes: "Sizes", .locations: "Locations", .statuses: "Statuses"
+    ]
+}
+
+@available(iOS 16.0, *)
+enum GISFilterSelection: String, AppEnum {
+    case selectAll, deselectAll
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Filter Selection")
+    static var caseDisplayRepresentations: [GISFilterSelection: DisplayRepresentation] = [.selectAll: "Select All", .deselectAll: "Deselect All"]
+}
+
+@available(iOS 16.0, *)
+struct SetGISFilterSelectionIntent: GISForegroundIntent {
+    static var title: LocalizedStringResource = "Set Filter Selection"
+    @Parameter(title: "Category", requestValueDialog: "Which filter category?") var category: GISFilterCategory
+    @Parameter(title: "Selection", requestValueDialog: "Select all or deselect all?") var selection: GISFilterSelection
+    static var parameterSummary: some ParameterSummary { Summary("\(\.$selection) \(\.$category)") }
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await GISIntentRouter.setFilterSelection(category.rawValue, selection: selection.rawValue)
+        return .result(dialog: "Updated the filter selection. Review it before applying.")
+    }
+}
+
+@available(iOS 16.0, *)
 enum GISPriceLimit: String, AppEnum {
     case minimum, maximum
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Price Limit")

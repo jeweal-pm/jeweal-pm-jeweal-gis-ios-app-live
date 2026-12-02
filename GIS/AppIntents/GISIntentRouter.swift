@@ -287,11 +287,48 @@ enum GISIntentRouter {
             guard value >= filter.mPriceRange.minValue, value <= filter.mPriceRange.selectedMaxValue else { throw GISIntentError.invalidFilterPrice }
             filter.mMinPriceText.text = String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), amount)
             filter.mMinPriceUpdate(filter.mMinPriceText)
+            filter.mMinPrices = filter.mMinPriceText.text ?? ""
         } else if limit == "maximum" {
             guard value >= filter.mPriceRange.selectedMinValue, value <= filter.mPriceRange.maxValue else { throw GISIntentError.invalidFilterPrice }
             filter.mMaxPriceText.text = String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), amount)
             filter.mMaxPriceUpdate(filter.mMaxPriceText)
+            filter.mMaxPrices = filter.mMaxPriceText.text ?? ""
         } else { throw GISIntentError.wrongPage }
+    }
+
+    static func setFilterSelection(_ category: String, selection: String) async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              let top = nav.topViewController else { throw GISIntentError.wrongPage }
+        let base = (top as? UITabBarController)?.selectedViewController ?? top
+        guard base is InventoryPage || base is POSCatalog,
+              let filter = (base.presentedViewController ?? nav.presentedViewController) as? CommonFilters,
+              filter.isViewLoaded, filter.view.window != nil, filter.presentedViewController == nil,
+              selection == "selectAll" || selection == "deselectAll" else { throw GISIntentError.wrongPage }
+        let button: UIButton?
+        switch category {
+        case "items": button = filter.mSelectAllItemVutton
+        case "collections": button = filter.mSelectAllCollectionButton
+        case "metals": button = filter.mSelectAllMetalButton
+        case "stones": button = filter.mSelectAllStoneButton
+        case "sizes": button = filter.mSelectAllSizeButton
+        case "locations": button = filter.mSelectAllLocationButton
+        case "statuses": button = filter.mSelectAllStatusButton
+        default: throw GISIntentError.wrongPage
+        }
+        guard let button = button, button.isEnabled, !button.isHidden, button.window != nil else { throw GISIntentError.wrongPage }
+        let selected = selection == "selectAll"
+        guard button.isSelected != selected else { return }
+        switch category {
+        case "items": filter.mSelectAllItems(button)
+        case "collections": filter.mSelectAllCollection(button)
+        case "metals": filter.mSelectAllMetals(button)
+        case "stones": filter.mSelectAllStones(button)
+        case "sizes": filter.mSelectAllSize(button)
+        case "locations": filter.mSelectAllLocation(button)
+        case "statuses": filter.mSelectAllStatus(button)
+        default: throw GISIntentError.wrongPage
+        }
     }
 
     static func openPageTool(_ tool: String) async throws {
