@@ -9,6 +9,17 @@
 import AppIntents
 
 @available(iOS 16.0, *)
+struct SearchGISInventoryIntent: GISForegroundIntent {
+    static var title: LocalizedStringResource = "Search Inventory"
+    @Parameter(title: "SKU or Stock ID", requestValueDialog: "What SKU or stock ID should I search for?") var query: String
+    static var parameterSummary: some ParameterSummary { Summary("Search inventory for \(\.$query)") }
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await GISIntentRouter.openInventory(id: query)
+        return .result(dialog: "Searching inventory in GIS.")
+    }
+}
+
+@available(iOS 16.0, *)
 struct ActivateGISVisibleButtonIntent: GISForegroundIntent {
     static var title: LocalizedStringResource = "Press a Button in GIS"
     static var description = IntentDescription("Find a uniquely named visible button on Inventory, POS, or Catalog and ask for confirmation before pressing it.")

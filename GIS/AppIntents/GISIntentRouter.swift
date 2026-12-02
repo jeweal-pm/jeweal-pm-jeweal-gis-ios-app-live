@@ -94,9 +94,25 @@ enum GISIntentRouter {
     }
 
     static func openInventory(id: String) async throws {
-        print("GIS Siri: open inventory for \(id)")
-        try await readySceneDelegate().navigateToInventory(with: id)
-        GISRecentItems.record(id)
+        let value = id.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { throw GISIntentError.emptyText }
+        let scene = try await readySceneDelegate()
+        if let nav = scene.window?.rootViewController as? UINavigationController,
+           nav.presentedViewController == nil,
+           let page = nav.topViewController as? InventoryPage,
+           page.isViewLoaded, page.view.window != nil, page.presentedViewController == nil {
+            page.mSearchFIELD.text = value
+            if page.mTYPE == "S" {
+                page.mGetInventorySummaryData(key: value)
+            } else {
+                page.mInventorySkip = 0
+                page.mGetInventoryData(key: value)
+            }
+        } else {
+            _ = try await homeNavigation()
+            scene.navigateToInventory(with: value)
+        }
+        GISRecentItems.record(value)
     }
 
     static func openStockTake() async throws {
