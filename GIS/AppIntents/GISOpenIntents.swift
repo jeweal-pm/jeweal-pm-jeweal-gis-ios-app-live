@@ -9,10 +9,35 @@
 import AppIntents
 
 @available(iOS 16.0, *)
+enum GISCustomerTextField: String, AppEnum {
+    case firstName, middleName, lastName, phone, email, city, province, postalCode
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Customer Field")
+    static var caseDisplayRepresentations: [GISCustomerTextField: DisplayRepresentation] = [
+        .firstName: "First Name", .middleName: "Middle Name", .lastName: "Last Name",
+        .phone: "Phone Number", .email: "Email", .city: "City",
+        .province: "Province", .postalCode: "Postal Code"
+    ]
+}
+
+@available(iOS 16.0, *)
+struct EnterGISCustomerTextIntent: GISForegroundIntent {
+    static var title: LocalizedStringResource = "Enter Customer Information"
+    @Parameter(title: "Field", requestValueDialog: "Which customer field?") var field: GISCustomerTextField
+    @Parameter(title: "Value", requestValueDialog: "What value should I enter?") var value: String
+    static var parameterSummary: some ParameterSummary { Summary("Enter \(\.$value) in \(\.$field)") }
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await GISIntentRouter.enterCustomerText(value, field: field.rawValue)
+        return .result(dialog: "Entered the value. Please review it before saving.")
+    }
+}
+
+@available(iOS 16.0, *)
 enum GISPageTool: String, AppEnum {
     case inventorySummary, inventoryList, inventorySearch, inventoryFilter, inventoryScanner
     case itemSearchScanner, itemSearchCustomer, itemSearchPreview
     case customerCreate, customerFilter
+    case customerBusinessCard, customerPhoto, customerBillingAddresses, customerShippingAddresses
+    case customerAddBilling, customerAddShipping, customerGender, customerGroup, customerTitle, customerCountry
     case stockTakeFilter, stockTakeTotal, stockTakeScanned, stockTakeUnscanned, stockTakeConflict, stockTakeUnknown
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "GIS Page Tool")
     static var caseDisplayRepresentations: [GISPageTool: DisplayRepresentation] = [
@@ -21,6 +46,11 @@ enum GISPageTool: String, AppEnum {
         .inventoryScanner: "Inventory Scanner", .itemSearchScanner: "Item Search Scanner",
         .itemSearchCustomer: "Item Search Customer", .itemSearchPreview: "Item Search Preview",
         .customerCreate: "Create Customer", .customerFilter: "Customer Filter",
+        .customerBusinessCard: "Scan Business Card", .customerPhoto: "Customer Photo",
+        .customerBillingAddresses: "Billing Addresses", .customerShippingAddresses: "Shipping Addresses",
+        .customerAddBilling: "Add Billing Address", .customerAddShipping: "Add Shipping Address",
+        .customerGender: "Customer Gender", .customerGroup: "Customer Group",
+        .customerTitle: "Customer Title", .customerCountry: "Customer Country",
         .stockTakeFilter: "Stock Take Filter", .stockTakeTotal: "Stock Take Total",
         .stockTakeScanned: "Stock Take Scanned", .stockTakeUnscanned: "Stock Take Unscanned",
         .stockTakeConflict: "Stock Take Conflict", .stockTakeUnknown: "Stock Take Unknown"

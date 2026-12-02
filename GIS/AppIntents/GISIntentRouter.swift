@@ -142,6 +142,20 @@ enum GISIntentRouter {
             case "stockTakeUnknown": stock.mUnknownTags(sender)
             default: throw GISIntentError.wrongPage
             }
+        } else if let customer = page as? CreateCustomer {
+            switch tool {
+            case "customerBusinessCard": customer.openBusinessCardScanner()
+            case "customerPhoto": customer.mOpenCamera(sender)
+            case "customerBillingAddresses": customer.mShowBillingAddresses(sender)
+            case "customerShippingAddresses": customer.mShowShippingAddresses(sender)
+            case "customerAddBilling": customer.mAddBillingAddress(sender)
+            case "customerAddShipping": customer.mAddShippingAddress(sender)
+            case "customerGender": customer.mChooseGender(sender)
+            case "customerGroup": customer.mChooseGroup(sender)
+            case "customerTitle": customer.mChooseTitle(sender)
+            case "customerCountry": customer.mChooseCountry(sender)
+            default: throw GISIntentError.wrongPage
+            }
         } else if let customer = page as? PosCustomerSearch {
             switch tool {
             case "customerCreate": customer.mAddNew(sender)
@@ -151,6 +165,35 @@ enum GISIntentRouter {
         } else {
             throw GISIntentError.wrongPage
         }
+    }
+
+    static func enterCustomerText(_ text: String, field: String) async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              nav.presentedViewController == nil,
+              let customer = nav.topViewController as? CreateCustomer,
+              customer.isViewLoaded, customer.view.window != nil,
+              customer.presentedViewController == nil else { throw GISIntentError.wrongPage }
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { throw GISIntentError.emptyText }
+        let target: UITextField?
+        switch field {
+        case "firstName": target = customer.mFirstName
+        case "middleName": target = customer.mMiddleName
+        case "lastName": target = customer.mLastName
+        case "phone": target = customer.mPhoneNumber
+        case "email": target = customer.mEmail
+        case "city": target = customer.mCity
+        case "province": target = customer.mProvince
+        case "postalCode": target = customer.mZipCode
+        default: throw GISIntentError.wrongPage
+        }
+        guard let input = target, input.isEnabled, !input.isHidden, !input.isSecureTextEntry,
+              input.window != nil else { throw GISIntentError.wrongPage }
+        guard (input.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw GISIntentError.fieldNotEmpty }
+        guard input.delegate?.textField?(input, shouldChangeCharactersIn: NSRange(location: 0, length: 0), replacementString: value) != false else { throw GISIntentError.wrongPage }
+        input.text = value
+        input.sendActions(for: .editingChanged)
     }
 
     static func drawRingSketch() async throws {
