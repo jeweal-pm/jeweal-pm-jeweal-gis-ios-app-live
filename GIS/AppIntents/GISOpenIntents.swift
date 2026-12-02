@@ -9,6 +9,37 @@
 import AppIntents
 
 @available(iOS 16.0, *)
+enum GISPageTool: String, AppEnum {
+    case inventorySummary, inventoryList, inventorySearch, inventoryFilter, inventoryScanner
+    case itemSearchScanner, itemSearchCustomer, itemSearchPreview
+    case customerCreate, customerFilter
+    case stockTakeFilter, stockTakeTotal, stockTakeScanned, stockTakeUnscanned, stockTakeConflict, stockTakeUnknown
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "GIS Page Tool")
+    static var caseDisplayRepresentations: [GISPageTool: DisplayRepresentation] = [
+        .inventorySummary: "Inventory Summary", .inventoryList: "My Inventory",
+        .inventorySearch: "Inventory Search", .inventoryFilter: "Inventory Filter",
+        .inventoryScanner: "Inventory Scanner", .itemSearchScanner: "Item Search Scanner",
+        .itemSearchCustomer: "Item Search Customer", .itemSearchPreview: "Item Search Preview",
+        .customerCreate: "Create Customer", .customerFilter: "Customer Filter",
+        .stockTakeFilter: "Stock Take Filter", .stockTakeTotal: "Stock Take Total",
+        .stockTakeScanned: "Stock Take Scanned", .stockTakeUnscanned: "Stock Take Unscanned",
+        .stockTakeConflict: "Stock Take Conflict", .stockTakeUnknown: "Stock Take Unknown"
+    ]
+}
+
+@available(iOS 16.0, *)
+struct OpenGISPageToolIntent: GISForegroundIntent {
+    static var title: LocalizedStringResource = "Open a GIS Page Tool"
+    static var description = IntentDescription("Open a supported tool on the current GIS page.")
+    @Parameter(title: "Tool", requestValueDialog: "Which GIS tool would you like to open?") var tool: GISPageTool
+    static var parameterSummary: some ParameterSummary { Summary("Open \(\.$tool)") }
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await GISIntentRouter.openPageTool(tool.rawValue)
+        return .result(dialog: "Opening the requested tool in GIS.")
+    }
+}
+
+@available(iOS 16.0, *)
 enum GISPOSAction: String, AppEnum {
     case chooseCustomer, chooseSalesPerson, chooseAddress, searchStock, openCatalog
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "POS Action")

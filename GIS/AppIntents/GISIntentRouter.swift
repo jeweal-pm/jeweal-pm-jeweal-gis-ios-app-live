@@ -16,6 +16,7 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
     case emptyText
     case canvasNotReady
     case openPOS
+    case wrongPage
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -33,6 +34,8 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
             return "The sketch canvas is not ready. Please try again."
         case .openPOS:
             return "Please open the POS cart first and close any open dialog."
+        case .wrongPage:
+            return "Please open the corresponding GIS page and close any open dialog first."
         }
     }
 }
@@ -101,6 +104,52 @@ enum GISIntentRouter {
         case "searchStock": cart.mSearchnow(sender)
         case "openCatalog": cart.mCatalog(sender)
         default: throw GISIntentError.openPOS
+        }
+    }
+
+    static func openPageTool(_ tool: String) async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              nav.presentedViewController == nil,
+              let page = nav.topViewController, page.isViewLoaded,
+              page.view.window != nil, page.presentedViewController == nil else {
+            throw GISIntentError.wrongPage
+        }
+        let sender = UIButton(type: .system)
+        if let inventory = page as? InventoryPage {
+            switch tool {
+            case "inventorySummary": inventory.mSummary(sender)
+            case "inventoryList": inventory.mMyInventrory(sender)
+            case "inventorySearch": inventory.mSearch(sender)
+            case "inventoryFilter": inventory.mFilter(sender)
+            case "inventoryScanner": inventory.mScanNow(sender)
+            default: throw GISIntentError.wrongPage
+            }
+        } else if let search = page as? ItemSearchPage {
+            switch tool {
+            case "itemSearchScanner": search.mOpenScanner(sender)
+            case "itemSearchCustomer": search.mOpenCustomer(sender)
+            case "itemSearchPreview": search.mPreview(sender)
+            default: throw GISIntentError.wrongPage
+            }
+        } else if let stock = page as? StockTakePage {
+            switch tool {
+            case "stockTakeFilter": stock.mFilter(sender)
+            case "stockTakeTotal": stock.mTotalScanned(sender)
+            case "stockTakeScanned": stock.mScanned(sender)
+            case "stockTakeUnscanned": stock.mUnscanned(sender)
+            case "stockTakeConflict": stock.mConflictUnknown(sender)
+            case "stockTakeUnknown": stock.mUnknownTags(sender)
+            default: throw GISIntentError.wrongPage
+            }
+        } else if let customer = page as? PosCustomerSearch {
+            switch tool {
+            case "customerCreate": customer.mAddNew(sender)
+            case "customerFilter": customer.mShowFilter(sender)
+            default: throw GISIntentError.wrongPage
+            }
+        } else {
+            throw GISIntentError.wrongPage
         }
     }
 
