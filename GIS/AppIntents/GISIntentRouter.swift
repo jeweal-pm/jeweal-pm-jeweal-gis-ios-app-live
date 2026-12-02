@@ -20,6 +20,7 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
     case unsupportedStoneCount
     case unsupportedStoneShape
     case unsupportedStoneColor
+    case unsupportedSetting
     case unsupportedSketchDescription
     case openPOS
     case wrongPage
@@ -46,13 +47,15 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
         case .unsupportedJewelryType:
             return "I can currently sketch only a ring, bracelet, bangle, pendant, necklace, brooch, earring, or cufflink. Please choose one, for example, a ring with three round blue diamonds."
         case .unsupportedStoneCount:
-            return "I can currently draw between one and five stones. Please try a number in that range, for example, a ring with three round blue diamonds."
+            return "I can currently draw between one and ten stones. Please try a number in that range, for example, a ring with three round blue diamonds."
         case .unsupportedStoneShape:
-            return "I cannot draw that stone shape yet. Please use round, square, diamond, oval, heart, pear, marquise, princess, cushion, emerald, radiant, asscher, or trillion, for example, a ring with three round blue diamonds."
+            return "I cannot draw that stone shape yet. Please use round, square, diamond, oval, heart, pear, marquise, princess, cushion, emerald, radiant, asscher, trillion, baguette, or octagon, for example, a ring with three round blue diamonds."
         case .unsupportedStoneColor:
             return "I cannot use that color in this sketch yet. Please choose black, blue, red, green, yellow, pink, or purple, for example, a ring with three round blue diamonds."
+        case .unsupportedSetting:
+            return "I cannot draw that setting yet. Please use a halo, bezel, or prong setting, for example, a ring with one round diamond in a halo setting."
         case .unsupportedSketchDescription:
-            return "I could not understand all the details in that description. I can currently draw a simple ring, bracelet, bangle, pendant, necklace, brooch, earring, or cufflink, with one to five stones. Shapes include round, oval, heart, pear, marquise, square, diamond, princess, cushion, emerald, radiant, asscher, and trillion. Colors include black, blue, red, green, yellow, pink, and purple. Metals include gold, silver, rose gold, and white gold. Please try, a ring with three round blue diamonds."
+            return "I could not understand all the details in that description. I can currently draw a simple ring, bracelet, bangle, pendant, necklace, brooch, earring, or cufflink, with one to ten stones. Shapes include round, oval, heart, pear, marquise, square, diamond, princess, cushion, emerald, radiant, asscher, trillion, baguette, and octagon. Colors include black, blue, red, green, yellow, pink, and purple. Settings include halo, bezel, and prong. Metals include gold, silver, rose gold, and white gold. Please try, a ring with three round blue diamonds."
         case .openPOS:
             return "Please open the POS cart first and close any open dialog."
         case .wrongPage:
@@ -687,6 +690,7 @@ enum GISIntentRouter {
             case .stoneCount: throw GISIntentError.unsupportedStoneCount
             case .stoneShape: throw GISIntentError.unsupportedStoneShape
             case .stoneColor: throw GISIntentError.unsupportedStoneColor
+            case .setting: throw GISIntentError.unsupportedSetting
             case .format: throw GISIntentError.unsupportedSketchDescription
             }
         }

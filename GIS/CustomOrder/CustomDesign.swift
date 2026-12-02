@@ -20,9 +20,10 @@ struct GISJewelryDescription {
     let stoneShape: String
     let stoneColor: String
     let metal: String
+    let setting: String
 
     enum UnsupportedReason {
-        case empty, jewelryType, stoneCount, stoneShape, stoneColor, format
+        case empty, jewelryType, stoneCount, stoneShape, stoneColor, setting, format
     }
 
     // Report a specific known limitation only when it is present in the description.
@@ -32,25 +33,26 @@ struct GISJewelryDescription {
         let words = text.components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
         let wordSet = Set(words)
         if wordSet.isDisjoint(with: ["ring", "bracelet", "bangle", "pendant", "necklace", "brooch", "earring", "earrings", "cufflink", "cufflinks"]) { return .jewelryType }
-        let largeCounts: Set<String> = ["zero", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
-        let descriptors: Set<String> = ["round", "square", "diamond", "oval", "heart", "pear", "marquise", "princess", "cushion", "emerald", "radiant", "asscher", "trillion", "black", "blue", "red", "green", "yellow", "purple", "pink", "white", "orange", "brown"]
+        let largeCounts: Set<String> = ["zero", "eleven", "twelve"]
+        let descriptors: Set<String> = ["round", "square", "diamond", "oval", "heart", "pear", "marquise", "princess", "cushion", "emerald", "radiant", "asscher", "trillion", "baguette", "octagon", "black", "blue", "red", "green", "yellow", "purple", "pink", "white", "orange", "brown"]
         let stones: Set<String> = ["diamond", "diamonds", "stone", "stones", "gem", "gems"]
         for (index, word) in words.enumerated() {
-            let outOfRange = largeCounts.contains(word) || (Int(word).map { $0 < 1 || $0 > 5 } ?? false)
+            let outOfRange = largeCounts.contains(word) || (Int(word).map { $0 < 1 || $0 > 10 } ?? false)
             guard outOfRange else { continue }
             for next in words.dropFirst(index + 1).prefix(3) {
                 if stones.contains(next) { return .stoneCount }
                 if !descriptors.contains(next) { break }
             }
         }
-        if !wordSet.isDisjoint(with: ["baguette", "octagon", "kite"]) { return .stoneShape }
+        if !wordSet.isDisjoint(with: ["kite", "hexagon"]) { return .stoneShape }
         if !wordSet.isDisjoint(with: ["orange", "brown"]) || (wordSet.contains("white") && !text.contains("white gold")) { return .stoneColor }
+        if !wordSet.isDisjoint(with: ["pave", "channel", "tension", "flush", "invisible"]) { return .setting }
         return .format
     }
 
     static func parse(_ description: String) -> GISJewelryDescription? {
         let text = description.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
-        let pattern = #"^(?:(?:draw|sketch|create)\s+)?(?:(?:a|an)\s+)?(?:(gold|silver|rose gold|white gold)\s+)?(ring|bracelet|bangle|pendant|necklace|brooch|earring|earrings|cufflink|cufflinks)(?:\s+with\s+(?:(one|two|three|four|five|[1-5])\s+)?(?:(round|square|diamond|oval|heart|pear|marquise|princess|cushion|emerald|radiant|asscher|trillion)\s+)?(?:(black|blue|red|green|yellow|pink|purple)\s+)?(diamonds?|stones?|gems?))?[.!]?$"#
+        let pattern = #"^(?:(?:draw|sketch|create)\s+)?(?:(?:a|an)\s+)?(?:(gold|silver|rose gold|white gold)\s+)?(ring|bracelet|bangle|pendant|necklace|brooch|earring|earrings|cufflink|cufflinks)(?:\s+with\s+(?:(one|two|three|four|five|six|seven|eight|nine|ten|10|[1-9])\s+)?(?:(round|square|diamond|oval|heart|pear|marquise|princess|cushion|emerald|radiant|asscher|trillion|baguette|octagon)\s+)?(?:(black|blue|red|green|yellow|pink|purple)\s+)?(diamonds?|stones?|gems?))?(?:\s+in\s+(?:a\s+)?(halo|bezel|prong)\s+setting)?[.!]?$"#
         guard let regex = try? NSRegularExpression(pattern: pattern),
               let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
         func group(_ index: Int) -> String? {
@@ -59,11 +61,12 @@ struct GISJewelryDescription {
         }
         guard let kind = group(2) else { return nil }
         let number = group(3)
-        let counts = ["one": 1, "two": 2, "three": 3, "four": 4, "five": 5]
+        let counts = ["one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10]
         let count = number.flatMap { counts[$0] ?? Int($0) } ?? (group(6) == nil && !["ring", "earring", "earrings", "cufflink", "cufflinks"].contains(kind) ? 0 : 1)
+        guard group(7) == nil || count > 0 else { return nil }
         return GISJewelryDescription(kind: kind, stoneCount: count,
                                      stoneShape: group(4) ?? "diamond", stoneColor: group(5) ?? "black",
-                                     metal: group(1) ?? "black")
+                                     metal: group(1) ?? "black", setting: group(7) ?? "none")
     }
 }
 
@@ -543,7 +546,11 @@ class CustomDesign: UIViewController,
             case "trillion":
                 points = [CGPoint(x: x, y: stoneY-radius), CGPoint(x: x-radius, y: stoneY+radius),
                           CGPoint(x: x+radius, y: stoneY+radius), CGPoint(x: x, y: stoneY-radius)]
-            case "emerald", "radiant", "asscher", "cushion":
+            case "baguette":
+                points = [CGPoint(x: x-radius * 0.65, y: stoneY-radius * 1.3), CGPoint(x: x+radius * 0.65, y: stoneY-radius * 1.3),
+                          CGPoint(x: x+radius * 0.65, y: stoneY+radius * 1.3), CGPoint(x: x-radius * 0.65, y: stoneY+radius * 1.3),
+                          CGPoint(x: x-radius * 0.65, y: stoneY-radius * 1.3)]
+            case "emerald", "radiant", "asscher", "cushion", "octagon":
                 let tall: CGFloat = description.stoneShape == "emerald" || description.stoneShape == "radiant" ? 1.25 : 1
                 let cut: CGFloat = description.stoneShape == "cushion" ? 0.35 : 0.22
                 points = [CGPoint(x: x-radius+radius*cut, y: stoneY-radius*tall), CGPoint(x: x+radius-radius*cut, y: stoneY-radius*tall),
@@ -559,6 +566,24 @@ class CustomDesign: UIViewController,
                                CGPoint(x: x, y: stoneY-radius)]
             }
             additions.append(stroke(points, color: color))
+            switch description.setting {
+            case "bezel":
+                additions.append(stroke(oval(x, stoneY, radius * 1.45, radius * 1.55), color: metalColor))
+            case "halo":
+                for dot in 0..<8 {
+                    let angle = CGFloat(dot) * .pi / 4
+                    additions.append(stroke(oval(x + radius * 1.45 * cos(angle), stoneY + radius * 1.55 * sin(angle),
+                                                 radius * 0.16, radius * 0.16), color: color))
+                }
+            case "prong":
+                for dx in [CGFloat(-1), CGFloat(1)] {
+                    for dy in [CGFloat(-1), CGFloat(1)] {
+                        additions.append(stroke([CGPoint(x: x + dx * radius * 0.75, y: stoneY + dy * radius * 0.75),
+                                                 CGPoint(x: x + dx * radius * 1.12, y: stoneY + dy * radius * 1.12)], color: metalColor))
+                    }
+                }
+            default: break
+            }
         }
         }
         let previousDrawing = canvas.drawing
