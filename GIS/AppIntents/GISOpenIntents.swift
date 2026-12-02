@@ -9,6 +9,27 @@
 import AppIntents
 
 @available(iOS 16.0, *)
+enum GISPOSItemAction: String, AppEnum {
+    case increase, decrease, remove
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "POS Item Action")
+    static var caseDisplayRepresentations: [GISPOSItemAction: DisplayRepresentation] = [
+        .increase: "Increase Quantity", .decrease: "Decrease Quantity", .remove: "Remove Item"
+    ]
+}
+
+@available(iOS 16.0, *)
+struct ModifyGISPOSItemIntent: GISForegroundIntent {
+    static var title: LocalizedStringResource = "Modify a POS Item"
+    @Parameter(title: "Action", requestValueDialog: "Increase, decrease, or remove?") var action: GISPOSItemAction
+    @Parameter(title: "Stock ID", requestValueDialog: "What is the stock ID?") var stockID: String
+    static var parameterSummary: some ParameterSummary { Summary("\(\.$action) for stock ID \(\.$stockID)") }
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await GISIntentRouter.confirmPOSItemAction(action.rawValue, stockID: stockID)
+        return .result(dialog: "Please review and confirm the item action in GIS.")
+    }
+}
+
+@available(iOS 16.0, *)
 struct EnterGISPOSNoteIntent: GISForegroundIntent {
     static var title: LocalizedStringResource = "Enter POS Note"
     @Parameter(title: "Note", requestValueDialog: "What note should I enter?") var note: String

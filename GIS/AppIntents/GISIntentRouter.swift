@@ -142,6 +142,49 @@ enum GISIntentRouter {
         }
     }
 
+    static func confirmPOSItemAction(_ action: String, stockID: String) async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              nav.presentedViewController == nil,
+              let tabs = nav.topViewController as? POSTabBarController,
+              let cart = tabs.selectedViewController as? PosCart,
+              cart.isViewLoaded, cart.view.window != nil,
+              cart.presentedViewController == nil else { throw GISIntentError.openPOS }
+        let id = stockID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !id.isEmpty else { throw GISIntentError.emptyText }
+        let matches = cart.mCartData.enumerated().compactMap { index, item -> Int? in
+            guard let row = item as? NSDictionary, let stock = row["stock_id"] as? String,
+                  stock.caseInsensitiveCompare(id) == .orderedSame else { return nil }
+            return index
+        }
+        guard matches.count == 1, let index = matches.first,
+              let row = cart.mCartData[index] as? NSDictionary,
+              let cartID = row["custom_cart_id"] as? String, !cartID.isEmpty,
+              cart.mCartTable.cellForRow(at: IndexPath(row: index, section: 0)) != nil,
+              ["increase", "decrease", "remove"].contains(action) else { throw GISIntentError.buttonNotUnique }
+        let alert = UIAlertController(title: "Confirm item action", message: "\(action.capitalized) stock ID \(id)?", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Confirm", style: .default) { [weak cart, weak nav, weak tabs] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                guard let cart = cart, let nav = nav, let tabs = tabs,
+                      nav.topViewController === tabs, tabs.selectedViewController === cart,
+                      nav.presentedViewController == nil, cart.presentedViewController == nil,
+                      index < cart.mCartData.count,
+                      let current = cart.mCartData[index] as? NSDictionary,
+                      current["custom_cart_id"] as? String == cartID,
+                      current["stock_id"] as? String == row["stock_id"] as? String,
+                      let cell = cart.mCartTable.cellForRow(at: IndexPath(row: index, section: 0)) as? CustomCartItems else { return }
+                switch action {
+                case "increase": guard cell.mPlusButton.isEnabled, !cell.mPlusButton.isHidden else { return }; cart.mPlusButton(cell.mPlusButton)
+                case "decrease": guard cell.mMinusButton.isEnabled, !cell.mMinusButton.isHidden else { return }; cart.mMinusButton(cell.mMinusButton)
+                case "remove": guard cell.mRemoveButton.isEnabled, !cell.mRemoveButton.isHidden else { return }; cart.mRemoveCartItems(cell.mRemoveButton)
+                default: return
+                }
+            }
+        })
+        cart.present(alert, animated: true)
+    }
+
     static func enterPOSNote(_ note: String) async throws {
         let scene = try await readySceneDelegate()
         guard let nav = scene.window?.rootViewController as? UINavigationController,
