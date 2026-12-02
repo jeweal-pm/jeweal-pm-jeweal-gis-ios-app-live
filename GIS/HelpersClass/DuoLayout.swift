@@ -181,7 +181,7 @@ extension UIViewController {
 enum IPadColumn {
     static let sideFraction: CGFloat = 0.115
     /// Pages that already lay themselves out for the iPad keep their own layout.
-    static let excluded: Set<String> = ["LoginController", "LoginWithPin", "SplashController", "WelcomePage", "HomePage"]
+    static let excluded: Set<String> = ["LoginController", "LoginWithPin", "SplashController", "WelcomePage", "HomePage", "ProductStoneEdit"]
     private static var installed = false
 
     static func install() {
@@ -327,5 +327,67 @@ extension UIViewController {
             ancestor = view.superview
         }
         return false
+    }
+}
+
+// MARK: - Tall bottom sheet (iPad)
+
+/// A full-width sheet that rises from the bottom of the screen and stays tall, instead of the small centred card UIKit shows for
+/// page sheets on iPad. Used for the item detail / add stone sheet of the carts.
+final class TallBottomSheetPresentationController: UIPresentationController {
+    private let dimView = UIView()
+
+    override var frameOfPresentedViewInContainerView: CGRect {
+        guard let container = containerView else { return .zero }
+        let top = max(container.safeAreaInsets.top, 20) + 28
+        return CGRect(x: 0, y: top, width: container.bounds.width, height: max(container.bounds.height - top, 0))
+    }
+
+    override func presentationTransitionWillBegin() {
+        guard let container = containerView else { return }
+        dimView.backgroundColor = UIColor.black.withAlphaComponent(0.35)
+        dimView.alpha = 0
+        dimView.frame = container.bounds
+        dimView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        dimView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(dimTapped)))
+        container.insertSubview(dimView, at: 0)
+        presentedView?.layer.cornerRadius = 24
+        presentedView?.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+        presentedView?.clipsToBounds = true
+        if let coordinator = presentedViewController.transitionCoordinator {
+            coordinator.animate(alongsideTransition: { _ in self.dimView.alpha = 1 })
+        } else { dimView.alpha = 1 }
+    }
+
+    override func dismissalTransitionWillBegin() {
+        if let coordinator = presentedViewController.transitionCoordinator {
+            coordinator.animate(alongsideTransition: { _ in self.dimView.alpha = 0 })
+        } else { dimView.alpha = 0 }
+    }
+
+    override func containerViewWillLayoutSubviews() {
+        dimView.frame = containerView?.bounds ?? .zero
+        presentedView?.frame = frameOfPresentedViewInContainerView
+    }
+
+    @objc private func dimTapped() { presentedViewController.dismiss(animated: true) }
+}
+
+private final class TallBottomSheetTransitioning: NSObject, UIViewControllerTransitioningDelegate {
+    func presentationController(forPresented presented: UIViewController, presenting: UIViewController?, source: UIViewController) -> UIPresentationController? {
+        TallBottomSheetPresentationController(presentedViewController: presented, presenting: presenting)
+    }
+}
+
+private var tallSheetTransitioningKey: UInt8 = 0
+
+extension UIViewController {
+    /// On iPad (and the open Duo) the sheet rises from the bottom and stays tall; on iPhone nothing changes.
+    func useTallBottomSheetOnTablet() {
+        guard DuoLayout.usesTabletLayout else { return }
+        let transitioning = TallBottomSheetTransitioning()
+        objc_setAssociatedObject(self, &tallSheetTransitioningKey, transitioning, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        modalPresentationStyle = .custom
+        transitioningDelegate = transitioning
     }
 }

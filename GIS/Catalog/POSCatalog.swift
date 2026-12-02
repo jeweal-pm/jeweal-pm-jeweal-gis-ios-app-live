@@ -494,11 +494,18 @@ class POSCatalog: UIViewController, UICollectionViewDelegate, UICollectionViewDa
         // to accommodate three lines of text.
         catalogSearchRow.addSubview(bar)
         
-        catalogSearchCompactTrailingConstraint = bar.trailingAnchor.constraint(equalTo: searchParent.trailingAnchor)
-        catalogSearchFocusedTrailingConstraint = bar.trailingAnchor.constraint(equalTo: grandParent.trailingAnchor)
+        // iPad (and the open Duo): the search row sits in the same centred column as the product grid, not edge to edge.
+        let columnShift: CGFloat = {
+            guard DuoLayout.usesTabletLayout else { return 0 }
+            let width = view.window?.bounds.width ?? UIScreen.main.bounds.width
+            return max((width * IPadColumn.sideFraction).rounded() - 16, 0)
+        }()
+        if columnShift > 0 { mCheckUncheckCustomer.superview?.transform = CGAffineTransform(translationX: -columnShift, y: 0) }
+        catalogSearchCompactTrailingConstraint = bar.trailingAnchor.constraint(equalTo: searchParent.trailingAnchor, constant: -columnShift)
+        catalogSearchFocusedTrailingConstraint = bar.trailingAnchor.constraint(equalTo: grandParent.trailingAnchor, constant: -columnShift)
         catalogSearchCompactTrailingConstraint?.isActive = true
         NSLayoutConstraint.activate([
-            bar.leadingAnchor.constraint(equalTo: searchParent.leadingAnchor),
+            bar.leadingAnchor.constraint(equalTo: searchParent.leadingAnchor, constant: columnShift),
             bar.topAnchor.constraint(equalTo: catalogSearchRow.topAnchor, constant: 5),
         ])
         

@@ -810,6 +810,7 @@ class CustomCart: UIViewController, UIViewControllerTransitioningDelegate, UIGes
                 home.mProductIds = "\(productId)"
                 home.delegate = self
                 home.transitioningDelegate = self
+                home.useTallBottomSheetOnTablet()
                 self.present(home, animated: true)
             }
         }

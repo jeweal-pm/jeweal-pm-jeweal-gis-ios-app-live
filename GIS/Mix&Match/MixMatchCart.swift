@@ -689,6 +689,7 @@ class MixMatchCart: UIViewController, UIViewControllerTransitioningDelegate, UIG
                 home.mProductIds = "\(mData.value(forKey: "product_id") ?? "")"
                 home.delegate = self
                 home.transitioningDelegate = self
+                home.useTallBottomSheetOnTablet()
                 self.present(home,animated: true)
             }
         }
