@@ -15,6 +15,7 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
     case fieldNotEmpty
     case emptyText
     case canvasNotReady
+    case openPOS
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -30,6 +31,8 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
             return "Please provide text to enter."
         case .canvasNotReady:
             return "The sketch canvas is not ready. Please try again."
+        case .openPOS:
+            return "Please open the POS cart first and close any open dialog."
         }
     }
 }
@@ -80,6 +83,25 @@ enum GISIntentRouter {
     static func openStockTake() async throws {
         print("GIS Siri: open stock take")
         try await readySceneDelegate().navigateToStockTake(with: "")
+    }
+
+    static func performPOSAction(_ action: String) async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              nav.presentedViewController == nil,
+              let tabs = nav.topViewController as? POSTabBarController,
+              let cart = tabs.selectedViewController as? PosCart,
+              cart.isViewLoaded, cart.view.window != nil,
+              cart.presentedViewController == nil else { throw GISIntentError.openPOS }
+        let sender = UIButton(type: .system)
+        switch action {
+        case "chooseCustomer": cart.mOpenCustomer(sender)
+        case "chooseSalesPerson": cart.mOpenSalesPerson(sender)
+        case "chooseAddress": cart.mOpenAddressPicker(sender)
+        case "searchStock": cart.mSearchnow(sender)
+        case "openCatalog": cart.mCatalog(sender)
+        default: throw GISIntentError.openPOS
+        }
     }
 
     static func drawRingSketch() async throws {
@@ -162,15 +184,40 @@ enum GISIntentRouter {
     }
 
     static func searchQuickView(sku: String) async throws {
+        let value = sku.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { throw GISIntentError.emptyText }
+        let scene = try await readySceneDelegate()
+        if let nav = scene.window?.rootViewController as? UINavigationController,
+           nav.presentedViewController == nil,
+           let page = nav.topViewController as? QuickViewSearch,
+           page.mType == "Quick View", page.isViewLoaded, page.view.window != nil,
+           page.presentedViewController == nil {
+            page.mSiriID = value
+            page.mProductSearch.text = value
+            page.mSearchProductByKeys(value: value)
+            GISRecentItems.record(value)
+            return
+        }
         _ = try await homeNavigation()
-        try await openQuickView(id: sku)
+        try await openQuickView(id: value)
     }
 
     static func searchStockID(_ id: String) async throws {
+        let value = id.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { throw GISIntentError.emptyText }
+        let scene = try await readySceneDelegate()
+        if let nav = scene.window?.rootViewController as? UINavigationController,
+           nav.presentedViewController == nil,
+           let page = nav.topViewController as? ItemSearchPage,
+           page.isViewLoaded, page.view.window != nil,
+           page.presentedViewController == nil {
+            page.searchStockIDFromSiri(value)
+            return
+        }
         let (nav, _) = try await homeNavigation()
         let storyboard = UIStoryboard(name: "reserveBoard", bundle: nil)
         guard let page = storyboard.instantiateViewController(withIdentifier: "ItemSearchPageNew") as? ItemSearchPage else { return }
-        page.siriStockID = id
+        page.siriStockID = value
         nav.pushViewController(page, animated: true)
     }
 }

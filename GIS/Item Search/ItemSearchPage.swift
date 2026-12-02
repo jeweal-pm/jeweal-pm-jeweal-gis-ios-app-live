@@ -298,12 +298,17 @@ class ItemSearchPage: UIViewController ,  UITableViewDelegate , UITableViewDataS
         sSuggestionsTable.delegate = self
         sSuggestionsTable.dataSource = self
         if let stockID = siriStockID, !stockID.isEmpty {
-            mSearchType = "inventory"
-            mSearchField.placeholder = "Search by Stock ID".localizedString
-            mSwitchIcon.image = UIImage(named: "stock_id_ic")
-            mSearchField.text = stockID
-            mSearchProductByKeys(value: stockID)
+            searchStockIDFromSiri(stockID)
         }
+    }
+
+    func searchStockIDFromSiri(_ stockID: String) {
+        mSearchType = "inventory"
+        mSearchField.placeholder = "Search by Stock ID".localizedString
+        mSwitchIcon.image = UIImage(named: "stock_id_ic")
+        mSearchField.text = stockID
+        mListType.text = "stock_id".localizedString
+        mSearchProductByKeys(value: stockID)
     }
     
     @objc

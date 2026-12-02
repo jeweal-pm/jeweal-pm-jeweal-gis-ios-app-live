@@ -9,6 +9,28 @@
 import AppIntents
 
 @available(iOS 16.0, *)
+enum GISPOSAction: String, AppEnum {
+    case chooseCustomer, chooseSalesPerson, chooseAddress, searchStock, openCatalog
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "POS Action")
+    static var caseDisplayRepresentations: [GISPOSAction: DisplayRepresentation] = [
+        .chooseCustomer: "Choose Customer", .chooseSalesPerson: "Choose Sales Person",
+        .chooseAddress: "Choose Address", .searchStock: "Search Stock", .openCatalog: "Open Catalog"
+    ]
+}
+
+@available(iOS 16.0, *)
+struct PerformGISPOSActionIntent: GISForegroundIntent {
+    static var title: LocalizedStringResource = "Open a POS Tool"
+    static var description = IntentDescription("Open a customer, sales person, address, stock search, or catalog tool in the current POS cart.")
+    @Parameter(title: "Tool", requestValueDialog: "Which POS tool would you like to open?") var action: GISPOSAction
+    static var parameterSummary: some ParameterSummary { Summary("Open \(\.$action) in POS") }
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await GISIntentRouter.performPOSAction(action.rawValue)
+        return .result(dialog: "Opening the POS tool.")
+    }
+}
+
+@available(iOS 16.0, *)
 enum GISJewelrySketch: String, AppEnum {
     case ring, bracelet, pendant
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Jewelry Sketch")
