@@ -69,7 +69,8 @@ struct EnterGISCustomerTextIntent: GISForegroundIntent {
 enum GISPageTool: String, AppEnum {
     case inventorySummary, inventoryList, inventorySearch, inventoryFilter, inventoryScanner
     case inventoryCustomer, inventoryReserved, inventoryPreview, inventoryShowProductSummary, inventoryHideProductSummary
-    case catalogFilter, catalogCustomer
+    case inventoryProductImage, inventoryCertificate
+    case catalogFilter, catalogCustomer, catalogLoadMore
     case catalogProductMetal, catalogProductStone, catalogProductSize, catalogProductImage, catalogProductShape, catalogProductPointer
     case catalogShowDescription, catalogHideDescription, catalogShowSummary, catalogHideSummary
     case itemSearchScanner, itemSearchCustomer, itemSearchPreview
@@ -84,8 +85,10 @@ enum GISPageTool: String, AppEnum {
         .inventoryScanner: "Inventory Scanner", .itemSearchScanner: "Item Search Scanner",
         .inventoryCustomer: "Inventory Customer", .inventoryReserved: "Inventory Reserved Items",
         .inventoryShowProductSummary: "Show Inventory Product Summary", .inventoryHideProductSummary: "Hide Inventory Product Summary",
+        .inventoryProductImage: "Inventory Product Image", .inventoryCertificate: "Inventory Certificate",
         .inventoryPreview: "Inventory Preview", .catalogFilter: "Catalog Filter",
         .catalogCustomer: "Catalog Customer",
+        .catalogLoadMore: "Load More Catalog Items",
         .catalogProductMetal: "Choose Product Metal", .catalogProductStone: "Choose Product Stone",
         .catalogProductSize: "Choose Product Size", .catalogProductImage: "Product Image",
         .catalogProductShape: "Choose Product Shape", .catalogProductPointer: "Choose Product Pointer",

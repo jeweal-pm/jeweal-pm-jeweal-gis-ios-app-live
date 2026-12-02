@@ -240,6 +240,10 @@ enum GISIntentRouter {
             case "inventoryCustomer": inventory.mOpenCustomer(sender)
             case "inventoryReserved": inventory.mReserve(sender)
             case "inventoryPreview": inventory.mPreview(sender)
+            case "inventoryProductImage":
+                guard !inventory.mProductIdForImage.isEmpty else { throw GISIntentError.wrongPage }
+                inventory.mOpenImageViewer(sender)
+            case "inventoryCertificate": inventory.mOpenCertificateLink(sender)
             case "inventoryShowProductSummary":
                 guard let button = inventory.mShowHideButton, button.isEnabled, !button.isHidden else { throw GISIntentError.wrongPage }
                 if !button.isSelected { inventory.mShowHideProductSummary(button) }
@@ -252,6 +256,9 @@ enum GISIntentRouter {
             switch tool {
             case "catalogFilter": catalog.mShowFilters(sender)
             case "catalogCustomer": catalog.mOpenCustomer(sender)
+            case "catalogLoadMore":
+                guard let control = catalog.mShowMoreButton, !control.isHidden, control.isUserInteractionEnabled else { throw GISIntentError.wrongPage }
+                catalog.mShowMore(control)
             default: throw GISIntentError.wrongPage
             }
         } else if let product = page as? POSAddToCart {
