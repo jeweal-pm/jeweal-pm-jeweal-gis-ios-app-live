@@ -9,6 +9,25 @@
 import AppIntents
 
 @available(iOS 16.0, *)
+enum GISProductOption: String, AppEnum {
+    case metal, stone, size
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Product Option")
+    static var caseDisplayRepresentations: [GISProductOption: DisplayRepresentation] = [.metal: "Metal", .stone: "Stone", .size: "Size"]
+}
+
+@available(iOS 16.0, *)
+struct SetGISProductOptionIntent: GISForegroundIntent {
+    static var title: LocalizedStringResource = "Choose Product Option"
+    @Parameter(title: "Option", requestValueDialog: "Metal, stone, or size?") var option: GISProductOption
+    @Parameter(title: "Value", requestValueDialog: "Which value?") var value: String
+    static var parameterSummary: some ParameterSummary { Summary("Set \(\.$option) to \(\.$value)") }
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await GISIntentRouter.setProductOption(option.rawValue, value: value)
+        return .result(dialog: "Updated the product option. Please review the result in GIS.")
+    }
+}
+
+@available(iOS 16.0, *)
 struct SetGISInventoryItemIntent: GISForegroundIntent {
     static var title: LocalizedStringResource = "Select Inventory Item"
     @Parameter(title: "Stock ID", requestValueDialog: "What is the stock ID?") var stockID: String

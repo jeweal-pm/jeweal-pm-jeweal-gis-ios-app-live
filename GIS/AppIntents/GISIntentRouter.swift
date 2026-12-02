@@ -217,6 +217,47 @@ enum GISIntentRouter {
         return true
     }
 
+    static func setProductOption(_ option: String, value: String) async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              nav.presentedViewController == nil, let top = nav.topViewController else { throw GISIntentError.wrongPage }
+        let page = (top as? UITabBarController)?.selectedViewController ?? top
+        guard let product = page as? POSAddToCart, product.isViewLoaded,
+              product.view.window != nil, product.presentedViewController == nil else { throw GISIntentError.wrongPage }
+        let requested = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !requested.isEmpty else { throw GISIntentError.emptyText }
+        let names: [String]; let ids: [String]; let button: UIButton?
+        switch option {
+        case "metal": names = product.mMetalList; ids = product.mMetalIdList; button = product.mChooseMetalButt
+        case "stone": names = product.mStoneList; ids = product.mStoneIdList; button = product.mChooseStoneButt
+        case "size": names = product.mSizeList; ids = product.mSizeIdList; button = product.mChooseSizeButt
+        default: throw GISIntentError.wrongPage
+        }
+        guard let button = button, button.isEnabled, !button.isHidden, button.window != nil else { throw GISIntentError.wrongPage }
+        let matches = names.enumerated().filter { _, name in
+            name.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(requested) == .orderedSame ||
+            (option == "metal" && product.getFullMetalName(name).caseInsensitiveCompare(requested) == .orderedSame)
+        }
+        guard matches.count == 1, let match = matches.first, ids.indices.contains(match.offset), !ids[match.offset].isEmpty else { throw GISIntentError.buttonNotUnique }
+        let id = ids[match.offset]
+        switch option {
+        case "metal":
+            product.mMetalName.text = product.getFullMetalName(match.element)
+            guard product.mMetalId != id else { return }
+            product.mMetalId = id
+        case "stone":
+            product.mStoneName.text = match.element
+            guard product.mStoneId != id else { return }
+            product.mStoneId = id
+        case "size":
+            product.mSizeName.text = match.element
+            guard product.mSizeId != id else { return }
+            product.mSizeId = id
+        default: throw GISIntentError.wrongPage
+        }
+        product.mUpdateData()
+    }
+
     static func confirmPOSItemAction(_ action: String, stockID: String) async throws {
         let scene = try await readySceneDelegate()
         guard let nav = scene.window?.rootViewController as? UINavigationController,
