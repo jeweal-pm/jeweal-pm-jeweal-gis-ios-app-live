@@ -212,6 +212,7 @@ enum GISPageTool: String, AppEnum {
     case inventorySummary, inventoryList, inventorySearch, inventoryFilter, inventoryScanner
     case inventoryCustomer, inventoryReserved, inventoryPreview, inventoryShowProductSummary, inventoryHideProductSummary
     case inventoryProductImage, inventoryCertificate
+    case inventorySearchCustomer, inventoryAddCustomer, inventorySalesPerson
     case catalogFilter, catalogCustomer, catalogLoadMore
     case catalogProductMetal, catalogProductStone, catalogProductSize, catalogProductImage, catalogProductShape, catalogProductPointer
     case catalogShowDescription, catalogHideDescription, catalogShowSummary, catalogHideSummary
@@ -228,6 +229,8 @@ enum GISPageTool: String, AppEnum {
         .inventoryCustomer: "Inventory Customer", .inventoryReserved: "Inventory Reserved Items",
         .inventoryShowProductSummary: "Show Inventory Product Summary", .inventoryHideProductSummary: "Hide Inventory Product Summary",
         .inventoryProductImage: "Inventory Product Image", .inventoryCertificate: "Inventory Certificate",
+        .inventorySearchCustomer: "Search Inventory Customer", .inventoryAddCustomer: "Add Inventory Customer",
+        .inventorySalesPerson: "Choose Inventory Sales Person",
         .inventoryPreview: "Inventory Preview", .catalogFilter: "Catalog Filter",
         .catalogCustomer: "Catalog Customer",
         .catalogLoadMore: "Load More Catalog Items",
@@ -263,12 +266,12 @@ struct OpenGISPageToolIntent: GISForegroundIntent {
 
 @available(iOS 16.0, *)
 enum GISPOSAction: String, AppEnum {
-    case chooseCustomer, chooseSalesPerson, chooseAddress, searchStock, openCatalog, openInventory, viewParkedSales
+    case chooseCustomer, chooseSalesPerson, chooseAddress, searchStock, openCatalog, openInventory, openCustomerDirectory, viewParkedSales
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "POS Action")
     static var caseDisplayRepresentations: [GISPOSAction: DisplayRepresentation] = [
         .chooseCustomer: "Choose Customer", .chooseSalesPerson: "Choose Sales Person",
         .chooseAddress: "Choose Address", .searchStock: "Search Stock", .openCatalog: "Open Catalog",
-        .openInventory: "Open POS Inventory", .viewParkedSales: "View Parked Sales"
+        .openInventory: "Open POS Inventory", .openCustomerDirectory: "Open Customer Directory", .viewParkedSales: "View Parked Sales"
     ]
 }
 

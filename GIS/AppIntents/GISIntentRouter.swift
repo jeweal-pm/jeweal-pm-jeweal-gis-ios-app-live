@@ -165,6 +165,7 @@ enum GISIntentRouter {
         case "searchStock": cart.mSearchnow(sender)
         case "openCatalog": cart.mCatalog(sender)
         case "openInventory": cart.mInventory(sender)
+        case "openCustomerDirectory": cart.mCustomer(sender)
         case "viewParkedSales": cart.mViewPark(sender)
         default: throw GISIntentError.openPOS
         }
@@ -536,6 +537,11 @@ enum GISIntentRouter {
                 guard !inventory.mProductIdForImage.isEmpty else { throw GISIntentError.wrongPage }
                 inventory.mOpenImageViewer(sender)
             case "inventoryCertificate": inventory.mOpenCertificateLink(sender)
+            case "inventorySearchCustomer": inventory.mSearchCustomer(sender)
+            case "inventoryAddCustomer": inventory.mAddCustomer(sender)
+            case "inventorySalesPerson":
+                guard let anchor = inventory.mSalesPersonName, !anchor.isHidden, anchor.window != nil else { throw GISIntentError.wrongPage }
+                inventory.mChooseSalesPerson(sender)
             case "inventoryShowProductSummary":
                 guard let button = inventory.mShowHideButton, button.isEnabled, !button.isHidden else { throw GISIntentError.wrongPage }
                 if !button.isSelected { inventory.mShowHideProductSummary(button) }
