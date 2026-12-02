@@ -223,7 +223,9 @@ enum GISIntentRouter {
         let scene = try await readySceneDelegate()
         guard let nav = scene.window?.rootViewController as? UINavigationController,
               nav.presentedViewController == nil,
-              let page = nav.topViewController, page.isViewLoaded,
+              let top = nav.topViewController else { throw GISIntentError.wrongPage }
+        let page = (top as? UITabBarController)?.selectedViewController ?? top
+        guard page.isViewLoaded,
               page.view.window != nil, page.presentedViewController == nil else {
             throw GISIntentError.wrongPage
         }
