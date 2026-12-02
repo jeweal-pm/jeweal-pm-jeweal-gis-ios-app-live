@@ -141,8 +141,22 @@ enum GISIntentRouter {
             var matches = view.subviews.flatMap { matchingButtons($0) }
             guard let button = view as? UIButton, button.isEnabled, button.window === window,
                   button.actions(forTarget: nil, forControlEvent: .touchUpInside) != nil || !button.allTargets.isEmpty else { return matches }
-            let names = [button.accessibilityLabel, button.currentTitle].compactMap {
+            var names = [button.accessibilityLabel, button.currentTitle].compactMap {
                 $0?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            }
+            // Some storyboard icon buttons have no accessible title. Their connected
+            // action can supply a name, but only for this visible button and only
+            // when the match is unique; the user still confirms before activation.
+            for target in button.allTargets {
+                for selector in button.actions(forTarget: target, forControlEvent: .touchUpInside) ?? [] {
+                    var action = selector.replacingOccurrences(of: ":", with: "")
+                    if action.count > 1, action.first == "m" || action.first == "s" {
+                        let next = action.index(after: action.startIndex)
+                        if action[next].isUppercase { action.removeFirst() }
+                    }
+                    action = action.replacingOccurrences(of: "([a-z0-9])([A-Z])", with: "$1 $2", options: .regularExpression).lowercased()
+                    if !action.isEmpty { names.append(action) }
+                }
             }
             let center = button.convert(CGPoint(x: button.bounds.midX, y: button.bounds.midY), to: window)
             guard names.contains(wanted), window.bounds.contains(center),
