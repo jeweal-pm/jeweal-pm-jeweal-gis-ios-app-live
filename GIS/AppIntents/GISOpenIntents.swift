@@ -9,6 +9,17 @@
 import AppIntents
 
 @available(iOS 16.0, *)
+struct EnterGISPOSNoteIntent: GISForegroundIntent {
+    static var title: LocalizedStringResource = "Enter POS Note"
+    @Parameter(title: "Note", requestValueDialog: "What note should I enter?") var note: String
+    static var parameterSummary: some ParameterSummary { Summary("Enter POS note \(\.$note)") }
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await GISIntentRouter.enterPOSNote(note)
+        return .result(dialog: "Entered the note. Please review it in GIS.")
+    }
+}
+
+@available(iOS 16.0, *)
 struct SearchGISInventoryIntent: GISForegroundIntent {
     static var title: LocalizedStringResource = "Search Inventory"
     @Parameter(title: "SKU or Stock ID", requestValueDialog: "What SKU or stock ID should I search for?") var query: String
@@ -59,7 +70,7 @@ enum GISPageTool: String, AppEnum {
     case inventorySummary, inventoryList, inventorySearch, inventoryFilter, inventoryScanner
     case inventoryCustomer, inventoryReserved, inventoryPreview
     case catalogFilter, catalogCustomer
-    case catalogProductMetal, catalogProductStone, catalogProductSize, catalogProductImage
+    case catalogProductMetal, catalogProductStone, catalogProductSize, catalogProductImage, catalogProductShape, catalogProductPointer
     case itemSearchScanner, itemSearchCustomer, itemSearchPreview
     case customerCreate, customerFilter
     case customerBusinessCard, customerPhoto, customerBillingAddresses, customerShippingAddresses
@@ -75,6 +86,7 @@ enum GISPageTool: String, AppEnum {
         .catalogCustomer: "Catalog Customer",
         .catalogProductMetal: "Choose Product Metal", .catalogProductStone: "Choose Product Stone",
         .catalogProductSize: "Choose Product Size", .catalogProductImage: "Product Image",
+        .catalogProductShape: "Choose Product Shape", .catalogProductPointer: "Choose Product Pointer",
         .itemSearchCustomer: "Item Search Customer", .itemSearchPreview: "Item Search Preview",
         .customerCreate: "Create Customer", .customerFilter: "Customer Filter",
         .customerBusinessCard: "Scan Business Card", .customerPhoto: "Customer Photo",

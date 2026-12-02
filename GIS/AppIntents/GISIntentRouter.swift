@@ -140,6 +140,23 @@ enum GISIntentRouter {
         }
     }
 
+    static func enterPOSNote(_ note: String) async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              nav.presentedViewController == nil,
+              let tabs = nav.topViewController as? POSTabBarController,
+              let cart = tabs.selectedViewController as? PosCart,
+              cart.isViewLoaded, cart.view.window != nil,
+              cart.presentedViewController == nil, let field = cart.mNotes,
+              field.isEnabled, !field.isHidden else { throw GISIntentError.openPOS }
+        let value = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { throw GISIntentError.emptyText }
+        guard (field.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw GISIntentError.fieldNotEmpty }
+        guard field.delegate?.textField?(field, shouldChangeCharactersIn: NSRange(location: 0, length: 0), replacementString: value) != false else { throw GISIntentError.wrongPage }
+        field.text = value
+        field.sendActions(for: .editingChanged)
+    }
+
     static func confirmVisibleButton(_ name: String) async throws {
         let scene = try await readySceneDelegate()
         guard let nav = scene.window?.rootViewController as? UINavigationController,
@@ -233,6 +250,8 @@ enum GISIntentRouter {
             case "catalogProductStone": product.mChooseStone(sender)
             case "catalogProductSize": product.mChooseSize(sender)
             case "catalogProductImage": product.mOpenGlobalImageViewer()
+            case "catalogProductShape": product.mChooseShape(sender)
+            case "catalogProductPointer": product.mChoosePointer(sender)
             default: throw GISIntentError.wrongPage
             }
         } else if let search = page as? ItemSearchPage {
