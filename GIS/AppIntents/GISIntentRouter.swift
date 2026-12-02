@@ -716,6 +716,9 @@ enum GISIntentRouter {
         switch module {
         case .pos: home.openFromSiri(buttonName: "POS")
         case .customer: home.openFromSiri(buttonName: "Customer")
+        case .inventory: home.openFromSiri(buttonName: "Inventory")
+        case .catalog: home.openFromSiri(buttonName: "Catalog")
+        case .stockTake: home.openFromSiri(buttonName: "StockTake")
         default:
             let storyboard = UIStoryboard(name: "posBoard", bundle: nil)
             guard let tabs = storyboard.instantiateViewController(withIdentifier: "POSTabBarController") as? POSTabBarController else { return }
