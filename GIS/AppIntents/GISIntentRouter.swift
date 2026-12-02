@@ -256,6 +256,14 @@ enum GISIntentRouter {
             case "catalogProductImage": product.mOpenGlobalImageViewer()
             case "catalogProductShape": product.mChooseShape(sender)
             case "catalogProductPointer": product.mChoosePointer(sender)
+            case "catalogShowDescription":
+                if product.mDiscriptionDetailsView.isHidden { product.mShowHideDiscription(sender) }
+            case "catalogHideDescription":
+                if !product.mDiscriptionDetailsView.isHidden { product.mShowHideDiscription(sender) }
+            case "catalogShowSummary":
+                if product.mProductSummeryView.isHidden { product.mShowHideSummery(sender) }
+            case "catalogHideSummary":
+                if !product.mProductSummeryView.isHidden { product.mShowHideSummery(sender) }
             default: throw GISIntentError.wrongPage
             }
         } else if let search = page as? ItemSearchPage {

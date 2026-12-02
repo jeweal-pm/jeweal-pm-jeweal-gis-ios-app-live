@@ -71,6 +71,7 @@ enum GISPageTool: String, AppEnum {
     case inventoryCustomer, inventoryReserved, inventoryPreview
     case catalogFilter, catalogCustomer
     case catalogProductMetal, catalogProductStone, catalogProductSize, catalogProductImage, catalogProductShape, catalogProductPointer
+    case catalogShowDescription, catalogHideDescription, catalogShowSummary, catalogHideSummary
     case itemSearchScanner, itemSearchCustomer, itemSearchPreview
     case customerCreate, customerFilter
     case customerBusinessCard, customerPhoto, customerBillingAddresses, customerShippingAddresses
@@ -87,6 +88,8 @@ enum GISPageTool: String, AppEnum {
         .catalogProductMetal: "Choose Product Metal", .catalogProductStone: "Choose Product Stone",
         .catalogProductSize: "Choose Product Size", .catalogProductImage: "Product Image",
         .catalogProductShape: "Choose Product Shape", .catalogProductPointer: "Choose Product Pointer",
+        .catalogShowDescription: "Show Product Description", .catalogHideDescription: "Hide Product Description",
+        .catalogShowSummary: "Show Product Summary", .catalogHideSummary: "Hide Product Summary",
         .itemSearchCustomer: "Item Search Customer", .itemSearchPreview: "Item Search Preview",
         .customerCreate: "Create Customer", .customerFilter: "Customer Filter",
         .customerBusinessCard: "Scan Business Card", .customerPhoto: "Customer Photo",
