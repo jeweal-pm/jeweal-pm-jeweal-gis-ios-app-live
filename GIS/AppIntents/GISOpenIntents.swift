@@ -9,6 +9,27 @@
 import AppIntents
 
 @available(iOS 16.0, *)
+enum GISCatalogItemAction: String, AppEnum {
+    case view, addToCart, toggleWishlist
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Catalog Item Action")
+    static var caseDisplayRepresentations: [GISCatalogItemAction: DisplayRepresentation] = [
+        .view: "View Details", .addToCart: "Add to Cart", .toggleWishlist: "Change Wishlist"
+    ]
+}
+
+@available(iOS 16.0, *)
+struct ActOnGISCatalogItemIntent: GISForegroundIntent {
+    static var title: LocalizedStringResource = "Act on a Catalog Item"
+    @Parameter(title: "Action", requestValueDialog: "View details, add to cart, or change wishlist?") var action: GISCatalogItemAction
+    @Parameter(title: "SKU", requestValueDialog: "What is the SKU?") var sku: String
+    static var parameterSummary: some ParameterSummary { Summary("\(\.$action) for SKU \(\.$sku)") }
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        let requiresConfirmation = try await GISIntentRouter.actOnCatalogItem(action.rawValue, sku: sku)
+        return requiresConfirmation ? .result(dialog: "Please confirm the action in GIS.") : .result(dialog: "Opening the item in GIS.")
+    }
+}
+
+@available(iOS 16.0, *)
 enum GISFilterItemChoice: String, AppEnum {
     case select, deselect
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Filter Item Action")

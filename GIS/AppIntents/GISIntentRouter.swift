@@ -145,6 +145,53 @@ enum GISIntentRouter {
         }
     }
 
+    static func actOnCatalogItem(_ action: String, sku: String) async throws -> Bool {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              nav.presentedViewController == nil, let top = nav.topViewController else { throw GISIntentError.wrongPage }
+        let page = (top as? UITabBarController)?.selectedViewController ?? top
+        guard let catalog = page as? POSCatalog, catalog.isViewLoaded, catalog.view.window != nil,
+              catalog.presentedViewController == nil else { throw GISIntentError.wrongPage }
+        let query = sku.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { throw GISIntentError.emptyText }
+        let matches = catalog.mCatalogData.enumerated().compactMap { index, item -> Int? in
+            guard let row = item as? NSDictionary, let value = row["SKU"] as? String,
+                  value.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(query) == .orderedSame else { return nil }
+            return index
+        }
+        guard matches.count == 1, let index = matches.first,
+              let row = catalog.mCatalogData[index] as? NSDictionary,
+              let productID = row["product_id"] as? String, !productID.isEmpty else { throw GISIntentError.buttonNotUnique }
+        let path = IndexPath(item: index, section: 0)
+        if action == "view" {
+            catalog.collectionView(catalog.mCatalogCollectionView, didSelectItemAt: path)
+            return false
+        }
+        guard action == "addToCart" || action == "toggleWishlist",
+              let cell = catalog.mCatalogCollectionView.cellForItem(at: path) as? CatalogCell else { throw GISIntentError.wrongPage }
+        let button = action == "addToCart" ? cell.mAddtoCart : cell.mProductLikeButt
+        guard let button = button, button.isEnabled, !button.isHidden, button.window != nil else { throw GISIntentError.wrongPage }
+        let alert = UIAlertController(title: "Confirm Catalog Action", message: "\(action == "addToCart" ? "Add to cart" : "Change wishlist") for SKU \(query)?", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Confirm", style: .default) { [weak catalog, weak nav] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                guard let catalog = catalog, let nav = nav, let top = nav.topViewController,
+                      ((top as? UITabBarController)?.selectedViewController ?? top) === catalog,
+                      nav.presentedViewController == nil, catalog.presentedViewController == nil,
+                      index < catalog.mCatalogData.count,
+                      let current = catalog.mCatalogData[index] as? NSDictionary,
+                      current["product_id"] as? String == productID,
+                      (current["SKU"] as? String)?.caseInsensitiveCompare(query) == .orderedSame,
+                      let cell = catalog.mCatalogCollectionView.cellForItem(at: path) as? CatalogCell else { return }
+                let button = action == "addToCart" ? cell.mAddtoCart : cell.mProductLikeButt
+                guard let button = button, button.isEnabled, !button.isHidden, button.window != nil, button.tag == index else { return }
+                if action == "addToCart" { catalog.mAddToCart(button) } else { catalog.mLikeDislike(button) }
+            }
+        })
+        catalog.present(alert, animated: true)
+        return true
+    }
+
     static func confirmPOSItemAction(_ action: String, stockID: String) async throws {
         let scene = try await readySceneDelegate()
         guard let nav = scene.window?.rootViewController as? UINavigationController,
