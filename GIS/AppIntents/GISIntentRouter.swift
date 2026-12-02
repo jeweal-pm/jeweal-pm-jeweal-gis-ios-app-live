@@ -148,6 +148,14 @@ enum GISIntentRouter {
             case "catalogCustomer": catalog.mOpenCustomer(sender)
             default: throw GISIntentError.wrongPage
             }
+        } else if let product = page as? POSAddToCart {
+            switch tool {
+            case "catalogProductMetal": product.mChooseMetal(sender)
+            case "catalogProductStone": product.mChooseStone(sender)
+            case "catalogProductSize": product.mChooseSize(sender)
+            case "catalogProductImage": product.mOpenGlobalImageViewer()
+            default: throw GISIntentError.wrongPage
+            }
         } else if let search = page as? ItemSearchPage {
             switch tool {
             case "itemSearchScanner": search.mOpenScanner(sender)
