@@ -114,12 +114,12 @@ struct OpenGISPageToolIntent: GISForegroundIntent {
 
 @available(iOS 16.0, *)
 enum GISPOSAction: String, AppEnum {
-    case chooseCustomer, chooseSalesPerson, chooseAddress, searchStock, openCatalog, viewParkedSales
+    case chooseCustomer, chooseSalesPerson, chooseAddress, searchStock, openCatalog, openInventory, viewParkedSales
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "POS Action")
     static var caseDisplayRepresentations: [GISPOSAction: DisplayRepresentation] = [
         .chooseCustomer: "Choose Customer", .chooseSalesPerson: "Choose Sales Person",
         .chooseAddress: "Choose Address", .searchStock: "Search Stock", .openCatalog: "Open Catalog",
-        .viewParkedSales: "View Parked Sales"
+        .openInventory: "Open POS Inventory", .viewParkedSales: "View Parked Sales"
     ]
 }
 

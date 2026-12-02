@@ -101,6 +101,7 @@ enum GISIntentRouter {
            nav.presentedViewController == nil,
            let page = nav.topViewController as? InventoryPage,
            page.isViewLoaded, page.view.window != nil, page.presentedViewController == nil {
+            page.SiriID = value
             page.mSearchFIELD.text = value
             if page.mTYPE == "S" {
                 page.mGetInventorySummaryData(key: value)
@@ -135,6 +136,7 @@ enum GISIntentRouter {
         case "chooseAddress": cart.mOpenAddressPicker(sender)
         case "searchStock": cart.mSearchnow(sender)
         case "openCatalog": cart.mCatalog(sender)
+        case "openInventory": cart.mInventory(sender)
         case "viewParkedSales": cart.mViewPark(sender)
         default: throw GISIntentError.openPOS
         }

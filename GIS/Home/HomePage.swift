@@ -13,6 +13,7 @@ import FirebaseStorage
 import FirebaseRemoteConfig
 import Speech
 import AVFoundation
+import Intents
 
 
 
@@ -2249,15 +2250,33 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
     }
 
     @IBAction func mSiriPermission(_ sender: Any) {
-        if let url = URL(string: "shortcuts://GIS") {
-               if UIApplication.shared.canOpenURL(url) {
-                   UIApplication.shared.open(url, options: [:], completionHandler: nil)
-               } else {
-                   print("Shortcuts app is not installed or accessible.")
-               }
-           }
-   
-     }
+        INPreferences.requestSiriAuthorization { [weak self] status in
+            DispatchQueue.main.async {
+                guard let self = self, self.view.window != nil else { return }
+                let message: String
+                switch status {
+                case .authorized:
+                    message = "Siri access is enabled. You can use supported GIS actions with Siri and Shortcuts."
+                case .denied, .restricted:
+                    message = "Siri access is unavailable. Check Siri settings for GIS in Settings."
+                case .notDetermined:
+                    message = "Siri access has not been granted yet."
+                @unknown default:
+                    message = "Unable to determine Siri access."
+                }
+                let alert = UIAlertController(title: "Siri Permission", message: message, preferredStyle: .alert)
+                if status == .denied || status == .restricted {
+                    alert.addAction(UIAlertAction(title: "Settings", style: .default) { _ in
+                        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+                        UIApplication.shared.open(url)
+                    })
+                }
+                alert.addAction(UIAlertAction(title: "OK", style: .cancel))
+                guard self.presentedViewController == nil else { return }
+                self.present(alert, animated: true)
+            }
+        }
+    }
     
     func openFromSiri(buttonName: String) {
         handleButtonClicked(buttonName: buttonName)
