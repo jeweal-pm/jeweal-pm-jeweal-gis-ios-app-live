@@ -19,6 +19,7 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
     case wrongPage
     case searchUnavailable
     case buttonNotUnique
+    case invalidFilterPrice
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -42,6 +43,8 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
             return "Please switch to Catalog and wait for the current search to finish."
         case .buttonNotUnique:
             return "I could not find one available button with that name on this page."
+        case .invalidFilterPrice:
+            return "The price is outside the allowed range or conflicts with the other limit."
         }
     }
 }
@@ -268,6 +271,27 @@ enum GISIntentRouter {
             }
         })
         page.present(prompt, animated: true)
+    }
+
+    static func setFilterPrice(_ amount: Double, limit: String) async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              let top = nav.topViewController else { throw GISIntentError.wrongPage }
+        let base = (top as? UITabBarController)?.selectedViewController ?? top
+        guard base is InventoryPage || base is POSCatalog,
+              let filter = (base.presentedViewController ?? nav.presentedViewController) as? CommonFilters,
+              filter.isViewLoaded, filter.view.window != nil, filter.presentedViewController == nil else { throw GISIntentError.wrongPage }
+        guard amount.isFinite, amount >= 0 else { throw GISIntentError.invalidFilterPrice }
+        let value = CGFloat(amount)
+        if limit == "minimum" {
+            guard value >= filter.mPriceRange.minValue, value <= filter.mPriceRange.selectedMaxValue else { throw GISIntentError.invalidFilterPrice }
+            filter.mMinPriceText.text = String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), amount)
+            filter.mMinPriceUpdate(filter.mMinPriceText)
+        } else if limit == "maximum" {
+            guard value >= filter.mPriceRange.selectedMinValue, value <= filter.mPriceRange.maxValue else { throw GISIntentError.invalidFilterPrice }
+            filter.mMaxPriceText.text = String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), amount)
+            filter.mMaxPriceUpdate(filter.mMaxPriceText)
+        } else { throw GISIntentError.wrongPage }
     }
 
     static func openPageTool(_ tool: String) async throws {

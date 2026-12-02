@@ -9,6 +9,25 @@
 import AppIntents
 
 @available(iOS 16.0, *)
+enum GISPriceLimit: String, AppEnum {
+    case minimum, maximum
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Price Limit")
+    static var caseDisplayRepresentations: [GISPriceLimit: DisplayRepresentation] = [.minimum: "Minimum Price", .maximum: "Maximum Price"]
+}
+
+@available(iOS 16.0, *)
+struct SetGISFilterPriceIntent: GISForegroundIntent {
+    static var title: LocalizedStringResource = "Set Filter Price"
+    @Parameter(title: "Limit", requestValueDialog: "Minimum or maximum price?") var limit: GISPriceLimit
+    @Parameter(title: "Amount", requestValueDialog: "What price?") var amount: Double
+    static var parameterSummary: some ParameterSummary { Summary("Set \(\.$limit) to \(\.$amount)") }
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await GISIntentRouter.setFilterPrice(amount, limit: limit.rawValue)
+        return .result(dialog: "Updated the filter. Review it before applying.")
+    }
+}
+
+@available(iOS 16.0, *)
 enum GISPOSItemAction: String, AppEnum {
     case increase, decrease, remove
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "POS Item Action")
