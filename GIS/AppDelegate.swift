@@ -171,6 +171,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        IPadColumn.install()
         FirebaseApp.configure()
         GISMinimumVersionGate.check()
         GISSpotlightIndexer.indexRecent() // refreshes Siri App Shortcut parameters and Spotlight

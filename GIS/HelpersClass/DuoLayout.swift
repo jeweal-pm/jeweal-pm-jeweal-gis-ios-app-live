@@ -171,3 +171,161 @@ extension UIViewController {
     }
 }
 #endif
+
+// MARK: - iPad content column
+
+/// On iPad every full-width GIS page keeps its content in a centred column instead of stretching across the whole screen
+/// (side margins of about 11.5 % of the width, 96pt on an 834pt iPad). The title bar, the bottom bar and full-page backgrounds keep the whole
+/// width; the content views in between (tab strips, count tiles, item cards, lists) get the extra margin added to their leading / trailing
+/// constraints. iPhone (and the Duo) are not touched.
+enum IPadColumn {
+    static let sideFraction: CGFloat = 0.115
+    /// Pages that already lay themselves out for the iPad keep their own layout.
+    static let excluded: Set<String> = ["LoginController", "LoginWithPin", "SplashController", "WelcomePage", "HomePage"]
+    private static var installed = false
+
+    static func install() {
+        guard !installed, UIDevice.current.userInterfaceIdiom == .pad,
+              let original = class_getInstanceMethod(UIViewController.self, #selector(UIViewController.viewWillLayoutSubviews)),
+              let replacement = class_getInstanceMethod(UIViewController.self, #selector(UIViewController.ipadColumn_viewWillLayoutSubviews)) else { return }
+        installed = true
+        method_exchangeImplementations(original, replacement)
+    }
+
+    fileprivate final class Record {
+        var constraint: NSLayoutConstraint
+        let original: CGFloat
+        /// +1: the constant grows with the inset (the child is the first item of a leading constraint, the parent of a trailing one).
+        let sign: CGFloat
+        let stack: UIStackView?
+        let originalMargins: NSDirectionalEdgeInsets
+        init(_ constraint: NSLayoutConstraint, sign: CGFloat) {
+            self.constraint = constraint; original = constraint.constant; self.sign = sign
+            stack = nil; originalMargins = .zero
+        }
+        init(stack: UIStackView) {
+            self.stack = stack
+            // A stack that does not use margins lays out against zero margins (not the default 8pt ones).
+            originalMargins = stack.isLayoutMarginsRelativeArrangement ? stack.directionalLayoutMargins : .zero
+            constraint = NSLayoutConstraint(); original = 0; sign = 0
+        }
+    }
+}
+
+private var ipadColumnRecordsKey: UInt8 = 0
+
+extension UIViewController {
+    private var ipadColumnRecords: [IPadColumn.Record]? {
+        get { objc_getAssociatedObject(self, &ipadColumnRecordsKey) as? [IPadColumn.Record] }
+        set { objc_setAssociatedObject(self, &ipadColumnRecordsKey, newValue, .OBJC_ASSOCIATION_RETAIN_NONATOMIC) }
+    }
+
+    @objc fileprivate func ipadColumn_viewWillLayoutSubviews() {
+        ipadColumn_viewWillLayoutSubviews()   // the original implementation (the methods were exchanged)
+        guard Bundle(for: type(of: self)) === Bundle.main,
+              !(self is UINavigationController), !(self is UITabBarController), !(self is UIAlertController),
+              !IPadColumn.excluded.contains(String(describing: type(of: self))),
+              !isBeingDismissed, let view = viewIfLoaded, let window = view.window else { return }
+        // Only pages that fill the window: sheets, popovers and nested child controllers keep their own width.
+        let isPage = parent == nil || parent is UINavigationController || parent is UITabBarController
+        guard isPage, window.bounds.width >= 700, abs(view.bounds.width - window.bounds.width) < 1 else { return }
+        if ipadColumnRecords == nil {
+            // The frames are only final after the first layout pass: look at the views right after it.
+            ipadColumnRecords = []
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let view = self.viewIfLoaded, view.window != nil else { self?.ipadColumnRecords = nil; return }
+                var found: [IPadColumn.Record] = []
+                self.ipadColumnCollect(in: view, root: view, depth: 0, into: &found)
+                self.ipadColumnRecords = found
+                view.setNeedsLayout()
+            }
+            return
+        }
+        let inset = (window.bounds.width * IPadColumn.sideFraction).rounded()
+        var changed = false
+        for record in ipadColumnRecords ?? [] {
+            if let stack = record.stack {
+                var margins = record.originalMargins
+                margins.leading = max(margins.leading, inset); margins.trailing = max(margins.trailing, inset)
+                if stack.directionalLayoutMargins != margins || !stack.isLayoutMarginsRelativeArrangement {
+                    stack.insetsLayoutMarginsFromSafeArea = false   // only the side margins are wanted, not the status bar area
+                    stack.isLayoutMarginsRelativeArrangement = true
+                    stack.directionalLayoutMargins = margins
+                    changed = true
+                }
+                continue
+            }
+            guard record.constraint.isActive else { continue }
+            // The column edge is `inset` from the screen edge; a view that already sits further in keeps its own margin.
+            let wanted = record.sign * max(record.sign * record.original, inset)
+            if record.constraint.constant != wanted { record.constraint.constant = wanted; changed = true }
+        }
+        if changed { view.layoutIfNeeded() }
+    }
+
+    /// Finds the leading / trailing constraints of the content views below `container` (see [IPadColumn]).
+    private func ipadColumnCollect(in container: UIView, root: UIView, depth: Int, into found: inout [IPadColumn.Record]) {
+        guard depth < 5 else { return }
+        let pageWidth = root.bounds.width, pageHeight = root.bounds.height
+        for child in container.subviews where !child.isHidden && child.alpha > 0.01 {
+            let frame = child.convert(child.bounds, to: root)
+            guard frame.width >= pageWidth * 0.88 else { continue }
+            if frame.maxY <= 100 { continue }                          // title bar
+            if frame.minY < 120 && (50...70).contains(frame.height) { continue }   // title bar pushed down by the POS tab bar
+            if frame.minY >= pageHeight - 130 { continue }             // bottom bar
+            if child is UIImageView && frame.height > pageHeight * 0.6 { continue }   // page background picture
+            let touchesTop = frame.minY <= 40   // a header panel / page container, whatever its height is right now
+            if touchesTop && child.subviews.isEmpty { continue }       // header background (glass / shadow)
+            if let stack = child.superview as? UIStackView, stack.axis == .vertical, !touchesTop || child is UIScrollView {
+                // Arranged views have no edge constraints of their own: give the stack the side margins instead.
+                if !found.contains(where: { $0.stack === stack }) { found.append(IPadColumn.Record(stack: stack)) }
+                continue
+            }
+            if touchesTop {
+                if !(child is UIScrollView) { ipadColumnCollect(in: child, root: root, depth: depth + 1, into: &found); continue }
+            }
+            let edges = ipadColumnEdgeConstraints(of: child, root: root)
+            if !edges.isEmpty { found += edges; continue }
+            if !child.subviews.isEmpty && !(child is UIScrollView) && !(child is UIControl) {
+                ipadColumnCollect(in: child, root: root, depth: depth + 1, into: &found)
+            }
+        }
+    }
+
+    private func ipadColumnEdgeConstraints(of child: UIView, root: UIView) -> [IPadColumn.Record] {
+        guard let parent = child.superview else { return [] }
+        var records: [IPadColumn.Record] = []
+        var ancestor: UIView? = parent
+        while let holder = ancestor {
+            for constraint in holder.constraints where constraint.relation == .equal && constraint.multiplier == 1 {
+                for (mine, other, childIsFirst) in [(constraint.firstItem, constraint.secondItem, true), (constraint.secondItem, constraint.firstItem, false)] {
+                    guard let mine = mine as? UIView, mine === child, let otherAttr = childIsFirst ? Optional(constraint.secondAttribute) : Optional(constraint.firstAttribute),
+                          isRelated(other, to: parent, root: root) else { continue }
+                    let myAttr = childIsFirst ? constraint.firstAttribute : constraint.secondAttribute
+                    let leading: Set<NSLayoutConstraint.Attribute> = [.leading, .left]
+                    let trailing: Set<NSLayoutConstraint.Attribute> = [.trailing, .right]
+                    guard (leading.contains(myAttr) && leading.contains(otherAttr)) || (trailing.contains(myAttr) && trailing.contains(otherAttr)) else { continue }
+                    // distance(child edge, parent edge): leading = child - parent, trailing = parent - child.
+                    let isLeading = leading.contains(myAttr)
+                    let sign: CGFloat = (isLeading == childIsFirst) ? 1 : -1
+                    records.append(IPadColumn.Record(constraint, sign: sign))
+                }
+            }
+            if holder === root { break }
+            ancestor = holder.superview
+        }
+        return records
+    }
+
+    /// The other side of an edge constraint: the parent, or any ancestor up to the page view (or the layout guides of those).
+    private func isRelated(_ item: AnyObject?, to parent: UIView, root: UIView) -> Bool {
+        var ancestor: UIView? = parent
+        while let view = ancestor {
+            if let other = item as? UIView, other === view { return true }
+            if let guide = item as? UILayoutGuide, guide.owningView === view { return true }
+            if view === root { break }
+            ancestor = view.superview
+        }
+        return false
+    }
+}
