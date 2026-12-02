@@ -401,7 +401,7 @@ class CustomDesign: UIViewController,
 
     /// Adds editable PencilKit strokes; never replaces the customer's existing sketch.
     @discardableResult
-    func drawVoiceRingSketch() -> Bool {
+    func drawVoiceJewelrySketch(_ kind: String) -> Bool {
         let canvas = mCanvasView!
         let visible = CGRect(origin: canvas.contentOffset, size: canvas.bounds.size)
         let side = min(visible.width, visible.height) * 0.55
@@ -428,8 +428,30 @@ class CustomDesign: UIViewController,
         let left = CGPoint(x: cx - side * 0.19, y: cy - side * 0.30)
         let right = CGPoint(x: cx + side * 0.19, y: cy - side * 0.30)
         let bottom = CGPoint(x: cx, y: cy - side * 0.08)
-        let additions = [stroke(band), stroke([top, left, bottom, right, top]),
+        let additions: [PKStroke]
+        switch kind {
+        case "ring":
+            additions = [stroke(band), stroke([top, left, bottom, right, top]),
                          stroke([left, right]), stroke([top, bottom])]
+        case "bracelet":
+            let innerBand = (0...72).map { i -> CGPoint in
+                let angle = CGFloat(i) * 2 * .pi / 72
+                return CGPoint(x: cx + side * 0.26 * cos(angle), y: cy + side * 0.24 * sin(angle) + side * 0.10)
+            }
+            additions = [stroke(band), stroke(innerBand)]
+        case "pendant":
+            let chain = (0...72).map { i -> CGPoint in
+                let angle = CGFloat(i) * 2 * .pi / 72
+                return CGPoint(x: cx + side * 0.32 * cos(angle), y: cy + side * 0.35 * sin(angle) - side * 0.10)
+            }
+            let stoneTop = CGPoint(x: cx, y: cy + side * 0.18)
+            let stoneLeft = CGPoint(x: cx - side * 0.13, y: cy + side * 0.31)
+            let stoneRight = CGPoint(x: cx + side * 0.13, y: cy + side * 0.31)
+            let stoneBottom = CGPoint(x: cx, y: cy + side * 0.46)
+            additions = [stroke(chain), stroke([stoneTop, stoneLeft, stoneBottom, stoneRight, stoneTop]),
+                         stroke([stoneLeft, stoneRight])]
+        default: return false
+        }
         let previousDrawing = canvas.drawing
         let updatedDrawing = PKDrawing(strokes: previousDrawing.strokes + additions)
         canvas.undoManager?.registerUndo(withTarget: canvas) { target in
@@ -437,7 +459,7 @@ class CustomDesign: UIViewController,
             target.drawing = previousDrawing
             target.undoManager?.registerUndo(withTarget: target) { $0.drawing = currentDrawing }
         }
-        canvas.undoManager?.setActionName("Draw Ring")
+        canvas.undoManager?.setActionName("Draw Jewelry")
         canvas.drawing = updatedDrawing
         return true
     }

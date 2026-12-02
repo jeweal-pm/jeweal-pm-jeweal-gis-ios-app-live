@@ -9,6 +9,27 @@
 import AppIntents
 
 @available(iOS 16.0, *)
+enum GISJewelrySketch: String, AppEnum {
+    case ring, bracelet, pendant
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Jewelry Sketch")
+    static var caseDisplayRepresentations: [GISJewelrySketch: DisplayRepresentation] = [
+        .ring: "Diamond Ring", .bracelet: "Bracelet", .pendant: "Pendant"
+    ]
+}
+
+@available(iOS 16.0, *)
+struct DrawJewelrySketchIntent: GISForegroundIntent {
+    static var title: LocalizedStringResource = "Draw Jewelry Sketch"
+    static var description = IntentDescription("Add a simple editable jewelry outline to the open sketch.")
+    @Parameter(title: "Jewelry", requestValueDialog: "Would you like a ring, bracelet, or pendant?") var jewelry: GISJewelrySketch
+    static var parameterSummary: some ParameterSummary { Summary("Draw \(\.$jewelry)") }
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await GISIntentRouter.drawJewelrySketch(jewelry.rawValue)
+        return .result(dialog: "Added a simple jewelry sketch. You can edit it in GIS.")
+    }
+}
+
+@available(iOS 16.0, *)
 enum GISDesignTextField: String, AppEnum {
     case concept, engraving
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Design Text Field")
@@ -205,9 +226,9 @@ struct GISAppShortcuts: AppShortcutsProvider {
         AppShortcut(intent: OpenGISDesignSectionIntent(),
                     phrases: ["Open \(\.$section) design in \(.applicationName)"],
                     shortTitle: "Design Section", systemImageName: "square.grid.2x2")
-        AppShortcut(intent: DrawRingSketchIntent(),
-                    phrases: ["Draw a ring in \(.applicationName)", "Sketch a ring in \(.applicationName)"],
-                    shortTitle: "Sketch a Ring", systemImageName: "pencil.tip")
+        AppShortcut(intent: DrawJewelrySketchIntent(),
+                    phrases: ["Draw \(\.$jewelry) in \(.applicationName)", "Sketch jewelry in \(.applicationName)"],
+                    shortTitle: "Sketch Jewelry", systemImageName: "pencil.tip")
         AppShortcut(intent: OpenGISModuleIntent(),
                     phrases: ["Open \(\.$module) in \(.applicationName)", "Open a module in \(.applicationName)"],
                     shortTitle: "Open Module", systemImageName: "square.grid.2x2")

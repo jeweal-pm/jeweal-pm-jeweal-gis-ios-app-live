@@ -83,12 +83,16 @@ enum GISIntentRouter {
     }
 
     static func drawRingSketch() async throws {
+        try await drawJewelrySketch("ring")
+    }
+
+    static func drawJewelrySketch(_ kind: String) async throws {
         let scene = try await readySceneDelegate()
         guard let nav = scene.window?.rootViewController as? UINavigationController,
               let design = nav.topViewController as? CustomDesign,
               design.presentedViewController == nil, design.mPage == 1,
               design.mCanvasView.window != nil else { throw GISIntentError.openSketch }
-        guard design.drawVoiceRingSketch() else { throw GISIntentError.canvasNotReady }
+        guard design.drawVoiceJewelrySketch(kind) else { throw GISIntentError.canvasNotReady }
     }
 
     static func openDesignSection(_ section: String) async throws {
