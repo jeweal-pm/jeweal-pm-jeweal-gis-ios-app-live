@@ -34,6 +34,8 @@ struct EnterGISCustomerTextIntent: GISForegroundIntent {
 @available(iOS 16.0, *)
 enum GISPageTool: String, AppEnum {
     case inventorySummary, inventoryList, inventorySearch, inventoryFilter, inventoryScanner
+    case inventoryCustomer, inventoryReserved, inventoryPreview
+    case catalogFilter, catalogCustomer
     case itemSearchScanner, itemSearchCustomer, itemSearchPreview
     case customerCreate, customerFilter
     case customerBusinessCard, customerPhoto, customerBillingAddresses, customerShippingAddresses
@@ -44,6 +46,9 @@ enum GISPageTool: String, AppEnum {
         .inventorySummary: "Inventory Summary", .inventoryList: "My Inventory",
         .inventorySearch: "Inventory Search", .inventoryFilter: "Inventory Filter",
         .inventoryScanner: "Inventory Scanner", .itemSearchScanner: "Item Search Scanner",
+        .inventoryCustomer: "Inventory Customer", .inventoryReserved: "Inventory Reserved Items",
+        .inventoryPreview: "Inventory Preview", .catalogFilter: "Catalog Filter",
+        .catalogCustomer: "Catalog Customer",
         .itemSearchCustomer: "Item Search Customer", .itemSearchPreview: "Item Search Preview",
         .customerCreate: "Create Customer", .customerFilter: "Customer Filter",
         .customerBusinessCard: "Scan Business Card", .customerPhoto: "Customer Photo",
@@ -71,11 +76,12 @@ struct OpenGISPageToolIntent: GISForegroundIntent {
 
 @available(iOS 16.0, *)
 enum GISPOSAction: String, AppEnum {
-    case chooseCustomer, chooseSalesPerson, chooseAddress, searchStock, openCatalog
+    case chooseCustomer, chooseSalesPerson, chooseAddress, searchStock, openCatalog, viewParkedSales
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "POS Action")
     static var caseDisplayRepresentations: [GISPOSAction: DisplayRepresentation] = [
         .chooseCustomer: "Choose Customer", .chooseSalesPerson: "Choose Sales Person",
-        .chooseAddress: "Choose Address", .searchStock: "Search Stock", .openCatalog: "Open Catalog"
+        .chooseAddress: "Choose Address", .searchStock: "Search Stock", .openCatalog: "Open Catalog",
+        .viewParkedSales: "View Parked Sales"
     ]
 }
 

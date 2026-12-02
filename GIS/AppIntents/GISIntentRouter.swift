@@ -17,6 +17,7 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
     case canvasNotReady
     case openPOS
     case wrongPage
+    case searchUnavailable
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -36,6 +37,8 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
             return "Please open the POS cart first and close any open dialog."
         case .wrongPage:
             return "Please open the corresponding GIS page and close any open dialog first."
+        case .searchUnavailable:
+            return "Please switch to Catalog and wait for the current search to finish."
         }
     }
 }
@@ -72,9 +75,19 @@ enum GISIntentRouter {
     }
 
     static func openCatalog(id: String) async throws {
-        print("GIS Siri: open catalog for \(id)")
-        try await readySceneDelegate().navigateToCatelog(with: id)
-        GISRecentItems.record(id)
+        let value = id.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { throw GISIntentError.emptyText }
+        let scene = try await readySceneDelegate()
+        if let nav = scene.window?.rootViewController as? UINavigationController,
+           nav.presentedViewController == nil,
+           let page = nav.topViewController as? POSCatalog,
+           page.isViewLoaded, page.view.window != nil, page.presentedViewController == nil {
+            guard page.searchCatalogFromSiri(value) else { throw GISIntentError.searchUnavailable }
+        } else {
+            _ = try await homeNavigation()
+            scene.navigateToCatelog(with: value)
+        }
+        GISRecentItems.record(value)
     }
 
     static func openInventory(id: String) async throws {
@@ -103,6 +116,7 @@ enum GISIntentRouter {
         case "chooseAddress": cart.mOpenAddressPicker(sender)
         case "searchStock": cart.mSearchnow(sender)
         case "openCatalog": cart.mCatalog(sender)
+        case "viewParkedSales": cart.mViewPark(sender)
         default: throw GISIntentError.openPOS
         }
     }
@@ -123,6 +137,15 @@ enum GISIntentRouter {
             case "inventorySearch": inventory.mSearch(sender)
             case "inventoryFilter": inventory.mFilter(sender)
             case "inventoryScanner": inventory.mScanNow(sender)
+            case "inventoryCustomer": inventory.mOpenCustomer(sender)
+            case "inventoryReserved": inventory.mReserve(sender)
+            case "inventoryPreview": inventory.mPreview(sender)
+            default: throw GISIntentError.wrongPage
+            }
+        } else if let catalog = page as? POSCatalog {
+            switch tool {
+            case "catalogFilter": catalog.mShowFilters(sender)
+            case "catalogCustomer": catalog.mOpenCustomer(sender)
             default: throw GISIntentError.wrongPage
             }
         } else if let search = page as? ItemSearchPage {

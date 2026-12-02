@@ -2175,6 +2175,14 @@ class POSCatalog: UIViewController, UICollectionViewDelegate, UICollectionViewDa
         }
     }
     
+    func searchCatalogFromSiri(_ keyword: String) -> Bool {
+        guard mSearchType == "catalog", !isSearching else { return false }
+        SiriID = keyword
+        mSearchField.text = keyword
+        performSearch(keyword)
+        return true
+    }
+
     private func performSearch(_ keyword: String) {
 
         
