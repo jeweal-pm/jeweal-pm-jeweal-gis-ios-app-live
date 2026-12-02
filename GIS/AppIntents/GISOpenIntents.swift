@@ -9,6 +9,26 @@
 import AppIntents
 
 @available(iOS 16.0, *)
+enum GISFilterItemChoice: String, AppEnum {
+    case select, deselect
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Filter Item Action")
+    static var caseDisplayRepresentations: [GISFilterItemChoice: DisplayRepresentation] = [.select: "Select", .deselect: "Deselect"]
+}
+
+@available(iOS 16.0, *)
+struct SetGISNamedFilterIntent: GISForegroundIntent {
+    static var title: LocalizedStringResource = "Choose a Filter Value"
+    @Parameter(title: "Category", requestValueDialog: "Which filter category?") var category: GISFilterCategory
+    @Parameter(title: "Value", requestValueDialog: "What filter value?") var value: String
+    @Parameter(title: "Action", requestValueDialog: "Select or deselect?") var action: GISFilterItemChoice
+    static var parameterSummary: some ParameterSummary { Summary("\(\.$action) \(\.$value) in \(\.$category)") }
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await GISIntentRouter.setNamedFilter(category.rawValue, value: value, selected: action == .select)
+        return .result(dialog: "Updated the filter. Please review it before applying.")
+    }
+}
+
+@available(iOS 16.0, *)
 enum GISFilterCategory: String, AppEnum {
     case items, collections, metals, stones, sizes, locations, statuses
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Filter Category")

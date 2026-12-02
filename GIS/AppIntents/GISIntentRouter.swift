@@ -331,6 +331,59 @@ enum GISIntentRouter {
         }
     }
 
+    static func setNamedFilter(_ category: String, value: String, selected: Bool) async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              let top = nav.topViewController else { throw GISIntentError.wrongPage }
+        let base = (top as? UITabBarController)?.selectedViewController ?? top
+        guard base is InventoryPage || base is POSCatalog,
+              let filter = (base.presentedViewController ?? nav.presentedViewController) as? CommonFilters,
+              filter.isViewLoaded, filter.view.window != nil, filter.presentedViewController == nil else { throw GISIntentError.wrongPage }
+        let requested = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !requested.isEmpty else { throw GISIntentError.emptyText }
+        let collection: UICollectionView
+        let choices: [(String, String)]
+        let current: [String]
+        func values(_ data: NSArray) -> [(String, String)] {
+            data.compactMap { item in
+                guard let row = item as? NSDictionary, let name = row["name"] as? String,
+                      let id = row["_id"] as? String else { return nil }
+                return (name, id)
+            }
+        }
+        switch category {
+        case "items": collection = filter.mItemCollectionView; choices = values(filter.mItemsData); current = filter.mItemsId
+        case "collections": collection = filter.mCollectCollectionView; choices = values(filter.mCollectionData); current = filter.mCollectionId
+        case "metals": collection = filter.mMetalCollectionView; choices = values(filter.mMetalsData); current = filter.mMetalsId
+        case "stones": collection = filter.mStoneCollectionView; choices = values(filter.mStonesData); current = filter.mStonesId
+        case "sizes": collection = filter.mSizeCollectionView; choices = values(filter.mSizeData); current = filter.mSizeId
+        case "locations": collection = filter.mLocationCollectionView; choices = values(filter.mLocationsData); current = filter.mLocationsId
+        case "statuses": collection = filter.mStatusCollectionView; choices = filter.mStatusData.map { ($0, $0) }; current = filter.mStatusId
+        default: throw GISIntentError.wrongPage
+        }
+        guard !collection.isHidden, collection.isUserInteractionEnabled, collection.window != nil else { throw GISIntentError.wrongPage }
+        let matches = choices.filter { $0.0.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(requested) == .orderedSame }
+        guard matches.count == 1, let match = matches.first else { throw GISIntentError.buttonNotUnique }
+        guard current.contains(match.1) != selected else { return }
+        // Resolve the original index: invalid rows may have been skipped above.
+        let originalIndex: Int?
+        if category == "statuses" { originalIndex = filter.mStatusData.firstIndex(of: match.1) }
+        else {
+            let data: NSArray
+            switch category {
+            case "items": data = filter.mItemsData
+            case "collections": data = filter.mCollectionData
+            case "metals": data = filter.mMetalsData
+            case "stones": data = filter.mStonesData
+            case "sizes": data = filter.mSizeData
+            default: data = filter.mLocationsData
+            }
+            originalIndex = data.enumerated().first { ($0.element as? NSDictionary)?["_id"] as? String == match.1 }?.offset
+        }
+        guard let index = originalIndex else { throw GISIntentError.buttonNotUnique }
+        filter.collectionView(collection, didSelectItemAt: IndexPath(item: index, section: 0))
+    }
+
     static func openPageTool(_ tool: String) async throws {
         let scene = try await readySceneDelegate()
         guard let nav = scene.window?.rootViewController as? UINavigationController,
