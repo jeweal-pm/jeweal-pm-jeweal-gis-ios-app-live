@@ -312,7 +312,7 @@ struct DrawJewelrySketchIntent: GISForegroundIntent {
 struct DescribeGISJewelrySketchIntent: GISForegroundIntent {
     static var title: LocalizedStringResource = "Describe a Jewelry Sketch"
     static var description = IntentDescription("Draw a simple editable outline from a supported description. This does not generate an AI image.")
-    @Parameter(title: "Description", requestValueDialog: "Describe a ring, bracelet, or pendant. For example, a ring with three round blue diamonds.") var sketchDescription: String
+    @Parameter(title: "Description", requestValueDialog: "Describe a ring, bracelet, pendant, necklace, or brooch. For example, a gold ring with three oval blue diamonds.") var sketchDescription: String
     static var parameterSummary: some ParameterSummary { Summary("Sketch \(.$sketchDescription)") }
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
         try await GISIntentRouter.drawJewelryDescription(sketchDescription)
