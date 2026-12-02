@@ -398,6 +398,39 @@ class CustomDesign: UIViewController,
         mCanvasView.drawing = PKDrawing()
         addPencilKit()
     }
+
+    /// Adds editable PencilKit strokes; never replaces the customer's existing sketch.
+    func drawVoiceRingSketch() {
+        let canvas = mCanvasView!
+        let visible = CGRect(origin: canvas.contentOffset, size: canvas.bounds.size)
+        let side = min(visible.width, visible.height) * 0.55
+        guard side > 20 else { return }
+        let cx = visible.midX
+        let cy = visible.midY
+        let ink = PKInk(.pen, color: .black)
+
+        func stroke(_ points: [CGPoint]) -> PKStroke {
+            let samples = points.enumerated().map { index, point in
+                PKStrokePoint(location: point, timeOffset: Double(index) * 0.01,
+                              size: CGSize(width: 3, height: 3), opacity: 1,
+                              force: 1, azimuth: 0, altitude: .pi / 2)
+            }
+            return PKStroke(ink: ink, path: PKStrokePath(controlPoints: samples, creationDate: Date()))
+        }
+
+        // An oval band and a faceted stone, represented as editable vector strokes.
+        let band = (0...72).map { i -> CGPoint in
+            let angle = CGFloat(i) * 2 * .pi / 72
+            return CGPoint(x: cx + side * 0.32 * cos(angle), y: cy + side * 0.30 * sin(angle) + side * 0.10)
+        }
+        let top = CGPoint(x: cx, y: cy - side * 0.46)
+        let left = CGPoint(x: cx - side * 0.19, y: cy - side * 0.30)
+        let right = CGPoint(x: cx + side * 0.19, y: cy - side * 0.30)
+        let bottom = CGPoint(x: cx, y: cy - side * 0.08)
+        let additions = [stroke(band), stroke([top, left, bottom, right, top]),
+                         stroke([left, right]), stroke([top, bottom])]
+        canvas.drawing = PKDrawing(strokes: canvas.drawing.strokes + additions)
+    }
     
     @IBAction func mSelectConcept(_ sender: UIButton) {
         getSketchURL()

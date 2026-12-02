@@ -9,6 +9,58 @@
 import AppIntents
 
 @available(iOS 16.0, *)
+enum GISDesignTextField: String, AppEnum {
+    case concept, engraving
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Design Text Field")
+    static var caseDisplayRepresentations: [GISDesignTextField: DisplayRepresentation] = [
+        .concept: "Concept", .engraving: "Engraving"
+    ]
+}
+
+@available(iOS 16.0, *)
+struct EnterGISDesignTextIntent: GISForegroundIntent {
+    static var title: LocalizedStringResource = "Enter Custom Design Text"
+    @Parameter(title: "Field", requestValueDialog: "Concept or engraving?") var field: GISDesignTextField
+    @Parameter(title: "Text", requestValueDialog: "What text would you like to enter?") var text: String
+    static var parameterSummary: some ParameterSummary { Summary("Enter \(\.$text) in \(\.$field)") }
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await GISIntentRouter.enterDesignText(text, field: field.rawValue)
+        return .result(dialog: "Entered the text. Please review it in GIS.")
+    }
+}
+
+@available(iOS 16.0, *)
+enum GISDesignSection: String, AppEnum {
+    case concept, sketch, picture, engraving
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Design Section")
+    static var caseDisplayRepresentations: [GISDesignSection: DisplayRepresentation] = [
+        .concept: "Concept", .sketch: "Sketch", .picture: "Picture", .engraving: "Engraving"
+    ]
+}
+
+@available(iOS 16.0, *)
+struct OpenGISDesignSectionIntent: GISForegroundIntent {
+    static var title: LocalizedStringResource = "Open Custom Design Section"
+    @Parameter(title: "Section", requestValueDialog: "Which design section?") var section: GISDesignSection
+    static var parameterSummary: some ParameterSummary { Summary("Open \(\.$section) in custom design") }
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await GISIntentRouter.openDesignSection(section.rawValue)
+        return .result(dialog: "Opened the design section.")
+    }
+}
+
+@available(iOS 16.0, *)
+struct DrawRingSketchIntent: GISForegroundIntent {
+    static var title: LocalizedStringResource = "Draw a Ring Sketch"
+    static var description = IntentDescription("Add a simple diamond ring sketch to the open GIS sketch canvas.")
+
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await GISIntentRouter.drawRingSketch()
+        return .result(dialog: "Added a simple diamond ring sketch.")
+    }
+}
+
+@available(iOS 16.0, *)
 enum GISVoiceModule: String, AppEnum {
     case customOrder, exchange, pos, refund, giftVoucher, customer
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "GIS Module")
@@ -147,6 +199,15 @@ struct StartStockTakeIntent: GISForegroundIntent {
 @available(iOS 16.4, *)
 struct GISAppShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
+        AppShortcut(intent: EnterGISDesignTextIntent(),
+                    phrases: ["Enter design text in \(.applicationName)"],
+                    shortTitle: "Design Text", systemImageName: "text.cursor")
+        AppShortcut(intent: OpenGISDesignSectionIntent(),
+                    phrases: ["Open \(\.$section) design in \(.applicationName)"],
+                    shortTitle: "Design Section", systemImageName: "square.grid.2x2")
+        AppShortcut(intent: DrawRingSketchIntent(),
+                    phrases: ["Draw a ring in \(.applicationName)", "Sketch a ring in \(.applicationName)"],
+                    shortTitle: "Sketch a Ring", systemImageName: "pencil.tip")
         AppShortcut(intent: OpenGISModuleIntent(),
                     phrases: ["Open \(\.$module) in \(.applicationName)", "Open a module in \(.applicationName)"],
                     shortTitle: "Open Module", systemImageName: "square.grid.2x2")

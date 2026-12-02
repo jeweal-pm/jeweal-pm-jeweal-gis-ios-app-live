@@ -11,6 +11,9 @@ import UIKit
 enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
     case notSignedIn
     case returnHome
+    case openSketch
+    case fieldNotEmpty
+    case emptyText
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -18,6 +21,12 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
             return "Please sign in to GIS first."
         case .returnHome:
             return "Please return to the GIS home screen before opening another module."
+        case .openSketch:
+            return "Please open the Sketch page in a custom order first."
+        case .fieldNotEmpty:
+            return "This field already contains text. Please edit it in GIS."
+        case .emptyText:
+            return "Please provide text to enter."
         }
     }
 }
@@ -68,6 +77,56 @@ enum GISIntentRouter {
     static func openStockTake() async throws {
         print("GIS Siri: open stock take")
         try await readySceneDelegate().navigateToStockTake(with: "")
+    }
+
+    static func drawRingSketch() async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              let design = nav.topViewController as? CustomDesign,
+              design.presentedViewController == nil, design.mPage == 1,
+              design.mCanvasView.window != nil else { throw GISIntentError.openSketch }
+        design.drawVoiceRingSketch()
+    }
+
+    static func openDesignSection(_ section: String) async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              let design = nav.topViewController as? CustomDesign,
+              design.presentedViewController == nil, design.view.window != nil else {
+            throw GISIntentError.openSketch
+        }
+        let sender = UIButton(type: .system)
+        switch section {
+        case "concept": design.mSelectConcept(sender)
+        case "sketch": design.mSelectSketch(sender)
+        case "picture": design.mSelectPicture(sender)
+        case "engraving": design.mSelectEngraving(sender)
+        default: throw GISIntentError.openSketch
+        }
+    }
+
+    static func enterDesignText(_ text: String, field: String) async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              let design = nav.topViewController as? CustomDesign,
+              design.presentedViewController == nil, design.view.window != nil else {
+            throw GISIntentError.openSketch
+        }
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { throw GISIntentError.emptyText }
+        if field == "concept" {
+            guard (design.mConcept.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw GISIntentError.fieldNotEmpty }
+            design.mSelectConcept(UIButton(type: .system))
+            design.mConcept.text = value
+            design.mConcept.delegate?.textViewDidChange?(design.mConcept)
+        } else if field == "engraving" {
+            guard (design.mEngraveText.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw GISIntentError.fieldNotEmpty }
+            design.mSelectEngraving(UIButton(type: .system))
+            design.mEngraveText.text = value
+            design.mEngraveText.sendActions(for: .editingChanged)
+        } else {
+            throw GISIntentError.openSketch
+        }
     }
 
     private static func homeNavigation() async throws -> (UINavigationController, HomePage) {
