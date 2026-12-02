@@ -400,11 +400,12 @@ class CustomDesign: UIViewController,
     }
 
     /// Adds editable PencilKit strokes; never replaces the customer's existing sketch.
-    func drawVoiceRingSketch() {
+    @discardableResult
+    func drawVoiceRingSketch() -> Bool {
         let canvas = mCanvasView!
         let visible = CGRect(origin: canvas.contentOffset, size: canvas.bounds.size)
         let side = min(visible.width, visible.height) * 0.55
-        guard side > 20 else { return }
+        guard side > 20 else { return false }
         let cx = visible.midX
         let cy = visible.midY
         let ink = PKInk(.pen, color: .black)
@@ -429,7 +430,16 @@ class CustomDesign: UIViewController,
         let bottom = CGPoint(x: cx, y: cy - side * 0.08)
         let additions = [stroke(band), stroke([top, left, bottom, right, top]),
                          stroke([left, right]), stroke([top, bottom])]
-        canvas.drawing = PKDrawing(strokes: canvas.drawing.strokes + additions)
+        let previousDrawing = canvas.drawing
+        let updatedDrawing = PKDrawing(strokes: previousDrawing.strokes + additions)
+        canvas.undoManager?.registerUndo(withTarget: canvas) { target in
+            let currentDrawing = target.drawing
+            target.drawing = previousDrawing
+            target.undoManager?.registerUndo(withTarget: target) { $0.drawing = currentDrawing }
+        }
+        canvas.undoManager?.setActionName("Draw Ring")
+        canvas.drawing = updatedDrawing
+        return true
     }
     
     @IBAction func mSelectConcept(_ sender: UIButton) {

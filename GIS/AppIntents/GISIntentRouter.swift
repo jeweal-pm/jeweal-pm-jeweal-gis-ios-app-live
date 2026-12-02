@@ -14,6 +14,7 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
     case openSketch
     case fieldNotEmpty
     case emptyText
+    case canvasNotReady
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -27,6 +28,8 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
             return "This field already contains text. Please edit it in GIS."
         case .emptyText:
             return "Please provide text to enter."
+        case .canvasNotReady:
+            return "The sketch canvas is not ready. Please try again."
         }
     }
 }
@@ -85,7 +88,7 @@ enum GISIntentRouter {
               let design = nav.topViewController as? CustomDesign,
               design.presentedViewController == nil, design.mPage == 1,
               design.mCanvasView.window != nil else { throw GISIntentError.openSketch }
-        design.drawVoiceRingSketch()
+        guard design.drawVoiceRingSketch() else { throw GISIntentError.canvasNotReady }
     }
 
     static func openDesignSection(_ section: String) async throws {
