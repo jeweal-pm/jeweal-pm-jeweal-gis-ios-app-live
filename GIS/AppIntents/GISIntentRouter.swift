@@ -44,15 +44,15 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
         case .sketchDescriptionEmpty:
             return "I did not receive a description. Please try saying, a ring with three round blue diamonds."
         case .unsupportedJewelryType:
-            return "I can currently sketch only a ring, bracelet, pendant, necklace, or brooch. Please choose one, for example, a ring with three round blue diamonds."
+            return "I can currently sketch only a ring, bracelet, bangle, pendant, necklace, brooch, earring, or cufflink. Please choose one, for example, a ring with three round blue diamonds."
         case .unsupportedStoneCount:
             return "I can currently draw between one and five stones. Please try a number in that range, for example, a ring with three round blue diamonds."
         case .unsupportedStoneShape:
-            return "I cannot draw that stone shape yet. Please use round, square, diamond, oval, heart, pear, or marquise, for example, a ring with three round blue diamonds."
+            return "I cannot draw that stone shape yet. Please use round, square, diamond, oval, heart, pear, marquise, princess, cushion, emerald, radiant, asscher, or trillion, for example, a ring with three round blue diamonds."
         case .unsupportedStoneColor:
             return "I cannot use that color in this sketch yet. Please choose black, blue, red, green, yellow, pink, or purple, for example, a ring with three round blue diamonds."
         case .unsupportedSketchDescription:
-            return "I could not understand all the details in that description. I can currently draw a simple ring, bracelet, pendant, necklace, or brooch with up to five stones. Please try, a ring with three round blue diamonds."
+            return "I could not understand all the details in that description. I can currently draw a simple ring, bracelet, bangle, pendant, necklace, brooch, earring, or cufflink, with one to five stones. Shapes include round, oval, heart, pear, marquise, square, diamond, princess, cushion, emerald, radiant, asscher, and trillion. Colors include black, blue, red, green, yellow, pink, and purple. Metals include gold, silver, rose gold, and white gold. Please try, a ring with three round blue diamonds."
         case .openPOS:
             return "Please open the POS cart first and close any open dialog."
         case .wrongPage:
