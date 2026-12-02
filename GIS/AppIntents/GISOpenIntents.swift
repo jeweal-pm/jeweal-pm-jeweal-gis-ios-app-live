@@ -9,6 +9,18 @@
 import AppIntents
 
 @available(iOS 16.0, *)
+struct ActivateGISVisibleButtonIntent: GISForegroundIntent {
+    static var title: LocalizedStringResource = "Press a Button in GIS"
+    static var description = IntentDescription("Find a uniquely named visible button on Inventory, POS, or Catalog and ask for confirmation before pressing it.")
+    @Parameter(title: "Button", requestValueDialog: "Which button would you like to press?") var button: String
+    static var parameterSummary: some ParameterSummary { Summary("Press \(\.$button) in GIS") }
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await GISIntentRouter.confirmVisibleButton(button)
+        return .result(dialog: "Please review and confirm the action in GIS.")
+    }
+}
+
+@available(iOS 16.0, *)
 enum GISCustomerTextField: String, AppEnum {
     case firstName, middleName, lastName, phone, email, city, province, postalCode
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Customer Field")

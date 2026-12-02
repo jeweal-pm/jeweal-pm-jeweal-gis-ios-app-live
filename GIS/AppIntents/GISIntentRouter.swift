@@ -18,6 +18,7 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
     case openPOS
     case wrongPage
     case searchUnavailable
+    case buttonNotUnique
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -39,6 +40,8 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
             return "Please open the corresponding GIS page and close any open dialog first."
         case .searchUnavailable:
             return "Please switch to Catalog and wait for the current search to finish."
+        case .buttonNotUnique:
+            return "I could not find one available button with that name on this page."
         }
     }
 }
@@ -119,6 +122,52 @@ enum GISIntentRouter {
         case "viewParkedSales": cart.mViewPark(sender)
         default: throw GISIntentError.openPOS
         }
+    }
+
+    static func confirmVisibleButton(_ name: String) async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              nav.presentedViewController == nil, let top = nav.topViewController else { throw GISIntentError.wrongPage }
+        let page = (top as? UITabBarController)?.selectedViewController ?? top
+        guard page is PosCart || page is POSCatalog || page is POSAddToCart || page is InventoryPage,
+              page.isViewLoaded, let window = page.view.window, page.presentedViewController == nil else {
+            throw GISIntentError.wrongPage
+        }
+        let wanted = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !wanted.isEmpty else { throw GISIntentError.emptyText }
+
+        func matchingButtons(_ view: UIView) -> [UIButton] {
+            guard !view.isHidden, view.alpha > 0.01, view.isUserInteractionEnabled else { return [] }
+            var matches = view.subviews.flatMap { matchingButtons($0) }
+            guard let button = view as? UIButton, button.isEnabled, button.window === window,
+                  button.actions(forTarget: nil, forControlEvent: .touchUpInside) != nil || !button.allTargets.isEmpty else { return matches }
+            let names = [button.accessibilityLabel, button.currentTitle].compactMap {
+                $0?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            }
+            let center = button.convert(CGPoint(x: button.bounds.midX, y: button.bounds.midY), to: window)
+            guard names.contains(wanted), window.bounds.contains(center),
+                  let hit = window.hitTest(center, with: nil), hit === button || hit.isDescendant(of: button) else { return matches }
+            matches.append(button)
+            return matches
+        }
+        let matches = matchingButtons(page.view)
+        guard matches.count == 1, let button = matches.first else { throw GISIntentError.buttonNotUnique }
+        let prompt = UIAlertController(title: "Press \(name)?", message: "Confirm this action in GIS.", preferredStyle: .alert)
+        prompt.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        prompt.addAction(UIAlertAction(title: "Confirm", style: .default) { [weak button, weak page, weak window, weak nav] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                guard let button = button, let page = page, let window = window, let nav = nav,
+                      let top = nav.topViewController,
+                      ((top as? UITabBarController)?.selectedViewController ?? top) === page,
+                      page.view.window === window, button.window === window, button.isEnabled,
+                      !button.isHidden, nav.presentedViewController == nil,
+                      page.presentedViewController == nil else { return }
+                let point = button.convert(CGPoint(x: button.bounds.midX, y: button.bounds.midY), to: window)
+                guard let hit = window.hitTest(point, with: nil), hit === button || hit.isDescendant(of: button) else { return }
+                button.sendActions(for: .touchUpInside)
+            }
+        })
+        page.present(prompt, animated: true)
     }
 
     static func openPageTool(_ tool: String) async throws {
