@@ -369,16 +369,13 @@ struct GISAppShortcuts: AppShortcutsProvider {
         AppShortcut(intent: SearchGISStockIDIntent(),
                     phrases: ["Search stock ID in \(.applicationName)", "Find stock ID in \(.applicationName)"],
                     shortTitle: "Search Stock ID", systemImageName: "barcode.viewfinder")
-        // Phrases without an item let Siri ask "Which item?"; phrases with an item only
-        // match items Siri already knows (recent items), so both forms are offered.
+        // The button name is collected by Siri after the shortcut is invoked.
+        // The app asks for confirmation and only accepts one visible match.
         AppShortcut(
-            intent: OpenItemQuickViewIntent(),
-            phrases: ["Quick view in \(.applicationName)",
-                      "Open quick view in \(.applicationName)",
-                      "Open \(\.$item) in \(.applicationName)",
-                      "Quick view \(\.$item) in \(.applicationName)"],
-            shortTitle: "Quick View",
-            systemImageName: "magnifyingglass"
+            intent: ActivateGISVisibleButtonIntent(),
+            phrases: ["Press a button in \(.applicationName)"],
+            shortTitle: "Press a Button",
+            systemImageName: "hand.tap"
         )
         AppShortcut(
             intent: OpenItemInventoryIntent(),
