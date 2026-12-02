@@ -181,7 +181,7 @@ extension UIViewController {
 enum IPadColumn {
     static let sideFraction: CGFloat = 0.115
     /// Pages that already lay themselves out for the iPad keep their own layout.
-    static let excluded: Set<String> = ["LoginController", "LoginWithPin", "SplashController", "WelcomePage", "HomePage", "ProductStoneEdit"]
+    static let excluded: Set<String> = ["LoginController", "LoginWithPin", "SplashController", "WelcomePage", "HomePage"]
     private static var installed = false
 
     static func install() {
