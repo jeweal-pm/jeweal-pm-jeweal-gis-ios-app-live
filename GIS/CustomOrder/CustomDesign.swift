@@ -20,6 +20,33 @@ struct GISJewelryDescription {
     let stoneShape: String
     let stoneColor: String
 
+    enum UnsupportedReason {
+        case empty, jewelryType, stoneCount, stoneShape, stoneColor, format
+    }
+
+    // Report a specific known limitation only when it is present in the description.
+    static func unsupportedReason(_ description: String) -> UnsupportedReason {
+        let text = description.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty { return .empty }
+        let words = text.components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
+        let wordSet = Set(words)
+        if wordSet.isDisjoint(with: ["ring", "bracelet", "pendant"]) { return .jewelryType }
+        let largeCounts: Set<String> = ["zero", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+        let descriptors: Set<String> = ["round", "square", "diamond", "oval", "heart", "pear", "marquise", "princess", "black", "blue", "red", "green", "yellow", "purple", "pink", "white", "orange", "brown"]
+        let stones: Set<String> = ["diamond", "diamonds", "stone", "stones", "gem", "gems"]
+        for (index, word) in words.enumerated() {
+            let outOfRange = largeCounts.contains(word) || (Int(word).map { $0 < 1 || $0 > 5 } ?? false)
+            guard outOfRange else { continue }
+            for next in words.dropFirst(index + 1).prefix(3) {
+                if stones.contains(next) { return .stoneCount }
+                if !descriptors.contains(next) { break }
+            }
+        }
+        if !wordSet.isDisjoint(with: ["oval", "heart", "pear", "marquise", "princess"]) { return .stoneShape }
+        if !wordSet.isDisjoint(with: ["purple", "pink", "white", "orange", "brown"]) { return .stoneColor }
+        return .format
+    }
+
     static func parse(_ description: String) -> GISJewelryDescription? {
         let text = description.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         let pattern = #"^(?:(?:draw|sketch|create)\s+)?(?:(?:a|an)\s+)?(ring|bracelet|pendant)(?:\s+with\s+(?:(one|two|three|four|five|[1-5])\s+)?(?:(round|square|diamond)\s+)?(?:(black|blue|red|green|yellow)\s+)?(diamonds?|stones?|gems?))?[.!]?$"#

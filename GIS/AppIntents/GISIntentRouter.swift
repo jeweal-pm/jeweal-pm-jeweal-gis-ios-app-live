@@ -15,6 +15,11 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
     case fieldNotEmpty
     case emptyText
     case canvasNotReady
+    case sketchDescriptionEmpty
+    case unsupportedJewelryType
+    case unsupportedStoneCount
+    case unsupportedStoneShape
+    case unsupportedStoneColor
     case unsupportedSketchDescription
     case openPOS
     case wrongPage
@@ -36,8 +41,18 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
             return "Please provide text to enter."
         case .canvasNotReady:
             return "The sketch canvas is not ready. Please try again."
+        case .sketchDescriptionEmpty:
+            return "I did not receive a description. Please try saying, a ring with three round blue diamonds."
+        case .unsupportedJewelryType:
+            return "I can currently sketch only a ring, bracelet, or pendant. Please choose one, for example, a ring with three round blue diamonds."
+        case .unsupportedStoneCount:
+            return "I can currently draw between one and five stones. Please try a number in that range, for example, a ring with three round blue diamonds."
+        case .unsupportedStoneShape:
+            return "I cannot draw that stone shape yet. Please use round, square, or diamond, for example, a ring with three round blue diamonds."
+        case .unsupportedStoneColor:
+            return "I cannot use that color in this sketch yet. Please choose black, blue, red, green, or yellow, for example, a ring with three round blue diamonds."
         case .unsupportedSketchDescription:
-            return "Please describe a ring, bracelet, or pendant with up to five round, square, or diamond-shaped stones. For example, a ring with three round blue diamonds."
+            return "I could not understand all the details in that description. I can currently draw a simple ring, bracelet, or pendant with up to five round, square, or diamond-shaped stones. Please try, a ring with three round blue diamonds."
         case .openPOS:
             return "Please open the POS cart first and close any open dialog."
         case .wrongPage:
@@ -666,7 +681,14 @@ enum GISIntentRouter {
 
     static func drawJewelryDescription(_ text: String) async throws {
         guard let description = GISJewelryDescription.parse(text) else {
-            throw GISIntentError.unsupportedSketchDescription
+            switch GISJewelryDescription.unsupportedReason(text) {
+            case .empty: throw GISIntentError.sketchDescriptionEmpty
+            case .jewelryType: throw GISIntentError.unsupportedJewelryType
+            case .stoneCount: throw GISIntentError.unsupportedStoneCount
+            case .stoneShape: throw GISIntentError.unsupportedStoneShape
+            case .stoneColor: throw GISIntentError.unsupportedStoneColor
+            case .format: throw GISIntentError.unsupportedSketchDescription
+            }
         }
         let scene = try await readySceneDelegate()
         guard let nav = scene.window?.rootViewController as? UINavigationController,
