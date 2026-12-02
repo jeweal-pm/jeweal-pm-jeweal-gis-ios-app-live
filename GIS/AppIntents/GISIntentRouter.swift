@@ -160,6 +160,7 @@ enum GISIntentRouter {
         guard matches.count == 1, let index = matches.first,
               let row = cart.mCartData[index] as? NSDictionary,
               let cartID = row["custom_cart_id"] as? String, !cartID.isEmpty,
+              (action == "remove" || index < cart.mCartDataMaster.count),
               cart.mCartTable.cellForRow(at: IndexPath(row: index, section: 0)) != nil,
               ["increase", "decrease", "remove"].contains(action) else { throw GISIntentError.buttonNotUnique }
         let alert = UIAlertController(title: "Confirm item action", message: "\(action.capitalized) stock ID \(id)?", preferredStyle: .alert)
@@ -170,6 +171,7 @@ enum GISIntentRouter {
                       nav.topViewController === tabs, tabs.selectedViewController === cart,
                       nav.presentedViewController == nil, cart.presentedViewController == nil,
                       index < cart.mCartData.count,
+                      (action == "remove" || index < cart.mCartDataMaster.count),
                       let current = cart.mCartData[index] as? NSDictionary,
                       current["custom_cart_id"] as? String == cartID,
                       current["stock_id"] as? String == row["stock_id"] as? String,
