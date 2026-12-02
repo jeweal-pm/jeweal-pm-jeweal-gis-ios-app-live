@@ -525,28 +525,14 @@ struct GISAppShortcuts: AppShortcutsProvider {
             shortTitle: "Press a Button",
             systemImageName: "hand.tap"
         )
-        AppShortcut(
-            intent: OpenItemInventoryIntent(),
-            phrases: ["Search inventory in \(.applicationName)",
-                      "Open inventory in \(.applicationName)",
-                      "Inventory \(\.$item) in \(.applicationName)"],
-            shortTitle: "Inventory",
-            systemImageName: "shippingbox"
-        )
-        AppShortcut(
-            intent: OpenItemCatalogIntent(),
-            phrases: ["Search catalog in \(.applicationName)",
-                      "Open catalog in \(.applicationName)",
-                      "Catalog \(\.$item) in \(.applicationName)"],
-            shortTitle: "Catalog",
-            systemImageName: "book"
-        )
-        AppShortcut(
-            intent: StartStockTakeIntent(),
-            phrases: ["Start stock take in \(.applicationName)",
-                      "Stock take in \(.applicationName)"],
-            shortTitle: "Stock Take",
-            systemImageName: "checklist"
-        )
+        AppShortcut(intent: SearchGISInventoryIntent(),
+                    phrases: ["Search inventory in \(.applicationName)"],
+                    shortTitle: "Search Inventory", systemImageName: "shippingbox")
+        AppShortcut(intent: OpenGISPageToolIntent(),
+                    phrases: ["Open a tool in \(.applicationName)", "Open \(\.$tool) in \(.applicationName)"],
+                    shortTitle: "Open GIS Tool", systemImageName: "square.grid.2x2")
+        AppShortcut(intent: PerformGISPOSActionIntent(),
+                    phrases: ["Open a POS tool in \(.applicationName)", "Open \(\.$action) in \(.applicationName)"],
+                    shortTitle: "POS Tool", systemImageName: "cart")
     }
 }
