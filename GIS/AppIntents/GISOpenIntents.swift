@@ -9,6 +9,18 @@
 import AppIntents
 
 @available(iOS 16.0, *)
+struct SetGISInventoryItemIntent: GISForegroundIntent {
+    static var title: LocalizedStringResource = "Select Inventory Item"
+    @Parameter(title: "Stock ID", requestValueDialog: "What is the stock ID?") var stockID: String
+    @Parameter(title: "Action", requestValueDialog: "Select or deselect?") var action: GISFilterItemChoice
+    static var parameterSummary: some ParameterSummary { Summary("\(\.$action) stock ID \(\.$stockID)") }
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await GISIntentRouter.setInventoryItem(stockID, selected: action == .select)
+        return .result(dialog: "Updated the inventory selection. Please review it in GIS.")
+    }
+}
+
+@available(iOS 16.0, *)
 enum GISCatalogItemAction: String, AppEnum {
     case view, addToCart, toggleWishlist
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Catalog Item Action")

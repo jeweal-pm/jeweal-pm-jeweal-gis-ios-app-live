@@ -124,6 +124,31 @@ enum GISIntentRouter {
         try await readySceneDelegate().navigateToStockTake(with: "")
     }
 
+    static func setInventoryItem(_ stockID: String, selected: Bool) async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              nav.presentedViewController == nil, let top = nav.topViewController else { throw GISIntentError.wrongPage }
+        let page = (top as? UITabBarController)?.selectedViewController ?? top
+        guard let inventory = page as? InventoryPage, inventory.isViewLoaded,
+              inventory.view.window != nil, inventory.presentedViewController == nil,
+              inventory.mTYPE != "S", !inventory.mMyInventoryTableView.isHidden else { throw GISIntentError.wrongPage }
+        let value = stockID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { throw GISIntentError.emptyText }
+        let matches = inventory.mInventoryData.enumerated().compactMap { index, item -> Int? in
+            guard let row = item as? NSDictionary, let id = row["stock_id"] as? String,
+                  id.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(value) == .orderedSame else { return nil }
+            return index
+        }
+        guard matches.count == 1, let index = matches.first,
+              let row = inventory.mInventoryData[index] as? NSDictionary,
+              let status = row["status_type"] as? String,
+              ["stock", "warehouse", "reserve", "custom_order"].contains(status) else { throw GISIntentError.buttonNotUnique }
+        let path = IndexPath(row: index, section: 0)
+        guard inventory.mSelectedInventoryIndex.contains(path) != selected else { return }
+        inventory.tableView(inventory.mMyInventoryTableView, didSelectRowAt: path)
+        guard inventory.mSelectedInventoryIndex.contains(path) == selected else { throw GISIntentError.wrongPage }
+    }
+
     static func performPOSAction(_ action: String) async throws {
         let scene = try await readySceneDelegate()
         guard let nav = scene.window?.rootViewController as? UINavigationController,
