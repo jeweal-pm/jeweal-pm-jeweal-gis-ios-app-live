@@ -29,7 +29,7 @@ struct GISJewelryDescription {
 
     // Report a specific known limitation only when it is present in the description.
     static func unsupportedReason(_ description: String) -> UnsupportedReason {
-        let text = description.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = description.folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX")).lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty { return .empty }
         let words = text.components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
         let wordSet = Set(words)
@@ -47,14 +47,14 @@ struct GISJewelryDescription {
         }
         if !wordSet.isDisjoint(with: ["kite", "hexagon"]) { return .stoneShape }
         if !wordSet.isDisjoint(with: ["orange", "brown"]) || (wordSet.contains("white") && !text.contains("white gold")) { return .stoneColor }
-        if !wordSet.isDisjoint(with: ["invisible", "bar", "gypsy"]) { return .setting }
+        if !wordSet.isDisjoint(with: ["invisible", "gypsy"]) { return .setting }
         if wordSet.contains("pattern") { return .pattern }
         return .format
     }
 
     static func parse(_ description: String) -> GISJewelryDescription? {
-        let text = description.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
-        let pattern = #"^(?:(?:draw|sketch|create)\s+)?(?:(?:a|an)\s+)?(?:(gold|silver|rose gold|white gold)\s+)?(ring|bracelet|bangle|pendant|necklace|brooch|earring|earrings|cufflink|cufflinks)(?:\s+with\s+(?:(one|two|three|four|five|six|seven|eight|nine|ten|10|[1-9])\s+)?(?:(round|square|diamond|oval|heart|pear|marquise|princess|cushion|emerald|radiant|asscher|trillion|baguette|octagon)\s+)?(?:(black|blue|red|green|yellow|pink|purple)\s+)?(diamonds?|stones?|gems?))?(?:\s+in\s+(?:a\s+)?(halo|bezel|prong|channel|pave|tension|flush)\s+setting)?(?:\s+with\s+(?:a\s+)?(floral|leaf|twist)\s+pattern)?[.!]?$"#
+        let text = description.folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX")).lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        let pattern = #"^(?:(?:draw|sketch|create)\s+)?(?:(?:a|an)\s+)?(?:(gold|silver|rose gold|white gold)\s+)?(ring|bracelet|bangle|pendant|necklace|brooch|earring|earrings|cufflink|cufflinks)(?:\s+with\s+(?:(one|two|three|four|five|six|seven|eight|nine|ten|10|[1-9])\s+)?(?:(round|square|diamond|oval|heart|pear|marquise|princess|cushion|emerald|radiant|asscher|trillion|baguette|octagon)\s+)?(?:(black|blue|red|green|yellow|pink|purple)\s+)?(diamonds?|stones?|gems?))?(?:\s+in\s+(?:a\s+)?(halo|bezel|prong|channel|pave|tension|flush|bar)\s+setting)?(?:\s+with\s+(?:a\s+)?(floral|leaf|twist|wave|star|chevron|dotted)\s+pattern)?[.!]?$"#
         guard let regex = try? NSRegularExpression(pattern: pattern),
               let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
         func group(_ index: Int) -> String? {
@@ -544,6 +544,29 @@ class CustomDesign: UIViewController,
                         }
                         additions.append(stroke(points, color: metalColor))
                     }
+                case "wave":
+                    let points = (0...32).map { step in
+                        let t = CGFloat(step) / 32
+                        return CGPoint(x: px + r * sin(t * .pi * 2), y: py - r * 1.8 + t * r * 3.6)
+                    }
+                    additions.append(stroke(points, color: metalColor))
+                case "star":
+                    let points = (0...10).map { step in
+                        let angle = CGFloat(step) * .pi / 5 - .pi / 2
+                        let size = step.isMultiple(of: 2) ? r * 1.4 : r * 0.6
+                        return CGPoint(x: px + size * cos(angle), y: py + size * sin(angle))
+                    }
+                    additions.append(stroke(points, color: metalColor))
+                case "chevron":
+                    for offset in [CGFloat(-0.7), CGFloat(0.4)] {
+                        additions.append(stroke([CGPoint(x: px-r, y: py+r*offset-r*0.45),
+                                                 CGPoint(x: px, y: py+r*offset+r*0.45),
+                                                 CGPoint(x: px+r, y: py+r*offset-r*0.45)], color: metalColor))
+                    }
+                case "dotted":
+                    for dot in -2...2 {
+                        additions.append(stroke(oval(px, py + CGFloat(dot) * r * 0.7, r * 0.22, r * 0.22), color: metalColor))
+                    }
                 default: break
                 }
             }
@@ -613,6 +636,11 @@ class CustomDesign: UIViewController,
                 for dy in [CGFloat(-1), CGFloat(1)] {
                     additions.append(stroke([CGPoint(x: x-radius * 1.3, y: stoneY+dy*radius * 1.35),
                                              CGPoint(x: x+radius * 1.3, y: stoneY+dy*radius * 1.35)], color: metalColor))
+                }
+            case "bar":
+                for dx in [CGFloat(-1), CGFloat(1)] {
+                    additions.append(stroke([CGPoint(x: x+dx*radius*1.25, y: stoneY-radius*1.2),
+                                             CGPoint(x: x+dx*radius*1.25, y: stoneY+radius*1.2)], color: metalColor))
                 }
             case "tension":
                 for dx in [CGFloat(-1), CGFloat(1)] {
