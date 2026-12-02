@@ -13,6 +13,31 @@ import RSSelectionMenu
 import Alamofire
 import IQKeyboardManagerSwift
 
+// Deliberately accepts only details the local sketch renderer can draw.
+struct GISJewelryDescription {
+    let kind: String
+    let stoneCount: Int
+    let stoneShape: String
+    let stoneColor: String
+
+    static func parse(_ description: String) -> GISJewelryDescription? {
+        let text = description.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        let pattern = #"^(?:(?:draw|sketch|create)\s+)?(?:(?:a|an)\s+)?(ring|bracelet|pendant)(?:\s+with\s+(?:(one|two|three|four|five|[1-5])\s+)?(?:(round|square|diamond)\s+)?(?:(black|blue|red|green|yellow)\s+)?(diamonds?|stones?|gems?))?[.!]?$"#
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
+        func group(_ index: Int) -> String? {
+            guard let range = Range(match.range(at: index), in: text) else { return nil }
+            return String(text[range])
+        }
+        guard let kind = group(1) else { return nil }
+        let number = group(2)
+        let counts = ["one": 1, "two": 2, "three": 3, "four": 4, "five": 5]
+        let count = number.flatMap { counts[$0] ?? Int($0) } ?? (group(5) == nil && kind != "ring" ? 0 : 1)
+        return GISJewelryDescription(kind: kind, stoneCount: count,
+                                     stoneShape: group(3) ?? "diamond", stoneColor: group(4) ?? "black")
+    }
+}
+
 class PictureCell:UICollectionViewCell {
     
     @IBOutlet weak var mImageView: UIImageView!
@@ -399,58 +424,65 @@ class CustomDesign: UIViewController,
         addPencilKit()
     }
 
-    /// Adds editable PencilKit strokes; never replaces the customer's existing sketch.
+    /// Adds editable PencilKit strokes without replacing the existing drawing.
     @discardableResult
     func drawVoiceJewelrySketch(_ kind: String) -> Bool {
-        let canvas = mCanvasView!
+        guard let description = GISJewelryDescription.parse(kind) else { return false }
+        return drawVoiceJewelrySketch(description)
+    }
+
+    @discardableResult
+    func drawVoiceJewelrySketch(_ description: GISJewelryDescription) -> Bool {
+        guard let canvas = mCanvasView else { return false }
         let visible = CGRect(origin: canvas.contentOffset, size: canvas.bounds.size)
         let side = min(visible.width, visible.height) * 0.55
         guard side > 20 else { return false }
-        let cx = visible.midX
-        let cy = visible.midY
-        let ink = PKInk(.pen, color: .black)
-
-        func stroke(_ points: [CGPoint]) -> PKStroke {
+        let cx = visible.midX, cy = visible.midY
+        let colors: [String: UIColor] = ["black": .black, "blue": .systemBlue, "red": .systemRed,
+                                         "green": .systemGreen, "yellow": .systemYellow]
+        func stroke(_ points: [CGPoint], color: UIColor = .black) -> PKStroke {
             let samples = points.enumerated().map { index, point in
                 PKStrokePoint(location: point, timeOffset: Double(index) * 0.01,
                               size: CGSize(width: 3, height: 3), opacity: 1,
                               force: 1, azimuth: 0, altitude: .pi / 2)
             }
-            return PKStroke(ink: ink, path: PKStrokePath(controlPoints: samples, creationDate: Date()))
+            return PKStroke(ink: PKInk(.pen, color: color),
+                            path: PKStrokePath(controlPoints: samples, creationDate: Date()))
         }
-
-        // An oval band and a faceted stone, represented as editable vector strokes.
-        let band = (0...72).map { i -> CGPoint in
-            let angle = CGFloat(i) * 2 * .pi / 72
-            return CGPoint(x: cx + side * 0.32 * cos(angle), y: cy + side * 0.30 * sin(angle) + side * 0.10)
-        }
-        let top = CGPoint(x: cx, y: cy - side * 0.46)
-        let left = CGPoint(x: cx - side * 0.19, y: cy - side * 0.30)
-        let right = CGPoint(x: cx + side * 0.19, y: cy - side * 0.30)
-        let bottom = CGPoint(x: cx, y: cy - side * 0.08)
-        let additions: [PKStroke]
-        switch kind {
-        case "ring":
-            additions = [stroke(band), stroke([top, left, bottom, right, top]),
-                         stroke([left, right]), stroke([top, bottom])]
-        case "bracelet":
-            let innerBand = (0...72).map { i -> CGPoint in
+        func oval(_ x: CGFloat, _ y: CGFloat, _ rx: CGFloat, _ ry: CGFloat) -> [CGPoint] {
+            (0...72).map { i in
                 let angle = CGFloat(i) * 2 * .pi / 72
-                return CGPoint(x: cx + side * 0.26 * cos(angle), y: cy + side * 0.24 * sin(angle) + side * 0.10)
+                return CGPoint(x: x + rx * cos(angle), y: y + ry * sin(angle))
             }
-            additions = [stroke(band), stroke(innerBand)]
+        }
+        var additions: [PKStroke] = []
+        switch description.kind {
+        case "ring", "bracelet":
+            additions.append(stroke(oval(cx, cy + side * 0.10, side * 0.32, side * 0.30)))
+            if description.kind == "bracelet" {
+                additions.append(stroke(oval(cx, cy + side * 0.10, side * 0.26, side * 0.24)))
+            }
         case "pendant":
-            let chain = (0...72).map { i -> CGPoint in
-                let angle = CGFloat(i) * 2 * .pi / 72
-                return CGPoint(x: cx + side * 0.32 * cos(angle), y: cy + side * 0.35 * sin(angle) - side * 0.10)
-            }
-            let stoneTop = CGPoint(x: cx, y: cy + side * 0.18)
-            let stoneLeft = CGPoint(x: cx - side * 0.13, y: cy + side * 0.31)
-            let stoneRight = CGPoint(x: cx + side * 0.13, y: cy + side * 0.31)
-            let stoneBottom = CGPoint(x: cx, y: cy + side * 0.46)
-            additions = [stroke(chain), stroke([stoneTop, stoneLeft, stoneBottom, stoneRight, stoneTop]),
-                         stroke([stoneLeft, stoneRight])]
+            additions.append(stroke(oval(cx, cy - side * 0.10, side * 0.32, side * 0.35)))
         default: return false
+        }
+        let count = description.stoneCount
+        let radius = side * (count <= 1 ? 0.13 : min(0.08, 0.26 / CGFloat(count)))
+        let stoneY = cy + side * (description.kind == "pendant" ? 0.34 : -0.27)
+        let color = colors[description.stoneColor] ?? .black
+        for index in 0..<count {
+            let x = cx + (CGFloat(index) - CGFloat(count - 1) / 2) * radius * 2.4
+            let points: [CGPoint]
+            switch description.stoneShape {
+            case "round": points = oval(x, stoneY, radius, radius)
+            case "square": points = [CGPoint(x: x-radius, y: stoneY-radius), CGPoint(x: x+radius, y: stoneY-radius),
+                                     CGPoint(x: x+radius, y: stoneY+radius), CGPoint(x: x-radius, y: stoneY+radius),
+                                     CGPoint(x: x-radius, y: stoneY-radius)]
+            default: points = [CGPoint(x: x, y: stoneY-radius), CGPoint(x: x-radius, y: stoneY),
+                               CGPoint(x: x, y: stoneY+radius), CGPoint(x: x+radius, y: stoneY),
+                               CGPoint(x: x, y: stoneY-radius)]
+            }
+            additions.append(stroke(points, color: color))
         }
         let previousDrawing = canvas.drawing
         let updatedDrawing = PKDrawing(strokes: previousDrawing.strokes + additions)
@@ -463,7 +495,7 @@ class CustomDesign: UIViewController,
         canvas.drawing = updatedDrawing
         return true
     }
-    
+
     @IBAction func mSelectConcept(_ sender: UIButton) {
         getSketchURL()
         

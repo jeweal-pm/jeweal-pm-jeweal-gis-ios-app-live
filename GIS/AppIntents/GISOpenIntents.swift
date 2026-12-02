@@ -309,6 +309,18 @@ struct DrawJewelrySketchIntent: GISForegroundIntent {
 }
 
 @available(iOS 16.0, *)
+struct DescribeGISJewelrySketchIntent: GISForegroundIntent {
+    static var title: LocalizedStringResource = "Describe a Jewelry Sketch"
+    static var description = IntentDescription("Draw a simple editable outline from a supported description. This does not generate an AI image.")
+    @Parameter(title: "Description", requestValueDialog: "Describe a ring, bracelet, or pendant. For example, a ring with three round blue diamonds.") var sketchDescription: String
+    static var parameterSummary: some ParameterSummary { Summary("Sketch \(.$sketchDescription)") }
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await GISIntentRouter.drawJewelryDescription(sketchDescription)
+        return .result(dialog: "Added a simple editable jewelry sketch to GIS.")
+    }
+}
+
+@available(iOS 16.0, *)
 enum GISDesignTextField: String, AppEnum {
     case concept, engraving
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Design Text Field")
@@ -506,8 +518,8 @@ struct GISAppShortcuts: AppShortcutsProvider {
         AppShortcut(intent: OpenGISDesignSectionIntent(),
                     phrases: ["Open \(\.$section) design in \(.applicationName)"],
                     shortTitle: "Design Section", systemImageName: "square.grid.2x2")
-        AppShortcut(intent: DrawJewelrySketchIntent(),
-                    phrases: ["Draw \(\.$jewelry) in \(.applicationName)", "Sketch jewelry in \(.applicationName)"],
+        AppShortcut(intent: DescribeGISJewelrySketchIntent(),
+                    phrases: ["Describe a jewelry sketch in \(.applicationName)", "Sketch jewelry in \(.applicationName)"],
                     shortTitle: "Sketch Jewelry", systemImageName: "pencil.tip")
         AppShortcut(intent: OpenGISModuleIntent(),
                     phrases: ["Open \(\.$module) in \(.applicationName)", "Open a module in \(.applicationName)"],

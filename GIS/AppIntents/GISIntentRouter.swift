@@ -15,6 +15,7 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
     case fieldNotEmpty
     case emptyText
     case canvasNotReady
+    case unsupportedSketchDescription
     case openPOS
     case wrongPage
     case searchUnavailable
@@ -35,6 +36,8 @@ enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
             return "Please provide text to enter."
         case .canvasNotReady:
             return "The sketch canvas is not ready. Please try again."
+        case .unsupportedSketchDescription:
+            return "Please describe a ring, bracelet, or pendant with up to five round, square, or diamond-shaped stones. For example, a ring with three round blue diamonds."
         case .openPOS:
             return "Please open the POS cart first and close any open dialog."
         case .wrongPage:
@@ -659,6 +662,18 @@ enum GISIntentRouter {
               design.presentedViewController == nil, design.mPage == 1,
               design.mCanvasView.window != nil else { throw GISIntentError.openSketch }
         guard design.drawVoiceJewelrySketch(kind) else { throw GISIntentError.canvasNotReady }
+    }
+
+    static func drawJewelryDescription(_ text: String) async throws {
+        guard let description = GISJewelryDescription.parse(text) else {
+            throw GISIntentError.unsupportedSketchDescription
+        }
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              let design = nav.topViewController as? CustomDesign,
+              design.presentedViewController == nil, design.mPage == 1,
+              design.mCanvasView.window != nil else { throw GISIntentError.openSketch }
+        guard design.drawVoiceJewelrySketch(description) else { throw GISIntentError.canvasNotReady }
     }
 
     static func openDesignSection(_ section: String) async throws {
