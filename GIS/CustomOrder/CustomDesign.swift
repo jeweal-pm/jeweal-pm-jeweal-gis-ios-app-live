@@ -154,15 +154,6 @@ enum GISJewelrySketchRenderer {
             arc(x, y, rx, ry, 0, 2 * .pi, rot: rot)
         }
 
-        func sparkle(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) {
-            let c = UIColor(red: 0.42, green: 0.55, blue: 0.80, alpha: 1)
-            line([CGPoint(x: x - r, y: y), CGPoint(x: x + r, y: y)], c, 3.0)
-            line([CGPoint(x: x, y: y - r), CGPoint(x: x, y: y + r)], c, 3.0)
-            let q = r * 0.5
-            line([CGPoint(x: x - q, y: y - q), CGPoint(x: x + q, y: y + q)], c, 1.8)
-            line([CGPoint(x: x - q, y: y + q), CGPoint(x: x + q, y: y - q)], c, 1.8)
-        }
-
         // MARK: gemstones
 
         func gem(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) {
@@ -360,7 +351,6 @@ enum GISJewelrySketchRenderer {
             }
             let mr = min(T * 0.5, 0.04)
             for sx in [CGFloat(-1), CGFloat(1)] { motif(c.x + sx * (R - T / 2), c.y + 0.02, mr) }
-            if n > 0 { sparkle(c.x + Rc * cos(theta(n - 1)) + r * 1.5, c.y + Rc * sin(theta(n - 1)) - r * 1.5, max(r * 0.7, 0.03)) }
         }
 
         func bracelet() {
@@ -401,7 +391,6 @@ enum GISJewelrySketchRenderer {
             }
             if n > 0 { for sx in [CGFloat(-1), CGFloat(1)] { motif(sx * 0.365, 0.12, 0.03) } }
             if isBracelet { poly([CGPoint(x: -0.05, y: -0.135), CGPoint(x: 0.05, y: -0.135), CGPoint(x: 0.05, y: -0.095), CGPoint(x: -0.05, y: -0.095)], metal, 3) }
-            if n > 0 { let a = .pi / 2 + CGFloat(n - 1) / 2 * step; let g = pos(a, mc, mrx, mry); sparkle(g.x + r * 1.6, g.y - r * 1.8, max(r * 0.7, 0.03)) }
         }
 
         /// Chain from (-half, top) to (half, top) hanging down by `depth`; links skip `exclusions`.
@@ -433,7 +422,6 @@ enum GISJewelrySketchRenderer {
                     line(ellipse(x, y, r * 1.32, r * 1.32), metal, 3.6)
                     if d.setting != "none" && d.setting != "bezel" { setting(x, y, r, claws: false) }
                 }
-                sparkle(xs.last! + r * 1.6, yf(xs.last!) - r * 1.7, max(r * 0.8, 0.03))
             } else {
                 let yf = chain(half: half, top: top, depth: depth, links: 34, exclusions: [(CGPoint(x: 0, y: top + depth), 0.045)])
                 let by = yf(0)
@@ -442,7 +430,6 @@ enum GISJewelrySketchRenderer {
                     let r: CGFloat = 0.11, gy = by + 0.045 + r * 0.95
                     gem(0, gy, r)
                     setting(0, gy, r, claws: true)
-                    sparkle(r * 1.5, gy - r * 1.5, 0.045)
                 } else {
                     line(ellipse(0, by + 0.1, 0.07, 0.07), metal, 3.6)
                     line(ellipse(0, by + 0.1, 0.045, 0.045), metal, 2.2)
@@ -463,7 +450,6 @@ enum GISJewelrySketchRenderer {
                     let gy = by + 0.05 + r * 0.95
                     gem(0, gy, r)
                     setting(0, gy, r, claws: true)
-                    sparkle(r * 1.5, gy - r * 1.5, 0.05)
                 } else {
                     line(ellipse(0, by + 0.12, 0.08, 0.08), metal, 3.6)
                     line(ellipse(0, by + 0.12, 0.05, 0.05), metal, 2.2)
@@ -475,7 +461,6 @@ enum GISJewelrySketchRenderer {
                     if i > 0 { line([CGPoint(x: 0, y: y - 2.5 * r + r), CGPoint(x: 0, y: y - r)], metal, 2.6) }
                     gem(0, y, r)
                     setting(0, y, r, claws: false)
-                    if i == 0 { sparkle(r * 1.5, y - r * 1.5, max(r * 0.7, 0.03)) }
                     y += 2.5 * r
                 }
             }
@@ -486,7 +471,7 @@ enum GISJewelrySketchRenderer {
             let n = max(d.stoneCount, 1)
             let centers: [CGFloat] = d.kind == "earrings" ? [-0.21, 0.21] : [0]
             let r = min(0.085, 0.46 / (CGFloat(n) * 2.35))
-            for (idx, ex) in centers.enumerated() {
+            for ex in centers {
                 // ear wire
                 line([CGPoint(x: ex, y: -0.20), CGPoint(x: ex, y: -0.34)] + arc(ex + 0.045, -0.34, 0.045, 0.05, .pi, 2 * .pi, n: 14) +
                      [CGPoint(x: ex + 0.09, y: -0.30)], metal, 3.2)
@@ -495,7 +480,6 @@ enum GISJewelrySketchRenderer {
                     if i > 0 { line([CGPoint(x: ex, y: y - 2.35 * r + r), CGPoint(x: ex, y: y - r)], metal, 2.6) }
                     gem(ex, y, r)
                     setting(ex, y, r, claws: false)
-                    if idx == 0 && i == 0 { sparkle(ex + r * 1.5, y - r * 1.6, max(r * 0.7, 0.025)) }
                     y += 2.35 * r
                 }
                 motif(ex, y - 2.35 * r + r * 2.0, 0.025)
@@ -521,7 +505,6 @@ enum GISJewelrySketchRenderer {
                 line(ellipse(ex, fy + 0.29, 0.1, 0.025), metal, 3.6)
                 motif(ex + 0.145, fy, 0.018)
                 motif(ex - 0.145, fy, 0.018)
-                sparkle(ex + 0.1, fy - 0.1, 0.035)
             }
         }
 
@@ -536,7 +519,7 @@ enum GISJewelrySketchRenderer {
             line(ellipse(0, 0, 0.215, 0.215), metal, 2)
             if n <= 1 {
                 let r: CGFloat = n == 1 ? 0.13 : 0.0
-                if n == 1 { gem(0, 0, r); setting(0, 0, r, claws: false); sparkle(r * 1.4, -r * 1.5, 0.045) }
+                if n == 1 { gem(0, 0, r); setting(0, 0, r, claws: false) }
             } else {
                 let rho: CGFloat = 0.125
                 let r = min(0.075, rho * sin(.pi / CGFloat(n)) * 0.9)
@@ -545,7 +528,6 @@ enum GISJewelrySketchRenderer {
                     gem(rho * cos(a), rho * sin(a), r)
                     setting(rho * cos(a), rho * sin(a), r, claws: false)
                 }
-                sparkle(rho + r, -rho - r, 0.04)
             }
             for k in 0..<4 {
                 let a = CGFloat(k) * .pi / 2 + .pi / 4
@@ -784,6 +766,26 @@ class CustomDesign: UIViewController,
         super.viewWillDisappear(animated)
 
         IQKeyboardManager.shared.isEnabled = true
+        hidePencilKitTools()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        hidePencilKitTools()
+    }
+
+    deinit {
+        // The tool picker lives in the window; without this it stays on screen over other pages
+        // (e.g. after a session-expired jump to Login while the sketch page was open).
+        hidePencilKitTools()
+    }
+
+    /// Takes the PencilKit tool tray off the screen and gives up first responder.
+    func hidePencilKitTools() {
+        guard let canvas = mCanvasView else { return }
+        toolPicker.setVisible(false, forFirstResponder: canvas)
+        toolPicker.removeObserver(canvas)
+        if canvas.isFirstResponder { canvas.resignFirstResponder() }
     }
     
     override func viewWillAppear(_ animated: Bool) {
@@ -916,6 +918,7 @@ class CustomDesign: UIViewController,
     
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        if mPage == 1 { addPencilKit() } // tools come back when returning to the sketch page
     }
     
     override func viewDidLayoutSubviews() {
