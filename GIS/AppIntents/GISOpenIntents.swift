@@ -313,7 +313,7 @@ struct DescribeGISJewelrySketchIntent: GISForegroundIntent {
     static var title: LocalizedStringResource = "Describe a Jewelry Sketch"
     static var description = IntentDescription("Draw a simple editable outline from a supported description. This does not generate an AI image.")
     @Parameter(title: "Description", requestValueDialog: "Describe a ring, bracelet, pendant, necklace, or brooch. For example, a gold ring with three oval blue diamonds.") var sketchDescription: String
-    static var parameterSummary: some ParameterSummary { Summary("Sketch \(.$sketchDescription)") }
+    static var parameterSummary: some ParameterSummary { Summary("Sketch \(\.$sketchDescription)") }
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
         try await GISIntentRouter.drawJewelryDescription(sketchDescription)
         return .result(dialog: "Added a simple editable jewelry sketch to GIS.")
@@ -374,12 +374,17 @@ struct DrawRingSketchIntent: GISForegroundIntent {
 
 @available(iOS 16.0, *)
 enum GISVoiceModule: String, AppEnum {
-    case customOrder, exchange, pos, refund, giftVoucher, customer, inventory, catalog, stockTake
+    // Home tiles
+    case pos, quickView, inventory, diamond, catalog, itemSearch, stockTake, customer, trace
+    // POS "More" menu
+    case customOrder, repair, exchange, refund, deposit, receive, giftVoucher, reserve, wishlist, quotation
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "GIS Module")
     static var caseDisplayRepresentations: [GISVoiceModule: DisplayRepresentation] = [
-        .customOrder: "Custom Order", .exchange: "Exchange", .pos: "POS",
-        .refund: "Refund", .giftVoucher: "Gift Voucher", .customer: "Customer",
-        .inventory: "Inventory", .catalog: "Catalog", .stockTake: "Stock Take"
+        .pos: "POS", .quickView: "Quick View", .inventory: "Inventory", .diamond: "Diamond",
+        .catalog: "Catalog", .itemSearch: "Item Search", .stockTake: "Stock Take", .customer: "Customer", .trace: "Trace",
+        .customOrder: "Custom Order", .repair: "Repair", .exchange: "Exchange", .refund: "Refund",
+        .deposit: "Deposit", .receive: "Receive", .giftVoucher: "Gift Voucher", .reserve: "Reserve",
+        .wishlist: "Wishlist", .quotation: "Quotation"
     ]
 }
 

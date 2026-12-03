@@ -183,23 +183,36 @@ class MoreController: UIViewController, OpenCustomerMixMatchDelegate, UIViewCont
     private func openPendingSiriModule(permissions: [String: Any]) {
         guard let module = pendingSiriModule else { return }
         pendingSiriModule = nil
-        let permission: String
+        // Permission key from the get-permissions call; nil = the tile is never disabled by the server.
+        let permission: String?
         switch module {
         case "customOrder": permission = "Custom_Order"
+        case "repair": permission = "Repair_Order"
         case "exchange": permission = "Exchange"
         case "refund": permission = "Refund"
         case "giftVoucher": permission = "Gift_Card"
+        case "quotation": permission = "Quotation"
+        case "deposit": permission = "Deposit"
+        case "receive", "reserve", "wishlist": permission = nil
         default: return
         }
-        guard let allowed = permissions[permission] as? Int, allowed != 0 else {
-            CommonClass.showSnackBar(message: "This module is not available for your account.")
-            return
+        if let permission = permission {
+            guard let allowed = permissions[permission] as? Int, allowed != 0 else {
+                CommonClass.showSnackBar(message: "This module is not available for your account.")
+                return
+            }
         }
         switch module {
         case "customOrder": mCustomOrder(self)
+        case "repair": mRepairOrder(self)
         case "exchange": mExchange(self)
         case "refund": mRefund(self)
         case "giftVoucher": mGiftCard(self)
+        case "quotation": mQuotation(self)
+        case "deposit": mOnClickItem(controller: "deposit")
+        case "receive": mOnClickItem(controller: "receive")
+        case "reserve": mReserve(self)
+        case "wishlist": mWishList(self)
         default: break
         }
     }
