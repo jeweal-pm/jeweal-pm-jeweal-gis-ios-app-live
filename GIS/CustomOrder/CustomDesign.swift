@@ -58,7 +58,7 @@ struct GISJewelryDescription {
         case "ring", "bracelet", "bangle":
             return [-1.0, 1.0].map { (CGPoint(x: center.x + CGFloat($0) * side * 0.25, y: center.y + side * 0.10), side * 0.045) }
         case "pendant", "necklace":
-            return [-1.0, 1.0].map { (CGPoint(x: center.x + CGFloat($0) * side * 0.30, y: center.y - side * 0.10), side * 0.035) }
+            return [-1.0, 1.0].map { (CGPoint(x: center.x + CGFloat($0) * side * 0.30, y: center.y + side * 0.05), side * 0.035) }
         case "brooch":
             return [-1.0, 1.0].map { (CGPoint(x: center.x + CGFloat($0) * side * 0.25, y: center.y), side * 0.035) }
         case "earring", "earrings":
@@ -489,7 +489,7 @@ class CustomDesign: UIViewController,
     func drawVoiceJewelrySketch(_ description: GISJewelryDescription) -> Bool {
         guard let canvas = mCanvasView else { return false }
         let visible = CGRect(origin: canvas.contentOffset, size: canvas.bounds.size)
-        let side = min(visible.width, visible.height) * 0.55
+        let side = min(visible.width, visible.height) * 0.78
         guard side > 20 else { return false }
         let cx = visible.midX, cy = visible.midY
         let colors: [String: UIColor] = ["black": .black, "blue": .systemBlue, "red": .systemRed,
@@ -509,20 +509,38 @@ class CustomDesign: UIViewController,
                 return CGPoint(x: x + rx * cos(angle), y: y + ry * sin(angle))
             }
         }
-        let metals: [String: UIColor] = ["gold": .systemYellow, "silver": .systemGray,
-                                         "white gold": .systemGray, "rose gold": .systemPink]
+        let metals: [String: UIColor] = ["gold": UIColor(red: 0.62, green: 0.43, blue: 0.05, alpha: 1),
+                                         "silver": .darkGray, "white gold": .darkGray,
+                                         "rose gold": UIColor(red: 0.65, green: 0.32, blue: 0.32, alpha: 1)]
         let metalColor = metals[description.metal] ?? .black
         var additions: [PKStroke] = []
         switch description.kind {
         case "ring", "bracelet", "bangle":
             additions.append(stroke(oval(cx, cy + side * 0.10, side * 0.32, side * 0.30), color: metalColor))
-            if description.kind == "bracelet" || description.kind == "bangle" {
-                additions.append(stroke(oval(cx, cy + side * 0.10, side * 0.26, side * 0.24), color: metalColor))
+            additions.append(stroke(oval(cx, cy + side * 0.10, side * 0.26, side * 0.24), color: metalColor))
+            if description.kind == "ring" && description.stoneCount > 0 {
+                additions.append(stroke([CGPoint(x: cx - side * 0.16, y: cy - side * 0.18),
+                                         CGPoint(x: cx - side * 0.12, y: cy - side * 0.25)], color: metalColor))
+                additions.append(stroke([CGPoint(x: cx + side * 0.16, y: cy - side * 0.18),
+                                         CGPoint(x: cx + side * 0.12, y: cy - side * 0.25)], color: metalColor))
             }
         case "pendant", "necklace":
-            additions.append(stroke(oval(cx, cy - side * 0.10, side * 0.32, side * 0.35), color: metalColor))
+            // An open U-shaped chain makes this distinct from a ring or bangle.
+            let chain = (0...48).map { index -> CGPoint in
+                let angle = CGFloat(index) * .pi / 48
+                return CGPoint(x: cx + side * 0.34 * cos(angle), y: cy - side * 0.15 + side * 0.43 * sin(angle))
+            }
+            additions.append(stroke(chain, color: metalColor))
+            additions.append(stroke(oval(cx, cy + side * 0.28, side * 0.035, side * 0.045), color: metalColor))
+            for index in stride(from: 4, through: 44, by: 5) {
+                let p = chain[index]
+                additions.append(stroke(oval(p.x, p.y, side * 0.008, side * 0.008), color: metalColor))
+            }
         case "brooch":
             additions.append(stroke(oval(cx, cy, side * 0.32, side * 0.22), color: metalColor))
+            additions.append(stroke([CGPoint(x: cx - side * 0.22, y: cy + side * 0.13),
+                                     CGPoint(x: cx + side * 0.20, y: cy + side * 0.13)], color: metalColor))
+            additions.append(stroke(oval(cx + side * 0.22, cy + side * 0.13, side * 0.018, side * 0.018), color: metalColor))
         case "earring", "earrings":
             let centers: [CGFloat] = description.kind == "earrings" ? [cx - side * 0.20, cx + side * 0.20] : [cx]
             for center in centers {
@@ -640,6 +658,16 @@ class CustomDesign: UIViewController,
                                CGPoint(x: x, y: stoneY-radius)]
             }
             additions.append(stroke(points, color: color))
+            // Facet guides distinguish a gemstone from an empty colored outline.
+            if radius > side * 0.025 {
+                additions.append(stroke([CGPoint(x: x - radius * 0.55, y: stoneY),
+                                         CGPoint(x: x, y: stoneY - radius * 0.55),
+                                         CGPoint(x: x + radius * 0.55, y: stoneY),
+                                         CGPoint(x: x, y: stoneY + radius * 0.55),
+                                         CGPoint(x: x - radius * 0.55, y: stoneY)], color: color))
+                additions.append(stroke([CGPoint(x: x - radius * 0.55, y: stoneY),
+                                         CGPoint(x: x + radius * 0.55, y: stoneY)], color: color))
+            }
             switch description.setting {
             case "bezel":
                 additions.append(stroke(oval(x, stoneY, radius * 1.45, radius * 1.55), color: metalColor))
