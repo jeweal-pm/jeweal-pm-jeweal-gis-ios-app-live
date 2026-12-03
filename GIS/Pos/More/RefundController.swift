@@ -166,11 +166,7 @@ class RefundController: UIViewController, UIViewControllerTransitioningDelegate,
             
             let storyBoard: UIStoryboard = UIStoryboard(name: "customOrder", bundle: nil)
             if let mCheckOut = storyBoard.instantiateViewController(withIdentifier: "CustomOrderCheckout") as? CustomOrderCheckout {
-                let discount = Double(self.mDiscount) ?? 0
-                let amount = Double(self.mGrandTotalAmounts) ?? 0
-                let finalAmount = amount - discount
-                
-                mCheckOut.mTotalP = "\(finalAmount)"
+                mCheckOut.mTotalP = "\(Double(self.mGrandTotalAmounts) ?? 0)"
                 mCheckOut.mOrderType = "refund_order"
                 mCheckOut.mNote = self.mNotes.text ?? ""
                 mCheckOut.mRemark = UserDefaults.standard.string(forKey: "cRemark") ?? ""
@@ -226,26 +222,6 @@ class RefundController: UIViewController, UIViewControllerTransitioningDelegate,
         mFetchCartItems()
     }
     
-    /// The purchase history returns `price` before the item discount, while
-    /// `totalamount` is what the customer actually paid. Refunding at `price`
-    /// over-refunds a discounted order, which shows up as a negative amount in
-    /// the Daily Sales Report and as an extra credit note. Use the paid amount
-    /// (per unit) as the refund price when it is available.
-    private func refundItemsUsingPaidAmount(_ items: NSArray) -> NSArray {
-        let adjusted = NSMutableArray()
-        for case let item as NSDictionary in items {
-            let mutableItem = NSMutableDictionary(dictionary: item)
-            let paidText = "\(item["totalamount"] ?? "")".replacingOccurrences(of: ",", with: "")
-            let qtyText = "\(item["qtyToBe"] ?? item["Qty"] ?? "1")"
-            if let paid = Double(paidText), paid > 0,
-               let qty = Double(qtyText), qty > 0 {
-                mutableItem["price"] = paid / qty
-            }
-            adjusted.add(mutableItem)
-        }
-        return adjusted
-    }
-    
     func mFetchCartItems(){
        
         let mParams = [ "order_id":mOrderId,"cartid":mCartId,"order_type": "pos_order"] as [String : Any]
@@ -255,7 +231,8 @@ class RefundController: UIViewController, UIViewControllerTransitioningDelegate,
             if status {
             if "\(response.value(forKey: "code") ?? "")" == "200" {
                 if let mOrderData = response.value(forKey: "data") as? NSArray, mOrderData.count > 0 {
-                    let mData = self.refundItemsUsingPaidAmount(mOrderData)
+                    // Show the product price exactly as the API returns it (key `price`): no shipping, tax or discount is added or removed.
+                    let mData = mOrderData
                     
                     self.mCartDataMaster = mData
                     self.mCartData = NSMutableArray(array: mData)
@@ -268,9 +245,7 @@ class RefundController: UIViewController, UIViewControllerTransitioningDelegate,
                     if let data = self.mCartData[0] as? NSDictionary {
                         self.mQuantityData.append(Int("\(data.value(forKey: "Qty") ?? "0")") ?? 0)
                         let amount = Double("\(data.value(forKey: "price") ?? "0")") ?? 0.0
-                        let discount = Double(self.mDiscount) ?? 0
-                        let finalAmount = amount - discount
-                        self.mCartAmount.append(finalAmount)
+                        self.mCartAmount.append(amount)
                     }
                     
                 }
@@ -806,12 +781,9 @@ class RefundController: UIViewController, UIViewControllerTransitioningDelegate,
         
         let subTotal = mAmounts.reduce(0, { $0 + $1 })
         
-        // 2. คำนวณส่วนลด (Discount)
-        // ถ้ามีเปอร์เซ็นต์ส่วนลด ให้คำนวณจากยอดรวม หรือถ้าเป็นยอดเงินตายตัวให้ใช้ค่ามัั้นเลย
-        let discountAmount = Double(self.mDiscount) ?? 0.0
-        
-        // 3. หักลบส่วนลดเพื่อหา Grand Total
-        let finalTotal = subTotal - discountAmount
+        // 2. ไม่หักส่วนลด: ใช้ราคาสินค้า (key `price`) ตามที่ API ส่งมา
+        // 3. Grand Total = ผลรวมราคาสินค้า (price x qty) เท่านั้น
+        let finalTotal = subTotal
         
         // 4. Update UI
         mTotalItems.text = "\(mCartData.count) " + "Items".localizedString

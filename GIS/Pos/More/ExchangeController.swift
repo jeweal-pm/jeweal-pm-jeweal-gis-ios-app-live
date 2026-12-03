@@ -286,9 +286,12 @@ class ExchangeController:  UIViewController, UIViewControllerTransitioningDelega
                                 self.mCartAmount.append(Double("\(mData.value(forKey: "price") ?? "0")") ?? 0.0)
                             }
                         }
-                        if let first = self.mCartData.firstObject as? NSDictionary {
-                            let itemTotal = Double("\(first.value(forKey: "totalamount") ?? "0")") ?? 0.0
-                            self.totalAmount = itemTotal
+                        // Use only the product price (key `price` x `Qty`), not `totalamount`, which can include shipping or other amounts.
+                        self.totalAmount = self.mCartData.reduce(0.0) { sum, item in
+                            guard let row = item as? NSDictionary else { return sum }
+                            let price = Double("\(row.value(forKey: "price") ?? "0")") ?? 0.0
+                            let qty = Double("\(row.value(forKey: "Qty") ?? "1")") ?? 1.0
+                            return sum + price * qty
                         }
                         
                     }
