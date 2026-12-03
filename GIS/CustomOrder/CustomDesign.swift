@@ -86,9 +86,476 @@ struct GISJewelryDescription {
         let count = number.flatMap { counts[$0] ?? Int($0) } ?? (group(6) == nil && !["ring", "pendant", "earring", "earrings", "cufflink", "cufflinks"].contains(kind) ? 0 : 1)
         guard group(7) == nil || count > 0 else { return nil }
         return GISJewelryDescription(kind: kind, stoneCount: count,
-                                     stoneShape: group(4) ?? "diamond", stoneColor: group(5) ?? "black",
+                                     stoneShape: group(4) ?? "diamond", stoneColor: group(5) ?? "clear",
                                      metal: group(1) ?? "black", setting: group(7) ?? "none",
                                      pattern: group(8) ?? "none")
+    }
+}
+
+/// Draws recognisable, editable jewelry line art (PencilKit strokes) from a parsed description:
+/// a ring with a mounted stone, a bangle in perspective, a chain with a pendant, ear wires, a brooch and cufflinks.
+enum GISJewelrySketchRenderer {
+    static func strokes(for description: GISJewelryDescription, in visible: CGRect) -> [PKStroke]? {
+        let side = min(visible.width, visible.height) * 0.78
+        guard side > 20 else { return nil }
+        let canvas = Canvas(description, side: side, cx: visible.midX, cy: visible.midY)
+        return canvas.draw() ? canvas.out : nil
+    }
+
+    private final class Canvas {
+        let d: GISJewelryDescription
+        let s: CGFloat, cx: CGFloat, cy: CGFloat
+        let metal: UIColor, gemColor: UIColor
+        var out: [PKStroke] = []
+
+        init(_ d: GISJewelryDescription, side: CGFloat, cx: CGFloat, cy: CGFloat) {
+            self.d = d; self.s = side; self.cx = cx; self.cy = cy
+            let metals: [String: UIColor] = ["gold": UIColor(red: 0.86, green: 0.66, blue: 0.08, alpha: 1),
+                                             "silver": UIColor(white: 0.52, alpha: 1),
+                                             "white gold": UIColor(red: 0.52, green: 0.60, blue: 0.70, alpha: 1),
+                                             "rose gold": UIColor(red: 0.88, green: 0.48, blue: 0.43, alpha: 1)]
+            metal = metals[d.metal] ?? UIColor(white: 0.22, alpha: 1)
+            let gems: [String: UIColor] = ["black": UIColor(white: 0.1, alpha: 1), "blue": .systemBlue, "red": .systemRed,
+                                           "green": .systemGreen, "yellow": UIColor(red: 0.95, green: 0.75, blue: 0.0, alpha: 1),
+                                           "pink": .systemPink, "purple": .systemPurple,
+                                           "clear": UIColor(red: 0.30, green: 0.62, blue: 0.85, alpha: 1)]
+            gemColor = gems[d.stoneColor] ?? gems["clear"]!
+        }
+
+        // MARK: primitives (all coordinates are in side-relative units around the canvas centre)
+
+        func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: cx + x * s, y: cy + y * s) }
+
+        func line(_ pts: [CGPoint], _ color: UIColor, _ w: CGFloat = 2.6) {
+            guard pts.count > 1 else { return }
+            let samples = pts.enumerated().map { i, p in
+                PKStrokePoint(location: P(p.x, p.y), timeOffset: Double(i) * 0.01, size: CGSize(width: w, height: w),
+                              opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
+            }
+            out.append(PKStroke(ink: PKInk(.pen, color: color), path: PKStrokePath(controlPoints: samples, creationDate: Date())))
+        }
+
+        /// Closed polygon; every corner is doubled so the spline keeps it sharp.
+        func poly(_ pts: [CGPoint], _ color: UIColor, _ w: CGFloat = 2.6) {
+            var all: [CGPoint] = []
+            for p in pts + [pts[0]] { all.append(p); all.append(p) }
+            line(all, color, w)
+        }
+
+        func arc(_ x: CGFloat, _ y: CGFloat, _ rx: CGFloat, _ ry: CGFloat, _ a0: CGFloat, _ a1: CGFloat,
+                 rot: CGFloat = 0, n: Int = 56) -> [CGPoint] {
+            (0...n).map { i in
+                let a = a0 + (a1 - a0) * CGFloat(i) / CGFloat(n)
+                let ex = rx * cos(a), ey = ry * sin(a)
+                return CGPoint(x: x + ex * cos(rot) - ey * sin(rot), y: y + ex * sin(rot) + ey * cos(rot))
+            }
+        }
+        func ellipse(_ x: CGFloat, _ y: CGFloat, _ rx: CGFloat, _ ry: CGFloat, rot: CGFloat = 0) -> [CGPoint] {
+            arc(x, y, rx, ry, 0, 2 * .pi, rot: rot)
+        }
+
+        func sparkle(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) {
+            let c = UIColor(red: 0.42, green: 0.55, blue: 0.80, alpha: 1)
+            line([CGPoint(x: x - r, y: y), CGPoint(x: x + r, y: y)], c, 3.0)
+            line([CGPoint(x: x, y: y - r), CGPoint(x: x, y: y + r)], c, 3.0)
+            let q = r * 0.5
+            line([CGPoint(x: x - q, y: y - q), CGPoint(x: x + q, y: y + q)], c, 1.8)
+            line([CGPoint(x: x - q, y: y + q), CGPoint(x: x + q, y: y - q)], c, 1.8)
+        }
+
+        // MARK: gemstones
+
+        func gem(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) {
+            let c = gemColor
+            let showFacets = r * s > 6
+            func pt(_ a: CGFloat, _ b: CGFloat) -> CGPoint { CGPoint(x: x + a * r, y: y + b * r) }
+            func sample(_ f: (CGFloat) -> CGPoint) -> ([CGPoint], [CGPoint]) {
+                ((0...64).map { f(2 * .pi * CGFloat($0) / 64) }, (0..<8).map { f(2 * .pi * CGFloat($0) / 8) })
+            }
+            var outline: [CGPoint] = [], key: [CGPoint] = [], closedPoly = false
+            switch d.stoneShape {
+            case "diamond":
+                poly([pt(-0.6, -0.7), pt(0.6, -0.7), pt(1, -0.15), pt(0, 1.05), pt(-1, -0.15)], c, 2.8)
+                if showFacets {
+                    line([pt(-1, -0.15), pt(1, -0.15)], c, 3.0)
+                    line([pt(-0.6, -0.7), pt(-0.33, -0.15), pt(0, 1.05)], c, 3.0)
+                    line([pt(0.6, -0.7), pt(0.33, -0.15), pt(0, 1.05)], c, 3.0)
+                    line([pt(-0.6, -0.7), pt(0, -0.15), pt(0.6, -0.7)], c, 3.0)
+                }
+                return
+            case "round": (outline, key) = sample { CGPoint(x: x + r * cos($0), y: y + r * sin($0)) }
+            case "oval": (outline, key) = sample { CGPoint(x: x + 0.78 * r * cos($0), y: y + 1.2 * r * sin($0)) }
+            case "heart":
+                (outline, key) = sample { t in
+                    let hx = 16 * pow(sin(t), 3)
+                    let hy = 13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)
+                    return CGPoint(x: x + hx / 17 * r, y: y - hy / 17 * r + 0.08 * r)
+                }
+            case "pear":
+                (outline, key) = sample { t in CGPoint(x: x + 0.95 * r * sin(t) * sin(t / 2), y: y - 1.15 * r * cos(t)) }
+            case "marquise":
+                (outline, key) = sample { t in CGPoint(x: x + 0.7 * r * sin(t) * abs(sin(t)), y: y - 1.3 * r * cos(t)) }
+            case "trillion":
+                outline = [pt(0, -1.05), pt(1.0, 0.8), pt(-1.0, 0.8)]; key = outline; closedPoly = true
+            case "baguette":
+                outline = [pt(-0.65, -1.3), pt(0.65, -1.3), pt(0.65, 1.3), pt(-0.65, 1.3)]; key = outline; closedPoly = true
+            case "emerald", "radiant", "asscher", "cushion", "octagon":
+                let tall: CGFloat = (d.stoneShape == "emerald" || d.stoneShape == "radiant") ? 1.25 : 1
+                let k: CGFloat = d.stoneShape == "cushion" ? 0.4 : 0.26
+                outline = [pt(-1 + k, -tall), pt(1 - k, -tall), pt(1, -tall + k), pt(1, tall - k),
+                           pt(1 - k, tall), pt(-1 + k, tall), pt(-1, tall - k), pt(-1, -tall + k)]
+                key = outline; closedPoly = true
+            default: // square / princess
+                outline = [pt(-1, -1), pt(1, -1), pt(1, 1), pt(-1, 1)]; key = outline; closedPoly = true
+            }
+            if closedPoly { poly(outline, c, 2.8) } else { line(outline, c, 2.8) }
+            guard showFacets else { return }
+            let table = key.map { CGPoint(x: x + ($0.x - x) * 0.55, y: y + ($0.y - y) * 0.55) }
+            poly(table, c, 3.0)
+            for (a, b) in zip(key, table) { line([a, b], c, 2.8) }
+        }
+
+        // MARK: settings
+
+        func prongs(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) {
+            for dx in [CGFloat(-1), CGFloat(1)] {
+                line([CGPoint(x: x + dx * r * 1.0, y: y - r * 0.1), CGPoint(x: x + dx * r * 0.85, y: y + r * 0.8),
+                      CGPoint(x: x + dx * r * 0.55, y: y + r * 1.25)], metal, 3.2)
+            }
+            line([CGPoint(x: x - r * 0.55, y: y + r * 1.25), CGPoint(x: x + r * 0.55, y: y + r * 1.25)], metal, 3.2)
+        }
+
+        /// Setting drawn around one stone. `claws` = draw prongs when no other setting was asked for.
+        func setting(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, claws: Bool) {
+            switch d.setting {
+            case "bezel": line(ellipse(x, y, r * 1.35, r * 1.35), metal, 3.8)
+            case "flush": line(ellipse(x, y, r * 1.2, r * 1.2), metal, 3.2)
+            case "halo":
+                line(ellipse(x, y, r * 1.3, r * 1.3), metal, 2.6)
+                for k in 0..<12 {
+                    let a = CGFloat(k) * .pi / 6
+                    line(ellipse(x + r * 1.62 * cos(a), y + r * 1.62 * sin(a), r * 0.2, r * 0.2), gemColor, 2.2)
+                }
+            case "pave":
+                for k in 0..<16 {
+                    let a = CGFloat(k) * .pi / 8
+                    line(ellipse(x + r * 1.5 * cos(a), y + r * 1.5 * sin(a), r * 0.1, r * 0.1), gemColor, 2.2)
+                }
+            case "tension":
+                for dx in [CGFloat(-1), CGFloat(1)] {
+                    line(arc(x + dx * r * 1.7, y, r * 0.7, r * 1.2, dx < 0 ? -.pi / 2 : .pi / 2, dx < 0 ? .pi / 2 : 1.5 * .pi, n: 20), metal, 3.4)
+                }
+            case "channel":
+                for dy in [CGFloat(-1), CGFloat(1)] { line([CGPoint(x: x - r * 1.5, y: y + dy * r * 1.3), CGPoint(x: x + r * 1.5, y: y + dy * r * 1.3)], metal, 3.2) }
+            case "bar":
+                for dx in [CGFloat(-1), CGFloat(1)] { line([CGPoint(x: x + dx * r * 1.4, y: y - r * 1.3), CGPoint(x: x + dx * r * 1.4, y: y + r * 1.3)], metal, 3.2) }
+            default: if claws { prongs(x, y, r) }
+            }
+        }
+
+        // MARK: band motifs
+
+        func motif(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) {
+            let m = metal
+            switch d.pattern {
+            case "floral":
+                for p in 0..<5 {
+                    let a = CGFloat(p) * 2 * .pi / 5 - .pi / 2
+                    line(ellipse(x + r * 0.95 * cos(a), y + r * 0.95 * sin(a), r * 0.55, r * 0.55), m, 2.4)
+                }
+                line(ellipse(x, y, r * 0.3, r * 0.3), m, 2.4)
+            case "leaf":
+                line([CGPoint(x: x, y: y - r * 1.7), CGPoint(x: x - r, y: y), CGPoint(x: x, y: y + r * 1.7), CGPoint(x: x + r, y: y), CGPoint(x: x, y: y - r * 1.7)], m, 2.4)
+                line([CGPoint(x: x, y: y - r * 1.7), CGPoint(x: x, y: y + r * 1.7)], m, 2.0)
+            case "twist":
+                for ph in [CGFloat(-1), CGFloat(1)] {
+                    line((0...24).map { i in let t = CGFloat(i) / 24; return CGPoint(x: x + ph * r * sin(t * .pi * 2), y: y - r * 1.8 + t * r * 3.6) }, m, 2.4)
+                }
+            case "wave":
+                line((0...32).map { i in let t = CGFloat(i) / 32; return CGPoint(x: x + r * sin(t * .pi * 2), y: y - r * 1.8 + t * r * 3.6) }, m, 2.4)
+            case "star":
+                line((0...10).map { i in
+                    let a = CGFloat(i) * .pi / 5 - .pi / 2
+                    let sz = i % 2 == 0 ? r * 1.5 : r * 0.62
+                    return CGPoint(x: x + sz * cos(a), y: y + sz * sin(a))
+                }, m, 2.4)
+            case "chevron":
+                for o in [CGFloat(-0.7), CGFloat(0.4)] {
+                    line([CGPoint(x: x - r, y: y + r * o - r * 0.45), CGPoint(x: x, y: y + r * o + r * 0.45), CGPoint(x: x + r, y: y + r * o - r * 0.45)], m, 2.4)
+                }
+            case "dotted":
+                for k in -2...2 { line(ellipse(x, y + CGFloat(k) * r * 0.75, r * 0.22, r * 0.22), m, 2.4) }
+            default: break
+            }
+        }
+
+        // MARK: pieces
+
+        func draw() -> Bool {
+            switch d.kind {
+            case "ring": ring()
+            case "bracelet", "bangle": bracelet()
+            case "necklace": necklace()
+            case "pendant": pendant()
+            case "earring", "earrings": earrings()
+            case "cufflink", "cufflinks": cufflinks()
+            case "brooch": brooch()
+            default: return false
+            }
+            return true
+        }
+
+        func ring() {
+            let n = d.stoneCount
+            let c = CGPoint(x: 0, y: 0.16), R: CGFloat = 0.30
+            let setIn = ["channel", "bar", "flush"].contains(d.setting)
+            let T: CGFloat = setIn ? 0.15 : 0.055
+            var r: CGFloat = setIn ? min(0.062, T * 0.42) : min(0.12, 0.62 / (CGFloat(max(n, 1)) * 2.35))
+            let Rc0 = setIn ? R - T / 2 : R + r * 0.75
+            if n > 1 { r = min(r, 2.8 * Rc0 / (CGFloat(n - 1) * 2.35)) }
+            let Rc = setIn ? R - T / 2 : R + r * 0.75
+            let step: CGFloat = n > 1 ? 2.35 * r / Rc : 0
+            func theta(_ i: Int) -> CGFloat { -.pi / 2 + (CGFloat(i) - CGFloat(n - 1) / 2) * step }
+            line(ellipse(c.x, c.y, R - T, R - T), metal, 3.4)
+            if n == 1 && !setIn {
+                let gap = max(0.25, r * 1.15 / R) + step * CGFloat(n - 1) / 2
+                let a0 = -.pi / 2 + gap, a1 = -.pi / 2 - gap + 2 * .pi
+                line(arc(c.x, c.y, R, R, a0, a1), metal, 4.4)
+                // shoulders rising to the stone mount
+                let first = CGPoint(x: c.x + Rc * cos(theta(0)), y: c.y + Rc * sin(theta(0)))
+                let last = CGPoint(x: c.x + Rc * cos(theta(n - 1)), y: c.y + Rc * sin(theta(n - 1)))
+                line([CGPoint(x: c.x + R * cos(-.pi / 2 - gap), y: c.y + R * sin(-.pi / 2 - gap)),
+                      CGPoint(x: first.x - r * 0.55, y: first.y + r * 1.25)], metal, 3.4)
+                line([CGPoint(x: c.x + R * cos(-.pi / 2 + gap), y: c.y + R * sin(-.pi / 2 + gap)),
+                      CGPoint(x: last.x + r * 0.55, y: last.y + r * 1.25)], metal, 3.4)
+            } else {
+                line(ellipse(c.x, c.y, R, R), metal, 4.4)
+            }
+            for i in 0..<n {
+                let gx = c.x + Rc * cos(theta(i)), gy = c.y + Rc * sin(theta(i))
+                gem(gx, gy, r)
+                if !setIn || d.setting == "flush" { setting(gx, gy, r, claws: n == 1) }
+            }
+            if n > 1 && !setIn && (d.setting == "none" || d.setting == "prong") {
+                for i in 0...n {
+                    let a = theta(0) - step / 2 + CGFloat(i) * step
+                    line([CGPoint(x: c.x + R * cos(a), y: c.y + R * sin(a)), CGPoint(x: c.x + (R + r * 1.25) * cos(a), y: c.y + (R + r * 1.25) * sin(a))], metal, 3.2)
+                }
+            }
+            if setIn && d.setting == "bar" && n > 0 {
+                let h = n > 1 ? step : 2 * r * 1.35 / Rc
+                for i in 0...n {
+                    let a = theta(0) - h / 2 + CGFloat(i) * h
+                    line([CGPoint(x: c.x + (R - T) * cos(a), y: c.y + (R - T) * sin(a)), CGPoint(x: c.x + R * cos(a), y: c.y + R * sin(a))], metal, 3.2)
+                }
+            }
+            if d.setting == "pave" && n > 0 {
+                let edge = (step * CGFloat(n - 1) / 2) + max(0.25, r * 1.15 / R)
+                for side in [CGFloat(-1), CGFloat(1)] {
+                    for k in 0..<5 {
+                        let a = -.pi / 2 + side * (edge + 0.14 + CGFloat(k) * 0.16)
+                        line(ellipse(c.x + (R - T / 2) * cos(a), c.y + (R - T / 2) * sin(a), 0.014, 0.014), gemColor, 2.2)
+                    }
+                }
+            }
+            let mr = min(T * 0.5, 0.04)
+            for sx in [CGFloat(-1), CGFloat(1)] { motif(c.x + sx * (R - T / 2), c.y + 0.02, mr) }
+            if n > 0 { sparkle(c.x + Rc * cos(theta(n - 1)) + r * 1.5, c.y + Rc * sin(theta(n - 1)) - r * 1.5, max(r * 0.7, 0.03)) }
+        }
+
+        func bracelet() {
+            let n = d.stoneCount
+            let oc = CGPoint(x: 0, y: 0.13), orx: CGFloat = 0.40, ory: CGFloat = 0.25
+            let ic = CGPoint(x: 0, y: 0.09), irx: CGFloat = 0.33, iry: CGFloat = 0.16
+            let mc = CGPoint(x: 0, y: 0.11), mrx: CGFloat = 0.365, mry: CGFloat = 0.205
+            line(ellipse(oc.x, oc.y, orx, ory), metal, 4.4)
+            line(ellipse(ic.x, ic.y, irx, iry), metal, 3.4)
+            var r: CGFloat = min(0.058, 0.2)
+            if n > 1 { r = min(r, .pi * 0.7 * mrx / (CGFloat(n - 1) * 2.5)) }
+            let step: CGFloat = n > 1 ? 2.5 * r / mrx : 0
+            func pos(_ a: CGFloat, _ cc: CGPoint, _ rx: CGFloat, _ ry: CGFloat) -> CGPoint { CGPoint(x: cc.x + rx * cos(a), y: cc.y + ry * sin(a)) }
+            let isBracelet = d.kind == "bracelet"
+            if n == 0 {
+                if isBracelet {
+                    for k in -9...9 {
+                        let a = .pi / 2 + CGFloat(k) * 0.14
+                        line([pos(a, ic, irx, iry), pos(a, oc, orx, ory)], metal, 2.2)
+                    }
+                } else {
+                    line(arc(mc.x, mc.y, mrx * 0.92, mry * 0.92, .pi * 0.22, .pi * 0.42), UIColor(white: 0.75, alpha: 1), 2.2)
+                    for k in -2...2 { motif(mc.x + 0.13 * CGFloat(k), mc.y + mry * 0.97 * sqrt(max(0, 1 - pow(0.13 * CGFloat(k) / mrx, 2))), 0.03) }
+                }
+            }
+            for i in 0..<n {
+                let a = .pi / 2 + (CGFloat(i) - CGFloat(n - 1) / 2) * step
+                let g = pos(a, mc, mrx, mry)
+                gem(g.x, g.y, r)
+                if d.setting != "channel" && d.setting != "bar" { setting(g.x, g.y, r, claws: false) }
+            }
+            if n > 0 && (d.setting == "bar" || (isBracelet && d.setting == "none")) {
+                let h = n > 1 ? step : 2 * r * 1.4 / mrx
+                for i in 0...n {
+                    let a = .pi / 2 - h * CGFloat(n) / 2 + CGFloat(i) * h
+                    line([pos(a, ic, irx, iry), pos(a, oc, orx, ory)], metal, 2.4)
+                }
+            }
+            if n > 0 { for sx in [CGFloat(-1), CGFloat(1)] { motif(sx * 0.365, 0.12, 0.03) } }
+            if isBracelet { poly([CGPoint(x: -0.05, y: -0.135), CGPoint(x: 0.05, y: -0.135), CGPoint(x: 0.05, y: -0.095), CGPoint(x: -0.05, y: -0.095)], metal, 3) }
+            if n > 0 { let a = .pi / 2 + CGFloat(n - 1) / 2 * step; let g = pos(a, mc, mrx, mry); sparkle(g.x + r * 1.6, g.y - r * 1.8, max(r * 0.7, 0.03)) }
+        }
+
+        /// Chain from (-half, top) to (half, top) hanging down by `depth`; links skip `exclusions`.
+        func chain(half: CGFloat, top: CGFloat, depth: CGFloat, links: Int, exclusions: [(CGPoint, CGFloat)] = []) -> (CGFloat) -> CGFloat {
+            let y: (CGFloat) -> CGFloat = { x in top + depth * (1 - pow(x / half, 2)) }
+            for i in 0...links {
+                let x = -half + 2 * half * CGFloat(i) / CGFloat(links)
+                let y0 = y(x - 0.004), y1 = y(x + 0.004)
+                let phi = atan2(y1 - y0, 0.008)
+                let p = CGPoint(x: x, y: y(x))
+                if exclusions.contains(where: { hypot($0.0.x - p.x, $0.0.y - p.y) < $0.1 }) { continue }
+                if i % 2 == 0 { line(ellipse(p.x, p.y, 0.026, 0.0125, rot: phi), metal, 2.6) }
+                else { line(ellipse(p.x, p.y, 0.013, 0.012), metal, 2.6) }
+            }
+            return y
+        }
+
+        func necklace() {
+            let n = d.stoneCount
+            let half: CGFloat = 0.40, top: CGFloat = -0.38, depth: CGFloat = 0.60
+            if n >= 2 {
+                let r = min(0.07, 0.6 / (CGFloat(n) * 2.7))
+                let xs = (0..<n).map { (CGFloat($0) - CGFloat(n - 1) / 2) * 2.7 * r }
+                let yf = chain(half: half, top: top, depth: depth, links: 34,
+                               exclusions: xs.map { x in (CGPoint(x: x, y: top + depth * (1 - pow(x / half, 2))), r * 1.5) })
+                for x in xs {
+                    let y = yf(x)
+                    gem(x, y, r)
+                    line(ellipse(x, y, r * 1.32, r * 1.32), metal, 3.6)
+                    if d.setting != "none" && d.setting != "bezel" { setting(x, y, r, claws: false) }
+                }
+                sparkle(xs.last! + r * 1.6, yf(xs.last!) - r * 1.7, max(r * 0.8, 0.03))
+            } else {
+                let yf = chain(half: half, top: top, depth: depth, links: 34, exclusions: [(CGPoint(x: 0, y: top + depth), 0.045)])
+                let by = yf(0)
+                line(ellipse(0, by + 0.012, 0.02, 0.03), metal, 3)
+                if n == 1 {
+                    let r: CGFloat = 0.11, gy = by + 0.045 + r * 0.95
+                    gem(0, gy, r)
+                    setting(0, gy, r, claws: true)
+                    sparkle(r * 1.5, gy - r * 1.5, 0.045)
+                } else {
+                    line(ellipse(0, by + 0.1, 0.07, 0.07), metal, 3.6)
+                    line(ellipse(0, by + 0.1, 0.045, 0.045), metal, 2.2)
+                }
+            }
+            for sx in [CGFloat(-1), CGFloat(1)] { let x = sx * 0.2; motif(x, top + depth * (1 - pow(x / half, 2)) + 0.06, 0.03) }
+        }
+
+        func pendant() {
+            let n = d.stoneCount
+            let half: CGFloat = 0.26, top: CGFloat = -0.42, depth: CGFloat = 0.32
+            let yf = chain(half: half, top: top, depth: depth, links: 24, exclusions: [(CGPoint(x: 0, y: top + depth), 0.04)])
+            let by = yf(0)
+            line(ellipse(0, by + 0.014, 0.02, 0.03), metal, 3)
+            if n <= 1 {
+                let r: CGFloat = n == 1 ? 0.15 : 0.0
+                if n == 1 {
+                    let gy = by + 0.05 + r * 0.95
+                    gem(0, gy, r)
+                    setting(0, gy, r, claws: true)
+                    sparkle(r * 1.5, gy - r * 1.5, 0.05)
+                } else {
+                    line(ellipse(0, by + 0.12, 0.08, 0.08), metal, 3.6)
+                    line(ellipse(0, by + 0.12, 0.05, 0.05), metal, 2.2)
+                }
+            } else {
+                let r = min(0.1, 0.52 / (CGFloat(n) * 2.5))
+                var y = by + 0.045 + r
+                for i in 0..<n {
+                    if i > 0 { line([CGPoint(x: 0, y: y - 2.5 * r + r), CGPoint(x: 0, y: y - r)], metal, 2.6) }
+                    gem(0, y, r)
+                    setting(0, y, r, claws: false)
+                    if i == 0 { sparkle(r * 1.5, y - r * 1.5, max(r * 0.7, 0.03)) }
+                    y += 2.5 * r
+                }
+            }
+            for sx in [CGFloat(-1), CGFloat(1)] { let x = sx * 0.13; motif(x, top + depth * (1 - pow(x / half, 2)) + 0.05, 0.025) }
+        }
+
+        func earrings() {
+            let n = max(d.stoneCount, 1)
+            let centers: [CGFloat] = d.kind == "earrings" ? [-0.21, 0.21] : [0]
+            let r = min(0.085, 0.46 / (CGFloat(n) * 2.35))
+            for (idx, ex) in centers.enumerated() {
+                // ear wire
+                line([CGPoint(x: ex, y: -0.20), CGPoint(x: ex, y: -0.34)] + arc(ex + 0.045, -0.34, 0.045, 0.05, .pi, 2 * .pi, n: 14) +
+                     [CGPoint(x: ex + 0.09, y: -0.30)], metal, 3.2)
+                var y = -0.20 + r * 1.1
+                for i in 0..<n {
+                    if i > 0 { line([CGPoint(x: ex, y: y - 2.35 * r + r), CGPoint(x: ex, y: y - r)], metal, 2.6) }
+                    gem(ex, y, r)
+                    setting(ex, y, r, claws: false)
+                    if idx == 0 && i == 0 { sparkle(ex + r * 1.5, y - r * 1.6, max(r * 0.7, 0.025)) }
+                    y += 2.35 * r
+                }
+                motif(ex, y - 2.35 * r + r * 2.0, 0.025)
+            }
+        }
+
+        func cufflinks() {
+            let centers: [CGFloat] = d.kind == "cufflinks" ? [-0.22, 0.22] : [0]
+            let n = max(d.stoneCount, 1)
+            for ex in centers {
+                let fy: CGFloat = -0.03
+                line(ellipse(ex, fy, 0.16, 0.16), metal, 4.4)
+                line(ellipse(ex, fy, 0.13, 0.13), metal, 2.4)
+                if n == 1 { gem(ex, fy, 0.075); setting(ex, fy, 0.075, claws: false) }
+                else {
+                    let r = min(0.05, 0.12 * sin(.pi / CGFloat(n)) * 0.95)
+                    for i in 0..<n {
+                        let a = -.pi / 2 + CGFloat(i) * 2 * .pi / CGFloat(n)
+                        gem(ex + 0.075 * cos(a), fy + 0.075 * sin(a), r)
+                    }
+                }
+                line([CGPoint(x: ex, y: fy + 0.16), CGPoint(x: ex, y: fy + 0.27)], metal, 3.6)
+                line(ellipse(ex, fy + 0.29, 0.1, 0.025), metal, 3.6)
+                motif(ex + 0.145, fy, 0.018)
+                motif(ex - 0.145, fy, 0.018)
+                sparkle(ex + 0.1, fy - 0.1, 0.035)
+            }
+        }
+
+        func brooch() {
+            let n = d.stoneCount
+            // scalloped frame
+            for k in 0..<14 {
+                let a = CGFloat(k) * 2 * .pi / 14
+                line(ellipse(0.315 * cos(a), 0.315 * sin(a), 0.05, 0.05), metal, 3)
+            }
+            line(ellipse(0, 0, 0.265, 0.265), metal, 3.2)
+            line(ellipse(0, 0, 0.215, 0.215), metal, 2)
+            if n <= 1 {
+                let r: CGFloat = n == 1 ? 0.13 : 0.0
+                if n == 1 { gem(0, 0, r); setting(0, 0, r, claws: false); sparkle(r * 1.4, -r * 1.5, 0.045) }
+            } else {
+                let rho: CGFloat = 0.125
+                let r = min(0.075, rho * sin(.pi / CGFloat(n)) * 0.9)
+                for i in 0..<n {
+                    let a = -.pi / 2 + CGFloat(i) * 2 * .pi / CGFloat(n)
+                    gem(rho * cos(a), rho * sin(a), r)
+                    setting(rho * cos(a), rho * sin(a), r, claws: false)
+                }
+                sparkle(rho + r, -rho - r, 0.04)
+            }
+            for k in 0..<4 {
+                let a = CGFloat(k) * .pi / 2 + .pi / 4
+                motif(0.24 * cos(a), 0.24 * sin(a), 0.022)
+            }
+            // pin
+            line([CGPoint(x: -0.36, y: 0.43), CGPoint(x: 0.36, y: 0.43)], metal, 3.4)
+            line(ellipse(-0.36, 0.43, 0.025, 0.025), metal, 3)
+            line(arc(0.36, 0.43, 0.035, 0.035, .pi / 2, 1.5 * .pi, n: 14), metal, 3)
+        }
     }
 }
 
@@ -489,237 +956,7 @@ class CustomDesign: UIViewController,
     func drawVoiceJewelrySketch(_ description: GISJewelryDescription) -> Bool {
         guard let canvas = mCanvasView else { return false }
         let visible = CGRect(origin: canvas.contentOffset, size: canvas.bounds.size)
-        let side = min(visible.width, visible.height) * 0.78
-        guard side > 20 else { return false }
-        let cx = visible.midX, cy = visible.midY
-        let colors: [String: UIColor] = ["black": .black, "blue": .systemBlue, "red": .systemRed,
-                                         "green": .systemGreen, "yellow": .systemYellow, "pink": .systemPink, "purple": .systemPurple]
-        func stroke(_ points: [CGPoint], color: UIColor = .black) -> PKStroke {
-            let samples = points.enumerated().map { index, point in
-                PKStrokePoint(location: point, timeOffset: Double(index) * 0.01,
-                              size: CGSize(width: 3, height: 3), opacity: 1,
-                              force: 1, azimuth: 0, altitude: .pi / 2)
-            }
-            return PKStroke(ink: PKInk(.pen, color: color),
-                            path: PKStrokePath(controlPoints: samples, creationDate: Date()))
-        }
-        func oval(_ x: CGFloat, _ y: CGFloat, _ rx: CGFloat, _ ry: CGFloat) -> [CGPoint] {
-            (0...72).map { i in
-                let angle = CGFloat(i) * 2 * .pi / 72
-                return CGPoint(x: x + rx * cos(angle), y: y + ry * sin(angle))
-            }
-        }
-        let metals: [String: UIColor] = ["gold": UIColor(red: 0.62, green: 0.43, blue: 0.05, alpha: 1),
-                                         "silver": .darkGray, "white gold": .darkGray,
-                                         "rose gold": UIColor(red: 0.65, green: 0.32, blue: 0.32, alpha: 1)]
-        let metalColor = metals[description.metal] ?? .black
-        var additions: [PKStroke] = []
-        switch description.kind {
-        case "ring":
-            // Flatten the band slightly and give it thickness, like a ring seen from the front.
-            additions.append(stroke(oval(cx, cy + side * 0.12, side * 0.32, side * 0.27), color: metalColor))
-            additions.append(stroke(oval(cx, cy + side * 0.12, side * 0.25, side * 0.20), color: metalColor))
-            if description.stoneCount > 0 {
-                additions.append(stroke([CGPoint(x: cx - side * 0.16, y: cy - side * 0.11),
-                                         CGPoint(x: cx - side * 0.12, y: cy - side * 0.20),
-                                         CGPoint(x: cx - side * 0.09, y: cy - side * 0.23)], color: metalColor))
-                additions.append(stroke([CGPoint(x: cx + side * 0.16, y: cy - side * 0.11),
-                                         CGPoint(x: cx + side * 0.12, y: cy - side * 0.20),
-                                         CGPoint(x: cx + side * 0.09, y: cy - side * 0.23)], color: metalColor))
-            }
-        case "bracelet", "bangle":
-            additions.append(stroke(oval(cx, cy + side * 0.10, side * 0.32, side * 0.30), color: metalColor))
-            additions.append(stroke(oval(cx, cy + side * 0.10, side * 0.26, side * 0.24), color: metalColor))
-        case "pendant", "necklace":
-            // An open U-shaped chain makes this distinct from a ring or bangle.
-            let chain = (0...48).map { index -> CGPoint in
-                let angle = CGFloat(index) * .pi / 48
-                return CGPoint(x: cx + side * 0.34 * cos(angle), y: cy - side * 0.28 + side * 0.40 * sin(angle))
-            }
-            additions.append(stroke(chain, color: metalColor))
-            if description.stoneCount > 0 {
-                additions.append(stroke(oval(cx, cy + side * 0.15, side * 0.025, side * 0.035), color: metalColor))
-            }
-            for index in stride(from: 4, through: 44, by: 5) {
-                let p = chain[index]
-                additions.append(stroke(oval(p.x, p.y, side * 0.008, side * 0.008), color: metalColor))
-            }
-        case "brooch":
-            additions.append(stroke(oval(cx, cy, side * 0.32, side * 0.22), color: metalColor))
-            additions.append(stroke([CGPoint(x: cx - side * 0.22, y: cy + side * 0.13),
-                                     CGPoint(x: cx + side * 0.20, y: cy + side * 0.13)], color: metalColor))
-            additions.append(stroke(oval(cx + side * 0.22, cy + side * 0.13, side * 0.018, side * 0.018), color: metalColor))
-        case "earring", "earrings":
-            let centers: [CGFloat] = description.kind == "earrings" ? [cx - side * 0.20, cx + side * 0.20] : [cx]
-            for center in centers {
-                additions.append(stroke(oval(center, cy - side * 0.18, side * 0.06, side * 0.06), color: metalColor))
-                additions.append(stroke([CGPoint(x: center, y: cy - side * 0.12), CGPoint(x: center, y: cy)], color: metalColor))
-            }
-        case "cufflink", "cufflinks":
-            let centers: [CGFloat] = description.kind == "cufflinks" ? [cx - side * 0.20, cx + side * 0.20] : [cx]
-            for center in centers {
-                additions.append(stroke(oval(center, cy, side * 0.14, side * 0.14), color: metalColor))
-            }
-        default: return false
-        }
-        // Draw each motif at positions appropriate for the selected jewelry.
-        if description.pattern != "none" {
-            for (position, r) in GISJewelryDescription.patternPositions(kind: description.kind, center: CGPoint(x: cx, y: cy), side: side) {
-                let px = position.x
-                let py = position.y
-                switch description.pattern {
-                case "floral":
-                    for petal in 0..<5 {
-                        let angle = CGFloat(petal) * 2 * .pi / 5
-                        additions.append(stroke(oval(px + r * cos(angle), py + r * sin(angle), r * 0.55, r * 0.55), color: metalColor))
-                    }
-                    additions.append(stroke(oval(px, py, r * 0.25, r * 0.25), color: metalColor))
-                case "leaf":
-                    additions.append(stroke([CGPoint(x: px, y: py-r*1.7), CGPoint(x: px-r, y: py),
-                                             CGPoint(x: px, y: py+r*1.7), CGPoint(x: px+r, y: py),
-                                             CGPoint(x: px, y: py-r*1.7)], color: metalColor))
-                    additions.append(stroke([CGPoint(x: px, y: py-r*1.7), CGPoint(x: px, y: py+r*1.7)], color: metalColor))
-                case "twist":
-                    for phase in [CGFloat(-1), CGFloat(1)] {
-                        let points = (0...24).map { step in
-                            let t = CGFloat(step) / 24
-                            return CGPoint(x: px + phase * r * sin(t * .pi * 2), y: py - r * 1.8 + t * r * 3.6)
-                        }
-                        additions.append(stroke(points, color: metalColor))
-                    }
-                case "wave":
-                    let points = (0...32).map { step in
-                        let t = CGFloat(step) / 32
-                        return CGPoint(x: px + r * sin(t * .pi * 2), y: py - r * 1.8 + t * r * 3.6)
-                    }
-                    additions.append(stroke(points, color: metalColor))
-                case "star":
-                    let points = (0...10).map { step in
-                        let angle = CGFloat(step) * .pi / 5 - .pi / 2
-                        let size = step.isMultiple(of: 2) ? r * 1.4 : r * 0.6
-                        return CGPoint(x: px + size * cos(angle), y: py + size * sin(angle))
-                    }
-                    additions.append(stroke(points, color: metalColor))
-                case "chevron":
-                    for offset in [CGFloat(-0.7), CGFloat(0.4)] {
-                        additions.append(stroke([CGPoint(x: px-r, y: py+r*offset-r*0.45),
-                                                 CGPoint(x: px, y: py+r*offset+r*0.45),
-                                                 CGPoint(x: px+r, y: py+r*offset-r*0.45)], color: metalColor))
-                    }
-                case "dotted":
-                    for dot in -2...2 {
-                        additions.append(stroke(oval(px, py + CGFloat(dot) * r * 0.7, r * 0.22, r * 0.22), color: metalColor))
-                    }
-                default: break
-                }
-            }
-        }
-        let count = description.stoneCount
-        let pair = description.kind == "earrings" || description.kind == "cufflinks"
-        let small = ["earring", "earrings", "cufflink", "cufflinks"].contains(description.kind)
-        let radius = side * (small ? (count <= 1 ? 0.08 : min(0.035, 0.12 / CGFloat(count))) : (count <= 1 ? 0.13 : min(0.08, 0.26 / CGFloat(count))))
-        let stoneY = cy + side * (description.kind == "pendant" || description.kind == "necklace" ? 0.31 : (description.kind == "brooch" || small ? 0 : -0.27))
-        let color = colors[description.stoneColor] ?? .black
-        let centers: [CGFloat] = pair ? [cx - side * 0.20, cx + side * 0.20] : [cx]
-        for center in centers {
-        for index in 0..<count {
-            let x = center + (CGFloat(index) - CGFloat(count - 1) / 2) * radius * 2.4
-            let points: [CGPoint]
-            switch description.stoneShape {
-            case "round": points = oval(x, stoneY, radius, radius)
-            case "oval": points = oval(x, stoneY, radius * 0.75, radius * 1.25)
-            case "marquise":
-                points = [CGPoint(x: x, y: stoneY-radius * 1.3), CGPoint(x: x-radius * 0.75, y: stoneY),
-                          CGPoint(x: x, y: stoneY+radius * 1.3), CGPoint(x: x+radius * 0.75, y: stoneY),
-                          CGPoint(x: x, y: stoneY-radius * 1.3)]
-            case "pear":
-                points = [CGPoint(x: x, y: stoneY-radius * 1.3), CGPoint(x: x-radius * 0.8, y: stoneY),
-                          CGPoint(x: x-radius * 0.7, y: stoneY+radius * 0.6), CGPoint(x: x, y: stoneY+radius),
-                          CGPoint(x: x+radius * 0.7, y: stoneY+radius * 0.6), CGPoint(x: x+radius * 0.8, y: stoneY),
-                          CGPoint(x: x, y: stoneY-radius * 1.3)]
-            case "heart":
-                points = [CGPoint(x: x, y: stoneY-radius * 0.5), CGPoint(x: x-radius * 0.5, y: stoneY-radius),
-                          CGPoint(x: x-radius, y: stoneY-radius * 0.5), CGPoint(x: x-radius, y: stoneY),
-                          CGPoint(x: x, y: stoneY+radius), CGPoint(x: x+radius, y: stoneY),
-                          CGPoint(x: x+radius, y: stoneY-radius * 0.5), CGPoint(x: x+radius * 0.5, y: stoneY-radius),
-                          CGPoint(x: x, y: stoneY-radius * 0.5)]
-            case "trillion":
-                points = [CGPoint(x: x, y: stoneY-radius), CGPoint(x: x-radius, y: stoneY+radius),
-                          CGPoint(x: x+radius, y: stoneY+radius), CGPoint(x: x, y: stoneY-radius)]
-            case "baguette":
-                points = [CGPoint(x: x-radius * 0.65, y: stoneY-radius * 1.3), CGPoint(x: x+radius * 0.65, y: stoneY-radius * 1.3),
-                          CGPoint(x: x+radius * 0.65, y: stoneY+radius * 1.3), CGPoint(x: x-radius * 0.65, y: stoneY+radius * 1.3),
-                          CGPoint(x: x-radius * 0.65, y: stoneY-radius * 1.3)]
-            case "emerald", "radiant", "asscher", "cushion", "octagon":
-                let tall: CGFloat = description.stoneShape == "emerald" || description.stoneShape == "radiant" ? 1.25 : 1
-                let cut: CGFloat = description.stoneShape == "cushion" ? 0.35 : 0.22
-                points = [CGPoint(x: x-radius+radius*cut, y: stoneY-radius*tall), CGPoint(x: x+radius-radius*cut, y: stoneY-radius*tall),
-                          CGPoint(x: x+radius, y: stoneY-radius*tall+radius*cut), CGPoint(x: x+radius, y: stoneY+radius*tall-radius*cut),
-                          CGPoint(x: x+radius-radius*cut, y: stoneY+radius*tall), CGPoint(x: x-radius+radius*cut, y: stoneY+radius*tall),
-                          CGPoint(x: x-radius, y: stoneY+radius*tall-radius*cut), CGPoint(x: x-radius, y: stoneY-radius*tall+radius*cut),
-                          CGPoint(x: x-radius+radius*cut, y: stoneY-radius*tall)]
-            case "square", "princess": points = [CGPoint(x: x-radius, y: stoneY-radius), CGPoint(x: x+radius, y: stoneY-radius),
-                                     CGPoint(x: x+radius, y: stoneY+radius), CGPoint(x: x-radius, y: stoneY+radius),
-                                     CGPoint(x: x-radius, y: stoneY-radius)]
-            default: points = [CGPoint(x: x, y: stoneY-radius), CGPoint(x: x-radius, y: stoneY),
-                               CGPoint(x: x, y: stoneY+radius), CGPoint(x: x+radius, y: stoneY),
-                               CGPoint(x: x, y: stoneY-radius)]
-            }
-            additions.append(stroke(points, color: color))
-            // Facet guides distinguish a gemstone from an empty colored outline.
-            if radius > side * 0.025 {
-                additions.append(stroke([CGPoint(x: x - radius * 0.55, y: stoneY),
-                                         CGPoint(x: x, y: stoneY - radius * 0.55),
-                                         CGPoint(x: x + radius * 0.55, y: stoneY),
-                                         CGPoint(x: x, y: stoneY + radius * 0.55),
-                                         CGPoint(x: x - radius * 0.55, y: stoneY)], color: color))
-                additions.append(stroke([CGPoint(x: x - radius * 0.55, y: stoneY),
-                                         CGPoint(x: x + radius * 0.55, y: stoneY)], color: color))
-            }
-            switch description.setting {
-            case "bezel":
-                additions.append(stroke(oval(x, stoneY, radius * 1.45, radius * 1.55), color: metalColor))
-            case "halo":
-                for dot in 0..<8 {
-                    let angle = CGFloat(dot) * .pi / 4
-                    additions.append(stroke(oval(x + radius * 1.45 * cos(angle), stoneY + radius * 1.55 * sin(angle),
-                                                 radius * 0.16, radius * 0.16), color: color))
-                }
-            case "channel":
-                for dy in [CGFloat(-1), CGFloat(1)] {
-                    additions.append(stroke([CGPoint(x: x-radius * 1.3, y: stoneY+dy*radius * 1.35),
-                                             CGPoint(x: x+radius * 1.3, y: stoneY+dy*radius * 1.35)], color: metalColor))
-                }
-            case "bar":
-                for dx in [CGFloat(-1), CGFloat(1)] {
-                    additions.append(stroke([CGPoint(x: x+dx*radius*1.25, y: stoneY-radius*1.2),
-                                             CGPoint(x: x+dx*radius*1.25, y: stoneY+radius*1.2)], color: metalColor))
-                }
-            case "tension":
-                for dx in [CGFloat(-1), CGFloat(1)] {
-                    additions.append(stroke([CGPoint(x: x+dx*radius * 1.5, y: stoneY-radius * 0.75),
-                                             CGPoint(x: x+dx*radius * 1.1, y: stoneY),
-                                             CGPoint(x: x+dx*radius * 1.5, y: stoneY+radius * 0.75)], color: metalColor))
-                }
-            case "flush":
-                additions.append(stroke(oval(x, stoneY, radius * 1.18, radius * 1.18), color: metalColor))
-            case "pave":
-                for dot in 0..<6 {
-                    let angle = CGFloat(dot) * .pi / 3
-                    additions.append(stroke(oval(x + radius * 1.35 * cos(angle), stoneY + radius * 1.35 * sin(angle),
-                                                 radius * 0.10, radius * 0.10), color: color))
-                }
-            case "prong":
-                for dx in [CGFloat(-1), CGFloat(1)] {
-                    for dy in [CGFloat(-1), CGFloat(1)] {
-                        additions.append(stroke([CGPoint(x: x + dx * radius * 0.75, y: stoneY + dy * radius * 0.75),
-                                                 CGPoint(x: x + dx * radius * 1.12, y: stoneY + dy * radius * 1.12)], color: metalColor))
-                    }
-                }
-            default: break
-            }
-        }
-        }
+        guard let additions = GISJewelrySketchRenderer.strokes(for: description, in: visible) else { return false }
         let previousDrawing = canvas.drawing
         let updatedDrawing = PKDrawing(strokes: previousDrawing.strokes + additions)
         canvas.undoManager?.registerUndo(withTarget: canvas) { target in
