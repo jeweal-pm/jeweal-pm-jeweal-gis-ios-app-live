@@ -221,6 +221,14 @@ enum GISPageTool: String, AppEnum {
     case customerBusinessCard, customerPhoto, customerBillingAddresses, customerShippingAddresses
     case customerAddBilling, customerAddShipping, customerGender, customerGroup, customerTitle, customerCountry
     case stockTakeFilter, stockTakeTotal, stockTakeScanned, stockTakeUnscanned, stockTakeConflict, stockTakeUnknown
+    // Any page / Home
+    case goBack, goHome, homeScanQR, homeFaro
+    // Diamond search
+    case diamondSearch, diamondReset, diamondReserveList, diamondCustomer, diamondToggleFilters
+    case diamondAdvanced, diamondResults, diamondComparison, diamondLoadMore, diamondPreview
+    // Trace, Wishlist, Quotations
+    case traceScan, traceGo, wishlistCustomer, wishlistFilter
+    case quotationAll, quotationCustom, quotationRepair, quotationCustomer
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "GIS Page Tool")
     static var caseDisplayRepresentations: [GISPageTool: DisplayRepresentation] = [
         .inventorySummary: "Inventory Summary", .inventoryList: "My Inventory",
@@ -248,7 +256,15 @@ enum GISPageTool: String, AppEnum {
         .customerTitle: "Customer Title", .customerCountry: "Customer Country",
         .stockTakeFilter: "Stock Take Filter", .stockTakeTotal: "Stock Take Total",
         .stockTakeScanned: "Stock Take Scanned", .stockTakeUnscanned: "Stock Take Unscanned",
-        .stockTakeConflict: "Stock Take Conflict", .stockTakeUnknown: "Stock Take Unknown"
+        .stockTakeConflict: "Stock Take Conflict", .stockTakeUnknown: "Stock Take Unknown",
+        .goBack: "Go Back", .goHome: "Go Home", .homeScanQR: "Scan QR Code", .homeFaro: "Faro",
+        .diamondSearch: "Diamond Search", .diamondReset: "Reset Diamond Filters", .diamondReserveList: "Diamond Reserve List",
+        .diamondCustomer: "Diamond Customer", .diamondToggleFilters: "Show or Hide Diamond Filters",
+        .diamondAdvanced: "Diamond Advanced Options", .diamondResults: "Diamond Results", .diamondComparison: "Diamond Comparison",
+        .diamondLoadMore: "Load More Diamonds", .diamondPreview: "Diamond Preview",
+        .traceScan: "Trace Scan", .traceGo: "Trace Search", .wishlistCustomer: "Wishlist Customer", .wishlistFilter: "Wishlist Filter",
+        .quotationAll: "All Quotations", .quotationCustom: "Custom Order Quotations", .quotationRepair: "Repair Quotations",
+        .quotationCustomer: "Quotation Customer"
     ]
 }
 
@@ -261,6 +277,18 @@ struct OpenGISPageToolIntent: GISForegroundIntent {
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
         try await GISIntentRouter.openPageTool(tool.rawValue)
         return .result(dialog: "Opening the requested tool in GIS.")
+    }
+}
+
+@available(iOS 16.0, *)
+struct EnterGISSearchTextIntent: GISForegroundIntent {
+    static var title: LocalizedStringResource = "Search on this GIS Page"
+    static var description = IntentDescription("Type a search into the open Trace, Customer, Wishlist or Quotations page and run it.")
+    @Parameter(title: "Search", requestValueDialog: "What should I search for?") var text: String
+    static var parameterSummary: some ParameterSummary { Summary("Search \(\.$text)") }
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await GISIntentRouter.enterSearchText(text)
+        return .result(dialog: "Searching in GIS.")
     }
 }
 

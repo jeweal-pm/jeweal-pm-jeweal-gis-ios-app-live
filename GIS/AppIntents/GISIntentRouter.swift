@@ -536,7 +536,53 @@ enum GISIntentRouter {
         filter.collectionView(collection, didSelectItemAt: IndexPath(item: index, section: 0))
     }
 
+    /// Go back one page (or close an open dialog), or return to Home. Never leaves the signed-in area.
+    static func navigate(_ destination: String) async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController else { throw GISIntentError.wrongPage }
+        if destination == "goHome" {
+            guard let home = nav.viewControllers.first(where: { $0 is HomePage }) else { throw GISIntentError.returnHome }
+            // Close any sheet first, wherever it was presented from (the navigation controller, the page or a tab).
+            let top = nav.topViewController
+            for host in [nav, top, (top as? UITabBarController)?.selectedViewController].compactMap({ $0 }) where host.presentedViewController != nil {
+                host.dismiss(animated: false)
+            }
+            nav.popToViewController(home, animated: true)
+            return
+        }
+        let top0 = nav.topViewController
+        let hosts = [nav, top0, (top0 as? UITabBarController)?.selectedViewController].compactMap { $0 }
+        if let host = hosts.first(where: { $0.presentedViewController != nil }), let presented = host.presentedViewController {
+            presented.dismiss(animated: true)
+            return
+        }
+        guard let top = nav.topViewController, !(top is HomePage), nav.viewControllers.count > 1 else { throw GISIntentError.wrongPage }
+        nav.popViewController(animated: true)
+    }
+
+    /// Fills the search box of the open Trace / Customer / Wishlist / Quotations page and runs the search.
+    static func enterSearchText(_ text: String) async throws {
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { throw GISIntentError.emptyText }
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              nav.presentedViewController == nil, let top = nav.topViewController,
+              top.isViewLoaded, top.view.window != nil, top.presentedViewController == nil else { throw GISIntentError.wrongPage }
+        if let page = top as? Track {
+            page.mSearchField.text = value; page.mGo(UIButton(type: .system))
+        } else if let page = top as? PosCustomerSearch {
+            page.mSearchField.text = value; page.mSearchCustomer(page.mSearchField)
+        } else if let page = top as? WishlistSearch {
+            page.mSearchField.text = value; page.mGetCustomers()
+        } else if let page = top as? Quotations {
+            page.mSearchField.text = value; page.mEditSearch(page.mSearchField)
+        } else {
+            throw GISIntentError.wrongPage
+        }
+    }
+
     static func openPageTool(_ tool: String) async throws {
+        if tool == "goBack" || tool == "goHome" { try await navigate(tool); return }
         let scene = try await readySceneDelegate()
         guard let nav = scene.window?.rootViewController as? UINavigationController,
               nav.presentedViewController == nil,
@@ -636,6 +682,46 @@ enum GISIntentRouter {
             switch tool {
             case "customerCreate": customer.mAddNew(sender)
             case "customerFilter": customer.mShowFilter(sender)
+            default: throw GISIntentError.wrongPage
+            }
+        } else if let home = page as? HomePage {
+            switch tool {
+            case "homeScanQR": home.mOpenQRScanner(sender)
+            case "homeFaro": home.perform(NSSelectorFromString("openFaro"))
+            default: throw GISIntentError.wrongPage
+            }
+        } else if let diamond = page as? DiamondFilters {
+            switch tool {
+            case "diamondSearch": diamond.mSearchNow(sender)
+            case "diamondReset": diamond.mResetFilters(sender)
+            case "diamondReserveList": diamond.mReserveList(sender)
+            case "diamondCustomer": diamond.mCustomer(sender)
+            case "diamondToggleFilters": diamond.mShowHideFilters(sender)
+            case "diamondAdvanced": diamond.mShowAdvanceView(sender)
+            case "diamondResults": diamond.mTapResults(sender)
+            case "diamondComparison": diamond.mTapComparison(sender)
+            case "diamondLoadMore": diamond.mShowMore(sender)
+            case "diamondPreview": diamond.mPreview(sender)
+            default: throw GISIntentError.wrongPage
+            }
+        } else if let trace = page as? Track {
+            switch tool {
+            case "traceScan": trace.mScanNow(sender)
+            case "traceGo": trace.mGo(sender)
+            default: throw GISIntentError.wrongPage
+            }
+        } else if let wishlist = page as? WishlistSearch {
+            switch tool {
+            case "wishlistCustomer": wishlist.mChooseCustomer(sender)
+            case "wishlistFilter": wishlist.mShowFilter(sender)
+            default: throw GISIntentError.wrongPage
+            }
+        } else if let quotations = page as? Quotations {
+            switch tool {
+            case "quotationAll": quotations.mSelectAll(sender)
+            case "quotationCustom": quotations.mSelectLayby(sender)
+            case "quotationRepair": quotations.mSelectInstallments(sender)
+            case "quotationCustomer": quotations.mChooseCustomer(sender)
             default: throw GISIntentError.wrongPage
             }
         } else {
