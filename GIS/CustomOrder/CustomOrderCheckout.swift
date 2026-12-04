@@ -4217,7 +4217,9 @@ class CustomOrderCheckout: UIViewController, UITextFieldDelegate , UITableViewDe
                         // Exchange ใช้ perProductPrice
                         let priceKey = (mOrderType == "exchange_order") ? "perProductPrice" : "price"
 
-                        let price = Double("\(item[priceKey] ?? 0)") ?? 0
+                        let price = mOrderType == "refund_order"
+                            ? checkoutAmount("\(item[priceKey] ?? 0)")
+                            : (Double("\(item[priceKey] ?? 0)") ?? 0)
 
                         itemTotal += qty * price
                     }
@@ -4239,6 +4241,13 @@ class CustomOrderCheckout: UIViewController, UITextFieldDelegate , UITableViewDe
                     subTotal -= taxInclusive
                 }
                 
+                if mOrderType == "refund_order" {
+                    // Refunds use only product prices; don't submit original order adjustments.
+                    subTotal = itemTotal
+                    for key in ["labour", "shipping", "loyalty_points", "tax_amount", "tax_amount_int", "tax_prect", "discount", "discount_percent"] {
+                        mSummaryOrder.setValue(0, forKey: key)
+                    }
+                }
                 mSummaryOrder.setValue(subTotal, forKey: "Sub_Total")
                 mSummaryOrder.setValue(selectedSalesPersonId, forKey: "sales_person_id")
                 

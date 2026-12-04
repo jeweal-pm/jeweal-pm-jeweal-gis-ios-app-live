@@ -161,7 +161,9 @@ class DiamondProductDetails: UIViewController , UIViewControllerTransitioningDel
                         }
                     }
                     self.mProductData = mData
-                    self.mDiamondName.text = "\(mData.value(forKey: "Carat") ?? "--") Carat, \(mData.value(forKey: "Shape") ?? "--") - \(mData.value(forKey: "Colour") ?? "--")/\(mData.value(forKey: "Clarity") ?? "--")"
+                    // Previously the title combined Carat, Shape, Colour and Clarity.
+                    let productName = (mData["ProductName"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    self.mDiamondName.text = productName.isEmpty ? "--" : productName
                     self.mStockId2.text = "\(mData.value(forKey: "StockID") ?? "--")"
                     self.mStockId.text = "\(mData.value(forKey: "StockID") ?? "--")"
                     self.mShape.text = "\(mData.value(forKey: "Shape") ?? "--")"

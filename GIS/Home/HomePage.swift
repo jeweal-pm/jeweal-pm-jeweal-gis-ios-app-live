@@ -17,6 +17,127 @@ import Intents
 
 
 
+// Supports the CSS gradient values returned by getProfile; unknown formats fall back safely.
+private struct GISHomeGradient {
+    enum Kind { case linear(Double), radialCircle, radialEllipse, conic(Double) }
+    let kind: Kind
+    let colors: [UIColor]
+    let positions: [CGFloat]
+
+    static func parse(_ value: String) -> GISHomeGradient? {
+        let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        let pattern = #"^(linear-gradient|radial-gradient|conic-gradient)\s*\((.*)\)$"#
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
+              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              let kindRange = Range(match.range(at: 1), in: text),
+              let argsRange = Range(match.range(at: 2), in: text) else { return nil }
+        let parts = text[argsRange].split(separator: ",", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        guard parts.count >= 3 else { return nil }
+        let kind: Kind
+        switch text[kindRange].lowercased() {
+        case "linear-gradient", "conic-gradient":
+            let isConic = text[kindRange].lowercased() == "conic-gradient"
+            var angleText = parts[0].lowercased()
+            if isConic {
+                guard angleText.hasPrefix("from ") else { return nil }
+                angleText = String(angleText.dropFirst(5)).trimmingCharacters(in: .whitespaces)
+            }
+            guard angleText.hasSuffix("deg"), let angle = Double(angleText.dropLast(3)), angle.isFinite else { return nil }
+            kind = isConic ? .conic(angle) : .linear(angle)
+        case "radial-gradient":
+            let shape = parts[0].lowercased().replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+            if shape == "circle" { kind = .radialCircle }
+            else if shape == "closest-side at 50% 50%" { kind = .radialEllipse }
+            else { return nil }
+        default: return nil
+        }
+        let stopPattern = #"^#([0-9a-fA-F]{6})\s+([0-9]+(?:\.[0-9]+)?)%$"#
+        guard let stopRegex = try? NSRegularExpression(pattern: stopPattern) else { return nil }
+        var colors: [UIColor] = []
+        var positions: [CGFloat] = []
+        for part in parts.dropFirst() {
+            guard let stop = stopRegex.firstMatch(in: part, range: NSRange(part.startIndex..., in: part)),
+                  let colorRange = Range(stop.range(at: 1), in: part), let positionRange = Range(stop.range(at: 2), in: part),
+                  let rgb = UInt32(part[colorRange], radix: 16), let percent = Double(part[positionRange]),
+                  percent >= 0, percent <= 100, positions.last.map({ CGFloat(percent / 100) >= $0 }) ?? true else { return nil }
+            colors.append(UIColor(red: CGFloat((rgb >> 16) & 255) / 255, green: CGFloat((rgb >> 8) & 255) / 255, blue: CGFloat(rgb & 255) / 255, alpha: 1))
+            positions.append(CGFloat(percent / 100))
+        }
+        guard colors.count >= 2 else { return nil }
+        return GISHomeGradient(kind: kind, colors: colors, positions: positions)
+    }
+
+    func image(size: CGSize) -> UIImage? {
+        guard size.width > 0, size.height > 0 else { return nil }
+        if case .conic(let degrees) = kind { return conicImage(size: size, degrees: degrees) }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).image { renderer in
+            let context = renderer.cgContext
+            guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors.map(\.cgColor) as CFArray, locations: positions) else { return }
+            let center = CGPoint(x: size.width / 2, y: size.height / 2)
+            switch kind {
+            case .linear(let degrees):
+                let radians = degrees * .pi / 180
+                let dx = CGFloat(sin(radians)), dy = CGFloat(-cos(radians))
+                let extent = (abs(dx) * size.width + abs(dy) * size.height) / 2
+                context.drawLinearGradient(gradient,
+                    start: CGPoint(x: center.x - dx * extent, y: center.y - dy * extent),
+                    end: CGPoint(x: center.x + dx * extent, y: center.y + dy * extent),
+                    options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+            case .radialCircle:
+                let radius = hypot(size.width / 2, size.height / 2)
+                context.drawRadialGradient(gradient, startCenter: center, startRadius: 0, endCenter: center, endRadius: radius,
+                                           options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+            case .radialEllipse:
+                context.saveGState()
+                context.translateBy(x: center.x, y: center.y)
+                context.scaleBy(x: size.width / 2, y: size.height / 2)
+                context.drawRadialGradient(gradient, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: 1,
+                                           options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+                context.restoreGState()
+            case .conic: break // Rendered by conicImage above.
+            }
+        }
+    }
+
+    private func conicImage(size: CGSize, degrees: Double) -> UIImage? {
+        let reduction = min(1, 1200 / max(size.width, size.height))
+        let width = max(1, Int(size.width * reduction)), height = max(1, Int(size.height * reduction))
+        let components: [(CGFloat, CGFloat, CGFloat)] = colors.map { color in
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            color.getRed(&r, green: &g, blue: &b, alpha: &a)
+            return (r, g, b)
+        }
+        var pixels = [UInt8](repeating: 255, count: width * height * 4)
+        for y in 0..<height {
+            for x in 0..<width {
+                let dx = Double(x) + 0.5 - Double(width) / 2
+                let dy = Double(y) + 0.5 - Double(height) / 2
+                var t = (atan2(dx, -dy) / (2 * .pi) - degrees / 360).truncatingRemainder(dividingBy: 1)
+                if t < 0 { t += 1 }
+                let fraction = CGFloat(t)
+                let upper = positions.firstIndex(where: { $0 >= fraction }) ?? positions.count - 1
+                let lower = upper == 0 ? 0 : upper - 1
+                let span = positions[upper] - positions[lower]
+                let f = span > 0 ? min(1, max(0, (fraction - positions[lower]) / span)) : 0
+                let c0 = components[lower], c1 = components[upper]
+                let offset = (y * width + x) * 4
+                pixels[offset] = UInt8((c0.0 + (c1.0 - c0.0) * f) * 255)
+                pixels[offset + 1] = UInt8((c0.1 + (c1.1 - c0.1) * f) * 255)
+                pixels[offset + 2] = UInt8((c0.2 + (c1.2 - c0.2) * f) * 255)
+            }
+        }
+        let data = Data(pixels) as CFData
+        guard let provider = CGDataProvider(data: data),
+              let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+                                  bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue).union(.byteOrder32Big),
+                                  provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent) else { return nil }
+        return UIImage(cgImage: image)
+    }
+}
+
 class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, UIViewControllerTransitioningDelegate, SearchDelegate, ScannerDelegate {
 
    
@@ -31,12 +152,22 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
     @IBOutlet weak var mStoreContentView: UIView!
     @IBOutlet weak var mFlagImage: UIImageView!
     @IBOutlet weak var mUserName: UILabel!
+    @IBOutlet weak var mHomeLocationIcon: UIImageView!
+    @IBOutlet weak var mHomeLogoutIcon: UIImageView!
+    @IBOutlet weak var mHomeLanguageArrow: UIImageView!
     @IBOutlet weak var mStoreView: UIView!
     
     @IBOutlet weak var mStoreTableView: UITableView!
     @IBOutlet weak var mOrganizationImage: UIImageView!
 
     private let brandLogoURLKey = "brand_logo"
+    private var homeGradient: GISHomeGradient?
+    private var homeGradientSize: CGSize = .zero
+    private var themeRefreshTimer: Timer?
+    private var themeRefreshRequest: DataRequest?
+    private var themeRefreshGeneration = 0
+    private var themeRestoreActions: [() -> Void] = []
+    private var themeRenderVersion = 0
     
     @IBOutlet weak var mChooseLanguage: UIButton!
     
@@ -548,6 +679,7 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        startThemeRefresh()
         if heyGFeatureEnabled {
             installHeyGOverlay()
             if !heyGEnabled && !heyGOptedOut { toggleHeyG() }
@@ -573,6 +705,11 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        themeRefreshTimer?.invalidate()
+        themeRefreshTimer = nil
+        themeRefreshGeneration += 1
+        themeRefreshRequest?.cancel()
+        themeRefreshRequest = nil
         if isMovingFromParent || isBeingDismissed { stopHeyG(); removeHeyGOverlay() }
     }
 
@@ -783,6 +920,18 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         layoutHolidayAnimation()
+        let backgroundSize = wallpaperImageView.bounds.size
+        let renderVersion = themeRenderVersion
+        if let gradient = homeGradient, backgroundSize != homeGradientSize, backgroundSize.width > 0, backgroundSize.height > 0 {
+            homeGradientSize = backgroundSize
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                let image = gradient.image(size: backgroundSize)
+                DispatchQueue.main.async {
+                    guard let self = self, self.homeGradientSize == backgroundSize, self.themeRenderVersion == renderVersion else { return }
+                    self.wallpaperImageView.image = image
+                }
+            }
+        }
         #if iPhone_Duo
         // Folding / unfolding / turning the Duo changes how many tile columns fit.
         if DuoLayout.isDuo {
@@ -1599,31 +1748,9 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
             wallpaperImageView.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),
             wallpaperImageView.trailingAnchor.constraint(equalTo: self.view.trailingAnchor)
         ])
-        if let flashURL = UserDefaults.standard.string(forKey: "flash_image"), !flashURL.isEmpty {
-            print("flash_image = \(flashURL)")
-            let cleanURL = flashURL.trimmingCharacters(in: .whitespacesAndNewlines)
-            if let url = URL(string: cleanURL),
-               let scheme = url.scheme?.lowercased(),
-               scheme == "http" || scheme == "https" {
-                wallpaperImageView.sd_setImage(
-                    with: url,
-                    placeholderImage: UIImage(named: "placeholder"),
-                    options: [.retryFailed, .continueInBackground]
-                ) { [weak self] image, error, _, _ in
-                    guard let self = self, error == nil, let image = image else { return }
-                    if let avgColor = image.averageColor {
-                        self.view.backgroundColor = avgColor
-                    }
-                }
-            }
-        } else {
-            // No wallpaper — clear any stale saved color and use white
-            UserDefaults.standard.removeObject(forKey: "wallpaper_r")
-            UserDefaults.standard.removeObject(forKey: "wallpaper_g")
-            UserDefaults.standard.removeObject(forKey: "wallpaper_b")
-            self.view.backgroundColor = .white
-        }
-        
+        captureThemeDefaults()
+        applyHomeTheme()
+
         if UserDefaults.standard.string(forKey: "LANG") == "EN" {
             AppLanguage.shared.set(index: .english)
             setFlag(flag: "English")
@@ -1710,6 +1837,143 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
 
         mOrganizationImage.contentMode = .scaleAspectFit
         mOrganizationImage.downlaodImageFromUrl(urlString: logoURL)
+    }
+
+    private func captureThemeDefaults() {
+        guard themeRestoreActions.isEmpty else { return }
+        func capture(_ view: UIView) {
+            let background = view.backgroundColor
+            themeRestoreActions.append { view.backgroundColor = background }
+            if let label = view as? UILabel {
+                let color = label.textColor
+                themeRestoreActions.append { label.textColor = color }
+            }
+            if let icon = view as? UIImageView {
+                let image = icon.image
+                let tint = icon.tintColor
+                themeRestoreActions.append { icon.image = image; icon.tintColor = tint }
+            }
+            view.subviews.forEach(capture)
+        }
+        let buttons = [mPOSBUTTON, mQUICKVIEWBUTTON, mINVENTORYBUTTON, mDIAMONDBUTTON, mCATALOGBUTTON, mITEMSEARCHBUTTON, mSTOCKTAKEBUTTON, mCUSTOMERBUTTON, mTRACEBUTTON, mGRAPHBUTTON]
+        buttons.compactMap { $0?.superview }.forEach(capture)
+        let topBarViews: [UIView?] = [mUserName, mHomeLocationIcon, mHomeLogoutIcon, mHomeLanguageArrow]
+        topBarViews.compactMap { $0 }.forEach(capture)
+    }
+
+    private func applyHomeTheme() {
+        themeRenderVersion += 1
+        themeRestoreActions.forEach { $0() }
+        wallpaperImageView.sd_cancelCurrentImageLoad()
+        wallpaperImageView.image = nil
+        homeGradient = nil
+        homeGradientSize = .zero
+        if UserDefaults.standard.bool(forKey: "app_theme_in_use") {
+            func themeColor(_ key: String) -> UIColor? {
+                let value = (UserDefaults.standard.string(forKey: "app_theme_\(key)") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                guard value.hasPrefix("#"), value.count == 7, let rgb = UInt32(value.dropFirst(), radix: 16) else { return nil }
+                return UIColor(red: CGFloat((rgb >> 16) & 255) / 255, green: CGFloat((rgb >> 8) & 255) / 255, blue: CGFloat(rgb & 255) / 255, alpha: 1)
+            }
+            if let color = themeColor("topBarColor") {
+                mUserName.textColor = color
+                for icon in [mHomeLocationIcon, mHomeLogoutIcon, mHomeLanguageArrow].compactMap({ $0 }) {
+                    icon.image = icon.image?.withRenderingMode(.alwaysTemplate)
+                    icon.tintColor = color
+                }
+            }
+            let isDefault = (UserDefaults.standard.string(forKey: "app_theme_name") ?? "").caseInsensitiveCompare("Default") == .orderedSame
+            let useDefaultPalette = isDefault && themeColor("buttonColor") == nil
+            func paletteColor(_ hex: UInt32) -> UIColor {
+                UIColor(red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1)
+            }
+            wallpaperImageView.image = nil
+            homeGradient = useDefaultPalette ? nil : GISHomeGradient.parse(UserDefaults.standard.string(forKey: "app_theme_screenBackground") ?? "")
+            homeGradientSize = .zero
+            self.view.backgroundColor = useDefaultPalette ? paletteColor(0xFBFBFB) : (themeColor("screenBackground") ?? .white)
+            let buttons = [mPOSBUTTON, mQUICKVIEWBUTTON, mINVENTORYBUTTON, mDIAMONDBUTTON, mCATALOGBUTTON, mITEMSEARCHBUTTON, mSTOCKTAKEBUTTON, mCUSTOMERBUTTON, mTRACEBUTTON, mGRAPHBUTTON]
+//            let defaultColors: [UInt32] = [0xCBEAE9, 0xD5E2F3, 0xE0DCF0, 0xF1DDDF, 0xF5E8D5, 0xDCEBDC, 0xDFF0F2, 0xEBE9E5, 0xEAE4F2, 0xF1EBDE]
+            let defaultColors: [UInt32] = [0xB3E2DD, 0xC4D9F2, 0xD5CEE9, 0xF1CECE, 0xF1DFC6, 0xCBE5CC, 0xCBEAE9, 0xE1DFDA, 0xE3D5EB, 0xEAE0CB]
+            for (index, button) in buttons.enumerated() {
+                guard let button = button, let tile = button.superview else { continue }
+                if useDefaultPalette {
+                    tile.backgroundColor = paletteColor(defaultColors[index])
+                    if button === mGRAPHBUTTON { button.backgroundColor = .clear }
+                } else if let color = themeColor("buttonColor") { tile.backgroundColor = color }
+                if let color = themeColor("textColor") {
+                    func applyTextColor(_ view: UIView) {
+                        if let label = view as? UILabel { label.textColor = color }
+                        if let icon = view as? UIImageView { icon.image = icon.image?.withRenderingMode(.alwaysTemplate); icon.tintColor = color }
+                        view.subviews.forEach(applyTextColor)
+                    }
+                    applyTextColor(tile)
+                }
+            }
+        } else if let flashURL = UserDefaults.standard.string(forKey: "flash_image"), !flashURL.isEmpty {
+            print("flash_image = \(flashURL)")
+            let cleanURL = flashURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let url = URL(string: cleanURL),
+               let scheme = url.scheme?.lowercased(),
+               scheme == "http" || scheme == "https" {
+                wallpaperImageView.sd_setImage(
+                    with: url,
+                    placeholderImage: UIImage(named: "placeholder"),
+                    options: [.retryFailed, .continueInBackground]
+                ) { [weak self] image, error, _, _ in
+                    guard let self = self, error == nil, let image = image else { return }
+                    if let avgColor = image.averageColor {
+                        self.view.backgroundColor = avgColor
+                    }
+                }
+            }
+        } else {
+            // No wallpaper — clear any stale saved color and use white
+            UserDefaults.standard.removeObject(forKey: "wallpaper_r")
+            UserDefaults.standard.removeObject(forKey: "wallpaper_g")
+            UserDefaults.standard.removeObject(forKey: "wallpaper_b")
+            self.view.backgroundColor = .white
+        }
+
+        view.setNeedsLayout()
+    }
+
+    private func startThemeRefresh() {
+        themeRefreshTimer?.invalidate()
+        refreshHomeTheme()
+        let timer = Timer(timeInterval: 30, repeats: true) { [weak self] _ in self?.refreshHomeTheme() }
+        RunLoop.main.add(timer, forMode: .common)
+        themeRefreshTimer = timer
+    }
+
+    private func refreshHomeTheme() {
+        guard UIApplication.shared.applicationState == .active, viewIfLoaded?.window != nil,
+              themeRefreshRequest == nil else { return }
+        let token = UserDefaults.standard.string(forKey: "token") ?? ""
+        guard !token.isEmpty else { return }
+        let posToken = UserDefaults.standard.string(forKey: "token_pos") ?? ""
+        themeRefreshGeneration += 1
+        let generation = themeRefreshGeneration
+        themeRefreshRequest = AF.request(mFetchProfileDetails, method: .post, parameters: nil, headers: sGisHeaders2)
+        themeRefreshRequest?.responseJSON { [weak self] response in
+            guard let self = self, self.themeRefreshGeneration == generation else { return }
+            self.themeRefreshRequest = nil
+            guard response.error == nil, self.viewIfLoaded?.window != nil,
+                  UIApplication.shared.applicationState == .active,
+                  UserDefaults.standard.string(forKey: "token") == token,
+                  (UserDefaults.standard.string(forKey: "token_pos") ?? "") == posToken,
+                  let json = response.value as? [String: Any], (json["code"] as? Int) == 200,
+                  let profile = json["data"] as? [String: Any] else { return }
+            let theme = profile["app_theme"] as? [String: Any]
+            let active = theme?["inUse"] as? Bool == true
+            let keys = ["name", "buttonColor", "textColor", "screenBackground", "topBarColor"]
+            let defaults = UserDefaults.standard
+            let changed = defaults.bool(forKey: "app_theme_in_use") != active || keys.contains { key in
+                (defaults.string(forKey: "app_theme_\(key)") ?? "") != (active ? (theme?[key] as? String ?? "") : "")
+            }
+            guard changed else { return }
+            defaults.set(active, forKey: "app_theme_in_use")
+            for key in keys { defaults.set(active ? (theme?[key] as? String ?? "") : "", forKey: "app_theme_\(key)") }
+            self.applyHomeTheme()
+        }
     }
 
     /// Existing sessions created before the logo was cached still receive the

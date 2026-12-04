@@ -564,7 +564,7 @@ class ExchangeController:  UIViewController, UIViewControllerTransitioningDelega
             cell.mMetalColorSize.text = "\(mData.value(forKey: "color_name") ?? "") " + "\(mData.value(forKey: "metal_name") ?? "") " + "\(mData.value(forKey: "size_name") ?? "")"
 //            cell.mProductPrice.text = "\(mData.value(forKey: "price") ?? "")"
             let mCurrencySymbol = "\(UserDefaults.standard.string(forKey: "currencySymbol") ?? "$")"
-            let amount = Double("\(mData["price"] ?? 0)") ?? 0
+            let amount = Double("\(mData["price"] ?? 0)".replacingOccurrences(of: ",", with: "")) ?? 0
             cell.mProductPrice.text = "\(mCurrencySymbol) \(amount.currencyString)"
             
             cell.mStockId.text = "\(mData.value(forKey: "stock_id") ?? "")"
@@ -601,104 +601,25 @@ class ExchangeController:  UIViewController, UIViewControllerTransitioningDelega
         }
     }
     
-    @IBAction func mMinusButton(_ sender: UIButton) {
-        
-        let index = sender.tag
-        if let mInvData = mCartData[index] as? NSDictionary {
-            if let cells = mCartTable.cellForRow(at: IndexPath(row: sender.tag , section: 0)) as? CustomCartItems {
-                let mOrgData = mCartDataMaster[sender.tag] as? NSDictionary
-                let mMinQty = 1
-                var mCurrentQty = Int(cells.mQuantityUnit.text ?? "") ?? 0
-                if  mCurrentQty == mMinQty {
-                    
-                } else {
-                    mCurrentQty = mCurrentQty - 1
-                    if  mCurrentQty == 1 {
-                        cells.mQuantityUnit.text = "\(mMinQty)"
-                        cells.mProductPrice.text = "\((Double("\(mInvData.value(forKey: "price") ?? "0")") ?? 0.0) - (self.mCartAmount[sender.tag]))"
-                    }else{
-                        cells.mQuantityUnit.text = "\(mCurrentQty)"
-                        cells.mProductPrice.text = "\((Double("\(mInvData.value(forKey: "price") ?? "0")") ?? 0.0) - (self.mCartAmount[sender.tag]))"
-                    }
-                }
-                var mData = NSMutableDictionary()
-                mData.setValue("\(mInvData.value(forKey: "id") ?? "")", forKey: "id")
-                mData.setValue("\(cells.mQuantityUnit.text ?? "")", forKey: "Qty")
-                mData.setValue("\(mInvData.value(forKey: "order_type") ?? "")", forKey: "order_type")
-                mData.setValue("\(mInvData.value(forKey: "SKU") ?? "")", forKey: "SKU")
-                mData.setValue("\(mInvData.value(forKey: "stock_id") ?? "")", forKey: "stock_id")
-                mData.setValue("\(cells.mProductPrice.text ?? "")", forKey: "price")
-                mData.setValue("\(mInvData.value(forKey: "cart_price") ?? "")", forKey: "cart_price")
-                mData.setValue("\(mInvData.value(forKey: "qtyToBe") ?? "1")", forKey: "qtyToBe")
-                mData.setValue("\(mInvData.value(forKey: "name") ?? "")", forKey: "name")
-                mData.setValue("\(mInvData.value(forKey: "main_image") ?? "")", forKey: "main_image")
-                mData.setValue("\(mInvData.value(forKey: "size_name") ?? "")", forKey: "size_name")
-                mData.setValue("\(mInvData.value(forKey: "metal_name") ?? "")", forKey: "metal_name")
-                mData.setValue("\(mInvData.value(forKey: "stone_name") ?? "")", forKey: "stone_name")
-                mData.setValue("\(mInvData.value(forKey: "collection_name") ?? "")", forKey: "collection_name")
-                mData.setValue("\(mInvData.value(forKey: "location_name") ?? "")", forKey: "location_name")
-                mData.setValue("\(mInvData.value(forKey: "custom_cart_id") ?? "")", forKey: "custom_cart_id")
-                mData.setValue("\(mInvData.value(forKey: "po_product_id") ?? "")", forKey: "po_product_id")
-                mData.setValue("\(mInvData.value(forKey: "remark") ?? "")", forKey: "remark")
-                mData.setValue("\(mInvData.value(forKey: "currency") ?? "")", forKey: "currency")
-                mData.setValue("\(mInvData.value(forKey: "delivery_date") ?? "")", forKey: "delivery_date")
-                
-                mCartData.removeObject(at: index)
-                mCartData.insert(mData, at: index)
-                mCartTable.reloadData()
-            }
-        }
+    private func changeProductQuantity(at index: Int, by delta: Int) {
+        guard index >= 0, index < mCartData.count,
+              let item = mCartData[index] as? NSDictionary else { return }
+        let current = Int("\(item["Qty"] ?? "1")") ?? 1
+        let allowed = max(1, Int("\(item["qtyToBe"] ?? current)") ?? current)
+        let next = min(allowed, max(1, current + delta))
+        guard next != current else { return }
+        let updated = NSMutableDictionary(dictionary: item)
+        updated["qtyToBe"] = allowed
+        updated["Qty"] = next
+        // price remains the product unit price; changing quantity must not rewrite it.
+        mCartData[index] = updated
+        mCartTable.reloadData()
         calculateItemsWithAmount()
     }
-    
-    
-    @IBAction func mPlusButton(_ sender: UIButton) {
-        let index = sender.tag
-        
-        let mOrgData = mCartDataMaster[sender.tag] as? NSDictionary
-        if let mInvData = mCartData[index] as? NSDictionary {
-            if let cells = mCartTable.cellForRow(at: IndexPath(row: sender.tag , section: 0)) as? CustomCartItems {
-                let mMaxQty = Int("\(mInvData.value(forKey: "qtyToBe") ?? "1")") ?? 1
-                var mCurrentQty = Int(cells.mQuantityUnit.text ?? "") ?? 1
-                if mCurrentQty == mMaxQty {
-                    return
-                }
-                mCurrentQty = mCurrentQty + 1
-                cells.mQuantityUnit.text = "\(mCurrentQty)"
-                
-                cells.mProductPrice.text = "\((Double("\(mInvData.value(forKey: "price") ?? "0")") ?? 0.0) + (self.mCartAmount[sender.tag]) )"
-                
-                var mData = NSMutableDictionary()
-                mData.setValue("\(mInvData.value(forKey: "id") ?? "")", forKey: "id")
-                mData.setValue("\(mInvData.value(forKey: "order_type") ?? "")", forKey: "order_type")
-                mData.setValue("\(cells.mQuantityUnit.text ?? "")", forKey: "Qty")
-                mData.setValue("\(mInvData.value(forKey: "SKU") ?? "")", forKey: "SKU")
-                mData.setValue("\(mInvData.value(forKey: "qtyToBe") ?? "1")", forKey: "qtyToBe")
-                mData.setValue("\(mInvData.value(forKey: "stock_id") ?? "")", forKey: "stock_id")
-                mData.setValue("\(cells.mProductPrice.text ?? "")", forKey: "price")
-                mData.setValue("\(mInvData.value(forKey: "cart_price") ?? "")", forKey: "cart_price")
-                mData.setValue("\(mInvData.value(forKey: "name") ?? "")", forKey: "name")
-                mData.setValue("\(mInvData.value(forKey: "main_image") ?? "")", forKey: "main_image")
-                mData.setValue("\(mInvData.value(forKey: "size_name") ?? "")", forKey: "size_name")
-                mData.setValue("\(mInvData.value(forKey: "metal_name") ?? "")", forKey: "metal_name")
-                mData.setValue("\(mInvData.value(forKey: "stone_name") ?? "")", forKey: "stone_name")
-                mData.setValue("\(mInvData.value(forKey: "collection_name") ?? "")", forKey: "collection_name")
-                mData.setValue("\(mInvData.value(forKey: "location_name") ?? "")", forKey: "location_name")
-                mData.setValue("\(mInvData.value(forKey: "custom_cart_id") ?? "")", forKey: "custom_cart_id")
-                mData.setValue("\(mInvData.value(forKey: "po_product_id") ?? "")", forKey: "po_product_id")
-                mData.setValue("\(mInvData.value(forKey: "remark") ?? "")", forKey: "remark")
-                
-                mData.setValue("\(mInvData.value(forKey: "currency") ?? "")", forKey: "currency")
-                mData.setValue("\(mInvData.value(forKey: "delivery_date") ?? "")", forKey: "delivery_date")
-                
-                mCartData.removeObject(at: index)
-                mCartData.insert(mData, at: index)
-            }
-            mCartTable.reloadData()
-        }
-        calculateItemsWithAmount()
-    }
-    
+
+    @IBAction func mMinusButton(_ sender: UIButton) { changeProductQuantity(at: sender.tag, by: -1) }
+    @IBAction func mPlusButton(_ sender: UIButton) { changeProductQuantity(at: sender.tag, by: 1) }
+
     @IBAction func mChooseDate(_ sender: UIButton) {
         
         if let cells = mCartTable.cellForRow(at: IndexPath(row: sender.tag , section: 0)) as? CustomCartItems {
@@ -944,9 +865,12 @@ class ExchangeController:  UIViewController, UIViewControllerTransitioningDelega
         for i in mCartData {
             if let mData = i as? NSDictionary {
                 mQuantities.append(Int("\(mData.value(forKey: "Qty") ?? "0")") ?? 0 )
-                mAmounts.append(Double("\(mData.value(forKey: "price") ?? "0.0")".replacingOccurrences(of: ",", with: "")) ?? 0.00)
+                let price = Double("\(mData.value(forKey: "price") ?? "0.0")".replacingOccurrences(of: ",", with: "")) ?? 0.00
+                let qty = Double("\(mData.value(forKey: "Qty") ?? "1")") ?? 1
+                mAmounts.append(price * qty)
             }
         }
+        totalAmount = mAmounts.reduce(0, +)
         mTotalItems.text = "\(mCartData.count) " + "Items".localizedString
         
         mGrandTotal.text = self.mCurrency + String(format:"%.02f",locale:Locale.current,mAmounts.reduce(0, {$0 + $1}))

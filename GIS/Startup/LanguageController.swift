@@ -385,7 +385,25 @@ class LanguageController: UIViewController , UITableViewDelegate ,  UITableViewD
                             } else {
                                 UserDefaults.standard.set(gisUserID, forKey: "user_id")
                             }
-                            let flashImageURL = "\(mData.value(forKey: "flash_image") ?? "")"
+                            if let theme = mData["app_theme"] as? [String: Any] {
+                                let defaults = UserDefaults.standard
+                                let active = (theme["inUse"] as? Bool) == true
+                                defaults.set(active, forKey: "app_theme_in_use")
+                                for key in ["name", "buttonColor", "textColor", "screenBackground", "topBarColor"] {
+                                    defaults.set(active ? (theme[key] as? String ?? "") : "", forKey: "app_theme_\(key)")
+                                }
+                                if active, let value = theme["screenBackground"] as? String,
+                                   value.hasPrefix("#"), value.count == 7,
+                                   let rgb = UInt32(value.dropFirst(), radix: 16) {
+                                    let color = UIColor(red: CGFloat((rgb >> 16) & 255) / 255, green: CGFloat((rgb >> 8) & 255) / 255, blue: CGFloat(rgb & 255) / 255, alpha: 1)
+                                    self.view.backgroundColor = color
+                                    self.mBackgroundImage.backgroundColor = color
+                                    self.mBackgroundImage.image = nil
+                                }
+                            } else {
+                                UserDefaults.standard.removeObject(forKey: "app_theme_in_use")
+                            }
+                            let flashImageURL = mData["app_theme"] is [String: Any] ? "" : "\(mData.value(forKey: "flash_image") ?? "")"
                             UserDefaults.standard.set(flashImageURL, forKey: "flash_image")
                             print("🎨 [LanguageController] flash_image = \(flashImageURL)")
                             // Load wallpaper and extract its average color for safe-area edges
@@ -426,8 +444,10 @@ class LanguageController: UIViewController , UITableViewDelegate ,  UITableViewD
                                 UserDefaults.standard.removeObject(forKey: "wallpaper_r")
                                 UserDefaults.standard.removeObject(forKey: "wallpaper_g")
                                 UserDefaults.standard.removeObject(forKey: "wallpaper_b")
-                                self.view.backgroundColor = .white
-                                self.mBackgroundImage.backgroundColor = .white
+                                if !UserDefaults.standard.bool(forKey: "app_theme_in_use") {
+                                    self.view.backgroundColor = .white
+                                    self.mBackgroundImage.backgroundColor = .white
+                                }
                                 self.mBackgroundImage.image = nil
                             }
                             

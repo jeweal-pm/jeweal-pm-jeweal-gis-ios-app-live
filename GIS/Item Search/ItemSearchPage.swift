@@ -655,7 +655,7 @@ class ItemSearchPage: UIViewController ,  UITableViewDelegate , UITableViewDataS
     
     @IBAction func mShowHideProductSummary(_ sender: UIButton) {
         
-        sender.isSelected = mSearchType != "inventory"
+        sender.isSelected = mProductSummaryView.isHidden
         if sender.isSelected {
             mShowHideSummaryIcon.image = UIImage(named: "top_ic")
             UIView.animate(withDuration: 1.0) {

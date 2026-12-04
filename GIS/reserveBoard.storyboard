@@ -6588,6 +6588,9 @@
                         <outlet property="mSwithcStoreBUTTON" destination="5a0-ET-R6e" id="owr-ZV-YVl"/>
                         <outlet property="mTRACEBUTTON" destination="Ibo-yO-Z4g" id="fD0-g3-R3r"/>
                         <outlet property="mTrackingLABEL" destination="RGk-Hd-kJO" id="A1h-TT-Rqb"/>
+                        <outlet property="mHomeLocationIcon" destination="fdq-lJ-vZI" id="tbc-location"/>
+                        <outlet property="mHomeLogoutIcon" destination="fC6-cg-zjn" id="tbc-logout"/>
+                        <outlet property="mHomeLanguageArrow" destination="f1c-Kd-ECZ" id="tbc-arrow"/>
                         <outlet property="mUserName" destination="jNg-KQ-qUG" id="BTl-Wf-wdp"/>
                         <outlet property="mView" destination="k7T-nk-jwL" id="TsR-a0-MQV"/>
                     </connections>

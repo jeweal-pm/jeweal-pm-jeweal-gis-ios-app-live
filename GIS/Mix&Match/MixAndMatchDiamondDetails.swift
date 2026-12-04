@@ -152,12 +152,9 @@ class MixAndMatchDiamondDetails: UIViewController , UITableViewDelegate, UITable
                 if let mData = response.value(forKey: "data") as? NSDictionary {
                     
                     self.mProductData = mData
-                    if let carat = mData.value(forKey: "Carat") as? String,
-                        let shape = mData.value(forKey: "Shape") as? String,
-                        let colour = mData.value(forKey: "Colour") as? String,
-                        let clarity = mData.value(forKey: "Clarity") as? String {
-                        self.mDiamondName.text = "\(carat) Carat, \(shape) - \(colour)/\(clarity)"
-                    }
+                    // Previously the title combined Carat, Shape, Colour and Clarity.
+                    let productName = (mData["ProductName"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    self.mDiamondName.text = productName.isEmpty ? "--" : productName
                     if let stockID = mData.value(forKey: "StockID") {
                         self.mStockId2.text = "\(stockID)"
                         self.mStockId.text = "\(stockID)"
