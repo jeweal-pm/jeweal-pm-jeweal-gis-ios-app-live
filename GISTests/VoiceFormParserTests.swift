@@ -79,4 +79,35 @@ final class VoiceFormParserTests: XCTestCase {
         let fields = VoiceFormParser.parse("phone 0 8 1 name payak email a at b dot com").values.map { $0.field }
         XCTAssertEqual(fields, [.phone, .firstName, .email])
     }
+
+    // MARK: rest of the form
+
+    func testBirthDateIdSourceOccasionInstagram() {
+        let t = "birthday 15 march 1990 id type passport id number a 1 2 3 source instagram occasion wedding instagram somchai dot j"
+        XCTAssertEqual(value(.birthDate, in: t), "15 march 1990")
+        XCTAssertEqual(value(.idType, in: t), "Passport")
+        XCTAssertEqual(value(.idNumber, in: t), "A123")
+        XCTAssertEqual(value(.source, in: t), "Instagram")
+        XCTAssertEqual(value(.occasion, in: t), "Wedding")
+        XCTAssertEqual(value(.instagram, in: t), "somchai.j")
+    }
+
+    func testBusinessBillingAndShippingFields() {
+        let t = "company jewel co tax id 1 2 3 billing address 99 silom billing city bangrak billing zip code 1 0 5 0 0 shipping address 7 sathorn shipping state bangkok shipping zip 1 0 1 2 0"
+        XCTAssertEqual(value(.company, in: t), "Jewel Co")
+        XCTAssertEqual(value(.taxId, in: t), "123")
+        XCTAssertEqual(value(.billAddress, in: t), "99 Silom")
+        XCTAssertEqual(value(.billCity, in: t), "Bangrak")
+        XCTAssertEqual(value(.billZip, in: t), "10500")
+        XCTAssertEqual(value(.shipAddress, in: t), "7 Sathorn")
+        XCTAssertEqual(value(.shipState, in: t), "Bangkok")
+        XCTAssertEqual(value(.shipZip, in: t), "10120")
+        // The plain "address" / "zip" fields are not touched by the billing / shipping ones.
+        XCTAssertNil(value(.address, in: t))
+        XCTAssertNil(value(.zip, in: t))
+    }
+
+    func testThaiNewKeywords() {
+        XCTAssertEqual(value(.company, in: "บริษัท จิวเวลรี่"), "จิวเวลรี่")
+    }
 }

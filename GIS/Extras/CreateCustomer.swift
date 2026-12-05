@@ -2149,6 +2149,10 @@ extension UpdateCustomer: BusinessCardFilling {}
 /// The form fields a spoken sentence can fill.
 enum VoiceFormField: CaseIterable {
     case title, firstName, middleName, lastName, gender, group, nationality, address, country, province, city, zip, phoneCode, phone, email
+    // Rest of the form
+    case birthDate, idType, idNumber, source, occasion, instagram
+    case company, taxId, billAddress, billCountry, billState, billCity, billZip
+    case shipCompany, shipTaxId, shipAddress, shipCountry, shipState, shipCity, shipZip
 }
 
 /// Turns what the user says ("name payak last name timjumlong phone 0 8 1 ...") into field values. The whole transcript is parsed again at every
@@ -2172,6 +2176,23 @@ enum VoiceFormParser {
         (["phone", "code"], .phoneCode), (["country", "code"], .phoneCode),
         (["phone", "number"], .phone), (["mobile", "number"], .phone), (["phone"], .phone), (["mobile"], .phone), (["tel"], .phone), (["เบอร์โทร"], .phone), (["โทร"], .phone),
         (["e-mail"], .email), (["email"], .email), (["อีเมล"], .email),
+        // Birth date, ID, source, occasion, social (English / ไทย)
+        (["date", "of", "birth"], .birthDate), (["birth", "date"], .birthDate), (["birthday"], .birthDate), (["dob"], .birthDate), (["วันเกิด"], .birthDate),
+        (["id", "type"], .idType), (["id", "card"], .idType), (["ประเภทบัตร"], .idType),
+        (["id", "number"], .idNumber), (["id", "digits"], .idNumber), (["เลขบัตร"], .idNumber), (["หมายเลขบัตร"], .idNumber),
+        (["source"], .source), (["แหล่งที่มา"], .source),
+        (["occasion"], .occasion), (["occasions"], .occasion), (["โอกาส"], .occasion),
+        (["instagram"], .instagram), (["insta"], .instagram), (["อินสตาแกรม"], .instagram),
+        // Business / billing details
+        (["company", "name"], .company), (["company"], .company), (["บริษัท"], .company),
+        (["tax", "id"], .taxId), (["tax", "number"], .taxId), (["tax"], .taxId), (["เลขผู้เสียภาษี"], .taxId),
+        (["billing", "address"], .billAddress), (["billing", "country"], .billCountry), (["billing", "state"], .billState), (["billing", "province"], .billState),
+        (["billing", "city"], .billCity), (["billing", "zip", "code"], .billZip), (["billing", "zip"], .billZip), (["billing", "postal", "code"], .billZip),
+        (["billing", "company"], .company), (["billing", "tax", "id"], .taxId), (["ที่อยู่เรียกเก็บเงิน"], .billAddress),
+        // Shipping details
+        (["shipping", "company"], .shipCompany), (["shipping", "tax", "id"], .shipTaxId), (["shipping", "address"], .shipAddress), (["shipping", "country"], .shipCountry),
+        (["shipping", "state"], .shipState), (["shipping", "province"], .shipState), (["shipping", "city"], .shipCity), (["shipping", "zip", "code"], .shipZip),
+        (["shipping", "zip"], .shipZip), (["shipping", "postal", "code"], .shipZip), (["ที่อยู่จัดส่ง"], .shipAddress),
         // 中文 (no spaces between words: these are cut out of the heard text, see splitUnspaced)
         (["名字"], .firstName), (["名"], .firstName), (["中间名"], .middleName), (["姓氏"], .lastName), (["姓"], .lastName),
         (["性别"], .gender), (["国籍"], .nationality), (["地址"], .address), (["国家"], .country), (["省份"], .province), (["城市"], .city),
@@ -2190,7 +2211,7 @@ enum VoiceFormParser {
         (["الجنس"], .gender), (["الجنسية"], .nationality), (["العنوان"], .address), (["الدولة"], .country), (["البلد"], .country), (["المحافظة"], .province), (["المدينة"], .city),
         (["الرمز", "البريدي"], .zip), (["رمز", "الدولة"], .phoneCode), (["رقم", "الهاتف"], .phone), (["الهاتف"], .phone), (["رقم", "الجوال"], .phone), (["الجوال"], .phone),
         (["البريد", "الإلكتروني"], .email), (["البريد"], .email), (["الايميل"], .email)
-    ].sorted { $0.0.count > $1.0.count }
+    ].sorted { $0.0.count != $1.0.count ? $0.0.count > $1.0.count : $0.0.joined().count > $1.0.joined().count }
 
     /// Spoken corrections: "delete / clear <field>" empties the field, "edit / correct / change <field> <new value>" replaces it. Without a field name they
     /// restart the field being spoken: the words said after them are its new value.
@@ -2241,13 +2262,17 @@ enum VoiceFormParser {
     static func parse(_ transcript: String) -> (values: [(field: VoiceFormField, text: String)], active: VoiceFormField?, cleared: Set<VoiceFormField>) {
         var words = transcript.lowercased().split(whereSeparator: { $0.isWhitespace }).map(String.init)
         // A last word that may be the start of a two-word keyword ("last" of "last name") is not a value yet.
-        if let tail = words.last, ["first", "last", "middle", "family", "postal", "почтовый", "электронная", "телефонный", "اسم", "رمز"].contains(tail) { words.removeLast() }
+        if let tail = words.last, ["first", "last", "middle", "family", "postal", "почтовый", "электронная", "телефонный", "اسم", "رمز", "billing", "shipping", "birth", "date", "id", "tax", "company"].contains(tail) { words.removeLast() }
         words = words.flatMap(splitUnspaced)
         var segments: [(field: VoiceFormField, words: [String], cleared: Bool)] = []
         var pending: Command?
         var i = 0
         while i < words.count {
             if let command = commands.first(where: { $0.word == words[i] })?.command { pending = command; i += 1; continue }
+            // "source instagram": here Instagram is the answer (a source), not the Instagram field.
+            if let last = segments.last, last.field == .source, last.words.isEmpty, words[i] == "instagram" || words[i] == "insta" {
+                segments[segments.count - 1].words.append("instagram"); pending = nil; i += 1; continue
+            }
             var matched = false
             for (phrase, field) in keywords {
                 let thai = phrase.count == 1 && phrase[0].unicodeScalars.contains { $0.value >= 0x0E00 && $0.value <= 0x0E7F }
@@ -2293,8 +2318,18 @@ enum VoiceFormParser {
             let joined = words.map { word in digitWords[word] ?? (isCJK(word) ? word.map { digitWords[String($0)] ?? String($0) }.joined() : word) }.joined()
             let digits = joined.filter { $0.isNumber || $0 == "+" }
             return field == .phoneCode ? (digits.hasPrefix("+") || digits.isEmpty ? digits : "+" + digits) : digits.filter { $0.isNumber }
-        case .address:
+        case .address, .billAddress, .shipAddress:
             return words.map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ")
+        case .billZip, .shipZip:
+            return words.map { digitWords[$0] ?? $0 }.joined().filter { $0.isNumber }
+        case .idNumber, .taxId, .shipTaxId:
+            // "A one two three" -> "A123"
+            return words.map { digitWords[$0] ?? $0 }.joined().filter { $0.isLetter || $0.isNumber || $0 == "-" }.uppercased()
+        case .instagram:
+            let map = ["at": "@", "dot": ".", "underscore": "_", "dash": "-", "hyphen": "-"]
+            return words.map { map[$0] ?? $0 }.joined().replacingOccurrences(of: " ", with: "")
+        case .birthDate:
+            return words.joined(separator: " ")
         default:
             return words.joined(separator: " ").capitalized
         }
@@ -2583,6 +2618,26 @@ extension CreateCustomer {
             case .phoneCode: mPhoneCode.text = ""
             case .phone: mPhoneNumber.text = ""
             case .email: mEmail.text = ""
+            case .birthDate: mDay.text = ""; mMonth.text = ""; mYear.text = ""; mAgeRange.text = ""; mFinalAge = ""
+            case .idType: mIdCard.text = ""
+            case .idNumber: mIdNumber.text = ""
+            case .source: mSource.text = ""
+            case .occasion: mOccasion.text = ""
+            case .instagram: mInstaMail.text = ""
+            case .company: mBCompany.text = ""
+            case .taxId: mBTaxId.text = ""
+            case .billAddress: mBAddress.text = ""
+            case .billCountry: mBCountry.text = ""; mBCountryId = ""
+            case .billState: mBState.text = ""
+            case .billCity: mBCity.text = ""
+            case .billZip: mBZip.text = ""
+            case .shipCompany: mSCompany.text = ""
+            case .shipTaxId: mSTaxId.text = ""
+            case .shipAddress: mSAddress.text = ""
+            case .shipCountry: mSCountry.text = ""; mSCountryId = ""
+            case .shipState: mSState.text = ""
+            case .shipCity: msCity.text = ""
+            case .shipZip: mSZip.text = ""
             }
         }
         for (field, text) in parsed.values where !text.isEmpty {
@@ -2603,20 +2658,44 @@ extension CreateCustomer {
                 mAddress.text = text
                 mAddress.textColor = UIColor(named: "themeLightText") ?? .label
             case .country:
-                // "Thailand" said in each language (the list of countries is English).
-                let thailand = ["ไทย", "ประเทศไทย", "泰国", "タイ", "таиланд", "تايلاند"]
-                let spoken = thailand.contains(text.lowercased()) ? "Thailand" : text
-                if let index = mCountryList.firstIndex(where: { $0.caseInsensitiveCompare(spoken) == .orderedSame }) ?? mCountryList.firstIndex(where: { $0.lowercased().hasPrefix(spoken.lowercased()) }),
-                   mCountryListId.indices.contains(index) {
-                    mCountry.text = mCountryList[index]
-                    mCountryId = mCountryListId[index]
-                }
+                if let hit = voiceCountry(text) { mCountry.text = hit.name; mCountryId = hit.id }
             case .province: mProvince.text = text
             case .city: mCity.text = text
             case .zip: mZipCode.text = text
             case .phoneCode: mPhoneCode.text = text
             case .phone: mPhoneNumber.text = text
             case .email: mEmail.text = text
+            case .birthDate: applyVoiceBirthDate(text)
+            case .idType:
+                let spoken = text.lowercased()
+                if let match = mIdTypeList.first(where: { spoken.contains($0.lowercased().components(separatedBy: " ")[0]) }) ?? (spoken.contains("driv") ? "Driving Licence" : (spoken.contains("citizen") || spoken.contains("national") ? "Citizen Id" : nil)) { mIdCard.text = match }
+            case .idNumber: mIdNumber.text = text
+            case .source:
+                let spoken = text.lowercased()
+                if let match = mSourceList.first(where: { spoken.contains($0.lowercased().components(separatedBy: "/")[0]) }) ?? (spoken.contains("walk") ? "Walk-In" : (spoken.contains("friend") || spoken.contains("family") ? "Friends/Family" : nil)) { mSource.text = match }
+            case .occasion:
+                let spoken = text.lowercased()
+                if let match = mOccassionList.first(where: { spoken.contains($0.lowercased()) }) { mOccasion.text = match }
+            case .instagram: mInstaMail.text = text
+            case .company: mBCompany.text = text
+            case .taxId: mBTaxId.text = text
+            case .billAddress:
+                mBAddress.text = text
+                mBAddress.textColor = UIColor(named: "themeLightText") ?? .label
+            case .billCountry: if let hit = voiceCountry(text) { mBCountry.text = hit.name; mBCountryId = hit.id }
+            case .billState: mBState.text = text
+            case .billCity: mBCity.text = text
+            case .billZip: mBZip.text = text
+            case .shipCompany: showVoiceShippingFields(); mSCompany.text = text
+            case .shipTaxId: showVoiceShippingFields(); mSTaxId.text = text
+            case .shipAddress:
+                showVoiceShippingFields()
+                mSAddress.text = text
+                mSAddress.textColor = UIColor(named: "themeLightText") ?? .label
+            case .shipCountry: showVoiceShippingFields(); if let hit = voiceCountry(text) { mSCountry.text = hit.name; mSCountryId = hit.id }
+            case .shipState: showVoiceShippingFields(); mSState.text = text
+            case .shipCity: showVoiceShippingFields(); msCity.text = text
+            case .shipZip: showVoiceShippingFields(); mSZip.text = text
             }
         }
         // Follow the speech: bring the field being spoken into view (once per field).
@@ -2651,6 +2730,69 @@ extension CreateCustomer {
         case .phoneCode: return mPhoneCode
         case .phone: return mPhoneNumber
         case .email: return mEmail
+        case .birthDate: return mDay
+        case .idType: return mIdCard
+        case .idNumber: return mIdNumber
+        case .source: return mSource
+        case .occasion: return mOccasion
+        case .instagram: return mInstaMail
+        case .company: return mBCompany
+        case .taxId: return mBTaxId
+        case .billAddress: return mBAddress
+        case .billCountry: return mBCountry
+        case .billState: return mBState
+        case .billCity: return mBCity
+        case .billZip: return mBZip
+        case .shipCompany: return mSCompany
+        case .shipTaxId: return mSTaxId
+        case .shipAddress: return mSAddress
+        case .shipCountry: return mSCountry
+        case .shipState: return mSState
+        case .shipCity: return msCity
+        case .shipZip: return mSZip
+        }
+    }
+
+    /// "Thailand" said in each language (the country list is English): exact name, else the first name that starts with the words.
+    private func voiceCountry(_ text: String) -> (name: String, id: String)? {
+        let thailand = ["ไทย", "ประเทศไทย", "泰国", "タイ", "таиланд", "تايلاند"]
+        let spoken = thailand.contains(text.lowercased()) ? "Thailand" : text
+        guard let index = mCountryList.firstIndex(where: { $0.caseInsensitiveCompare(spoken) == .orderedSame }) ?? mCountryList.firstIndex(where: { $0.lowercased().hasPrefix(spoken.lowercased()) }),
+              mCountryListId.indices.contains(index) else { return nil }
+        return (mCountryList[index], mCountryListId[index])
+    }
+
+    /// Spoken shipping details need the shipping address block: switch off "same as billing address" first.
+    private func showVoiceShippingFields() {
+        guard mShipingStackView.isHidden else { return }
+        mShipingStackView.isHidden = false
+        mSameShippingAddress = ""
+        mCheckShippingIcon.image = UIImage(named: "unchecked_box_ic")
+    }
+
+    /// "15 march 1990", "15 3 1990" or "15 มีนาคม 2533": the day (1-31), the month (name or 1-12) and the year (a Buddhist year is converted).
+    private func applyVoiceBirthDate(_ text: String) {
+        let months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+        var numbers: [Int] = []
+        var month: Int?
+        for raw in text.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }) {
+            let word = String(raw)
+            if let n = Int(word) { numbers.append(n) }
+            else if let i = months.firstIndex(where: { word.hasPrefix($0) }) { month = i + 1 }
+        }
+        var day: Int?, year: Int?
+        for n in numbers {
+            if n > 31 { year = n > 2400 ? n - 543 : n }
+            else if day == nil { day = n }
+            else if month == nil { month = n }
+        }
+        if let day, (1...31).contains(day), mDayList.contains("\(day)") { mDay.text = "\(day)" }
+        if let month, (1...12).contains(month) { mMonth.text = mMonthList[month - 1] }
+        if let year, mYearList.contains("\(year)") {
+            mYear.text = "\(year)"
+            let current = Calendar(identifier: .gregorian).component(.year, from: Date())
+            mFinalAge = "\(current - year)"
+            mAgeRange.text = "\(current - year) years old"
         }
     }
 }
