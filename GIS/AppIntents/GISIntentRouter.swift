@@ -364,14 +364,11 @@ enum GISIntentRouter {
         guard let nav = scene.window?.rootViewController as? UINavigationController,
               let top = nav.topViewController else { throw GISIntentError.wrongPage }
         let base = (top as? UITabBarController)?.selectedViewController ?? top
-        guard base is PosCart || base is POSCatalog || base is POSAddToCart || base is InventoryPage else { throw GISIntentError.wrongPage }
-        let presented = base.presentedViewController ?? nav.presentedViewController
-        if let presented = presented, !(presented is CommonFilters) { throw GISIntentError.wrongPage }
-        let page = presented ?? base
-        guard (page === base || page is CommonFilters),
-              page.isViewLoaded, let window = page.view.window, page.presentedViewController == nil else {
-            throw GISIntentError.wrongPage
-        }
+        // Works on every page: the target is the topmost sheet (never an alert), otherwise the page itself.
+        var page: UIViewController = base
+        while let next = page.presentedViewController, !(next is UIAlertController) { page = next }
+        if page === base, let sheet = nav.presentedViewController, !(sheet is UIAlertController) { page = sheet }
+        guard page.isViewLoaded, let window = page.view.window, page.presentedViewController == nil else { throw GISIntentError.wrongPage }
         let wanted = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !wanted.isEmpty else { throw GISIntentError.emptyText }
 
@@ -411,18 +408,46 @@ enum GISIntentRouter {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                 guard let button = button, let page = page, let window = window, let nav = nav,
                       let top = nav.topViewController else { return }
-                let base = (top as? UITabBarController)?.selectedViewController ?? top
-                guard
-                      (base.presentedViewController ?? nav.presentedViewController ?? base) === page,
-                      page.view.window === window, button.window === window, button.isEnabled,
-                      !button.isHidden,
-                      page.presentedViewController == nil else { return }
+                _ = top
+                guard page.view.window === window, button.window === window, button.isEnabled,
+                      !button.isHidden, page.presentedViewController == nil else { return }
                 let point = button.convert(CGPoint(x: button.bounds.midX, y: button.bounds.midY), to: window)
                 guard let hit = window.hitTest(point, with: nil), hit === button || hit.isDescendant(of: button) else { return }
                 button.sendActions(for: .touchUpInside)
             }
         })
         page.present(prompt, animated: true)
+    }
+
+    /// Types into the one visible text field whose placeholder / accessibility label matches `name` (any page).
+    /// Only an empty field is filled, so existing data is never overwritten; secure fields are refused.
+    static func enterFieldText(_ name: String, text: String) async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              let top = nav.topViewController else { throw GISIntentError.wrongPage }
+        var page: UIViewController = (top as? UITabBarController)?.selectedViewController ?? top
+        while let next = page.presentedViewController, !(next is UIAlertController) { page = next }
+        guard page.isViewLoaded, let window = page.view.window else { throw GISIntentError.wrongPage }
+        var wanted = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        // The Note boxes show "Ex. Urgent Order" as their placeholder.
+        if wanted == "note" || wanted == "notes" { wanted = "urgent order" }
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !wanted.isEmpty, !value.isEmpty else { throw GISIntentError.emptyText }
+        func fields(_ view: UIView) -> [UITextField] {
+            guard !view.isHidden, view.alpha > 0.01 else { return [] }
+            var out = view.subviews.flatMap { fields($0) }
+            if let f = view as? UITextField, f.isEnabled, !f.isSecureTextEntry, f.window === window {
+                let names = [f.placeholder, f.accessibilityLabel, f.accessibilityIdentifier].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+                if names.contains(where: { $0 == wanted || $0.contains(wanted) }) { out.append(f) }
+            }
+            return out
+        }
+        let matches = fields(page.view)
+        guard matches.count == 1, let field = matches.first else { throw GISIntentError.buttonNotUnique }
+        guard (field.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw GISIntentError.fieldNotEmpty }
+        guard field.delegate?.textField?(field, shouldChangeCharactersIn: NSRange(location: 0, length: 0), replacementString: value) != false else { throw GISIntentError.wrongPage }
+        field.text = value
+        field.sendActions(for: .editingChanged)
     }
 
     static func setFilterPrice(_ amount: Double, limit: String) async throws {
