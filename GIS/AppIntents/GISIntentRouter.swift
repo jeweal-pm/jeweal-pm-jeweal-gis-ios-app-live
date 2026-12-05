@@ -448,6 +448,11 @@ enum GISIntentRouter {
         guard field.delegate?.textField?(field, shouldChangeCharactersIn: NSRange(location: 0, length: 0), replacementString: value) != false else { throw GISIntentError.wrongPage }
         field.text = value
         field.sendActions(for: .editingChanged)
+        // Search boxes run their search on Return, so do the same for them (never for ordinary fields).
+        if field.returnKeyType == .search || field.returnKeyType == .go {
+            _ = field.delegate?.textFieldShouldReturn?(field)
+            field.sendActions(for: .editingDidEndOnExit)
+        }
     }
 
     static func setFilterPrice(_ amount: Double, limit: String) async throws {
