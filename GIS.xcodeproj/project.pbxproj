@@ -210,6 +210,9 @@
 		C58ED7ED30A4C9B800814F0A /* GISVisualSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58ED7EC30A4C9B800814F0A /* GISVisualSearch.swift */; };
 		C58ED7F930A569FD00814F0A /* TextScanSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58ED7F830A569FD00814F0A /* TextScanSupport.swift */; };
 		C5BA210D30B993220061E9D3 /* DuoLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5BA210C30B993220061E9D3 /* DuoLayout.swift */; };
+		C5C25FF230C50FB1007DF912 /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C5C25FF130C50FB1007DF912 /* AppShortcuts.xcstrings */; };
+		C5C25FF430C50FB2007DF912 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C5C25FF330C50FB2007DF912 /* Localizable.xcstrings */; };
+		C5C25FF630C51196007DF912 /* GISJewelryLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C25FF530C51196007DF912 /* GISJewelryLanguage.swift */; };
 		C5C88B9730BAC2E900DAB618 /* VoiceFormParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C88B9630BAC2E900DAB618 /* VoiceFormParserTests.swift */; };
 		C5C88B9930BAC2EF00DAB618 /* BusinessCardParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C88B9830BAC2EF00DAB618 /* BusinessCardParserTests.swift */; };
 		C5C88B9B30BAC2FA00DAB618 /* DuoLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C88B9A30BAC2FA00DAB618 /* DuoLayoutTests.swift */; };
@@ -615,6 +618,9 @@
 		C58ED7EC30A4C9B800814F0A /* GISVisualSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GISVisualSearch.swift; sourceTree = "<group>"; };
 		C58ED7F830A569FD00814F0A /* TextScanSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextScanSupport.swift; sourceTree = "<group>"; };
 		C5BA210C30B993220061E9D3 /* DuoLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoLayout.swift; sourceTree = "<group>"; };
+		C5C25FF130C50FB1007DF912 /* AppShortcuts.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = AppShortcuts.xcstrings; sourceTree = "<group>"; };
+		C5C25FF330C50FB2007DF912 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		C5C25FF530C51196007DF912 /* GISJewelryLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GISJewelryLanguage.swift; sourceTree = "<group>"; };
 		C5C88B9630BAC2E900DAB618 /* VoiceFormParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceFormParserTests.swift; sourceTree = "<group>"; };
 		C5C88B9830BAC2EF00DAB618 /* BusinessCardParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BusinessCardParserTests.swift; sourceTree = "<group>"; };
 		C5C88B9A30BAC2FA00DAB618 /* DuoLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoLayoutTests.swift; sourceTree = "<group>"; };
@@ -886,6 +892,7 @@
 				74DCDF72298D0CEC002F28FC /* CustomOrderCheckout.swift */,
 				067D245E2D1C8135009317A9 /* PaymentSuccessView.swift */,
 				065CE7562D19CEE3000589D8 /* StripeManager.swift */,
+				C5C25FF530C51196007DF912 /* GISJewelryLanguage.swift */,
 			);
 			path = CustomOrder;
 			sourceTree = "<group>";
@@ -1067,6 +1074,8 @@
 				C58ED7E330A4C88800814F0A /* GISSpotlight.swift */,
 				C58ED7E530A4C89000814F0A /* GISItemSnippet.swift */,
 				C58ED7EC30A4C9B800814F0A /* GISVisualSearch.swift */,
+				C5C25FF130C50FB1007DF912 /* AppShortcuts.xcstrings */,
+				C5C25FF330C50FB2007DF912 /* Localizable.xcstrings */,
 			);
 			path = AppIntents;
 			sourceTree = "<group>";
@@ -1581,6 +1590,7 @@
 				0688D2252BB2F10F008A7886 /* AddressPicker.storyboard in Resources */,
 				D90D1D1A255E9D4A00BE4CD6 /* segoe_bold.ttf in Resources */,
 				74DBCA582865CCF500175D37 /* invdata.storyboard in Resources */,
+				C5C25FF430C50FB2007DF912 /* Localizable.xcstrings in Resources */,
 				7470076928E178CF00DDAC68 /* stockBoard.storyboard in Resources */,
 				747F277F290D026C00E6F572 /* common.storyboard in Resources */,
 				520751E52A582F0200E6F932 /* quotation.storyboard in Resources */,
@@ -1608,6 +1618,7 @@
 				520E96CE2A5C1C9C00F58DBC /* confirmquote.xib in Resources */,
 				74B10EF729E00D2900FA7A37 /* reserveOrderBoard.storyboard in Resources */,
 				521A75F62A05131C00C8777F /* transactions.storyboard in Resources */,
+				C5C25FF230C50FB1007DF912 /* AppShortcuts.xcstrings in Resources */,
 				F1A000010000000000000001 /* GoogleService-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1797,6 +1808,7 @@
 				742B12D529DC8DE700BE71B2 /* SalesPerson.swift in Sources */,
 				74D69F93290FA93B008AA4C6 /* DiamondReservedItems.swift in Sources */,
 				D9E3F5ED26F9F7DD00ED367A /* POSAllCoupons.swift in Sources */,
+				C5C25FF630C51196007DF912 /* GISJewelryLanguage.swift in Sources */,
 				D9F0369C2589C950001211B4 /* CheckOutPage.swift in Sources */,
 				065CE7572D19CEE3000589D8 /* StripeManager.swift in Sources */,
 				C5D05318302D766D00CBEA51 /* LibraryThumbnail.swift in Sources */,

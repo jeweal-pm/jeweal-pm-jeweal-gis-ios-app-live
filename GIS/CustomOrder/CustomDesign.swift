@@ -29,7 +29,7 @@ struct GISJewelryDescription {
 
     // Report a specific known limitation only when it is present in the description.
     static func unsupportedReason(_ description: String) -> UnsupportedReason {
-        let text = description.folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX")).lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = GISJewelryLanguage.canonical(description).folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX")).lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty { return .empty }
         let words = text.components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
         let wordSet = Set(words)
@@ -72,7 +72,7 @@ struct GISJewelryDescription {
     }
 
     static func parse(_ description: String) -> GISJewelryDescription? {
-        let text = description.folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX")).lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = GISJewelryLanguage.canonical(description).folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX")).lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         let pattern = #"^(?:(?:draw|sketch|create)\s+)?(?:(?:a|an)\s+)?(?:(gold|silver|rose gold|white gold)\s+)?(ring|bracelet|bangle|pendant|necklace|brooch|earring|earrings|cufflink|cufflinks)(?:\s+with\s+(?:(one|two|three|four|five|six|seven|eight|nine|ten|10|[1-9])\s+)?(?:(round|square|diamond|oval|heart|pear|marquise|princess|cushion|emerald|radiant|asscher|trillion|baguette|octagon)\s+)?(?:(black|blue|red|green|yellow|pink|purple)\s+)?(diamonds?|stones?|gems?))?(?:\s+in\s+(?:a\s+)?(halo|bezel|prong|channel|pave|tension|flush|bar)\s+setting)?(?:\s+with\s+(?:a\s+)?(floral|leaf|twist|wave|star|chevron|dotted)\s+pattern)?[.!]?$"#
         guard let regex = try? NSRegularExpression(pattern: pattern),
               let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }

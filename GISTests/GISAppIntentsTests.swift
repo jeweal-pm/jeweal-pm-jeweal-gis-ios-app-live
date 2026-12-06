@@ -105,4 +105,71 @@ final class GISAppIntentsTests: XCTestCase {
         let message = String(localized: GISIntentError.notSignedIn.localizedStringResource)
         XCTAssertEqual(message, "Please sign in to GIS first.")
     }
+
+    // MARK: - Sketch descriptions in every app language
+
+    func testSketchDescriptionIsUnderstoodInEveryLanguage() {
+        let cases: [(String, String, Int, String, String)] = [
+            ("แหวนเพชรกลมสีน้ำเงิน 3 เม็ด", "ring", 3, "round", "blue"),
+            ("青い丸いダイヤモンド3個のリング", "ring", 3, "round", "blue"),
+            ("镶有三颗蓝色圆形钻石的戒指", "ring", 3, "round", "blue"),
+            ("кольцо с тремя круглыми синими бриллиантами", "ring", 3, "round", "blue"),
+            ("خاتم بثلاثة ألماسات زرقاء مستديرة", "ring", 3, "round", "blue")
+        ]
+        for (text, kind, count, shape, color) in cases {
+            guard let d = GISJewelryDescription.parse(text) else { return XCTFail("not understood: \(text)") }
+            XCTAssertEqual(d.kind, kind, text)
+            XCTAssertEqual(d.stoneCount, count, text)
+            XCTAssertEqual(d.stoneShape, shape, text)
+            XCTAssertEqual(d.stoneColor, color, text)
+        }
+    }
+
+    func testSketchDescriptionMetalAndSettingInOtherLanguages() {
+        let thai = GISJewelryDescription.parse("แหวนทองมีเพชรกลม 1 เม็ด ตัวเรือนฮาโล")
+        XCTAssertEqual(thai?.metal, "gold")
+        XCTAssertEqual(thai?.setting, "halo")
+        let japanese = GISJewelryDescription.parse("ローズゴールドのペンダント")
+        XCTAssertEqual(japanese?.kind, "pendant")
+        XCTAssertEqual(japanese?.metal, "rose gold")
+        let chinese = GISJewelryDescription.parse("银色手链")
+        XCTAssertEqual(chinese?.kind, "bracelet")
+        XCTAssertEqual(chinese?.metal, "silver")
+        // The Thai word for blue (น้ำเงิน) contains the word for silver (เงิน) but is not a metal.
+        XCTAssertEqual(GISJewelryDescription.parse("แหวนเพชรสีน้ำเงิน")?.metal, "black")
+        // Earrings are not mistaken for a ring (イヤリング ends with リング).
+        XCTAssertEqual(GISJewelryDescription.parse("イヤリング")?.kind, "earring")
+    }
+
+    func testEnglishSketchDescriptionIsUnchanged() {
+        XCTAssertEqual(GISJewelryLanguage.canonical("A gold ring with three oval blue diamonds"), "A gold ring with three oval blue diamonds")
+        XCTAssertEqual(GISJewelryDescription.parse("a gold ring with three oval blue diamonds")?.stoneShape, "oval")
+    }
+
+    // MARK: - Siri text in every app language
+
+    func testSiriMessagesAreTranslated() {
+        let expected = ["th": "กรุณาเข้าสู่ระบบ GIS ก่อน", "ja": "先にGISにサインインしてください。", "zh-Hans": "请先登录GIS。",
+                        "ru": "Сначала войдите в GIS.", "ar": "يرجى تسجيل الدخول إلى GIS أولاً."]
+        for (language, text) in expected {
+            var resource = GISIntentError.notSignedIn.localizedStringResource
+            resource.locale = Locale(identifier: language)
+            XCTAssertEqual(String(localized: resource), text, language)
+        }
+    }
+
+    @available(iOS 16.0, *)
+    func testSpokenModuleNamesAreTranslated() {
+        func title(_ module: GISVoiceModule, _ language: String) -> String {
+            var resource = GISVoiceModule.caseDisplayRepresentations[module]!.title
+            resource.locale = Locale(identifier: language)
+            return String(localized: resource)
+        }
+        XCTAssertEqual(title(.exchange, "th"), "แลกเปลี่ยน")
+        XCTAssertEqual(title(.refund, "ja"), "返金")
+        XCTAssertEqual(title(.customer, "zh-Hans"), "客户")
+        XCTAssertEqual(title(.catalog, "ru"), "каталог")
+        XCTAssertEqual(title(.wishlist, "ar"), "قائمة الرغبات")
+        XCTAssertEqual(title(.exchange, "en"), "Exchange")
+    }
 }
