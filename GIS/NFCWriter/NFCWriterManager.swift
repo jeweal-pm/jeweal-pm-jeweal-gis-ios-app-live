@@ -212,21 +212,40 @@ final class NFCWriterManager: NSObject, NFCTagReaderSessionDelegate {
                 default:
                     break
                 }
-                guard let message = self?.messages.first(where: { $0.length <= capacity }) else {
+                // The tag's own overhead (TLV header and terminator, up to 4 bytes) is not always counted in `capacity`, so a message
+                // that fits exactly can fail with "Stack Error". Messages that fit with room to spare are tried first, then the ones that
+                // only just fit; each is smaller than the one before.
+                let roomy = self?.messages.filter { $0.length + 4 <= capacity } ?? []
+                let tight = self?.messages.filter { $0.length <= capacity && $0.length + 4 > capacity } ?? []
+                let candidates = roomy + tight
+                guard !candidates.isEmpty else {
                     self?.fail(session, "The link is too long for this card (capacity \(capacity) bytes). Please use a larger NFC tag such as NTAG215/216.")
                     return
                 }
-                ndef.writeNDEF(message) { error in
-                    if let error = error {
-                        if self?.retryIfConnectionLost(session, error) == true { return }
-                        self?.fail(session, "Write failed. \(error.localizedDescription)")
-                    } else {
-                        session.alertMessage = "Write completed."
-                        self?.finish(.success)
-                        session.invalidate()
-                    }
-                }
+                self?.write(candidates, at: 0, to: ndef, session: session, cardType: type, capacity: capacity)
             }
+        }
+    }
+
+    /// Writes `candidates[index]`; when the tag refuses it, the next smaller message is tried on the same card before giving up.
+    private func write(_ candidates: [NFCNDEFMessage], at index: Int, to ndef: NFCNDEFTag, session: NFCTagReaderSession, cardType: String, capacity: Int) {
+        let message = candidates[index]
+        ndef.writeNDEF(message) { [weak self] error in
+            guard let self = self else { return }
+            guard let error = error else {
+                session.alertMessage = "Write completed."
+                self.finish(.success)
+                session.invalidate()
+                return
+            }
+            if self.retryIfConnectionLost(session, error) { return }
+            if index + 1 < candidates.count {
+                // A smaller version of the content (without the photo link, then the link alone) may fit this card.
+                self.write(candidates, at: index + 1, to: ndef, session: session, cardType: cardType, capacity: capacity)
+                return
+            }
+            let code = (error as NSError).code
+            self.fail(session, "Write failed. \(error.localizedDescription) (code \(code)). Card: \(cardType), capacity \(capacity) bytes, content \(message.length) bytes. Try another card or a larger NFC tag such as NTAG215/216; the card must be unlocked and not password protected.")
         }
     }
 
