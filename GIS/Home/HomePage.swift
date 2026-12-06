@@ -1882,7 +1882,8 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
                 }
             }
             let isDefault = (UserDefaults.standard.string(forKey: "app_theme_name") ?? "").caseInsensitiveCompare("Default") == .orderedSame
-            let useDefaultPalette = isDefault && themeColor("buttonColor") == nil
+            let apiButtonColors = UserDefaults.standard.stringArray(forKey: "app_theme_buttonColors") ?? []
+            let useDefaultPalette = isDefault && themeColor("buttonColor") == nil && apiButtonColors.isEmpty
             func paletteColor(_ hex: UInt32) -> UIColor {
                 UIColor(red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1)
             }
@@ -1895,7 +1896,13 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
             let defaultColors: [UInt32] = [0xB3E2DD, 0xC4D9F2, 0xD5CEE9, 0xF1CECE, 0xF1DFC6, 0xCBE5CC, 0xCBEAE9, 0xE1DFDA, 0xE3D5EB, 0xEAE0CB]
             for (index, button) in buttons.enumerated() {
                 guard let button = button, let tile = button.superview else { continue }
-                if useDefaultPalette {
+                if index < apiButtonColors.count {
+                    let value = apiButtonColors[index].trimmingCharacters(in: .whitespacesAndNewlines)
+                    if value.hasPrefix("#"), value.count == 7, let rgb = UInt32(value.dropFirst(), radix: 16) {
+                        tile.backgroundColor = paletteColor(rgb)
+                    }
+                    if button === mGRAPHBUTTON { button.backgroundColor = .clear }
+                } else if useDefaultPalette {
                     tile.backgroundColor = paletteColor(defaultColors[index])
                     if button === mGRAPHBUTTON { button.backgroundColor = .clear }
                 } else if let color = themeColor("buttonColor") { tile.backgroundColor = color }
@@ -1966,10 +1973,13 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
             let active = theme?["inUse"] as? Bool == true
             let keys = ["name", "buttonColor", "textColor", "screenBackground", "topBarColor"]
             let defaults = UserDefaults.standard
-            let changed = defaults.bool(forKey: "app_theme_in_use") != active || keys.contains { key in
+            let colors = active ? (theme?["buttonColor"] as? [String] ?? []) : []
+            let changed = defaults.bool(forKey: "app_theme_in_use") != active ||
+                (defaults.stringArray(forKey: "app_theme_buttonColors") ?? []) != colors || keys.contains { key in
                 (defaults.string(forKey: "app_theme_\(key)") ?? "") != (active ? (theme?[key] as? String ?? "") : "")
             }
             guard changed else { return }
+            defaults.set(colors, forKey: "app_theme_buttonColors")
             defaults.set(active, forKey: "app_theme_in_use")
             for key in keys { defaults.set(active ? (theme?[key] as? String ?? "") : "", forKey: "app_theme_\(key)") }
             self.applyHomeTheme()

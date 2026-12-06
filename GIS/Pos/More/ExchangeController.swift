@@ -50,7 +50,7 @@ class ExchangeCell: UITableViewCell {
     }
 }
 
-class ExchangeController:  UIViewController, UIViewControllerTransitioningDelegate ,GetCustomerDataDelegate , UITableViewDataSource ,UITableViewDelegate, GetInventoryDataItemsDelegate , DeleteCustomCartItems,GetVerification , ProceedToPay {
+class ExchangeController:  UIViewController, UITextFieldDelegate, UIViewControllerTransitioningDelegate ,GetCustomerDataDelegate , UITableViewDataSource ,UITableViewDelegate, GetInventoryDataItemsDelegate , DeleteCustomCartItems,GetVerification , ProceedToPay {
     
     func isProceedWithStatus(status: Bool, message: String) {
         
@@ -96,6 +96,11 @@ class ExchangeController:  UIViewController, UIViewControllerTransitioningDelega
     var mDepositPercentData = ["25%","50%","75%","100%"]
     var mDepositPercentValue = ["25","50","75","100"]
     var mCurrency = ""
+    private lazy var priceEditBar: PriceEditBar = {
+        let bar = PriceEditBar()
+        bar.onDone = { [weak self] in self?.view.endEditing(true) }
+        return bar
+    }()
     
     var mGrandTotalCart = "0.00"
     @IBOutlet weak var mDepositePercent: UILabel!
@@ -361,6 +366,7 @@ class ExchangeController:  UIViewController, UIViewControllerTransitioningDelega
         
         //Clear Cart
         self.mCartData.removeAllObjects()
+        self.mCartAmount.removeAll()
         self.mCartTable.reloadData()
         calculateItemsWithAmount()
     }
@@ -443,21 +449,6 @@ class ExchangeController:  UIViewController, UIViewControllerTransitioningDelega
                     print("ExchangeController mFinalCheckoutCustomOrder  = \(response)")
                     if status {
                         if "\(response.value(forKey: "code") ?? "")" == "200" {
-//                            if let mData = response.value(forKey: "data") as? NSDictionary {
-//                                let storyBoard: UIStoryboard = UIStoryboard(name: "posBoard", bundle: nil)
-//                                if let mCompletePayment = storyBoard.instantiateViewController(withIdentifier: "CompletePayment") as? CompletePayment {
-//                                    mCompletePayment.mTotalQuantity = "\(self.mCartData.count)"
-//                                    mCompletePayment.mType = "exchange_order"
-//                                    mCompletePayment.mCurrency = self.mCurrency
-//                                    mCompletePayment.mGrandTotalAmount = self.mGrandTotalAmounts
-//                                    mCompletePayment.mUrl = "\(mData.value(forKey: "url") ?? "")"
-//                                    mCompletePayment.mShippingInfo = [
-//                                        "billing_address": self.mSelectedBillingAddress,
-//                                        "shipping_address": self.mSelectedShippingAddress
-//                                    ]
-//                                    self.navigationController?.pushViewController(mCompletePayment, animated:true)
-//                                }
-//                            }
                             if let mData = response.value(forKey: "data") as? NSDictionary {
 
                                 let storyBoard: UIStoryboard = UIStoryboard(
@@ -503,6 +494,7 @@ class ExchangeController:  UIViewController, UIViewControllerTransitioningDelega
         }
     
     @IBAction func mCheckOut(_ sender: UIButton) {
+        self.view.endEditing(true)
         sender.showAnimation{
             
             if self.mCartData.count == 0 {
@@ -562,11 +554,23 @@ class ExchangeController:  UIViewController, UIViewControllerTransitioningDelega
             cell.mSKUName.text = "\(mData.value(forKey: "SKU") ?? "")"
             cell.mProductName.text = "\(mData.value(forKey: "name") ?? "")"
             cell.mMetalColorSize.text = "\(mData.value(forKey: "color_name") ?? "") " + "\(mData.value(forKey: "metal_name") ?? "") " + "\(mData.value(forKey: "size_name") ?? "")"
-//            cell.mProductPrice.text = "\(mData.value(forKey: "price") ?? "")"
-            let mCurrencySymbol = "\(UserDefaults.standard.string(forKey: "currencySymbol") ?? "$")"
-            let amount = Double("\(mData["price"] ?? 0)".replacingOccurrences(of: ",", with: "")) ?? 0
-            cell.mProductPrice.text = "\(mCurrencySymbol) \(amount.currencyString)"
             
+            // ตั้งค่าช่องราคาให้สามารถแตะแก้ไขได้
+            let currencySymbol = UserDefaults.standard.string(forKey: "currencySymbol") ?? "$"
+            let amount = Double("\(mData["price"] ?? 0)".replacingOccurrences(of: ",", with: "")) ?? 0
+            cell.mCurrency.isHidden = false
+            cell.mCurrency.text = currencySymbol
+            cell.mProductPrice.text = amount.currencyString
+            cell.mProductPrice.isEnabled = true
+            cell.mProductPrice.isUserInteractionEnabled = true
+            cell.mProductPrice.delegate = self
+            cell.mProductPrice.keyboardType = .decimalPad
+            cell.mProductPrice.inputAccessoryView = priceEditBar
+            cell.mProductPrice.removeTarget(nil, action: nil, for: .allEvents)
+            cell.mProductPrice.addTarget(self, action: #selector(beginPriceEditing(_:)), for: .editingDidBegin)
+            cell.mProductPrice.addTarget(self, action: #selector(mEditAmount(_:)), for: .editingChanged)
+            cell.mProductPrice.addTarget(self, action: #selector(finishPriceEditing(_:)), for: .editingDidEnd)
+
             cell.mStockId.text = "\(mData.value(forKey: "stock_id") ?? "")"
             
             cell.mProductImage.downlaodImageFromUrl(urlString: "\(mData.value(forKey: "main_image") ?? "")")
@@ -579,6 +583,10 @@ class ExchangeController:  UIViewController, UIViewControllerTransitioningDelega
     }
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         return 144 + 16
+    }
+    
+    @objc func dismissPriceKeyboard() {
+        self.view.endEditing(true)
     }
     
     @objc func handleImageTap(_ sender: UITapGestureRecognizer) {
@@ -666,29 +674,10 @@ class ExchangeController:  UIViewController, UIViewControllerTransitioningDelega
             cell1.mDueDate.text  = deliveryDate
         }
         if let mInvData = mCartData[mCurrentIndex] as? NSDictionary {
-            if let cells = mCartTable.cellForRow(at: IndexPath(row: mCurrentIndex , section: 0)) as? CustomCartItems {
-                var mData = NSMutableDictionary()
-                mData.setValue("\(mInvData.value(forKey: "id") ?? "")", forKey: "id")
-                mData.setValue("\(mInvData.value(forKey: "order_type") ?? "")", forKey: "order_type")
-                mData.setValue("\(mInvData.value(forKey: "Qty") ?? "")", forKey: "Qty")
-                mData.setValue("\(mInvData.value(forKey: "SKU") ?? "")", forKey: "SKU")
-                mData.setValue("\(mInvData.value(forKey: "stock_id") ?? "")", forKey: "stock_id")
-                mData.setValue("\(mInvData.value(forKey: "price") ?? "")", forKey: "price")
-                mData.setValue("\(mInvData.value(forKey: "name") ?? "")", forKey: "name")
-                mData.setValue("\(mInvData.value(forKey: "main_image") ?? "")", forKey: "main_image")
-                mData.setValue("\(mInvData.value(forKey: "size_name") ?? "")", forKey: "size_name")
-                mData.setValue("\(mInvData.value(forKey: "metal_name") ?? "")", forKey: "metal_name")
-                mData.setValue("\(mInvData.value(forKey: "stone_name") ?? "")", forKey: "stone_name")
-                mData.setValue("\(mInvData.value(forKey: "collection_name") ?? "")", forKey: "collection_name")
-                mData.setValue("\(mInvData.value(forKey: "location_name") ?? "")", forKey: "location_name")
-                mData.setValue("\(mInvData.value(forKey: "custom_cart_id") ?? "")", forKey: "custom_cart_id")
-                mData.setValue("\(mInvData.value(forKey: "remark") ?? "")", forKey: "remark")
-                mData.setValue("\(mInvData.value(forKey: "currency") ?? "")", forKey: "currency")
-                mData.setValue(deliveryDate, forKey: "delivery_date")
-                mData.setValue(mInvData.value(forKey: "Custom_design_status") ?? false, forKey: "Custom_design_status")
-                mCartData.removeObject(at: mCurrentIndex)
-                mCartData.insert(mData, at: mCurrentIndex)
-            }
+            let mData = NSMutableDictionary(dictionary: mInvData)
+            mData.setValue(deliveryDate, forKey: "delivery_date")
+            mCartData.removeObject(at: mCurrentIndex)
+            mCartData.insert(mData, at: mCurrentIndex)
         }
         self.view.endEditing(true)
         
@@ -699,26 +688,29 @@ class ExchangeController:  UIViewController, UIViewControllerTransitioningDelega
     }
     
     func tableView(_ tableView: UITableView, commit editingStyle: UITableViewCell.EditingStyle, forRowAt indexPath: IndexPath) {
-        
-        
         if editingStyle == .delete {
             self.mDeleteRow(index: indexPath.row)
-            
         }
     }
     
-    func mDeleteRow(index : Int)
-    {
+    func mDeleteRow(index : Int) {
+        guard index >= 0, index < mCartData.count else { return }
         self.mCartData.removeObject(at: index)
+        if index < self.mCartAmount.count {
+            self.mCartAmount.remove(at: index)
+        }
         self.mCartTable.reloadData()
         calculateItemsWithAmount()
-        
     }
+    
     func mDeleteCartItems(index: Int) {
+        guard index >= 0, index < mCartData.count else { return }
         self.mCartData.removeObject(at: index)
+        if index < self.mCartAmount.count {
+            self.mCartAmount.remove(at: index)
+        }
         self.mCartTable.reloadData()
         calculateItemsWithAmount()
-        
     }
     
     @IBAction func mRemoveCartItems(_ sender: UIButton) {
@@ -737,96 +729,76 @@ class ExchangeController:  UIViewController, UIViewControllerTransitioningDelega
         }
     }
     
-    @IBAction func mEditAmount(_ sender: UITextField) {
-        if let mInvData = mCartData[sender.tag] as? NSDictionary {
-            if let mOrgData = mCartDataMaster[sender.tag] as? NSDictionary {
-                
-                if let cells = mCartTable.cellForRow(at: IndexPath(row: sender.tag , section: 0)) as? CustomCartItems {
-                    
-                    if sender.text == "" || sender.text == "0" {
-                        cells.mProductPrice.text = ""
-                        var mData = NSMutableDictionary()
-                        mData.setValue("0", forKey: "price")
-                        self.mCartAmount.remove(at: sender.tag)
-                        self.mCartAmount.insert(0.0, at: sender.tag)
-                        mData.setValue("\(mInvData.value(forKey: "id") ?? "")", forKey: "id")
-                        mData.setValue("\(mInvData.value(forKey: "order_type") ?? "")", forKey: "order_type")
-                        mData.setValue("\(mInvData.value(forKey: "Qty") ?? "")", forKey: "Qty")
-                        mData.setValue("\(mInvData.value(forKey: "SKU") ?? "")", forKey: "SKU")
-                        mData.setValue("\(mInvData.value(forKey: "stock_id") ?? "")", forKey: "stock_id")
-                        mData.setValue("\(mInvData.value(forKey: "name") ?? "")", forKey: "name")
-                        mData.setValue("\(mInvData.value(forKey: "main_image") ?? "")", forKey: "main_image")
-                        mData.setValue("\(mInvData.value(forKey: "size_name") ?? "")", forKey: "size_name")
-                        mData.setValue("\(mInvData.value(forKey: "metal_name") ?? "")", forKey: "metal_name")
-                        mData.setValue("\(mInvData.value(forKey: "stone_name") ?? "")", forKey: "stone_name")
-                        mData.setValue("\(mInvData.value(forKey: "collection_name") ?? "")", forKey: "collection_name")
-                        mData.setValue("\(mInvData.value(forKey: "location_name") ?? "")", forKey: "location_name")
-                        mData.setValue("\(mInvData.value(forKey: "custom_cart_id") ?? "")", forKey: "custom_cart_id")
-                        mData.setValue("\(mInvData.value(forKey: "remark") ?? "")", forKey: "remark")
-                        mData.setValue("\(mInvData.value(forKey: "currency") ?? "")", forKey: "currency")
-                        mData.setValue("\(mInvData.value(forKey: "delivery_date") ?? "")", forKey: "delivery_date")
-                        mData.setValue(mInvData.value(forKey: "Custom_design_status") ?? false, forKey: "Custom_design_status")
-                        mCartData.removeObject(at: sender.tag)
-                        mCartData.insert(mData, at: sender.tag)
-                        calculateItemsWithAmount()
-                        return
-                    }
-                    
-                    var mData = NSMutableDictionary()
-                    self.mCartAmount.remove(at: sender.tag)
-                    self.mCartAmount.insert(Double("\(cells.mProductPrice.text ?? "")") ?? 0.0, at: sender.tag)
-                    mData.setValue(cells.mProductPrice.text ?? "", forKey: "price")
-                    mData.setValue("\(mInvData.value(forKey: "id") ?? "")", forKey: "id")
-                    mData.setValue("\(mInvData.value(forKey: "order_type") ?? "")", forKey: "order_type")
-                    mData.setValue("\(mInvData.value(forKey: "Qty") ?? "")", forKey: "Qty")
-                    mData.setValue("\(mInvData.value(forKey: "SKU") ?? "")", forKey: "SKU")
-                    mData.setValue("\(mInvData.value(forKey: "stock_id") ?? "")", forKey: "stock_id")
-                    mData.setValue("\(mInvData.value(forKey: "name") ?? "")", forKey: "name")
-                    mData.setValue("\(mInvData.value(forKey: "main_image") ?? "")", forKey: "main_image")
-                    mData.setValue("\(mInvData.value(forKey: "size_name") ?? "")", forKey: "size_name")
-                    mData.setValue("\(mInvData.value(forKey: "metal_name") ?? "")", forKey: "metal_name")
-                    mData.setValue("\(mInvData.value(forKey: "stone_name") ?? "")", forKey: "stone_name")
-                    mData.setValue("\(mInvData.value(forKey: "collection_name") ?? "")", forKey: "collection_name")
-                    mData.setValue("\(mInvData.value(forKey: "location_name") ?? "")", forKey: "location_name")
-                    mData.setValue("\(mInvData.value(forKey: "custom_cart_id") ?? "")", forKey: "custom_cart_id")
-                    mData.setValue("\(mInvData.value(forKey: "remark") ?? "")", forKey: "remark")
-                    mData.setValue("\(mInvData.value(forKey: "currency") ?? "")", forKey: "currency")
-                    mData.setValue("\(mInvData.value(forKey: "delivery_date") ?? "")", forKey: "delivery_date")
-                    mData.setValue(mInvData.value(forKey: "Custom_design_status") ?? false, forKey: "Custom_design_status")
-                    mCartData.removeObject(at: sender.tag)
-                    mCartData.insert(mData, at: sender.tag)
-                    calculateItemsWithAmount()
-                }
-            }
-        }
+    @objc func mBeginEditAmount(_ sender: UITextField) {
+        let index = sender.tag
+        guard index >= 0, index < mCartData.count,
+              let mInvData = mCartData[index] as? NSDictionary else { return }
+        
+        let rawPrice = "\(mInvData["price"] ?? "0")".replacingOccurrences(of: ",", with: "")
+        let value = Double(rawPrice) ?? 0.0
+        sender.text = value == 0 ? "" : String(format: "%.2f", value)
     }
     
-    @IBAction func mEditremarks(_ sender: UITextField) {
-        if let mInvData = mCartData[sender.tag] as? NSDictionary {
-            if let cells = mCartTable.cellForRow(at: IndexPath(row: sender.tag , section: 0)) as? CustomCartItems {
-                var mData = NSMutableDictionary()
-                mData.setValue("\(mInvData.value(forKey: "id") ?? "")", forKey: "id")
-                mData.setValue("\(mInvData.value(forKey: "order_type") ?? "")", forKey: "order_type")
-                mData.setValue("\(mInvData.value(forKey: "Qty") ?? "")", forKey: "Qty")
-                mData.setValue("\(mInvData.value(forKey: "SKU") ?? "")", forKey: "SKU")
-                mData.setValue("\(mInvData.value(forKey: "stock_id") ?? "")", forKey: "stock_id")
-                mData.setValue("\(mInvData.value(forKey: "price") ?? "")", forKey: "price")
-                mData.setValue("\(mInvData.value(forKey: "name") ?? "")", forKey: "name")
-                mData.setValue("\(mInvData.value(forKey: "main_image") ?? "")", forKey: "main_image")
-                mData.setValue("\(mInvData.value(forKey: "size_name") ?? "")", forKey: "size_name")
-                mData.setValue("\(mInvData.value(forKey: "metal_name") ?? "")", forKey: "metal_name")
-                mData.setValue("\(mInvData.value(forKey: "stone_name") ?? "")", forKey: "stone_name")
-                mData.setValue("\(mInvData.value(forKey: "collection_name") ?? "")", forKey: "collection_name")
-                mData.setValue("\(mInvData.value(forKey: "location_name") ?? "")", forKey: "location_name")
-                mData.setValue("\(mInvData.value(forKey: "custom_cart_id") ?? "")", forKey: "custom_cart_id")
-                mData.setValue(cells.mRemarks.text ?? "", forKey: "remark")
-                mData.setValue(cells.mRemarks.text ?? "", forKey: "note")
-                mData.setValue("\(mInvData.value(forKey: "currency") ?? "")", forKey: "currency")
-                mData.setValue("\(mInvData.value(forKey: "delivery_date") ?? "")", forKey: "delivery_date")
-                mData.setValue(mInvData.value(forKey: "Custom_design_status") ?? false, forKey: "Custom_design_status")
-                mCartData.removeObject(at: sender.tag)
-                mCartData.insert(mData, at: sender.tag)
+    @objc private func endPriceEditing() {
+        view.endEditing(true)
+    }
+
+    @objc private func beginPriceEditing(_ sender: UITextField) {
+        guard sender.tag >= 0, sender.tag < mCartData.count,
+              let item = mCartData[sender.tag] as? NSDictionary else { return }
+        let raw = "\(item["price"] ?? "0")".replacingOccurrences(of: ",", with: "")
+        sender.text = raw
+        priceEditBar.show(amount: raw)
+        // Keep the row being edited above the keyboard.
+        mCartTable.scrollToRow(at: IndexPath(row: sender.tag, section: 0), at: .middle, animated: true)
+        sender.selectAll(nil)
+    }
+
+    @IBAction func mEditAmount(_ sender: UITextField) {
+        let index = sender.tag
+        guard index >= 0, index < mCartData.count,
+              let item = mCartData[index] as? NSDictionary else { return }
+        let input = (sender.text ?? "").replacingOccurrences(of: ",", with: ".")
+        var cleaned = ""
+        var hasDecimal = false
+        var decimalDigits = 0
+        for character in input {
+            if character == ".", !hasDecimal {
+                hasDecimal = true
+                cleaned.append(character)
+            } else if character >= "0" && character <= "9" {
+                if hasDecimal { decimalDigits += 1 }
+                if decimalDigits <= 2 { cleaned.append(character) }
             }
+        }
+        if sender.text != cleaned { sender.text = cleaned }
+        priceEditBar.show(amount: cleaned)
+        let price = Double(cleaned) ?? 0
+        let updated = NSMutableDictionary(dictionary: item)
+        updated["price"] = cleaned.isEmpty || cleaned == "." ? "0" : cleaned
+        mCartData[index] = updated
+        if index < mCartAmount.count { mCartAmount[index] = price }
+        calculateItemsWithAmount()
+    }
+
+    @objc private func finishPriceEditing(_ sender: UITextField) {
+        let index = sender.tag
+        guard index >= 0, index < mCartData.count,
+              let item = mCartData[index] as? NSDictionary else { return }
+        let price = Double("\(item["price"] ?? "0")".replacingOccurrences(of: ",", with: "")) ?? 0
+        sender.text = price.currencyString
+    }
+
+    @IBAction func mEditremarks(_ sender: UITextField) {
+        let index = sender.tag
+        guard index >= 0, index < mCartData.count,
+              let mInvData = mCartData[index] as? NSDictionary else { return }
+        if let cells = mCartTable.cellForRow(at: IndexPath(row: index , section: 0)) as? CustomCartItems {
+            let mData = NSMutableDictionary(dictionary: mInvData)
+            mData.setValue(cells.mRemarks.text ?? "", forKey: "remark")
+            mData.setValue(cells.mRemarks.text ?? "", forKey: "note")
+            mCartData.removeObject(at: index)
+            mCartData.insert(mData, at: index)
         }
     }
     
