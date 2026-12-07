@@ -30,6 +30,17 @@ final class GISVoiceControl: NSObject {
     private var heard = ""
     private var timer: Timer?
     private var toastWork: DispatchWorkItem?
+    /// It stops by itself and runs the command when nothing new has been heard for this long after the user spoke.
+    private static let silenceAfterSpeech: TimeInterval = 1.6
+    /// ... and closes when nothing at all was heard for this long.
+    private static let silenceBeforeSpeech: TimeInterval = 8
+    private var lastChange = Date()
+    private var silenceTimer: Timer?
+    private var buttonLeading: NSLayoutConstraint!
+    private var buttonTop: NSLayoutConstraint!
+    private var placedOnce = false
+    private static let sideKey = "GISVoiceButtonSide"       // 0 = left edge, 1 = right edge
+    private static let heightKey = "GISVoiceButtonHeight"   // fraction of the screen height
 
     /// The speech language: the app's own language until the user picks another one on the panel.
     private var locale: String {
@@ -57,7 +68,7 @@ final class GISVoiceControl: NSObject {
         let teal = UIColor(named: "themeColor") ?? UIColor(red: 0.36, green: 0.78, blue: 0.76, alpha: 1)
         button.translatesAutoresizingMaskIntoConstraints = false
         button.backgroundColor = .white
-        button.layer.cornerRadius = 24
+        button.layer.cornerRadius = 20
         button.layer.borderWidth = 1
         button.layer.borderColor = teal.cgColor
         button.layer.shadowColor = UIColor.black.cgColor
@@ -65,9 +76,11 @@ final class GISVoiceControl: NSObject {
         button.layer.shadowRadius = 6
         button.layer.shadowOffset = CGSize(width: 0, height: 2)
         button.tintColor = teal
-        button.setImage(UIImage(systemName: "mic.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)), for: .normal)
+        button.setImage(UIImage(systemName: "mic.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)), for: .normal)
         button.accessibilityLabel = "Voice control"
         button.addAction(UIAction { [weak self] _ in self?.start() }, for: .touchUpInside)
+        button.alpha = 0.7
+        button.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(dragButton(_:))))
         button.isHidden = true
 
         panel.translatesAutoresizingMaskIntoConstraints = false
@@ -88,11 +101,13 @@ final class GISVoiceControl: NSObject {
 
         let view = root.view!
         [button, panel, toast].forEach(view.addSubview)
+        buttonLeading = button.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 4)
+        buttonTop = button.topAnchor.constraint(equalTo: view.topAnchor, constant: 400)
+        buttonLeading.isActive = true
+        buttonTop.isActive = true
         NSLayoutConstraint.activate([
-            button.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 12),
-            button.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -110),
-            button.widthAnchor.constraint(equalToConstant: 48),
-            button.heightAnchor.constraint(equalToConstant: 48),
+            button.widthAnchor.constraint(equalToConstant: 40),
+            button.heightAnchor.constraint(equalToConstant: 40),
             panel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
             panel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
             panel.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8),
@@ -113,7 +128,44 @@ final class GISVoiceControl: NSObject {
         return nav.viewControllers.contains { $0 is HomePage } && !(top is LoginController) && !(top is LoginWithPin)
     }
 
+    // MARK: the button can be dragged out of the way; it sticks to the left or right edge and remembers where it was left
+
+    private func placeButton(animated: Bool = false) {
+        guard let view = window?.rootViewController?.view, view.bounds.height > 0 else { return }
+        let defaults = UserDefaults.standard
+        let right = defaults.integer(forKey: Self.sideKey) == 1
+        // Default: the left edge, a little below the middle, where pages have neither their header nor their bottom buttons.
+        let fraction = defaults.object(forKey: Self.heightKey) as? Double ?? 0.58
+        let size: CGFloat = 40
+        let low = view.safeAreaInsets.top + 70
+        let high = view.bounds.height - view.safeAreaInsets.bottom - 150
+        buttonTop.constant = min(max(CGFloat(fraction) * view.bounds.height, low), max(low, high))
+        // Part of the button stays outside the screen edge, like a handle, so it covers as little of a page as possible.
+        buttonLeading.constant = right ? view.bounds.width - size + 14 : -14
+        if animated { UIView.animate(withDuration: 0.2) { view.layoutIfNeeded() } } else { view.layoutIfNeeded() }
+        placedOnce = true
+    }
+
+    @objc private func dragButton(_ gesture: UIPanGestureRecognizer) {
+        guard let view = window?.rootViewController?.view else { return }
+        switch gesture.state {
+        case .changed:
+            let move = gesture.translation(in: view)
+            gesture.setTranslation(.zero, in: view)
+            buttonLeading.constant = min(max(buttonLeading.constant + move.x, -14), view.bounds.width - 26)
+            buttonTop.constant = min(max(buttonTop.constant + move.y, view.safeAreaInsets.top + 10), view.bounds.height - view.safeAreaInsets.bottom - 54)
+            view.layoutIfNeeded()
+        case .ended, .cancelled:
+            let right = buttonLeading.constant + 20 > view.bounds.width / 2
+            UserDefaults.standard.set(right ? 1 : 0, forKey: Self.sideKey)
+            UserDefaults.standard.set(Double(buttonTop.constant / view.bounds.height), forKey: Self.heightKey)
+            placeButton(animated: true)
+        default: break
+        }
+    }
+
     private func refreshVisibility() {
+        if !placedOnce { placeButton() }
         let show = signedIn()
         button.isHidden = !show || !panel.isHidden
         if !show && !panel.isHidden { cancelListening() }
@@ -124,6 +176,7 @@ final class GISVoiceControl: NSObject {
     private func start() {
         guard panel.isHidden else { return }
         heard = ""
+        lastChange = Date()
         panel.reset()
         panel.select(locale: locale)
         panel.isHidden = false
@@ -136,14 +189,37 @@ final class GISVoiceControl: NSObject {
         let dictation = VoiceDictation()
         self.dictation = dictation
         dictation.onLevel = { [weak self] level in self?.panel.wave.push(level) }
-        dictation.onTranscript = { [weak self] text in self?.heard = text; self?.panel.setTranscript(text) }
+        dictation.onTranscript = { [weak self] text in
+            guard let self else { return }
+            if text != self.heard { self.lastChange = Date() }
+            self.heard = text
+            self.panel.setTranscript(text)
+        }
         dictation.onError = { [weak self] message in self?.cancelListening(); self?.show(message) }
         dictation.start(localeIdentifier: panel.localeIdentifier)
+        silenceTimer?.invalidate()
+        silenceTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkSilence() }
+        }
     }
 
-    private func restartListening() { heard = ""; beginDictation() }
+    /// Auto-stop: run the command once the user has been quiet for a moment, or give up when nothing was said.
+    private func checkSilence() {
+        guard !panel.isHidden else { return }
+        let quiet = Date().timeIntervalSince(lastChange)
+        if !heard.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if quiet >= Self.silenceAfterSpeech { finishListening() }
+        } else if quiet >= Self.silenceBeforeSpeech {
+            let spoken = panel.localeIdentifier
+            cancelListening()
+            show(GISVoiceText.text("heardNothing", locale: spoken))
+        }
+    }
+
+    private func restartListening() { heard = ""; lastChange = Date(); beginDictation() }
 
     private func cancelListening() {
+        silenceTimer?.invalidate(); silenceTimer = nil
         dictation?.stop(); dictation = nil
         panel.isHidden = true; panel.wave.reset()
         button.isHidden = !signedIn()
