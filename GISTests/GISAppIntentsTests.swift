@@ -172,4 +172,45 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertEqual(title(.wishlist, "ar"), "قائمة الرغبات")
         XCTAssertEqual(title(.exchange, "en"), "Exchange")
     }
+
+    // MARK: - In-app voice control (microphone button): no app name needed, six languages
+
+    func testVoiceOpensPagesInEveryLanguage() {
+        let parse = GISVoiceCommandParser.parse
+        XCTAssertEqual(parse("open POS"), .open(.pos))
+        XCTAssertEqual(parse("open exchange"), .open(.exchange))
+        XCTAssertEqual(parse("open item search"), .open(.itemSearch))
+        XCTAssertEqual(parse("open customer"), .open(.customer))
+        XCTAssertEqual(parse("open custom order"), .open(.customOrder))
+        XCTAssertEqual(parse("open gift voucher"), .open(.giftCard))
+        XCTAssertEqual(parse("เปิด แลกเปลี่ยน"), .open(.exchange))
+        XCTAssertEqual(parse("เปิดแลกเปลี่ยน"), .open(.exchange))
+        XCTAssertEqual(parse("交換を開く"), .open(.exchange))
+        XCTAssertEqual(parse("打开交换"), .open(.exchange))
+        XCTAssertEqual(parse("Открыть обмен"), .open(.exchange))
+        XCTAssertEqual(parse("افتح تبادل"), .open(.exchange))
+        XCTAssertEqual(parse("item search"), .open(.itemSearch))
+    }
+
+    func testVoiceBackHomePressTypeSearch() {
+        let parse = GISVoiceCommandParser.parse
+        XCTAssertEqual(parse("go back"), .goBack)
+        XCTAssertEqual(parse("go home"), .goHome)
+        XCTAssertEqual(parse("กลับหน้าแรก"), .goHome)
+        XCTAssertEqual(parse("ย้อนกลับ"), .goBack)
+        XCTAssertEqual(parse("press check out"), .press("check out"))
+        XCTAssertEqual(parse("press the park button"), .press("park"))
+        XCTAssertEqual(parse("type note urgent order"), .typeIn("note urgent order"))
+        XCTAssertEqual(parse("Search SB025"), .search("SB025"))
+        XCTAssertEqual(parse("blah blah"), .unknown("blah blah"))
+    }
+
+    func testVoiceDesignSectionsTextAndSketch() {
+        let parse = GISVoiceCommandParser.parse
+        XCTAssertEqual(parse("open sketch design"), .openSection(.sketch))
+        XCTAssertEqual(parse("open engraving"), .openSection(.engraving))
+        XCTAssertEqual(parse("enter design text concept Platinum solitaire ring"), .designText(.concept, "Platinum solitaire ring"))
+        XCTAssertEqual(parse("sketch a gold ring with three oval blue diamonds"), .sketch("gold ring with three oval blue diamonds"))
+        XCTAssertEqual(parse("วาดสเก็ตช์ แหวนเพชรกลมสีน้ำเงิน 3 เม็ด"), .sketch("แหวนเพชรกลมสีน้ำเงิน 3 เม็ด"))
+    }
 }

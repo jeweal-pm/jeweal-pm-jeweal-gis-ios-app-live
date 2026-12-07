@@ -2806,6 +2806,16 @@ final class VoicePanelView: UIView {
     var onStop: (() -> Void)?
     var onLanguage: (() -> Void)?
     private(set) var localeIdentifier = "en-US"
+    /// The text shown before anything is heard (the form's own example when nil); the in-app voice control gives its own.
+    var promptOverride: ((String) -> String)?
+
+    /// Picks the language from outside (the panel's language button does the same by the user).
+    func select(locale: String) {
+        guard let item = Self.languages.first(where: { $0.locale == locale }) else { return }
+        localeIdentifier = item.locale
+        language.setTitle(item.short, for: .normal)
+        setTranscript("")
+    }
 
     /// The languages of the app: locale for the recogniser, short name on the button, name in the menu and an example sentence.
     static let languages: [(locale: String, short: String, name: String, example: String)] = [
@@ -2891,7 +2901,7 @@ final class VoicePanelView: UIView {
 
     func setTranscript(_ text: String) {
         let example = Self.languages.first { $0.locale == localeIdentifier }?.example ?? ""
-        transcript.text = text.isEmpty ? "Listening… say e.g. \"\(example)\"" : text
+        transcript.text = text.isEmpty ? (promptOverride?(localeIdentifier) ?? "Listening… say e.g. \"\(example)\"") : text
         transcript.textColor = text.isEmpty ? UIColor(white: 0.6, alpha: 1) : UIColor(white: 0.2, alpha: 1)
     }
 

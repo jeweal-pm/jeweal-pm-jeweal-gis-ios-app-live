@@ -24,6 +24,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         if let url = connectionOptions.urlContexts.first?.url {
             handleSharedStockTakeLink(url)
         }
+        // The in-app voice control (microphone button) lives in its own window above the app.
+        if let windowScene = scene as? UIWindowScene { GISVoiceControl.shared.install(in: windowScene) }
         #if iPhone_Duo
         // iPhone Duo: fit the window to the free area as early as possible, before the first screen is laid out.
         DispatchQueue.main.async { [weak self] in

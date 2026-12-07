@@ -1,0 +1,235 @@
+//
+//  GISVoiceCommand.swift
+//  GIS
+//
+//  The in-app voice control (microphone button): turns a sentence said in any of the six app languages
+//  (English, Thai, Japanese, Chinese, Russian, Arabic) into a command. It does not need the app's name in the sentence,
+//  unlike Siri phrases. Same grammar as the Android app.
+//
+
+import Foundation
+
+/// Every page a spoken command can open: the Home tiles and the POS "More" menu.
+enum GISVoiceTarget: CaseIterable {
+    case pos, quickView, inventory, diamond, catalog, itemSearch, stockTake, customer, trace
+    case customOrder, repair, exchange, refund, deposit, receive, giftCard, reserve, wishlist, quotation
+}
+
+enum GISVoiceSection: String { case concept, sketch, picture, engraving }
+
+/// What a spoken sentence asks the app to do.
+enum GISVoiceAction: Equatable {
+    case open(GISVoiceTarget)
+    case openSection(GISVoiceSection)
+    case goBack
+    case goHome
+    /// Press the visible button with this name (the app asks for confirmation first).
+    case press(String)
+    /// "note urgent order": the field is named first, the text follows.
+    case typeIn(String)
+    case search(String)
+    /// Concept / Engraving text of the custom design.
+    case designText(GISVoiceSection, String)
+    /// "a gold ring with three round blue diamonds"
+    case sketch(String)
+    case unknown(String)
+}
+
+enum GISVoiceLexicon {
+    static let modules: [(GISVoiceTarget, [String])] = [
+        (.pos, ["pos", "point of sale", "พีโอเอส", "ขายหน้าร้าน", "ポス", "收银", "касса", "نقطة البيع"]),
+        (.quickView, ["quick view", "quickview", "ดูด่วน", "クイックビュー", "快速浏览", "快速查看", "быстрый просмотр", "نظرة سريعة"]),
+        (.inventory, ["inventory", "คลังสินค้า", "สินค้าคงคลัง", "在庫", "仓库", "库存", "инвентаризация", "запасы", "المخزون"]),
+        (.diamond, ["diamond", "diamonds", "เพชร", "ダイヤモンド", "ダイヤ", "钻石", "бриллиант", "бриллианты", "الماس", "ألماس"]),
+        (.catalog, ["catalog", "catalogue", "แคตตาล็อก", "カタログ", "产品目录", "目录", "каталог", "كتالوج"]),
+        (.itemSearch, ["item search", "ค้นหาสินค้า", "製品を探す", "商品検索", "搜寻", "商品搜索", "поиск товара", "البحث عن منتج"]),
+        (.stockTake, ["stock take", "stocktake", "การนับสต็อค", "นับสต็อก", "ตรวจนับสต็อก", "棚卸し", "棚卸", "库存计数", "盘点", "переучет", "инвентаризация склада", "جرد المخزون", "الجرد"]),
+        (.customer, ["customer", "customers", "ลูกค้า", "顧客", "客户", "клиент", "клиенты", "عميل", "العملاء"]),
+        (.trace, ["trace", "ติดตาม", "ตรวจสอบย้อนกลับ", "トレース", "痕迹", "溯源", "отслеживание", "трассировка", "يتعقب", "التتبع"]),
+        (.customOrder, ["custom order", "custom", "สั่งผลิต", "สั่งทำพิเศษ", "カスタムオーダー", "カスタム", "定制订单", "定制", "生产产品", "индивидуальный заказ", "заказ", "طلبية الزبون", "طلب مخصص"]),
+        (.repair, ["repair", "ซ่อม", "修理", "维修", "ремонт", "بصلح", "إصلاح"]),
+        (.exchange, ["exchange", "แลกเปลี่ยน", "交換", "交换", "обмен", "تبادل", "استبدال"]),
+        (.refund, ["refund", "คืนเงิน", "返金", "退款", "возврат", "возвращать деньги", "استرداد"]),
+        (.deposit, ["deposit", "มัดจำ", "前金", "押金", "депозит", "إيداع"]),
+        (.receive, ["receive", "รับ", "受け取る", "收到", "получать", "получить", "يستلم", "استلام"]),
+        (.giftCard, ["gift card", "gift voucher", "gift", "บัตรส่วนลด", "บัตรของขวัญ", "割引券", "ギフト券", "折扣卡", "礼品券", "подарочная карта", "подарочный сертификат", "كرت هدية", "قسيمة هدايا"]),
+        (.reserve, ["reserve", "จอง", "予約", "预订", "预留", "бронировать", "резерв", "محجوز", "حجز"]),
+        (.wishlist, ["wishlist", "wish list", "รายการโปรด", "お気に入りアイテム", "お気に入り", "收藏", "список желаемого", "список желаний", "قائمة الرغبات"]),
+        (.quotation, ["quotation", "quotations", "quote", "คำอ้างอิง", "ใบเสนอราคา", "引用", "見積", "引述", "报价单", "报价", "цитата", "предложение", "اقتباس", "عرض سعر", "عروض الأسعار"])
+    ]
+
+    static let sections: [(GISVoiceSection, [String])] = [
+        (.concept, ["concept", "คอนเซปต์", "แนวคิด", "コンセプト", "概念", "концепция", "концепт", "مفهوم", "فكرة"]),
+        (.sketch, ["sketch", "สเก็ตช์", "スケッチ", "草图", "эскиз", "رسم"]),
+        (.picture, ["picture", "photo", "รูปภาพ", "รูป", "写真", "照片", "изображение", "картинка", "фото", "صورة"]),
+        (.engraving, ["engraving", "engrave", "แกะสลัก", "การสลัก", "สลัก", "刻印", "彫刻", "雕刻", "刻字", "гравировка", "نقش"])
+    ]
+
+    static let home = ["go home", "home screen", "main menu", "กลับหน้าแรก", "กลับหน้าหลัก", "หน้าแรก", "หน้าหลัก", "ホームに戻る", "ホーム画面", "ホーム", "返回主页", "回到主页", "主页", "на главную", "домой", "главная", "الصفحة الرئيسية", "الرئيسية"]
+    static let back = ["go back", "back", "ย้อนกลับ", "กลับ", "戻る", "戻って", "返回", "后退", "назад", "вернись", "رجوع", "ارجع", "عودة"]
+    static let open = ["open", "go to", "show me", "show", "เปิด", "ไปที่", "ไปหน้า", "開く", "開いて", "を開", "打开", "打開", "进入", "открыть", "открой", "откройте", "افتح", "فتح"]
+    static let press = ["press", "tap", "click", "push", "กดปุ่ม", "กด", "押す", "押して", "タップ", "按下", "点击", "按", "нажать", "нажми", "нажмите", "اضغط", "انقر"]
+    static let type = ["type", "enter", "write", "fill", "พิมพ์", "ใส่", "กรอก", "入力", "输入", "填写", "ввести", "введи", "введите", "напиши", "اكتب", "أدخل"]
+    static let search = ["search for", "search", "find", "look for", "ค้นหา", "หา", "検索", "搜索", "查找", "искать", "найти", "поиск", "ابحث", "بحث"]
+    static let sketch = ["describe a jewelry sketch", "sketch jewelry", "sketch a", "sketch", "draw a", "draw", "วาดสเก็ตช์", "สเก็ตช์", "วาด", "スケッチして", "スケッチ", "描いて", "绘制草图", "草图", "绘制", "画", "нарисуй", "нарисовать", "эскиз", "ارسم", "رسم"]
+    /// Words that only introduce the name of a button or a field.
+    static let fillers = ["the", "a", "an", "button", "field", "ปุ่ม", "ช่อง", "ボタン", "を", "は", "按钮", "按鈕", "字段", "кнопку", "кнопка", "поле", "زر", "حقل", "to", "ที่", "ให้"]
+}
+
+/// Turns a sentence in any app language into a `GISVoiceAction`. Pure Swift, tested without a device.
+enum GISVoiceCommandParser {
+    private static func normalize(_ text: String) -> String {
+        let cleaned = text.lowercased().replacingOccurrences(of: "[\\p{P}“”‘’「」。、!?？！،؟]", with: " ", options: .regularExpression)
+        return cleaned.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Words of languages written with spaces (Latin, Cyrillic, Arabic) must match whole words; Thai, Japanese and Chinese match inside the text.
+    private static func isSpaced(_ word: String) -> Bool {
+        word.unicodeScalars.allSatisfy { ($0.properties.isAlphabetic || $0.properties.numericType != nil || $0 == " ") && !($0.value >= 0x0E00 && $0.value < 0x0E80) && !($0.value >= 0x3000) }
+    }
+
+    /// Start (UTF-16 offset) of `word` in `text` (whole word for spaced languages), or nil.
+    private static func index(of word: String, in text: String) -> Int? {
+        if !isSpaced(word) {
+            let r = (text as NSString).range(of: word)
+            return r.location == NSNotFound ? nil : r.location
+        }
+        let pattern = "(?<![\\p{L}\\p{N}])" + NSRegularExpression.escapedPattern(for: word) + "(?![\\p{L}\\p{N}])"
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let m = regex.firstMatch(in: text, range: NSRange(location: 0, length: (text as NSString).length)) else { return nil }
+        return m.range.location
+    }
+
+    /// The earliest (then longest) of `words` found in `text`: start and length in UTF-16 units.
+    private static func firstOf(_ text: String, _ words: [String]) -> (start: Int, length: Int)? {
+        words.compactMap { w in index(of: w, in: text).map { (start: $0, length: (w as NSString).length) } }
+            .min { $0.start != $1.start ? $0.start < $1.start : $0.length > $1.length }
+    }
+
+    private static func without(_ text: String, _ span: (start: Int, length: Int)) -> String {
+        let ns = text as NSString
+        let joined = ns.replacingCharacters(in: NSRange(location: span.start, length: span.length), with: " ")
+        return joined.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+    }
+
+    static func findModule(_ text: String) -> GISVoiceTarget? {
+        var best: (GISVoiceTarget, Int)?
+        for (target, names) in GISVoiceLexicon.modules {
+            for name in names where index(of: name, in: text) != nil {
+                if best == nil || name.count > best!.1 { best = (target, name.count) }
+            }
+        }
+        return best?.0
+    }
+
+    /// The design step named in `text`: the step, the rest of the text and where the name was.
+    static func findSection(_ text: String) -> (section: GISVoiceSection, rest: String, position: Int)? {
+        var hit: (GISVoiceSection, String, Int)?
+        for (section, names) in GISVoiceLexicon.sections {
+            for name in names {
+                guard let at = index(of: name, in: text) else { continue }
+                if hit == nil || at < hit!.2 || (at == hit!.2 && name.count > hit!.1.count) { hit = (section, name, at) }
+            }
+        }
+        guard let h = hit else { return nil }
+        return (h.0, without(text, (start: h.2, length: (h.1 as NSString).length)), h.2)
+    }
+
+    private static func stripFillers(_ text: String) -> String {
+        var t = text
+        for f in GISVoiceLexicon.fillers.sorted(by: { $0.count > $1.count }) {
+            if isSpaced(f) {
+                t = t.replacingOccurrences(of: "(?<![\\p{L}\\p{N}])" + NSRegularExpression.escapedPattern(for: f) + "(?![\\p{L}\\p{N}])", with: " ", options: .regularExpression)
+            } else {
+                t = t.replacingOccurrences(of: f, with: " ")
+            }
+        }
+        return t.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+    }
+
+    /// `words` (already lower case) with the capital letters of the user's sentence: "sb025" stays "SB025" when it was said that way.
+    private static func recase(_ words: String, _ raw: String) -> String {
+        let cleaned = raw.replacingOccurrences(of: "[\\p{P}“”‘’「」。、!?？！،؟]", with: " ", options: .regularExpression)
+        let source = cleaned.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        var j = 0
+        return words.split(separator: " ").map(String.init).map { w in
+            var k = j
+            while k < source.count, source[k].lowercased() != w { k += 1 }
+            if k < source.count { j = k + 1; return source[k] }
+            return w
+        }.joined(separator: " ")
+    }
+
+    private static func stripDesignWords(_ text: String) -> String {
+        text.replacingOccurrences(of: "^(design text|design|text|ข้อความ|ออกแบบ|テキスト|デザイン|设计|文字|текст|дизайн|نص|تصميم)\\s*", with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+    }
+
+    static func parse(_ raw: String) -> GISVoiceAction {
+        let text = normalize(raw)
+        if text.isEmpty { return .unknown(raw) }
+        // Home before back: "กลับหน้าแรก" contains "กลับ".
+        if GISVoiceLexicon.home.contains(where: { text == $0 || (index(of: $0, in: text) != nil && text.count <= $0.count + 8) }) { return .goHome }
+        if GISVoiceLexicon.back.contains(where: { text == $0 || (index(of: $0, in: text) != nil && text.count <= $0.count + 6) }) { return .goBack }
+
+        // Sketch / open / press / type / search: the one said first wins.
+        let verbs: [(String, (start: Int, length: Int))] = [
+            ("sketch", GISVoiceLexicon.sketch), ("open", GISVoiceLexicon.open), ("press", GISVoiceLexicon.press),
+            ("type", GISVoiceLexicon.type), ("search", GISVoiceLexicon.search)
+        ].compactMap { name, words in firstOf(text, words).map { (name, $0) } }
+        guard let first = verbs.min(by: { $0.1.start != $1.1.start ? $0.1.start < $1.1.start : $0.1.length > $1.1.length }) else {
+            // A bare name ("exchange", "แลกเปลี่ยน") opens that page.
+            if let module = findModule(text) { return .open(module) }
+            if let section = findSection(text), section.rest.isEmpty { return .openSection(section.section) }
+            return .unknown(raw)
+        }
+        let arg = without(text, first.1)
+        switch first.0 {
+        case "open":
+            if let module = findModule(arg) { return .open(module) }
+            if let section = findSection(arg) { return .openSection(section.section) }
+            return .unknown(raw)
+        case "press":
+            let name = stripFillers(arg)
+            return name.isEmpty ? .unknown(raw) : .press(name)
+        case "type":
+            if let section = findSection(arg), section.section == .concept || section.section == .engraving, section.position <= 14 {
+                let rest = stripDesignWords(section.rest)
+                if !rest.isEmpty { return .designText(section.section, recase(rest, raw)) }
+            }
+            let field = stripFillers(arg)
+            return field.isEmpty ? .unknown(raw) : .typeIn(recase(field, raw))
+        case "search":
+            // "item search" alone is the page, not a search.
+            if let module = findModule(text), findModule(arg) == nil || arg.isEmpty { return .open(module) }
+            return arg.isEmpty ? .unknown(raw) : .search(recase(arg, raw))
+        case "sketch":
+            // "open sketch design" is a section; "sketch a gold ring..." is a drawing.
+            return arg.isEmpty || arg == "design" ? .openSection(.sketch) : .sketch(recase(arg, raw))
+        default:
+            return .unknown(raw)
+        }
+    }
+}
+
+/// The messages of the voice control in the six app languages: English, Thai, Japanese, Chinese, Russian, Arabic.
+enum GISVoiceText {
+    private static let order = ["en", "th", "ja", "zh", "ru", "ar"]
+    private static let table: [String: [String]] = [
+        "opening": ["Opening %@", "กำลังเปิด %@", "%@を開いています", "正在打开%@", "Открываю: %@", "جارٍ فتح %@"],
+        "home": ["Back to Home", "กลับหน้าแรก", "ホームに戻ります", "返回主页", "Возврат на главную", "العودة إلى الصفحة الرئيسية"],
+        "back": ["Going back", "ย้อนกลับ", "戻ります", "返回上一页", "Назад", "رجوع"],
+        "typed": ["Typed it. Please review it.", "พิมพ์แล้ว กรุณาตรวจสอบ", "入力しました。確認してください。", "已输入,请检查。", "Введено. Проверьте.", "تمت الكتابة. يرجى المراجعة."],
+        "searching": ["Searching for “%@”", "กำลังค้นหา “%@”", "「%@」を検索しています", "正在搜索“%@”", "Ищу «%@»", "جارٍ البحث عن «%@»"],
+        "designDone": ["Done. Please review it.", "เรียบร้อย กรุณาตรวจสอบ", "完了しました。確認してください。", "完成,请检查。", "Готово. Проверьте.", "تم. يرجى المراجعة."],
+        "unknown": ["I did not understand: “%@”", "ไม่เข้าใจคำสั่ง: “%@”", "理解できませんでした:「%@」", "没听懂:“%@”", "Не понял: «%@»", "لم أفهم: «%@»"],
+        "heardNothing": ["I did not hear anything.", "ไม่ได้ยินเสียง", "音声が聞こえませんでした。", "没有听到声音。", "Я ничего не услышал.", "لم أسمع شيئًا."],
+        "noField": ["I could not find that field. Say its name first, for example: type note urgent order.", "ไม่พบช่องนั้น พูดชื่อช่องก่อน เช่น พิมพ์ หมายเหตุ ด่วน", "そのフィールドが見つかりません。先に名前を言ってください(例:入力 メモ 至急)。", "找不到该字段。请先说字段名称,例如:输入 备注 加急。", "Поле не найдено. Сначала назовите поле, например: ввести заметка срочно.", "لم أجد هذا الحقل. قل اسمه أولاً، مثل: اكتب ملاحظة عاجل."],
+        "listening": ["Listening… say e.g. “open exchange”", "กำลังฟัง… พูดเช่น “เปิด แลกเปลี่ยน”", "聞いています… 例:「交換を開く」", "正在聆听… 例如:“打开交换”", "Слушаю… например: «открыть обмен»", "أستمع… مثل: «افتح تبادل»"]
+    ]
+    static func language(for locale: String) -> String { String(locale.prefix(2)) == "zh" ? "zh" : String(locale.prefix(2)) }
+    static func text(_ key: String, locale: String, _ arg: String = "") -> String {
+        let index = order.firstIndex(of: language(for: locale)) ?? 0
+        let value = table[key]?[index] ?? key
+        return value.replacingOccurrences(of: "%@", with: arg)
+    }
+}

@@ -213,6 +213,8 @@
 		C5C25FF230C50FB1007DF912 /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C5C25FF130C50FB1007DF912 /* AppShortcuts.xcstrings */; };
 		C5C25FF430C50FB2007DF912 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C5C25FF330C50FB2007DF912 /* Localizable.xcstrings */; };
 		C5C25FF630C51196007DF912 /* GISJewelryLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C25FF530C51196007DF912 /* GISJewelryLanguage.swift */; };
+		C5C25FF830C65233007DF912 /* GISVoiceCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C25FF730C65233007DF912 /* GISVoiceCommand.swift */; };
+		C5C25FFA30C6525B007DF912 /* GISVoiceControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C25FF930C6525B007DF912 /* GISVoiceControl.swift */; };
 		C5C88B9730BAC2E900DAB618 /* VoiceFormParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C88B9630BAC2E900DAB618 /* VoiceFormParserTests.swift */; };
 		C5C88B9930BAC2EF00DAB618 /* BusinessCardParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C88B9830BAC2EF00DAB618 /* BusinessCardParserTests.swift */; };
 		C5C88B9B30BAC2FA00DAB618 /* DuoLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C88B9A30BAC2FA00DAB618 /* DuoLayoutTests.swift */; };
@@ -621,6 +623,8 @@
 		C5C25FF130C50FB1007DF912 /* AppShortcuts.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = AppShortcuts.xcstrings; sourceTree = "<group>"; };
 		C5C25FF330C50FB2007DF912 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		C5C25FF530C51196007DF912 /* GISJewelryLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GISJewelryLanguage.swift; sourceTree = "<group>"; };
+		C5C25FF730C65233007DF912 /* GISVoiceCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GISVoiceCommand.swift; sourceTree = "<group>"; };
+		C5C25FF930C6525B007DF912 /* GISVoiceControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GISVoiceControl.swift; sourceTree = "<group>"; };
 		C5C88B9630BAC2E900DAB618 /* VoiceFormParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceFormParserTests.swift; sourceTree = "<group>"; };
 		C5C88B9830BAC2EF00DAB618 /* BusinessCardParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BusinessCardParserTests.swift; sourceTree = "<group>"; };
 		C5C88B9A30BAC2FA00DAB618 /* DuoLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoLayoutTests.swift; sourceTree = "<group>"; };
@@ -1076,6 +1080,8 @@
 				C58ED7EC30A4C9B800814F0A /* GISVisualSearch.swift */,
 				C5C25FF130C50FB1007DF912 /* AppShortcuts.xcstrings */,
 				C5C25FF330C50FB2007DF912 /* Localizable.xcstrings */,
+				C5C25FF730C65233007DF912 /* GISVoiceCommand.swift */,
+				C5C25FF930C6525B007DF912 /* GISVoiceControl.swift */,
 			);
 			path = AppIntents;
 			sourceTree = "<group>";
@@ -1867,6 +1873,7 @@
 				D9BE79C0272D982F0019DE9F /* TapticEngine.swift in Sources */,
 				528525862A6A7CB1005734C6 /* CommonQuotations.swift in Sources */,
 				D9C8820F260B0F06008C7100 /* CustomerSearch.swift in Sources */,
+				C5C25FF830C65233007DF912 /* GISVoiceCommand.swift in Sources */,
 				74B10EF529E00CFA00FA7A37 /* ReserveCart.swift in Sources */,
 				D9D6DFCA258AAEE20018BDE4 /* CompletePayment.swift in Sources */,
 				D93D444D26133556003C9F56 /* RefundController.swift in Sources */,
@@ -1977,6 +1984,7 @@
 				84BAA42727426C6A00FD8F37 /* AppLanguage.swift in Sources */,
 				52A386832A651A1B00EAC307 /* PayLayBy.swift in Sources */,
 				74767C4229A5E77200ECD128 /* MixAndMatchEngravingUpdate.swift in Sources */,
+				C5C25FFA30C6525B007DF912 /* GISVoiceControl.swift in Sources */,
 				74AF614129A78C6D00D65F05 /* VerifyPin.swift in Sources */,
 				6506BA842CD21EA10074E5A8 /* InventoryIntent.intentdefinition in Sources */,
 				74DCDF73298D0CEC002F28FC /* CustomOrderCheckout.swift in Sources */,

@@ -1,0 +1,246 @@
+//
+//  GISVoiceControl.swift
+//  GIS
+//
+//  In-app voice control: a round microphone button above every page once the user is on Home or a page after login.
+//  Tap it, say a command ("open POS", "go back", "press check out", "search ring", "type note urgent order",
+//  "sketch a gold ring with three round blue diamonds"), tap Stop. No app name is needed, unlike a Siri phrase.
+//  It runs the same code the Siri commands run (GISIntentRouter).
+//
+
+import UIKit
+
+/// A window that only reacts where the mic button or the panel is; every other touch goes to the app underneath.
+private final class GISVoicePassthroughWindow: UIWindow {
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        return (hit === self || hit === rootViewController?.view) ? nil : hit
+    }
+}
+
+@MainActor
+final class GISVoiceControl: NSObject {
+    static let shared = GISVoiceControl()
+
+    private var window: GISVoicePassthroughWindow?
+    private let button = UIButton(type: .custom)
+    private let panel = VoicePanelView()
+    private let toast = UILabel()
+    private var dictation: VoiceDictation?
+    private var heard = ""
+    private var timer: Timer?
+    private var toastWork: DispatchWorkItem?
+
+    /// The speech language: the app's own language until the user picks another one on the panel.
+    private var locale: String {
+        switch UserDefaults.standard.string(forKey: "LANG") ?? "EN" {
+        case "TH": return "th-TH"
+        case "JA": return "ja-JP"
+        case "CH": return "zh-CN"
+        case "RU": return "ru-RU"
+        case "AR": return "ar-SA"
+        default: return "en-US"
+        }
+    }
+
+    func install(in scene: UIWindowScene) {
+        guard window == nil else { return }
+        let overlay = GISVoicePassthroughWindow(windowScene: scene)
+        overlay.windowLevel = .normal + 1
+        overlay.backgroundColor = .clear
+        let root = UIViewController()
+        root.view.backgroundColor = .clear
+        overlay.rootViewController = root
+        overlay.isHidden = false
+        window = overlay
+
+        let teal = UIColor(named: "themeColor") ?? UIColor(red: 0.36, green: 0.78, blue: 0.76, alpha: 1)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.backgroundColor = .white
+        button.layer.cornerRadius = 24
+        button.layer.borderWidth = 1
+        button.layer.borderColor = teal.cgColor
+        button.layer.shadowColor = UIColor.black.cgColor
+        button.layer.shadowOpacity = 0.2
+        button.layer.shadowRadius = 6
+        button.layer.shadowOffset = CGSize(width: 0, height: 2)
+        button.tintColor = teal
+        button.setImage(UIImage(systemName: "mic.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)), for: .normal)
+        button.accessibilityLabel = "Voice control"
+        button.addAction(UIAction { [weak self] _ in self?.start() }, for: .touchUpInside)
+        button.isHidden = true
+
+        panel.translatesAutoresizingMaskIntoConstraints = false
+        panel.isHidden = true
+        panel.promptOverride = { GISVoiceText.text("listening", locale: $0) }
+        panel.onStop = { [weak self] in self?.finishListening() }
+        panel.onLanguage = { [weak self] in self?.restartListening() }
+
+        toast.translatesAutoresizingMaskIntoConstraints = false
+        toast.backgroundColor = UIColor(white: 0.2, alpha: 0.95)
+        toast.textColor = .white
+        toast.font = .systemFont(ofSize: 14)
+        toast.numberOfLines = 0
+        toast.textAlignment = .center
+        toast.layer.cornerRadius = 12
+        toast.clipsToBounds = true
+        toast.isHidden = true
+
+        let view = root.view!
+        [button, panel, toast].forEach(view.addSubview)
+        NSLayoutConstraint.activate([
+            button.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 12),
+            button.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -110),
+            button.widthAnchor.constraint(equalToConstant: 48),
+            button.heightAnchor.constraint(equalToConstant: 48),
+            panel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
+            panel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
+            panel.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8),
+            toast.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            toast.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -170),
+            toast.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -48)
+        ])
+
+        // The button shows only when somebody is signed in (Home or any page after it), never on the login screens.
+        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshVisibility() }
+        }
+    }
+
+    private func signedIn() -> Bool {
+        guard let nav = window?.windowScene?.windows.compactMap({ $0.rootViewController as? UINavigationController }).first else { return false }
+        let top = nav.topViewController
+        return nav.viewControllers.contains { $0 is HomePage } && !(top is LoginController) && !(top is LoginWithPin)
+    }
+
+    private func refreshVisibility() {
+        let show = signedIn()
+        button.isHidden = !show || !panel.isHidden
+        if !show && !panel.isHidden { cancelListening() }
+    }
+
+    // MARK: listening
+
+    private func start() {
+        guard panel.isHidden else { return }
+        heard = ""
+        panel.reset()
+        panel.select(locale: locale)
+        panel.isHidden = false
+        button.isHidden = true
+        beginDictation()
+    }
+
+    private func beginDictation() {
+        dictation?.stop()
+        let dictation = VoiceDictation()
+        self.dictation = dictation
+        dictation.onLevel = { [weak self] level in self?.panel.wave.push(level) }
+        dictation.onTranscript = { [weak self] text in self?.heard = text; self?.panel.setTranscript(text) }
+        dictation.onError = { [weak self] message in self?.cancelListening(); self?.show(message) }
+        dictation.start(localeIdentifier: panel.localeIdentifier)
+    }
+
+    private func restartListening() { heard = ""; beginDictation() }
+
+    private func cancelListening() {
+        dictation?.stop(); dictation = nil
+        panel.isHidden = true; panel.wave.reset()
+        button.isHidden = !signedIn()
+    }
+
+    private func finishListening() {
+        let text = heard.trimmingCharacters(in: .whitespacesAndNewlines)
+        let spoken = panel.localeIdentifier
+        cancelListening()
+        guard !text.isEmpty else { show(GISVoiceText.text("heardNothing", locale: spoken)); return }
+        Task { await execute(text, locale: spoken) }
+    }
+
+    // MARK: running a command
+
+    func show(_ message: String) {
+        toast.text = "  \(message)  "
+        toast.isHidden = false
+        toastWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.toast.isHidden = true }
+        toastWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5, execute: work)
+    }
+
+    /// Runs a spoken sentence; the result (or what went wrong) is shown in the spoken language.
+    func execute(_ sentence: String, locale spoken: String) async {
+        do {
+            let message = try await run(GISVoiceCommandParser.parse(sentence), sentence: sentence, locale: spoken)
+            if !message.isEmpty { show(message) }
+        } catch {
+            show(Self.message(for: error, locale: spoken))
+        }
+    }
+
+    private static func message(for error: Error, locale: String) -> String {
+        if let known = error as? GISIntentError {
+            var resource = known.localizedStringResource
+            resource.locale = Locale(identifier: locale)
+            return String(localized: resource)
+        }
+        return error.localizedDescription
+    }
+
+    private func module(_ target: GISVoiceTarget) -> GISVoiceModule {
+        switch target {
+        case .pos: return .pos; case .quickView: return .quickView; case .inventory: return .inventory; case .diamond: return .diamond
+        case .catalog: return .catalog; case .itemSearch: return .itemSearch; case .stockTake: return .stockTake; case .customer: return .customer
+        case .trace: return .trace; case .customOrder: return .customOrder; case .repair: return .repair; case .exchange: return .exchange
+        case .refund: return .refund; case .deposit: return .deposit; case .receive: return .receive; case .giftCard: return .giftVoucher
+        case .reserve: return .reserve; case .wishlist: return .wishlist; case .quotation: return .quotation
+        }
+    }
+
+    private func run(_ action: GISVoiceAction, sentence: String, locale spoken: String) async throws -> String {
+        switch action {
+        case .open(let target):
+            try await GISIntentRouter.openModule(module(target))
+            return GISVoiceText.text("opening", locale: spoken, String(describing: target))
+        case .goHome:
+            try await GISIntentRouter.navigate("goHome")
+            return GISVoiceText.text("home", locale: spoken)
+        case .goBack:
+            try await GISIntentRouter.navigate("goBack")
+            return GISVoiceText.text("back", locale: spoken)
+        case .press(let name):
+            // The router asks for confirmation on screen before the button is pressed.
+            try await GISIntentRouter.confirmVisibleButton(name)
+            return ""
+        case .typeIn(let spokenText):
+            // "note urgent order": try the first word, then the first two or three, as the field's name.
+            let words = spokenText.split(separator: " ").map(String.init)
+            guard words.count >= 2 else { throw GISIntentError.emptyText }
+            var lastError: Error = GISIntentError.wrongPage
+            for count in 1...min(3, words.count - 1) {
+                do {
+                    try await GISIntentRouter.enterFieldText(words[0..<count].joined(separator: " "), text: words[count...].joined(separator: " "))
+                    return GISVoiceText.text("typed", locale: spoken)
+                } catch GISIntentError.fieldNotEmpty {
+                    throw GISIntentError.fieldNotEmpty   // the field was found: never overwrite it
+                } catch { lastError = error }
+            }
+            if lastError is GISIntentError { throw lastError }
+            return GISVoiceText.text("noField", locale: spoken)
+        case .search(let text):
+            try await GISIntentRouter.enterSearchText(text)
+            return GISVoiceText.text("searching", locale: spoken, text)
+        case .openSection(let section):
+            try await GISIntentRouter.openDesignSection(section.rawValue)
+            return GISVoiceText.text("designDone", locale: spoken)
+        case .designText(let section, let text):
+            try await GISIntentRouter.enterDesignText(text, field: section.rawValue)
+            return GISVoiceText.text("designDone", locale: spoken)
+        case .sketch(let description):
+            try await GISIntentRouter.drawJewelryDescription(description)
+            return GISVoiceText.text("designDone", locale: spoken)
+        case .unknown:
+            return GISVoiceText.text("unknown", locale: spoken, sentence)
+        }
+    }
+}
