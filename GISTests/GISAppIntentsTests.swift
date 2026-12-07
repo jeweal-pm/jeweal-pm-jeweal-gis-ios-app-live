@@ -213,4 +213,31 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertEqual(parse("sketch a gold ring with three oval blue diamonds"), .sketch("gold ring with three oval blue diamonds"))
         XCTAssertEqual(parse("วาดสเก็ตช์ แหวนเพชรกลมสีน้ำเงิน 3 เม็ด"), .sketch("แหวนเพชรกลมสีน้ำเงิน 3 เม็ด"))
     }
+
+    /// Thai verbs with the menu names in English: "เปิด exchange", "เปิดเมนู exchange", "เปิดexchange".
+    func testVoiceThaiVerbWithEnglishMenuNames() {
+        let parse = GISVoiceCommandParser.parse
+        XCTAssertEqual(parse("เปิด exchange"), .open(.exchange))
+        XCTAssertEqual(parse("เปิดเมนู exchange"), .open(.exchange))
+        XCTAssertEqual(parse("เปิดexchange"), .open(.exchange))
+        XCTAssertEqual(parse("เปิดเมนู Exchange"), .open(.exchange))
+        XCTAssertEqual(parse("เปิด POS"), .open(.pos))
+        XCTAssertEqual(parse("เปิด Quick View"), .open(.quickView))
+        XCTAssertEqual(parse("เปิด Item Search"), .open(.itemSearch))
+        XCTAssertEqual(parse("เปิด Stock Take"), .open(.stockTake))
+        XCTAssertEqual(parse("เปิด Custom Order"), .open(.customOrder))
+        XCTAssertEqual(parse("เปิด Gift Card"), .open(.giftCard))
+        XCTAssertEqual(parse("เปิด Customer"), .open(.customer))
+        XCTAssertEqual(parse("เปิด Wishlist"), .open(.wishlist))
+        XCTAssertEqual(parse("เปิด Quotations"), .open(.quotation))
+        // The Thai recogniser may also write the English menu name the way it sounds.
+        XCTAssertEqual(parse("เปิด เอ็กซ์เชนจ์"), .open(.exchange))
+        XCTAssertEqual(parse("เปิด รีฟันด์"), .open(.refund))
+        XCTAssertEqual(parse("เปิด วิชลิสต์"), .open(.wishlist))
+        XCTAssertEqual(parse("กดปุ่ม check out"), .press("check out"))
+        XCTAssertEqual(parse("พิมพ์ note urgent order"), .typeIn("note urgent order"))
+        XCTAssertEqual(parse("ค้นหา ring"), .search("ring"))
+        XCTAssertEqual(parse("พิมพ์ concept Platinum solitaire ring"), .designText(.concept, "Platinum solitaire ring"))
+        XCTAssertEqual(parse("เปิด sketch"), .openSection(.sketch))
+    }
 }
