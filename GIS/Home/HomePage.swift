@@ -1883,6 +1883,7 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
             }
             let isDefault = (UserDefaults.standard.string(forKey: "app_theme_name") ?? "").caseInsensitiveCompare("Default") == .orderedSame
             let apiButtonColors = UserDefaults.standard.stringArray(forKey: "app_theme_buttonColors") ?? []
+            let apiTextColors = UserDefaults.standard.stringArray(forKey: "app_theme_textColors") ?? []
             let useDefaultPalette = isDefault && themeColor("buttonColor") == nil && apiButtonColors.isEmpty
             func paletteColor(_ hex: UInt32) -> UIColor {
                 UIColor(red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1)
@@ -1896,8 +1897,10 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
             let defaultColors: [UInt32] = [0xB3E2DD, 0xC4D9F2, 0xD5CEE9, 0xF1CECE, 0xF1DFC6, 0xCBE5CC, 0xCBEAE9, 0xE1DFDA, 0xE3D5EB, 0xEAE0CB]
             for (index, button) in buttons.enumerated() {
                 guard let button = button, let tile = button.superview else { continue }
-                if index < apiButtonColors.count {
-                    let value = apiButtonColors[index].trimmingCharacters(in: .whitespacesAndNewlines)
+                // Eight-color Default: the eighth background is shared by the last three menus.
+                let buttonColorIndex = apiButtonColors.count == 8 && index >= 7 ? 7 : index
+                if buttonColorIndex < apiButtonColors.count {
+                    let value = apiButtonColors[buttonColorIndex].trimmingCharacters(in: .whitespacesAndNewlines)
                     if value.hasPrefix("#"), value.count == 7, let rgb = UInt32(value.dropFirst(), radix: 16) {
                         tile.backgroundColor = paletteColor(rgb)
                     }
@@ -1906,7 +1909,13 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
                     tile.backgroundColor = paletteColor(defaultColors[index])
                     if button === mGRAPHBUTTON { button.backgroundColor = .clear }
                 } else if let color = themeColor("buttonColor") { tile.backgroundColor = color }
-                if let color = themeColor("textColor") {
+                // The four default colors are: common menus, Customer, Trace, Graph.
+                let textColorIndex = index == 7 ? 1 : (index == 8 ? 2 : (index == 9 ? 3 : 0))
+                let textValue = apiTextColors.indices.contains(textColorIndex) ? apiTextColors[textColorIndex] : (apiTextColors.first ?? "")
+                let trimmedTextValue = textValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                let arrayTextColor: UIColor? = trimmedTextValue.hasPrefix("#") && trimmedTextValue.count == 7
+                    ? UInt32(trimmedTextValue.dropFirst(), radix: 16).map { paletteColor($0) } : nil
+                if let color = arrayTextColor ?? themeColor("textColor") {
                     func applyTextColor(_ view: UIView) {
                         if let label = view as? UILabel { label.textColor = color }
                         if let icon = view as? UIImageView { icon.image = icon.image?.withRenderingMode(.alwaysTemplate); icon.tintColor = color }
@@ -1974,12 +1983,15 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
             let keys = ["name", "buttonColor", "textColor", "screenBackground", "topBarColor"]
             let defaults = UserDefaults.standard
             let colors = active ? (theme?["buttonColor"] as? [String] ?? []) : []
+            let textColors = active ? (theme?["textColor"] as? [String] ?? []) : []
             let changed = defaults.bool(forKey: "app_theme_in_use") != active ||
-                (defaults.stringArray(forKey: "app_theme_buttonColors") ?? []) != colors || keys.contains { key in
+                (defaults.stringArray(forKey: "app_theme_buttonColors") ?? []) != colors ||
+                (defaults.stringArray(forKey: "app_theme_textColors") ?? []) != textColors || keys.contains { key in
                 (defaults.string(forKey: "app_theme_\(key)") ?? "") != (active ? (theme?[key] as? String ?? "") : "")
             }
             guard changed else { return }
             defaults.set(colors, forKey: "app_theme_buttonColors")
+            defaults.set(textColors, forKey: "app_theme_textColors")
             defaults.set(active, forKey: "app_theme_in_use")
             for key in keys { defaults.set(active ? (theme?[key] as? String ?? "") : "", forKey: "app_theme_\(key)") }
             self.applyHomeTheme()

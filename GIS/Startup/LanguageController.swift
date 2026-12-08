@@ -393,6 +393,7 @@ class LanguageController: UIViewController , UITableViewDelegate ,  UITableViewD
                                     defaults.set(active ? (theme[key] as? String ?? "") : "", forKey: "app_theme_\(key)")
                                 }
                                 defaults.set(active ? (theme["buttonColor"] as? [String] ?? []) : [], forKey: "app_theme_buttonColors")
+                                defaults.set(active ? (theme["textColor"] as? [String] ?? []) : [], forKey: "app_theme_textColors")
                                 if active, let value = theme["screenBackground"] as? String,
                                    value.hasPrefix("#"), value.count == 7,
                                    let rgb = UInt32(value.dropFirst(), radix: 16) {
