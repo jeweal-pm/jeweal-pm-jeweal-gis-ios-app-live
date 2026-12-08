@@ -205,6 +205,17 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertEqual(parse("blah blah"), .unknown("blah blah"))
     }
 
+    /// SKUs and stock IDs carry hyphens and slashes; they must reach a search box exactly as spoken.
+    func testVoiceSearchKeepsMarksInsideCodes() {
+        let parse = GISVoiceCommandParser.parse
+        XCTAssertEqual(parse("search AVEN-R1"), .search("AVEN-R1"))
+        XCTAssertEqual(parse("Search RG025RGDD-51"), .search("RG025RGDD-51"))
+        XCTAssertEqual(parse("search CLEO-B1."), .search("CLEO-B1"))
+        XCTAssertEqual(parse("search ring!"), .search("ring"))
+        XCTAssertEqual(parse("press check-out"), .press("check-out"))
+        XCTAssertEqual(parse("open exchange."), .open(.exchange))
+    }
+
     func testVoiceDesignSectionsTextAndSketch() {
         let parse = GISVoiceCommandParser.parse
         XCTAssertEqual(parse("open sketch design"), .openSection(.sketch))

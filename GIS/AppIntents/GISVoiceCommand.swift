@@ -78,8 +78,14 @@ enum GISVoiceLexicon {
 
 /// Turns a sentence in any app language into a `GISVoiceAction`. Pure Swift, tested without a device.
 enum GISVoiceCommandParser {
+    /// Punctuation becomes a space, except the marks inside a code ("AVEN-R1", "RG025/51", "a@b.com"), which must reach a search box unchanged.
+    private static func stripPunctuation(_ text: String) -> String {
+        let marks = text.replacingOccurrences(of: "[\\p{P}“”‘’「」。、!?？！،؟&&[^\\-_./@]]", with: " ", options: .regularExpression)
+        return marks.replacingOccurrences(of: "(?<![\\p{L}\\p{N}])[-_./@]|[-_./@](?![\\p{L}\\p{N}])", with: " ", options: .regularExpression)
+    }
+
     private static func normalize(_ text: String) -> String {
-        let cleaned = text.lowercased().replacingOccurrences(of: "[\\p{P}“”‘’「」。、!?？！،؟]", with: " ", options: .regularExpression)
+        let cleaned = stripPunctuation(text.lowercased())
         return cleaned.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
     }
 
@@ -149,7 +155,7 @@ enum GISVoiceCommandParser {
 
     /// `words` (already lower case) with the capital letters of the user's sentence: "sb025" stays "SB025" when it was said that way.
     private static func recase(_ words: String, _ raw: String) -> String {
-        let cleaned = raw.replacingOccurrences(of: "[\\p{P}“”‘’「」。、!?？！،؟]", with: " ", options: .regularExpression)
+        let cleaned = stripPunctuation(raw)
         let source = cleaned.split(whereSeparator: { $0.isWhitespace }).map(String.init)
         var j = 0
         return words.split(separator: " ").map(String.init).map { w in

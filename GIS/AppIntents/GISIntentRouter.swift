@@ -369,17 +369,60 @@ enum GISIntentRouter {
         while let next = page.presentedViewController, !(next is UIAlertController) { page = next }
         if page === base, let sheet = nav.presentedViewController, !(sheet is UIAlertController) { page = sheet }
         guard page.isViewLoaded, let window = page.view.window, page.presentedViewController == nil else { throw GISIntentError.wrongPage }
-        let wanted = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        // The spoken sentence has its punctuation turned into spaces ("mix & match" -> "mix match"), so names on screen are compared the same way.
+        func norm(_ text: String) -> String {
+            // Tab titles carry a count ("All (1)", "Repair (0)"): the count is not part of the name.
+            text.lowercased().replacingOccurrences(of: "\\(\\s*\\d+\\s*\\)", with: " ", options: .regularExpression)
+                .replacingOccurrences(of: "[\\p{P}\\p{S}]", with: " ", options: .regularExpression)
+                .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        let wanted = norm(name)
         guard !wanted.isEmpty else { throw GISIntentError.emptyText }
 
-        func matchingButtons(_ view: UIView) -> [UIButton] {
-            guard !view.isHidden, view.alpha > 0.01, view.isUserInteractionEnabled else { return [] }
-            var matches = view.subviews.flatMap { matchingButtons($0) }
-            guard let button = view as? UIButton, button.isEnabled, button.window === window,
-                  button.actions(forTarget: nil, forControlEvent: .touchUpInside) != nil || !button.allTargets.isEmpty else { return matches }
-            var names = [button.accessibilityLabel, button.currentTitle].compactMap {
-                $0?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        // What can be pressed on the page: buttons (named by their title, accessibility label, connected action, or the label drawn
+        // over them, as on the Home / More tiles), tab bar items and list rows (named by their text).
+        enum Target { case button(UIButton), tab(UITabBarController, Int), row(UITableView, IndexPath), item(UICollectionView, IndexPath) }
+
+        // Visible labels with their frames in window coordinates.
+        var labels: [(text: String, frame: CGRect)] = []
+        func collectLabels(_ view: UIView) {
+            guard !view.isHidden, view.alpha > 0.01 else { return }
+            if let label = view as? UILabel, let text = label.text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty {
+                labels.append((norm(text), label.convert(label.bounds, to: window)))
             }
+            view.subviews.forEach(collectLabels)
+        }
+        collectLabels(page.view)
+        func overlaidNames(_ button: UIButton) -> [String] {
+            let frame = button.convert(button.bounds, to: window)
+            guard frame.width < window.bounds.width * 0.8, frame.height < window.bounds.height * 0.5 else { return [] }
+            return labels.filter { frame.insetBy(dx: -6, dy: -6).contains($0.frame) }.map { $0.text }
+        }
+        func texts(in view: UIView) -> [String] {
+            var out: [String] = []
+            if let label = view as? UILabel, let text = label.text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty { out.append(norm(text)) }
+            for sub in view.subviews where !sub.isHidden { out += texts(in: sub) }
+            return out
+        }
+
+        func matchingTargets(_ view: UIView) -> [Target] {
+            guard !view.isHidden, view.alpha > 0.01 else { return [] }
+            var matches: [Target] = []
+            if let table = view as? UITableView, table.window === window {
+                for indexPath in table.indexPathsForVisibleRows ?? [] {
+                    if let cell = table.cellForRow(at: indexPath), texts(in: cell.contentView).contains(wanted) { matches.append(.row(table, indexPath)) }
+                }
+            } else if let collection = view as? UICollectionView, collection.window === window {
+                for indexPath in collection.indexPathsForVisibleItems {
+                    if let cell = collection.cellForItem(at: indexPath), texts(in: cell.contentView).contains(wanted) { matches.append(.item(collection, indexPath)) }
+                }
+            }
+            guard view.isUserInteractionEnabled else { return matches }
+            matches += view.subviews.flatMap { matchingTargets($0) }
+            // Buttons wired with a UIAction (iOS 14 style) have no target, so any enabled, visible button counts.
+            guard let button = view as? UIButton, button.isEnabled, button.window === window else { return matches }
+            var names = [button.accessibilityLabel, button.currentTitle].compactMap { $0.map { norm($0) } }
+            names += overlaidNames(button)
             // Some storyboard icon buttons have no accessible title. Their connected
             // action can supply a name, but only for this visible button and only
             // when the match is unique; the user still confirms before activation.
@@ -391,29 +434,55 @@ enum GISIntentRouter {
                         if action[next].isUppercase { action.removeFirst() }
                     }
                     action = action.replacingOccurrences(of: "([a-z0-9])([A-Z])", with: "$1 $2", options: .regularExpression).lowercased()
-                    if !action.isEmpty { names.append(action) }
+                    if !action.isEmpty { names.append(norm(action)) }
                 }
             }
+            // Friendly names for icon buttons whose only name is the connected action's.
+            let friendly: [String: [String]] = [
+                "right": ["next", "next step", "forward"],
+                "clear canvas button": ["clear", "clear canvas", "clear sketch", "eraser"],
+                "engrave text button": ["text", "engrave text"],
+                "engrave logo button": ["logo", "engrave logo"]
+            ]
+            for name in names { names += friendly[name] ?? [] }
             let center = button.convert(CGPoint(x: button.bounds.midX, y: button.bounds.midY), to: window)
             guard names.contains(wanted), window.bounds.contains(center),
                   let hit = window.hitTest(center, with: nil), hit === button || hit.isDescendant(of: button) else { return matches }
-            matches.append(button)
+            matches.append(.button(button))
             return matches
         }
-        let matches = matchingButtons(page.view)
-        guard matches.count == 1, let button = matches.first else { throw GISIntentError.buttonNotUnique }
+        var matches = matchingTargets(page.view)
+        // The tab bar belongs to the tab bar controller, not to the page inside it.
+        if page === base, let tabs = (top as? UITabBarController) ?? base.tabBarController, !tabs.tabBar.isHidden {
+            for (index, item) in (tabs.tabBar.items ?? []).enumerated() where item.isEnabled {
+                if item.title.map({ norm($0) }) == wanted { matches.append(.tab(tabs, index)) }
+            }
+        }
+        guard matches.count == 1, let target = matches.first else { throw GISIntentError.buttonNotUnique }
         let prompt = UIAlertController(title: "Press \(name)?", message: "Confirm this action in GIS.", preferredStyle: .alert)
         prompt.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-        prompt.addAction(UIAlertAction(title: "Confirm", style: .default) { [weak button, weak page, weak window, weak nav] _ in
+        prompt.addAction(UIAlertAction(title: "Confirm", style: .default) { [weak page, weak window, weak nav] _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                guard let button = button, let page = page, let window = window, let nav = nav,
-                      let top = nav.topViewController else { return }
-                _ = top
-                guard page.view.window === window, button.window === window, button.isEnabled,
-                      !button.isHidden, page.presentedViewController == nil else { return }
-                let point = button.convert(CGPoint(x: button.bounds.midX, y: button.bounds.midY), to: window)
-                guard let hit = window.hitTest(point, with: nil), hit === button || hit.isDescendant(of: button) else { return }
-                button.sendActions(for: .touchUpInside)
+                guard let page = page, let window = window, let nav = nav, nav.topViewController != nil,
+                      page.view.window === window, page.presentedViewController == nil else { return }
+                switch target {
+                case .button(let button):
+                    guard button.window === window, button.isEnabled, !button.isHidden else { return }
+                    let point = button.convert(CGPoint(x: button.bounds.midX, y: button.bounds.midY), to: window)
+                    guard let hit = window.hitTest(point, with: nil), hit === button || hit.isDescendant(of: button) else { return }
+                    button.sendActions(for: .touchUpInside)
+                case .tab(let tabs, let index):
+                    guard let controllers = tabs.viewControllers, controllers.indices.contains(index),
+                          tabs.delegate?.tabBarController?(tabs, shouldSelect: controllers[index]) ?? true else { return }
+                    tabs.selectedIndex = index
+                    tabs.delegate?.tabBarController?(tabs, didSelect: controllers[index])
+                case .row(let table, let indexPath):
+                    table.selectRow(at: indexPath, animated: false, scrollPosition: .none)
+                    table.delegate?.tableView?(table, didSelectRowAt: indexPath)
+                case .item(let collection, let indexPath):
+                    collection.selectItem(at: indexPath, animated: false, scrollPosition: [])
+                    collection.delegate?.collectionView?(collection, didSelectItemAt: indexPath)
+                }
             }
         })
         page.present(prompt, animated: true)
@@ -606,8 +675,32 @@ enum GISIntentRouter {
             page.mSearchField.text = value; page.mGetCustomers()
         } else if let page = top as? Quotations {
             page.mSearchField.text = value; page.mEditSearch(page.mSearchField)
+        } else if top is InventoryPage {
+            // Inventory's search bar is hidden until opened: reuse the same search the Siri command runs.
+            try await openInventory(id: value)
+        } else if top is ItemSearchPage {
+            try await searchStockID(value)
         } else {
-            throw GISIntentError.wrongPage
+            // Every other page (Quick View, Catalog, POS ...): its one visible search box.
+            let page = (top as? UITabBarController)?.selectedViewController ?? top
+            guard page.isViewLoaded, let window = page.view.window, page.presentedViewController == nil else { throw GISIntentError.wrongPage }
+            let searchWords = ["search", "ค้นหา", "検索", "搜索", "搜寻", "поиск", "искать", "بحث", "ابحث"]
+            func searchFields(_ view: UIView) -> [UITextField] {
+                guard !view.isHidden, view.alpha > 0.01 else { return [] }
+                var found = view.subviews.flatMap { searchFields($0) }
+                if let field = view as? UITextField, field.isEnabled, !field.isSecureTextEntry, field.window === window {
+                    let names = [field.placeholder, field.accessibilityLabel, field.accessibilityIdentifier].compactMap { $0?.lowercased() }
+                    if field.returnKeyType == .search || names.contains(where: { name in searchWords.contains { name.contains($0) } }) { found.append(field) }
+                }
+                return found
+            }
+            let fields = searchFields(page.view)
+            guard fields.count == 1, let field = fields.first else { throw GISIntentError.wrongPage }
+            guard field.delegate?.textField?(field, shouldChangeCharactersIn: NSRange(location: 0, length: (field.text ?? "").utf16.count), replacementString: value) != false else { throw GISIntentError.wrongPage }
+            field.text = value
+            field.sendActions(for: .editingChanged)
+            _ = field.delegate?.textFieldShouldReturn?(field)
+            field.sendActions(for: .editingDidEndOnExit)
         }
     }
 
@@ -817,8 +910,13 @@ enum GISIntentRouter {
         let scene = try await readySceneDelegate()
         guard let nav = scene.window?.rootViewController as? UINavigationController,
               let design = nav.topViewController as? CustomDesign,
-              design.presentedViewController == nil, design.mPage == 1,
-              design.mCanvasView.window != nil else { throw GISIntentError.openSketch }
+              design.presentedViewController == nil, design.view.window != nil else { throw GISIntentError.openSketch }
+        // Like on Android, drawing from another step (Concept, Picture, Engraving) switches to the Sketch step first.
+        if design.mPage != 1 {
+            design.mSelectSketch(UIButton(type: .system))
+            try? await Task.sleep(nanoseconds: 700_000_000)
+        }
+        guard design.mPage == 1, design.mCanvasView.window != nil else { throw GISIntentError.openSketch }
         guard design.drawVoiceJewelrySketch(description) else { throw GISIntentError.canvasNotReady }
     }
 
