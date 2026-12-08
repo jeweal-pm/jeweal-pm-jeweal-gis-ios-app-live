@@ -28,6 +28,8 @@ enum GISVoiceAction: Equatable {
     /// "note urgent order": the field is named first, the text follows.
     case typeIn(String)
     case search(String)
+    /// "customer search born", "customer mobile 0812345678": a page name followed by what to look for.
+    case openSearch(GISVoiceTarget, String)
     /// Concept / Engraving text of the custom design.
     case designText(GISVoiceSection, String)
     /// "a gold ring with three round blue diamonds"
@@ -37,24 +39,24 @@ enum GISVoiceAction: Equatable {
 
 enum GISVoiceLexicon {
     static let modules: [(GISVoiceTarget, [String])] = [
-        (.pos, ["pos", "point of sale", "พีโอเอส", "ขายหน้าร้าน", "ポス", "收银", "касса", "نقطة البيع"]),
-        (.quickView, ["ควิกวิว", "ควิกวิวส์", "quick view", "quickview", "ดูด่วน", "クイックビュー", "快速浏览", "快速查看", "быстрый просмотр", "نظرة سريعة"]),
-        (.inventory, ["อินเวนทอรี", "อินเวนทรี่", "inventory", "คลังสินค้า", "สินค้าคงคลัง", "在庫", "仓库", "库存", "инвентаризация", "запасы", "المخزون"]),
+        (.pos, ["pos", "point of sale", "sales", "sale", "พีโอเอส", "ขายหน้าร้าน", "ポス", "收银", "касса", "نقطة البيع"]),
+        (.quickView, ["quick look", "ควิกวิว", "ควิกวิวส์", "quick view", "quickview", "ดูด่วน", "クイックビュー", "快速浏览", "快速查看", "быстрый просмотр", "نظرة سريعة"]),
+        (.inventory, ["my inventory", "อินเวนทอรี", "อินเวนทรี่", "inventory", "คลังสินค้า", "สินค้าคงคลัง", "在庫", "仓库", "库存", "инвентаризация", "запасы", "المخزون"]),
         (.diamond, ["ไดมอนด์", "ไดม่อน", "diamond", "diamonds", "เพชร", "ダイヤモンド", "ダイヤ", "钻石", "бриллиант", "бриллианты", "الماس", "ألماس"]),
         (.catalog, ["catalog", "catalogue", "แคตตาล็อก", "カタログ", "产品目录", "目录", "каталог", "كتالوج"]),
         (.itemSearch, ["ไอเท็มเสิร์ช", "ไอเทมเสิร์ช", "item search", "ค้นหาสินค้า", "製品を探す", "商品検索", "搜寻", "商品搜索", "поиск товара", "البحث عن منتج"]),
         (.stockTake, ["สต็อกเทค", "สต๊อกเทค", "stock take", "stocktake", "การนับสต็อค", "นับสต็อก", "ตรวจนับสต็อก", "棚卸し", "棚卸", "库存计数", "盘点", "переучет", "инвентаризация склада", "جرد المخزون", "الجرد"]),
         (.customer, ["คัสโตเมอร์", "คัสต้อมเมอร์", "customer", "customers", "ลูกค้า", "顧客", "客户", "клиент", "клиенты", "عميل", "العملاء"]),
         (.trace, ["เทรซ", "เทรส", "trace", "ติดตาม", "ตรวจสอบย้อนกลับ", "トレース", "痕迹", "溯源", "отслеживание", "трассировка", "يتعقب", "التتبع"]),
-        (.customOrder, ["คัสตอม", "คัสต้อม", "custom order", "custom", "สั่งผลิต", "สั่งทำพิเศษ", "カスタムオーダー", "カスタム", "定制订单", "定制", "生产产品", "индивидуальный заказ", "заказ", "طلبية الزبون", "طلب مخصص"]),
-        (.repair, ["รีแพร์", "repair", "ซ่อม", "修理", "维修", "ремонт", "بصلح", "إصلاح"]),
+        (.customOrder, ["custom orders", "คัสตอม", "คัสต้อม", "custom order", "custom", "สั่งผลิต", "สั่งทำพิเศษ", "カスタムオーダー", "カスタム", "定制订单", "定制", "生产产品", "индивидуальный заказ", "заказ", "طلبية الزبون", "طلب مخصص"]),
+        (.repair, ["repairs", "รีแพร์", "repair", "ซ่อม", "修理", "维修", "ремонт", "بصلح", "إصلاح"]),
         (.exchange, ["เอ็กซ์เชนจ์", "เอ็กเชนจ์", "เอ็กซ์เชน", "exchange", "แลกเปลี่ยน", "交換", "交换", "обмен", "تبادل", "استبدال"]),
-        (.refund, ["รีฟันด์", "รีฟัน", "refund", "คืนเงิน", "返金", "退款", "возврат", "возвращать деньги", "استرداد"]),
-        (.deposit, ["ดีโพสิต", "ดีโพซิต", "deposit", "มัดจำ", "前金", "押金", "депозит", "إيداع"]),
-        (.receive, ["รีซีฟ", "รีซีฟว์", "receive", "รับ", "受け取る", "收到", "получать", "получить", "يستلم", "استلام"]),
-        (.giftCard, ["กิฟต์การ์ด", "กิฟการ์ด", "gift card", "gift voucher", "gift", "บัตรส่วนลด", "บัตรของขวัญ", "割引券", "ギフト券", "折扣卡", "礼品券", "подарочная карта", "подарочный сертификат", "كرت هدية", "قسيمة هدايا"]),
-        (.reserve, ["รีเซิร์ฟ", "รีเสิร์ฟ", "reserve", "จอง", "予約", "预订", "预留", "бронировать", "резерв", "محجوز", "حجز"]),
-        (.wishlist, ["วิชลิสต์", "วิชลิสท์", "วิชลิส", "wishlist", "wish list", "รายการโปรด", "お気に入りアイテム", "お気に入り", "收藏", "список желаемого", "список желаний", "قائمة الرغبات"]),
+        (.refund, ["refunds", "รีฟันด์", "รีฟัน", "refund", "คืนเงิน", "返金", "退款", "возврат", "возвращать деньги", "استرداد"]),
+        (.deposit, ["deposits", "ดีโพสิต", "ดีโพซิต", "deposit", "มัดจำ", "前金", "押金", "депозит", "إيداع"]),
+        (.receive, ["receive payment", "รีซีฟ", "รีซีฟว์", "receive", "รับ", "受け取る", "收到", "получать", "получить", "يستلم", "استلام"]),
+        (.giftCard, ["gift cards", "gift vouchers", "vouchers", "voucher", "กิฟต์การ์ด", "กิฟการ์ด", "gift card", "gift voucher", "gift", "บัตรส่วนลด", "บัตรของขวัญ", "割引券", "ギフト券", "折扣卡", "礼品券", "подарочная карта", "подарочный сертификат", "كرت هدية", "قسيمة هدايا"]),
+        (.reserve, ["reservations", "reservation", "รีเซิร์ฟ", "รีเสิร์ฟ", "reserve", "จอง", "予約", "预订", "预留", "бронировать", "резерв", "محجوز", "حجز"]),
+        (.wishlist, ["wishlists", "wish lists", "วิชลิสต์", "วิชลิสท์", "วิชลิส", "wishlist", "wish list", "รายการโปรด", "お気に入りアイテム", "お気に入り", "收藏", "список желаемого", "список желаний", "قائمة الرغبات"]),
         (.quotation, ["โควเทชั่น", "โควเตชั่น", "โควเทชัน", "quotation", "quotations", "quote", "คำอ้างอิง", "ใบเสนอราคา", "引用", "見積", "引述", "报价单", "报价", "цитата", "предложение", "اقتباس", "عرض سعر", "عروض الأسعار"])
     ]
 
@@ -65,7 +67,7 @@ enum GISVoiceLexicon {
         (.engraving, ["engraving", "engrave", "แกะสลัก", "การสลัก", "สลัก", "刻印", "彫刻", "雕刻", "刻字", "гравировка", "نقش"])
     ]
 
-    static let home = ["go home", "home screen", "main menu", "กลับหน้าแรก", "กลับหน้าหลัก", "หน้าแรก", "หน้าหลัก", "ホームに戻る", "ホーム画面", "ホーム", "返回主页", "回到主页", "主页", "на главную", "домой", "главная", "الصفحة الرئيسية", "الرئيسية"]
+    static let home = ["go back home", "back to the home page", "back to home", "back home", "return to home", "return home", "go to home", "home page", "home", "go home", "home screen", "main menu", "กลับหน้าแรก", "กลับหน้าหลัก", "หน้าแรก", "หน้าหลัก", "ホームに戻る", "ホーム画面", "ホーム", "返回主页", "回到主页", "主页", "на главную", "домой", "главная", "الصفحة الرئيسية", "الرئيسية"]
     static let back = ["go back", "back", "ย้อนกลับ", "กลับ", "戻る", "戻って", "返回", "后退", "назад", "вернись", "رجوع", "ارجع", "عودة"]
     static let open = ["open", "go to", "show me", "show", "เปิด", "ไปที่", "ไปหน้า", "開く", "開いて", "を開", "打开", "打開", "进入", "открыть", "открой", "откройте", "افتح", "فتح"]
     static let press = ["press", "tap", "click", "push", "กดปุ่ม", "กด", "押す", "押して", "タップ", "按下", "点击", "按", "нажать", "нажми", "нажмите", "اضغط", "انقر"]
@@ -73,6 +75,11 @@ enum GISVoiceLexicon {
     static let search = ["search for", "search", "find", "look for", "ค้นหา", "หา", "検索", "搜索", "查找", "искать", "найти", "поиск", "ابحث", "بحث"]
     static let sketch = ["describe a jewelry sketch", "sketch jewelry", "sketch a", "sketch", "draw a", "draw", "วาดสเก็ตช์", "สเก็ตช์", "วาด", "スケッチして", "スケッチ", "描いて", "绘制草图", "草图", "绘制", "画", "нарисуй", "нарисовать", "эскиз", "ارسم", "رسم"]
     /// Words that only introduce the name of a button or a field.
+    /// Pages that have a search box: "<page> <what to look for>" opens the page and searches it.
+    static let searchable: [GISVoiceTarget] = [.pos, .quickView, .inventory, .itemSearch, .catalog, .customer, .wishlist, .quotation, .trace, .receive]
+    /// Words after a page name that only say what is searched ("customer mobile no 0812345678").
+    static let searchLead = search + ["look up", "lookup", "mobile number", "mobile no", "mobile", "phone number", "phone no", "phone", "telephone", "tel", "cell", "number", "no", "name", "sku", "stock id", "id", "for", "by", "with", "of", "called", "named",
+        "เบอร์โทรศัพท์", "เบอร์โทร", "เบอร์", "โทร", "หมายเลข", "ชื่อ", "携帯番号", "電話番号", "携帯", "電話", "名前", "手机号", "电话", "姓名", "名称", "номер", "телефон", "имя", "رقم", "هاتف", "جوال", "اسم"]
     static let fillers = ["the", "a", "an", "button", "field", "ปุ่ม", "ช่อง", "ボタン", "を", "は", "按钮", "按鈕", "字段", "кнопку", "кнопка", "поле", "زر", "حقل", "to", "ที่", "ให้"]
 }
 
@@ -170,12 +177,53 @@ enum GISVoiceCommandParser {
         text.replacingOccurrences(of: "^(design text|design|text|ข้อความ|ออกแบบ|テキスト|デザイン|设计|文字|текст|дизайн|نص|تصميم)\\s*", with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces)
     }
 
+    /// A page name at the start of `text`, followed by what to look for: opens the page and searches it. Only pages that have a search box.
+    private static func leadingPageSearch(_ text: String, raw: String) -> GISVoiceAction? {
+        var best: (target: GISVoiceTarget, length: Int)?
+        for (target, names) in GISVoiceLexicon.modules {
+            for name in names where index(of: name, in: text) == 0 {
+                let length = (name as NSString).length
+                if best == nil || length > best!.length { best = (target, length) }
+            }
+        }
+        guard let page = best, GISVoiceLexicon.searchable.contains(page.target) else { return nil }
+        var rest = (text as NSString).substring(from: page.length).trimmingCharacters(in: .whitespaces)
+        guard !rest.isEmpty else { return nil }
+        // A verb after the page name ("customer press ...") or another page name is a different sentence.
+        let verbs = GISVoiceLexicon.press + GISVoiceLexicon.type + GISVoiceLexicon.open + GISVoiceLexicon.sketch
+        if firstOf(rest, verbs) != nil || findModule(rest) != nil { return nil }
+        // Drop the leading words that only say what is searched ("search", "mobile", "no", "by" ...).
+        func dropLead(_ value: String) -> String? {
+            for word in GISVoiceLexicon.searchLead.sorted(by: { $0.count > $1.count }) {
+                if isSpaced(word) {
+                    if value == word { return "" }
+                    if value.hasPrefix(word + " ") { return String(value.dropFirst(word.count)).trimmingCharacters(in: .whitespaces) }
+                } else if value.hasPrefix(word) {
+                    return String(value.dropFirst(word.count)).trimmingCharacters(in: .whitespaces)
+                }
+            }
+            return nil
+        }
+        while let shorter = dropLead(rest) { rest = shorter }
+        // "customer search" or "customer mobile no" with nothing after it is just the page.
+        guard !rest.isEmpty else { return .open(page.target) }
+        var query = recase(rest, raw)
+        // A spoken phone number comes as groups of digits ("081 234 5678").
+        if query.range(of: "^[0-9 +\\-]+$", options: .regularExpression) != nil {
+            query = query.replacingOccurrences(of: "[ \\-]", with: "", options: .regularExpression)
+        }
+        return .openSearch(page.target, query)
+    }
+
     static func parse(_ raw: String) -> GISVoiceAction {
         let text = normalize(raw)
         if text.isEmpty { return .unknown(raw) }
         // Home before back: "กลับหน้าแรก" contains "กลับ".
         if GISVoiceLexicon.home.contains(where: { text == $0 || (index(of: $0, in: text) != nil && text.count <= $0.count + 8) }) { return .goHome }
         if GISVoiceLexicon.back.contains(where: { text == $0 || (index(of: $0, in: text) != nil && text.count <= $0.count + 6) }) { return .goBack }
+
+        // "customer search born", "customer mobile 0812345678", "inventory RG025": a page name, then what to look for.
+        if let compound = leadingPageSearch(text, raw: raw) { return compound }
 
         // Sketch / open / press / type / search: the one said first wins.
         let verbs: [(String, (start: Int, length: Int))] = [
@@ -207,6 +255,8 @@ enum GISVoiceCommandParser {
         case "search":
             // "item search" alone is the page, not a search.
             if let module = findModule(text), findModule(arg) == nil || arg.isEmpty { return .open(module) }
+            // "search customer born": the page name comes after the verb.
+            if let compound = leadingPageSearch(arg, raw: raw) { return compound }
             return arg.isEmpty ? .unknown(raw) : .search(recase(arg, raw))
         case "sketch":
             // "open sketch design" is a section; "sketch a gold ring..." is a drawing.

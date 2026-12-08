@@ -273,11 +273,34 @@ final class GISVoiceControl: NSObject {
         }
     }
 
+    /// Opens a page from wherever the user is: from a page other than Home, goes Home first.
+    private func openFromAnywhere(_ module: GISVoiceModule) async throws {
+        do {
+            try await GISIntentRouter.openModule(module)
+        } catch GISIntentError.returnHome {
+            try await GISIntentRouter.navigate("goHome")
+            try await Task.sleep(nanoseconds: 1_000_000_000)
+            try await GISIntentRouter.openModule(module)
+        }
+    }
+
     private func run(_ action: GISVoiceAction, sentence: String, locale spoken: String) async throws -> String {
         switch action {
         case .open(let target):
-            try await GISIntentRouter.openModule(module(target))
+            try await openFromAnywhere(module(target))
             return GISVoiceText.text("opening", locale: spoken, String(describing: target))
+        case .openSearch(let target, let query):
+            try await openFromAnywhere(module(target))
+            // The page needs a moment to appear and load its search box.
+            var lastError: Error = GISIntentError.wrongPage
+            for _ in 0..<8 {
+                try await Task.sleep(nanoseconds: 900_000_000)
+                do {
+                    try await GISIntentRouter.enterSearchText(query)
+                    return GISVoiceText.text("searching", locale: spoken, query)
+                } catch GISIntentError.wrongPage { lastError = GISIntentError.wrongPage }
+            }
+            throw lastError
         case .goHome:
             try await GISIntentRouter.navigate("goHome")
             return GISVoiceText.text("home", locale: spoken)

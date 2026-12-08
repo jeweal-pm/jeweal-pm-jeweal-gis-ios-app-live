@@ -205,6 +205,31 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertEqual(parse("blah blah"), .unknown("blah blah"))
     }
 
+    /// The short phrases a person says in GIS: a page name alone, "back home", and "customer search born".
+    func testVoiceShortPhrasesOfEveryModule() {
+        let parse = GISVoiceCommandParser.parse
+        XCTAssertEqual(parse("Open POS"), .open(.pos))
+        XCTAssertEqual(parse("custom order"), .open(.customOrder))
+        XCTAssertEqual(parse("gift voucher"), .open(.giftCard))
+        XCTAssertEqual(parse("wish list"), .open(.wishlist))
+        XCTAssertEqual(parse("back home"), .goHome)
+        XCTAssertEqual(parse("Back to home"), .goHome)
+        XCTAssertEqual(parse("home"), .goHome)
+        XCTAssertEqual(parse("back"), .goBack)
+        XCTAssertEqual(parse("go back"), .goBack)
+        XCTAssertEqual(parse("customer search born"), .openSearch(.customer, "born"))
+        XCTAssertEqual(parse("Customer mobile 081 234 5678"), .openSearch(.customer, "0812345678"))
+        XCTAssertEqual(parse("customer mobile no"), .open(.customer))
+        XCTAssertEqual(parse("customer search"), .open(.customer))
+        XCTAssertEqual(parse("inventory RG025"), .openSearch(.inventory, "RG025"))
+        XCTAssertEqual(parse("quick view AVEN-R1"), .openSearch(.quickView, "AVEN-R1"))
+        XCTAssertEqual(parse("search customer born"), .openSearch(.customer, "born"))
+        XCTAssertEqual(parse("ลูกค้า ค้นหา born"), .openSearch(.customer, "born"))
+        XCTAssertEqual(parse("item search"), .open(.itemSearch))
+        XCTAssertEqual(parse("customer"), .open(.customer))
+        XCTAssertEqual(parse("search ring"), .search("ring"))
+    }
+
     /// SKUs and stock IDs carry hyphens and slashes; they must reach a search box exactly as spoken.
     func testVoiceSearchKeepsMarksInsideCodes() {
         let parse = GISVoiceCommandParser.parse
