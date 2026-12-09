@@ -34,6 +34,9 @@ final class GISVoiceControl: NSObject {
     private let toast = UILabel()
     private let helpButton = UIButton(type: .system)
     private var dictation: VoiceDictation?
+    private let mic = UIButton(type: .custom)          // the round mic that slides out of the right edge
+    private var micTrailing: NSLayoutConstraint!
+    private var introShown = false                     // once per launch: show the mic, then tuck it away
     private var heard = ""
     private var timer: Timer?
     private var toastWork: DispatchWorkItem?
@@ -43,11 +46,6 @@ final class GISVoiceControl: NSObject {
     private static let silenceBeforeSpeech: TimeInterval = 8
     private var lastChange = Date()
     private var silenceTimer: Timer?
-    private var buttonLeading: NSLayoutConstraint!
-    private var buttonTop: NSLayoutConstraint!
-    private var placedOnce = false
-    private static let sideKey = "GISVoiceButtonSide"       // 0 = left edge, 1 = right edge
-    private static let heightKey = "GISVoiceButtonHeight"   // fraction of the screen height
 
     /// The speech language: the app's own language until the user picks another one on the panel.
     private var locale: String {
@@ -73,21 +71,28 @@ final class GISVoiceControl: NSObject {
         window = overlay
 
         let teal = UIColor(named: "themeColor") ?? UIColor(red: 0.36, green: 0.78, blue: 0.76, alpha: 1)
+        // No floating button: a thin strip on the right screen edge. Swipe in from the edge to start listening
+        // (a tap on the small grip works too). It is clear, so only the grip shows.
         button.translatesAutoresizingMaskIntoConstraints = false
-        button.backgroundColor = .white
-        button.layer.cornerRadius = 20
-        button.layer.borderWidth = 1
-        button.layer.borderColor = teal.cgColor
-        button.layer.shadowColor = UIColor.black.cgColor
-        button.layer.shadowOpacity = 0.2
-        button.layer.shadowRadius = 6
-        button.layer.shadowOffset = CGSize(width: 0, height: 2)
-        button.tintColor = teal
-        button.setImage(UIImage(systemName: "mic.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)), for: .normal)
-        button.accessibilityLabel = "Voice control"
+        button.backgroundColor = .clear
+        button.accessibilityLabel = "Voice control: swipe in from the right edge"
+        let grip = UIView()
+        grip.translatesAutoresizingMaskIntoConstraints = false
+        grip.isUserInteractionEnabled = false
+        grip.backgroundColor = teal
+        grip.alpha = 0.35
+        grip.layer.cornerRadius = 2.5
+        button.addSubview(grip)
+        NSLayoutConstraint.activate([
+            grip.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -2),
+            grip.centerYAnchor.constraint(equalTo: button.centerYAnchor),
+            grip.widthAnchor.constraint(equalToConstant: 5),
+            grip.heightAnchor.constraint(equalToConstant: 56)
+        ])
         button.addAction(UIAction { [weak self] _ in self?.start() }, for: .touchUpInside)
-        button.alpha = 0.7
-        button.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(dragButton(_:))))
+        let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(edgeSwipe(_:)))
+        edge.edges = .right
+        button.addGestureRecognizer(edge)
         button.isHidden = true
 
         panel.translatesAutoresizingMaskIntoConstraints = false
@@ -119,15 +124,33 @@ final class GISVoiceControl: NSObject {
         helpButton.addAction(UIAction { [weak self] _ in self?.showHelp() }, for: .touchUpInside)
         helpButton.isHidden = true
 
+        mic.translatesAutoresizingMaskIntoConstraints = false
+        mic.backgroundColor = .white
+        mic.layer.cornerRadius = 22
+        mic.layer.borderWidth = 1
+        mic.layer.borderColor = teal.cgColor
+        mic.layer.shadowColor = UIColor.black.cgColor
+        mic.layer.shadowOpacity = 0.2
+        mic.layer.shadowRadius = 6
+        mic.layer.shadowOffset = CGSize(width: 0, height: 2)
+        mic.tintColor = teal
+        mic.setImage(UIImage(systemName: "mic.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold)), for: .normal)
+        mic.accessibilityLabel = "Voice control"
+        mic.addAction(UIAction { [weak self] _ in self?.start() }, for: .touchUpInside)
+        mic.isHidden = true
+
         let view = root.view!
-        [button, panel, toast, helpButton].forEach(view.addSubview)
-        buttonLeading = button.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 4)
-        buttonTop = button.topAnchor.constraint(equalTo: view.topAnchor, constant: 400)
-        buttonLeading.isActive = true
-        buttonTop.isActive = true
+        [button, mic, panel, toast, helpButton].forEach(view.addSubview)
+        micTrailing = mic.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: 50)   // hidden: off the screen edge
         NSLayoutConstraint.activate([
-            button.widthAnchor.constraint(equalToConstant: 40),
-            button.heightAnchor.constraint(equalToConstant: 40),
+            micTrailing,
+            mic.widthAnchor.constraint(equalToConstant: 44),
+            mic.heightAnchor.constraint(equalToConstant: 44),
+            mic.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: 60),
+            button.widthAnchor.constraint(equalToConstant: 18),
+            button.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            button.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 70),
+            button.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -110),
             panel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
             panel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
             panel.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8),
@@ -152,46 +175,42 @@ final class GISVoiceControl: NSObject {
         return nav.viewControllers.contains { $0 is HomePage } && !(top is LoginController) && !(top is LoginWithPin)
     }
 
-    // MARK: the button can be dragged out of the way; it sticks to the left or right edge and remembers where it was left
+    // MARK: edge swipe
 
-    private func placeButton(animated: Bool = false) {
-        guard let view = window?.rootViewController?.view, view.bounds.height > 0 else { return }
-        let defaults = UserDefaults.standard
-        let right = defaults.integer(forKey: Self.sideKey) == 1
-        // Default: the left edge, a little below the middle, where pages have neither their header nor their bottom buttons.
-        let fraction = defaults.object(forKey: Self.heightKey) as? Double ?? 0.58
-        let size: CGFloat = 40
-        let low = view.safeAreaInsets.top + 70
-        let high = view.bounds.height - view.safeAreaInsets.bottom - 150
-        buttonTop.constant = min(max(CGFloat(fraction) * view.bounds.height, low), max(low, high))
-        // Part of the button stays outside the screen edge, like a handle, so it covers as little of a page as possible.
-        buttonLeading.constant = right ? view.bounds.width - size + 14 : -14
-        if animated { UIView.animate(withDuration: 0.2) { view.layoutIfNeeded() } } else { view.layoutIfNeeded() }
-        placedOnce = true
+    @objc private func edgeSwipe(_ gesture: UIScreenEdgePanGestureRecognizer) {
+        guard gesture.state == .ended || gesture.state == .changed, let view = window?.rootViewController?.view else { return }
+        // Pulled in far enough from the right edge: start listening once.
+        if -gesture.translation(in: view).x > 40 {
+            gesture.isEnabled = false
+            gesture.isEnabled = true
+            // The mic comes out of the edge, then listening starts.
+            slideMic(out: true)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.start() }
+        }
     }
 
-    @objc private func dragButton(_ gesture: UIPanGestureRecognizer) {
+    /// Slides the round mic out of (or back into) the right screen edge.
+    private func slideMic(out: Bool) {
         guard let view = window?.rootViewController?.view else { return }
-        switch gesture.state {
-        case .changed:
-            let move = gesture.translation(in: view)
-            gesture.setTranslation(.zero, in: view)
-            buttonLeading.constant = min(max(buttonLeading.constant + move.x, -14), view.bounds.width - 26)
-            buttonTop.constant = min(max(buttonTop.constant + move.y, view.safeAreaInsets.top + 10), view.bounds.height - view.safeAreaInsets.bottom - 54)
-            view.layoutIfNeeded()
-        case .ended, .cancelled:
-            let right = buttonLeading.constant + 20 > view.bounds.width / 2
-            UserDefaults.standard.set(right ? 1 : 0, forKey: Self.sideKey)
-            UserDefaults.standard.set(Double(buttonTop.constant / view.bounds.height), forKey: Self.heightKey)
-            placeButton(animated: true)
-        default: break
+        if out { mic.isHidden = false }
+        micTrailing.constant = out ? -12 : 50
+        UIView.animate(withDuration: 0.3, delay: 0, options: .curveEaseOut, animations: { view.layoutIfNeeded() }) { [weak self] _ in
+            if !out { self?.mic.isHidden = true }
         }
     }
 
     private func refreshVisibility() {
-        if !placedOnce { placeButton() }
         let show = signedIn()
         button.isHidden = !show || !panel.isHidden
+        if show && !introShown {
+            // First time after signing in this launch: show where the mic is, then tuck it away.
+            introShown = true
+            slideMic(out: true)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                guard let self, self.panel.isHidden else { return }
+                self.slideMic(out: false)
+            }
+        }
         if !show && !panel.isHidden { cancelListening() }
     }
 
@@ -206,6 +225,8 @@ final class GISVoiceControl: NSObject {
         panel.isHidden = false
         helpButton.isHidden = false
         button.isHidden = true
+        mic.isHidden = true
+        micTrailing.constant = 50
         beginDictation()
     }
 
