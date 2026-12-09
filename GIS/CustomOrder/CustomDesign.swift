@@ -948,6 +948,19 @@ class CustomDesign: UIViewController,
         addPencilKit()
     }
 
+    /// "clear sketch": empties the canvas, and "undo" brings the drawing back.
+    func clearVoiceSketch() {
+        guard let canvas = mCanvasView else { return }
+        let previous = canvas.drawing
+        canvas.undoManager?.registerUndo(withTarget: canvas) { target in
+            let current = target.drawing
+            target.drawing = previous
+            target.undoManager?.registerUndo(withTarget: target) { $0.drawing = current }
+        }
+        canvas.undoManager?.setActionName("Clear Sketch")
+        canvas.drawing = PKDrawing()
+    }
+
     /// Adds editable PencilKit strokes without replacing the existing drawing.
     @discardableResult
     func drawVoiceJewelrySketch(_ kind: String) -> Bool {

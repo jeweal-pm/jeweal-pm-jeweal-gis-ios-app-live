@@ -230,6 +230,33 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertEqual(parse("search ring"), .search("ring"))
     }
 
+    /// People do not speak in commands: polite words, near misses and changing a drawing.
+    func testVoicePoliteWordsNearMissesAndSketchEditing() {
+        let parse = GISVoiceCommandParser.parse
+        XCTAssertEqual(parse("please open the customer page"), .open(.customer))
+        XCTAssertEqual(parse("can you open inventory please"), .open(.inventory))
+        XCTAssertEqual(parse("go to the catalog"), .open(.catalog))
+        XCTAssertEqual(parse("I want to open quotations"), .open(.quotation))
+        XCTAssertEqual(parse("inventry"), .open(.inventory))
+        XCTAssertEqual(parse("open custumer"), .open(.customer))
+        XCTAssertNil(GISVoiceCommandParser.fuzzyModule("beam"))
+        XCTAssertNil(GISVoiceCommandParser.fuzzyModule("pause"))
+        XCTAssertEqual(parse("beam"), .unknown("beam"))
+        XCTAssertEqual(parse("apple"), .unknown("apple"))
+        XCTAssertEqual(parse("clear sketch"), .clearSketch)
+        XCTAssertEqual(parse("Clear the drawing"), .clearSketch)
+        XCTAssertEqual(parse("start over"), .clearSketch)
+        XCTAssertEqual(parse("clear"), .clearSketch)
+        XCTAssertEqual(parse("press clear"), .press("clear"))
+        XCTAssertEqual(parse("undo"), .undoSketch)
+        XCTAssertEqual(parse("new sketch a gold ring with three round blue diamonds"), .redraw("a gold ring with three round blue diamonds"))
+        XCTAssertEqual(parse("redraw"), .clearSketch)
+        XCTAssertEqual(parse("sketch a gold ring"), .sketch("gold ring"))
+        XCTAssertEqual(parse("ล้างสเก็ตช์"), .clearSketch)
+        XCTAssertEqual(parse("go back"), .goBack)
+        XCTAssertEqual(parse("home page"), .goHome)
+    }
+
     /// A recogniser writes spelled codes one piece at a time.
     func testVoiceSpokenCodesAreJoined() {
         let parse = GISVoiceCommandParser.parse

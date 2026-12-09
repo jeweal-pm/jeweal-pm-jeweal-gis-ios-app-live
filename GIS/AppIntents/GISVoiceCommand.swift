@@ -34,6 +34,10 @@ enum GISVoiceAction: Equatable {
     case designText(GISVoiceSection, String)
     /// "a gold ring with three round blue diamonds"
     case sketch(String)
+    /// "clear sketch", "undo", "new sketch a gold ring": changing what is already drawn.
+    case clearSketch
+    case undoSketch
+    case redraw(String)
     case unknown(String)
 }
 
@@ -80,6 +84,24 @@ enum GISVoiceLexicon {
     /// Words after a page name that only say what is searched ("customer mobile no 0812345678").
     static let searchLead = search + ["look up", "lookup", "mobile number", "mobile no", "mobile", "phone number", "phone no", "phone", "telephone", "tel", "cell", "number", "no", "name", "sku", "stock id", "id", "for", "by", "with", "of", "called", "named",
         "เบอร์โทรศัพท์", "เบอร์โทร", "เบอร์", "โทร", "หมายเลข", "ชื่อ", "携帯番号", "電話番号", "携帯", "電話", "名前", "手机号", "电话", "姓名", "名称", "номер", "телефон", "имя", "رقم", "هاتف", "جوال", "اسم"]
+    static let clearSketch = ["clear the sketch", "clear sketch", "clear the drawing", "clear drawing", "clear canvas", "clear page", "clear all", "erase everything", "erase sketch", "erase drawing", "erase all",
+                              "delete sketch", "delete drawing", "remove sketch", "remove drawing", "start over", "clear", "erase",
+                              "ล้างสเก็ตช์", "ล้างภาพ", "ลบสเก็ตช์", "ลบภาพ", "ลบทั้งหมด", "เริ่มใหม่", "ล้าง", "消去", "消す", "清除", "清空", "очистить", "очисти", "امسح"]
+    static let undoSketch = ["undo sketch", "undo drawing", "undo that", "take that back", "undo", "เลิกทำ", "ยกเลิกการวาด", "元に戻す", "撤销", "отменить", "تراجع"]
+    static let redraw = ["start a new sketch", "start new sketch", "replace the sketch", "replace sketch", "new sketch", "draw again", "sketch again", "redraw", "วาดใหม่", "สเก็ตช์ใหม่"]
+    /// Polite words around a command ("please open the customer page").
+    static let politeLead = ["please", "kindly", "can you", "could you", "would you", "will you", "can i", "i want to", "i would like to", "i d like to", "i need to", "i wanna", "let me", "let s", "take me to", "bring me to", "show me the", "go to the"]
+    static let politeTrail = ["please", "page", "screen", "for me", "now", "thank you", "thanks"]
+    /// The first English name of a page, as it is written on its tab or tile.
+    static func pressName(_ target: GISVoiceTarget) -> String {
+        switch target {
+        case .pos: return "pos"; case .quickView: return "quick view"; case .inventory: return "inventory"; case .diamond: return "diamond"
+        case .catalog: return "catalog"; case .itemSearch: return "item search"; case .stockTake: return "stock take"; case .customer: return "customer"
+        case .trace: return "trace"; case .customOrder: return "custom order"; case .repair: return "repair"; case .exchange: return "exchange"
+        case .refund: return "refund"; case .deposit: return "deposit"; case .receive: return "receive"; case .giftCard: return "gift card"
+        case .reserve: return "reserve"; case .wishlist: return "wishlist"; case .quotation: return "quotations"
+        }
+    }
     static let fillers = ["the", "a", "an", "button", "field", "ปุ่ม", "ช่อง", "ボタン", "を", "は", "按钮", "按鈕", "字段", "кнопку", "кнопка", "поле", "زر", "حقل", "to", "ที่", "ให้"]
 }
 
@@ -260,12 +282,72 @@ enum GISVoiceCommandParser {
         return out.joined(separator: " ")
     }
 
+    /// "please open the customer page" -> "open the customer".
+    private static func stripPoliteness(_ text: String) -> String {
+        var t = text
+        var changed = true
+        while changed {
+            changed = false
+            for w in GISVoiceLexicon.politeLead.sorted(by: { $0.count > $1.count }) where t.hasPrefix(w + " ") { t = String(t.dropFirst(w.count)).trimmingCharacters(in: .whitespaces); changed = true }
+            for w in GISVoiceLexicon.politeTrail.sorted(by: { $0.count > $1.count }) where t.hasSuffix(" " + w) { t = String(t.dropLast(w.count)).trimmingCharacters(in: .whitespaces); changed = true }
+        }
+        return t
+    }
+
+    private static func editDistance(_ a: String, _ b: String) -> Int {
+        let a = Array(a), b = Array(b)
+        if a.isEmpty { return b.count }
+        if b.isEmpty { return a.count }
+        var previous = Array(0...b.count)
+        for i in 1...a.count {
+            var current = [i] + Array(repeating: 0, count: b.count)
+            for j in 1...b.count { current[j] = min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1)) }
+            previous = current
+        }
+        return previous[b.count]
+    }
+
+    /// A page named almost right ("inventry", "custumer"): short Latin text within one or two letters of a page name.
+    static func fuzzyModule(_ text: String) -> GISVoiceTarget? {
+        guard text.count >= 4, text.split(separator: " ").count <= 3, text.unicodeScalars.allSatisfy({ $0.isASCII }) else { return nil }
+        var best: (target: GISVoiceTarget, distance: Int)?
+        var tie = false
+        for (target, names) in GISVoiceLexicon.modules {
+            for name in names where name.count >= 5 && name.unicodeScalars.allSatisfy({ $0.isASCII }) {
+                let limit = name.count >= 10 ? 2 : 1
+                let d = editDistance(text, name)
+                guard d <= limit else { continue }
+                if best == nil || d < best!.distance { best = (target, d); tie = false } else if d == best!.distance && best!.target != target { tie = true }
+            }
+        }
+        return tie ? nil : best?.target
+    }
+
+    /// "clear sketch", "undo", "new sketch a gold ring": changing what is already drawn.
+    private static func sketchEditing(_ text: String, raw: String) -> GISVoiceAction? {
+        for w in GISVoiceLexicon.redraw.sorted(by: { $0.count > $1.count }) {
+            if text == w { return .clearSketch }
+            if text.hasPrefix(w + " ") || (!isSpaced(w) && text.hasPrefix(w)) {
+                let rest = String(text.dropFirst(w.count)).trimmingCharacters(in: .whitespaces)
+                return rest.isEmpty ? .clearSketch : .redraw(recase(rest, raw))
+            }
+        }
+        // The words "sketch" / "drawing" are part of these phrases, so only the other verbs mean a different command ("press clear").
+        let verbs = GISVoiceLexicon.press + GISVoiceLexicon.type + GISVoiceLexicon.open + GISVoiceLexicon.search
+        guard firstOf(text, verbs) == nil else { return nil }
+        if GISVoiceLexicon.clearSketch.contains(where: { text == $0 || (index(of: $0, in: text) != nil && text.count <= $0.count + 8) }) { return .clearSketch }
+        if GISVoiceLexicon.undoSketch.contains(where: { text == $0 || (index(of: $0, in: text) != nil && text.count <= $0.count + 6) }) { return .undoSketch }
+        return nil
+    }
+
     static func parse(_ raw: String) -> GISVoiceAction {
-        let text = normalize(raw)
+        let text = stripPoliteness(normalize(raw))
         if text.isEmpty { return .unknown(raw) }
         // Home before back: "กลับหน้าแรก" contains "กลับ".
         if GISVoiceLexicon.home.contains(where: { text == $0 || (index(of: $0, in: text) != nil && text.count <= $0.count + 8) }) { return .goHome }
         if GISVoiceLexicon.back.contains(where: { text == $0 || (index(of: $0, in: text) != nil && text.count <= $0.count + 6) }) { return .goBack }
+
+        if let editing = sketchEditing(text, raw: raw) { return editing }
 
         // "customer search born", "customer mobile 0812345678", "inventory RG025": a page name, then what to look for.
         if let compound = leadingPageSearch(text, raw: raw) { return compound }
@@ -279,6 +361,7 @@ enum GISVoiceCommandParser {
             // A bare name ("exchange", "แลกเปลี่ยน") opens that page.
             if let module = findModule(text) { return .open(module) }
             if let section = findSection(text), section.rest.isEmpty { return .openSection(section.section) }
+            if let near = fuzzyModule(text) { return .open(near) }
             return .unknown(raw)
         }
         let arg = without(text, first.1)
@@ -286,6 +369,7 @@ enum GISVoiceCommandParser {
         case "open":
             if let module = findModule(arg) { return .open(module) }
             if let section = findSection(arg) { return .openSection(section.section) }
+            if let near = fuzzyModule(arg) { return .open(near) }
             return .unknown(raw)
         case "press":
             let name = stripFillers(arg)
@@ -331,8 +415,8 @@ enum GISVoiceHelp {
     static func body(for page: Page, locale: String) -> String {
         let thai = locale.hasPrefix("th")
         let anywhere = thai
-            ? ["เปิด POS  ·  custom order  ·  ลูกค้า (พูดชื่อหน้าก็เปิดได้)", "กลับหน้าแรก  ·  ย้อนกลับ", "ลูกค้า ค้นหา born  ·  inventory RG025", "ค้นหา <ข้อความ>  ·  พิมพ์ note urgent order  ·  กด <ชื่อปุ่ม>"]
-            : ["POS  ·  custom order  ·  customer (a page name opens it)", "back home  ·  back", "customer search born  ·  inventory RG025", "search <text>  ·  type note urgent order  ·  press <button name>"]
+            ? ["เปิด POS  ·  custom order  ·  ลูกค้า (พูดชื่อหน้าก็เปิดได้)", "กลับหน้าแรก  ·  ย้อนกลับ", "ลูกค้า ค้นหา born  ·  inventory RG025", "ค้นหา <ข้อความ>  ·  พิมพ์ note urgent order  ·  กด <ชื่อปุ่ม>", "พูดชื่อคน เช่น beam  ·  apple  ·  om (ค้นหาลูกค้า)"]
+            : ["POS  ·  custom order  ·  customer (a page name opens it)", "back home  ·  back", "customer search born  ·  inventory RG025", "search <text>  ·  type note urgent order  ·  press <button name>", "just a name, e.g. beam  ·  apple  ·  om (searches customers)"]
         let here: [String]
         switch page {
         case .home: here = thai ? ["เปิด POS / quick view / inventory / diamond / catalog / item search / stock take / customer / trace", "customer mobile 081 234 5678"] : ["POS / quick view / inventory / diamond / catalog / item search / stock take / customer / trace", "customer mobile 081 234 5678"]
@@ -345,7 +429,7 @@ enum GISVoiceHelp {
         case .trace: here = thai ? ["ค้นหา <Stock ID>", "กด scan now"] : ["search <stock ID>", "press scan now"]
         case .wishlist: here = thai ? ["ค้นหา <SKU>", "กด most wishlist"] : ["search <SKU>", "press most wishlist"]
         case .quotations: here = thai ? ["ค้นหา <เลขที่ใบ / ลูกค้า>", "กด all  ·  กด repair"] : ["search <invoice / customer>", "press all  ·  press repair"]
-        case .design: here = thai ? ["sketch a gold ring with three round blue diamonds", "พิมพ์ concept Platinum solitaire ring", "เปิด concept  ·  เปิด sketch  ·  เปิด picture  ·  เปิด engraving", "กด next  ·  กด back"] : ["sketch a gold ring with three round blue diamonds", "enter design text concept Platinum solitaire ring", "open concept  ·  open sketch  ·  open picture  ·  open engraving", "press next  ·  press back"]
+        case .design: here = thai ? ["ล้างสเก็ตช์  ·  undo  ·  วาดใหม่ sketch a gold ring", "sketch a gold ring with three round blue diamonds", "พิมพ์ concept Platinum solitaire ring", "เปิด concept  ·  เปิด sketch  ·  เปิด picture  ·  เปิด engraving", "กด next  ·  กด back"] : ["clear sketch  ·  undo  ·  new sketch a gold ring", "sketch a gold ring with three round blue diamonds", "enter design text concept Platinum solitaire ring", "open concept  ·  open sketch  ·  open picture  ·  open engraving", "press next  ·  press back"]
         case .other: here = []
         }
         // This page first: the list scrolls, and the first lines are what is read.
@@ -366,6 +450,11 @@ enum GISVoiceText {
         "back": ["Going back", "ย้อนกลับ", "戻ります", "返回上一页", "Назад", "رجوع"],
         "typed": ["Typed it. Please review it.", "พิมพ์แล้ว กรุณาตรวจสอบ", "入力しました。確認してください。", "已输入,请检查。", "Введено. Проверьте.", "تمت الكتابة. يرجى المراجعة."],
         "pressed": ["Pressed “%@”", "กด “%@” แล้ว", "「%@」を押しました", "已按“%@”", "Нажато: «%@»", "تم الضغط على «%@»"],
+        "sketchCleared": ["Sketch cleared. Say undo to bring it back.", "ล้างสเก็ตช์แล้ว พูด undo เพื่อเอากลับมา", "スケッチを消しました。元に戻すには「undo」と言ってください。", "已清除草图。说“undo”可恢复。", "Эскиз очищен. Скажите undo, чтобы вернуть.", "تم مسح الرسم. قل undo لاستعادته."],
+        "sketchUndone": ["Undone.", "ย้อนกลับแล้ว", "元に戻しました。", "已撤销。", "Отменено.", "تم التراجع."],
+        "nothingToUndo": ["There is nothing to undo.", "ไม่มีอะไรให้ย้อน", "元に戻す操作はありません。", "没有可撤销的内容。", "Нечего отменять.", "لا يوجد ما يمكن التراجع عنه."],
+        "addItemFirst": ["Add an item to the order first (press catalog), then say open concept.", "เพิ่มสินค้าในออเดอร์ก่อน (กด catalog) แล้วค่อยพูด open concept", "先に商品を注文に追加してください(catalog を押す)。", "请先把商品加入订单(按 catalog)。", "Сначала добавьте товар в заказ (нажмите catalog).", "أضف منتجًا إلى الطلب أولاً (اضغط catalog)."],
+        "searchingCustomers": ["Searching customers for “%@”", "กำลังค้นหาลูกค้า “%@”", "顧客「%@」を検索しています", "正在搜索客户“%@”", "Ищу клиента «%@»", "جارٍ البحث عن العميل «%@»"],
         "searching": ["Searching for “%@”", "กำลังค้นหา “%@”", "「%@」を検索しています", "正在搜索“%@”", "Ищу «%@»", "جارٍ البحث عن «%@»"],
         "designDone": ["Done. Please review it.", "เรียบร้อย กรุณาตรวจสอบ", "完了しました。確認してください。", "完成,请检查。", "Готово. Проверьте.", "تم. يرجى المراجعة."],
         "unknown": ["I did not understand: “%@”", "ไม่เข้าใจคำสั่ง: “%@”", "理解できませんでした:「%@」", "没听懂:“%@”", "Не понял: «%@»", "لم أفهم: «%@»"],

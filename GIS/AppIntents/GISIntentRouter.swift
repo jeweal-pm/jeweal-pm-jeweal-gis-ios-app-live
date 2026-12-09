@@ -361,7 +361,7 @@ enum GISIntentRouter {
 
     /// Presses at once when it only moves around (returns true) or asks for confirmation first (returns false).
     @discardableResult
-    static func confirmVisibleButton(_ name: String) async throws -> Bool {
+    static func confirmVisibleButton(_ name: String, navigationOnly: Bool = false) async throws -> Bool {
         let scene = try await readySceneDelegate()
         guard let nav = scene.window?.rootViewController as? UINavigationController,
               let top = nav.topViewController else { throw GISIntentError.wrongPage }
@@ -476,6 +476,9 @@ enum GISIntentRouter {
         case .tab, .row, .item: movesOnly = true
         case .button: movesOnly = onMenuPage || !navigationNames.isDisjoint(with: wantedForms)
         }
+
+        // "open catalog" on a page that has its own Catalog tab presses it, but never a button that changes data.
+        if navigationOnly && !movesOnly { throw GISIntentError.buttonNotUnique }
 
         let activate: () -> Void = { [weak page, weak window, weak nav] in
             guard let page = page, let window = window, let nav = nav, nav.topViewController != nil,
@@ -718,6 +721,20 @@ enum GISIntentRouter {
             }
             let fields = searchFields(page.view)
             guard fields.count == 1, let field = fields.first else { throw GISIntentError.wrongPage }
+            // The cart pages (POS, Create your own, Mix & Match, Reserve) draw their search box over a button that opens a product search.
+            let center = field.convert(CGPoint(x: field.bounds.midX, y: field.bounds.midY), to: window)
+            if let hit = window.hitTest(center, with: nil), hit !== field, let opener = (hit as? UIButton) ?? (hit.superview as? UIButton) {
+                opener.sendActions(for: .touchUpInside)
+                for _ in 0..<10 {
+                    try await Task.sleep(nanoseconds: 400_000_000)
+                    if let search = page.presentedViewController as? CommonSearch, search.isViewLoaded, search.mProductSearch != nil {
+                        search.mProductSearch.text = value
+                        search.mSearchProductByKeys(value: value)
+                        return
+                    }
+                }
+                throw GISIntentError.wrongPage
+            }
             guard field.delegate?.textField?(field, shouldChangeCharactersIn: NSRange(location: 0, length: (field.text ?? "").utf16.count), replacementString: value) != false else { throw GISIntentError.wrongPage }
             field.text = value
             field.sendActions(for: .editingChanged)
@@ -916,6 +933,49 @@ enum GISIntentRouter {
         guard design.drawVoiceJewelrySketch(kind) else { throw GISIntentError.canvasNotReady }
     }
 
+    /// True when the Home page is the page on screen.
+    static func isOnHome() async -> Bool {
+        guard let scene = try? await readySceneDelegate(), let nav = scene.window?.rootViewController as? UINavigationController else { return false }
+        return nav.topViewController is HomePage
+    }
+
+    /// The design page of the first item in the "Create your own" cart (what the design icon of the first row opens).
+    private static func designFromCart(_ nav: UINavigationController, _ cart: CustomCart) async throws -> CustomDesign {
+        guard cart.isViewLoaded, cart.presentedViewController == nil, cart.mCartData.count > 0 else { throw GISVoiceError.addItemFirst }
+        let first = UIButton(type: .system)
+        first.tag = 0
+        cart.mOpenDesign(first)
+        for _ in 0..<12 {
+            try await Task.sleep(nanoseconds: 500_000_000)
+            if let design = nav.topViewController as? CustomDesign, design.isViewLoaded, design.view.window != nil { return design }
+        }
+        throw GISIntentError.openSketch
+    }
+
+    /// The custom design page: the one on screen, or the first item's design when the "Create your own" cart is open.
+    private static func designPage() async throws -> CustomDesign {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController, nav.presentedViewController == nil else { throw GISIntentError.openSketch }
+        if let design = nav.topViewController as? CustomDesign, design.presentedViewController == nil, design.view.window != nil { return design }
+        if let cart = nav.topViewController as? CustomCart { return try await designFromCart(nav, cart) }
+        throw GISIntentError.openSketch
+    }
+
+    static func clearSketch() async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController, let design = nav.topViewController as? CustomDesign,
+              design.presentedViewController == nil, design.view.window != nil, design.mCanvasView != nil else { throw GISIntentError.openSketch }
+        design.clearVoiceSketch()
+    }
+
+    static func undoSketch() async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController, let design = nav.topViewController as? CustomDesign,
+              design.presentedViewController == nil, design.view.window != nil, let canvas = design.mCanvasView else { throw GISIntentError.openSketch }
+        guard canvas.undoManager?.canUndo == true else { throw GISVoiceError.nothingToUndo }
+        canvas.undoManager?.undo()
+    }
+
     static func drawJewelryDescription(_ text: String) async throws {
         guard let description = GISJewelryDescription.parse(text) else {
             switch GISJewelryDescription.unsupportedReason(text) {
@@ -929,10 +989,7 @@ enum GISIntentRouter {
             case .format: throw GISIntentError.unsupportedSketchDescription
             }
         }
-        let scene = try await readySceneDelegate()
-        guard let nav = scene.window?.rootViewController as? UINavigationController,
-              let design = nav.topViewController as? CustomDesign,
-              design.presentedViewController == nil, design.view.window != nil else { throw GISIntentError.openSketch }
+        let design = try await designPage()
         // Like on Android, drawing from another step (Concept, Picture, Engraving) switches to the Sketch step first.
         if design.mPage != 1 {
             design.mSelectSketch(UIButton(type: .system))
@@ -943,12 +1000,7 @@ enum GISIntentRouter {
     }
 
     static func openDesignSection(_ section: String) async throws {
-        let scene = try await readySceneDelegate()
-        guard let nav = scene.window?.rootViewController as? UINavigationController,
-              let design = nav.topViewController as? CustomDesign,
-              design.presentedViewController == nil, design.view.window != nil else {
-            throw GISIntentError.openSketch
-        }
+        let design = try await designPage()
         let sender = UIButton(type: .system)
         switch section {
         case "concept": design.mSelectConcept(sender)
@@ -960,12 +1012,7 @@ enum GISIntentRouter {
     }
 
     static func enterDesignText(_ text: String, field: String) async throws {
-        let scene = try await readySceneDelegate()
-        guard let nav = scene.window?.rootViewController as? UINavigationController,
-              let design = nav.topViewController as? CustomDesign,
-              design.presentedViewController == nil, design.view.window != nil else {
-            throw GISIntentError.openSketch
-        }
+        let design = try await designPage()
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty else { throw GISIntentError.emptyText }
         if field == "concept" {
