@@ -139,7 +139,6 @@ final class GISVoiceControl: NSObject {
         mic.setImage(UIImage(systemName: "mic.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold)), for: .normal)
         mic.accessibilityLabel = "Voice control"
         mic.addAction(UIAction { [weak self] _ in self?.start() }, for: .touchUpInside)
-        mic.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(dragMic(_:))))
         mic.isHidden = true
 
         let view = root.view!
@@ -180,26 +179,29 @@ final class GISVoiceControl: NSObject {
 
     // MARK: edge swipe
 
+    /// The mic follows the finger out of the right edge. Let go with the mic pulled out: listening starts.
+    /// Move the finger back to the edge before letting go: the mic tucks away and nothing starts.
     @objc private func edgeSwipe(_ gesture: UIScreenEdgePanGestureRecognizer) {
-        guard let view = window?.rootViewController?.view, !micOut, panel.isHidden else { return }
-        // Pulled in far enough from the right edge: the mic slides out. Nothing starts until the mic is pressed.
-        if gesture.state == .changed, -gesture.translation(in: view).x > 40 {
-            gesture.isEnabled = false
-            gesture.isEnabled = true
-            slideMic(out: true)
-        }
-    }
-
-    /// Drag the mic back towards the edge (or swipe it right) to tuck it away without starting anything.
-    @objc private func dragMic(_ gesture: UIPanGestureRecognizer) {
-        guard let view = window?.rootViewController?.view else { return }
-        let dx = max(0, gesture.translation(in: view).x)
+        guard let view = window?.rootViewController?.view, panel.isHidden else { return }
+        let travel: CGFloat = 62   // from hidden (+50) to fully out (-12)
+        let pulled = min(max(-gesture.translation(in: view).x, 0), travel)
         switch gesture.state {
-        case .changed:
-            micTrailing.constant = -12 + dx
+        case .began:
+            micToken += 1   // cancels a timed tuck-away of the sign-in hint
+            mic.isHidden = false
             view.layoutIfNeeded()
-        case .ended, .cancelled:
-            if dx > 30 || gesture.velocity(in: view).x > 400 { slideMic(out: false) } else { slideMic(out: true) }
+        case .changed:
+            micOut = false
+            micTrailing.constant = 50 - pulled
+            view.layoutIfNeeded()
+        case .ended:
+            if pulled >= 40 {
+                start()
+            } else {
+                slideMic(out: false)
+            }
+        case .cancelled, .failed:
+            slideMic(out: false)
         default: break
         }
     }
