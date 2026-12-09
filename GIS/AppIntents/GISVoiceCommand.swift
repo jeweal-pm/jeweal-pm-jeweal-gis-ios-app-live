@@ -104,7 +104,7 @@ enum GISVoiceLexicon {
     static let back = ["go back", "back", "ย้อนกลับ", "กลับ", "戻る", "戻って", "返回", "后退", "назад", "вернись", "رجوع", "ارجع", "عودة"]
     static let open = ["open", "go to", "show me", "show", "เปิด", "ไปที่", "ไปหน้า", "開く", "開いて", "を開", "打开", "打開", "进入", "открыть", "открой", "откройте", "افتح", "فتح"]
     static let press = ["press", "pass", "tap", "click", "push", "กดปุ่ม", "กด", "押す", "押して", "タップ", "按下", "点击", "按", "нажать", "нажми", "нажмите", "اضغط", "انقر"]
-    static let type = ["type", "enter", "write", "fill", "พิมพ์", "ใส่", "กรอก", "入力", "输入", "填写", "ввести", "введи", "введите", "напиши", "اكتب", "أدخل"]
+    static let type = ["type", "enter", "write down", "write", "put", "input", "fill", "พิมพ์", "ใส่", "กรอก", "入力", "输入", "填写", "ввести", "введи", "введите", "напиши", "اكتب", "أدخل"]
     static let search = ["search for", "search", "find", "look for", "ค้นหา", "หา", "検索", "搜索", "查找", "искать", "найти", "поиск", "ابحث", "بحث"]
     static let sketch = ["describe a jewelry sketch", "sketch jewelry", "sketch a", "sketch", "draw a", "draw", "วาดสเก็ตช์", "สเก็ตช์", "วาด", "スケッチして", "スケッチ", "描いて", "绘制草图", "草图", "绘制", "画", "нарисуй", "нарисовать", "эскиз", "ارسم", "رسم"]
     /// Words that only introduce the name of a button or a field.
@@ -224,7 +224,7 @@ enum GISVoiceCommandParser {
         }.joined(separator: " ")
     }
 
-    private static func stripDesignWords(_ text: String) -> String {
+    static func stripDesignWords(_ text: String) -> String {
         text.replacingOccurrences(of: "^(design text|design|text|ข้อความ|ออกแบบ|テキスト|デザイン|设计|文字|текст|дизайн|نص|تصميم)\\s*", with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces)
     }
 
@@ -500,12 +500,21 @@ enum GISVoiceCommandParser {
         if firstOf(text, GISVoiceLexicon.press + GISVoiceLexicon.search + GISVoiceLexicon.type) == nil, let home = homeAction(text) { return home }
         if let pick = selectAction(text, raw: raw) { return pick }
 
+        // "concept Platinum solitaire ring" / "engraving Forever": the step named first, then the text for it (no verb needed).
+        if firstOf(text, GISVoiceLexicon.open + GISVoiceLexicon.press + GISVoiceLexicon.search + GISVoiceLexicon.sketch) == nil,
+           let section = findSection(text), section.section == .concept || section.section == .engraving, section.position <= 2 {
+            let rest = stripDesignWords(section.rest)
+            if !rest.isEmpty { return .designText(section.section, recase(rest, raw)) }
+        }
+
         // "customer search born", "customer mobile 0812345678", "inventory RG025": a page name, then what to look for.
         if let compound = leadingPageSearch(text, raw: raw) { return compound }
 
         // "draw / create / make / write / sketch a ring with 3 diamonds": a jewelry piece in the sentence is a drawing, even when it
         // says "diamonds" (a page name) - unless the user said open / press / search or named a design step (concept, engraving).
-        if mentionsJewelry(text), firstOf(text, GISVoiceLexicon.open + GISVoiceLexicon.press + GISVoiceLexicon.search) == nil, findSection(text) == nil {
+        // A sentence that starts with write / type / put is text: the page decides (design step: text box; Sketch step or elsewhere: a drawing).
+        let startsWithTypeVerb = firstOf(text, GISVoiceLexicon.type)?.start == 0
+        if mentionsJewelry(text), !startsWithTypeVerb, firstOf(text, GISVoiceLexicon.open + GISVoiceLexicon.press + GISVoiceLexicon.search) == nil, findSection(text) == nil {
             return .sketch(recase(drawingText(text), raw))
         }
 

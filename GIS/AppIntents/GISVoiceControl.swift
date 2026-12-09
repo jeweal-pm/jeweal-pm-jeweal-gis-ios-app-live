@@ -634,6 +634,21 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             let pressed = try await GISIntentRouter.confirmVisibleButton(name)
             return pressed ? GISVoiceText.text("pressed", locale: spoken, name) : ""
         case .typeIn(let spokenText):
+            // On the custom design page, any "write / type / put ..." fills the box of the step that is open (Engraving text, otherwise Concept).
+            let step = await GISIntentRouter.currentDesignStep()
+            // "write a gold ring with three diamonds" is a drawing when it is something that can be drawn and the Sketch step is open
+            // (or no design is open at all: the user is taken to Create your own).
+            if step == nil || step == 1, GISJewelryDescription.parse(spokenText) != nil || GISVoiceCommandParser.mentionsJewelry(spokenText.lowercased()) && GISJewelryDescription.parse(GISVoiceCommandParser.drawingText(spokenText.lowercased())) != nil {
+                do {
+                    try await GISIntentRouter.drawJewelryDescription(GISVoiceCommandParser.drawingText(spokenText))
+                    return GISVoiceText.text("designDone", locale: spoken)
+                } catch GISIntentError.openSketch { return try await guideToAddItem(locale: spoken) }
+            }
+            if let step {
+                let text = GISVoiceCommandParser.stripDesignWords(spokenText)
+                try await GISIntentRouter.enterDesignText(text, field: step == 3 ? "engraving" : "concept")
+                return GISVoiceText.text("designDone", locale: spoken)
+            }
             // "note urgent order": try the first word, then the first two or three, as the field's name.
             let words = spokenText.split(separator: " ").map(String.init)
             guard words.count >= 2 else { throw GISIntentError.emptyText }

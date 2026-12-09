@@ -1217,6 +1217,13 @@ enum GISIntentRouter {
         }
     }
 
+    /// The step of the design page on screen (0 Concept, 1 Sketch, 2 Picture, 3 Engraving), or nil when it is not open.
+    static func currentDesignStep() async -> Int? {
+        guard let scene = try? await readySceneDelegate(), let nav = scene.window?.rootViewController as? UINavigationController,
+              let design = nav.topViewController as? CustomDesign, design.isViewLoaded, design.view.window != nil, design.presentedViewController == nil else { return nil }
+        return design.mPage
+    }
+
     static func enterDesignText(_ text: String, field: String) async throws {
         let design = try await designPage()
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
