@@ -40,6 +40,10 @@ enum GISVoiceAction: Equatable {
     case redraw(String)
     /// "remove the diamonds", "make the diamonds red", "make the ring silver": change the sketch that was drawn by voice.
     case editSketch(GISSketchEdit)
+    /// Home page header: "log out", "change store", "change language (to Thai)".
+    case logout
+    case changeStore
+    case changeLanguage(String?)
     case unknown(String)
 }
 
@@ -335,6 +339,29 @@ enum GISVoiceCommandParser {
 
     /// "clear sketch", "undo", "new sketch a gold ring": changing what is already drawn.
     /// "remove the diamonds", "make the diamonds red", "make the ring silver", "make it three diamonds" (English phrases).
+    static let logoutWords = ["log out", "logout", "sign out", "log off", "ออกจากระบบ", "ログアウト", "退出登录", "登出", "выйти", "выход", "تسجيل الخروج"]
+    static let storeWords = ["change store", "switch store", "change branch", "switch branch", "change shop", "select store", "choose store", "เปลี่ยนสาขา", "เปลี่ยนร้าน", "เปลี่ยนสโตร์", "店舗を変更", "店舗切り替え", "切换门店", "更换门店", "сменить магазин", "تغيير المتجر"]
+    static let languageWords = ["change language", "switch language", "select language", "choose language", "language", "เปลี่ยนภาษา", "ภาษา", "言語", "语言", "язык", "اللغة"]
+    /// Language names, English and native, to the words the app's language list shows.
+    static let languageNames: [(key: String, names: [String])] = [
+        ("english", ["english", "อังกฤษ", "英語", "英语", "английский", "الإنجليزية"]),
+        ("thai", ["thai", "ไทย", "タイ語", "泰语", "тайский", "التايلاندية"]),
+        ("japanese", ["japanese", "ญี่ปุ่น", "日本語", "日语", "японский", "اليابانية"]),
+        ("chinese", ["chinese", "จีน", "中国語", "中文", "китайский", "الصينية"]),
+        ("russian", ["russian", "รัสเซีย", "ロシア語", "俄语", "русский", "الروسية"]),
+        ("arabic", ["arabic", "อาหรับ", "アラビア語", "阿拉伯语", "арабский", "العربية"])
+    ]
+
+    static func homeAction(_ text: String) -> GISVoiceAction? {
+        if logoutWords.contains(where: { text == $0 || (index(of: $0, in: text) != nil && text.count <= $0.count + 8) }) { return .logout }
+        if storeWords.contains(where: { index(of: $0, in: text) != nil }) { return .changeStore }
+        if languageWords.contains(where: { index(of: $0, in: text) != nil }) {
+            let name = languageNames.first { entry in entry.names.contains { index(of: $0, in: text) != nil } }?.key
+            return .changeLanguage(name)
+        }
+        return nil
+    }
+
     static func sketchEdit(_ text: String) -> GISSketchEdit? {
         let stone = "(?:diamonds?|stones?|gems?)"
         let color = "(black|blue|red|green|yellow|pink|purple)"
@@ -387,6 +414,8 @@ enum GISVoiceCommandParser {
         if GISVoiceLexicon.back.contains(where: { text == $0 || (index(of: $0, in: text) != nil && text.count <= $0.count + 6) }) { return .goBack }
 
         if let editing = sketchEditing(text, raw: raw) { return editing }
+        // Only phrases that start with an open / press / search verb are other commands ("press language" is a button).
+        if firstOf(text, GISVoiceLexicon.press + GISVoiceLexicon.search + GISVoiceLexicon.type) == nil, let home = homeAction(text) { return home }
 
         // "customer search born", "customer mobile 0812345678", "inventory RG025": a page name, then what to look for.
         if let compound = leadingPageSearch(text, raw: raw) { return compound }
@@ -509,7 +538,14 @@ enum GISVoiceText {
         "searchingCustomers": ["Searching customers for “%@”", "กำลังค้นหาลูกค้า “%@”", "顧客「%@」を検索しています", "正在搜索客户“%@”", "Ищу клиента «%@»", "جارٍ البحث عن العميل «%@»"],
         "searching": ["Searching for “%@”", "กำลังค้นหา “%@”", "「%@」を検索しています", "正在搜索“%@”", "Ищу «%@»", "جارٍ البحث عن «%@»"],
         "designDone": ["Done. Please review it.", "เรียบร้อย กรุณาตรวจสอบ", "完了しました。確認してください。", "完成,请检查。", "Готово. Проверьте.", "تم. يرجى المراجعة."],
-        "unknown": ["I did not understand: “%@”", "ไม่เข้าใจคำสั่ง: “%@”", "理解できませんでした:「%@」", "没听懂:“%@”", "Не понял: «%@»", "لم أفهم: «%@»"],
+        "unknown": ["Sorry, I did not catch “%@”. Please say it again, or tap ? to see what you can say", "ขอโทษครับ ฟัง “%@” ไม่ชัด ลองพูดอีกครั้ง หรือกด ? เพื่อดูว่าพูดอะไรได้บ้าง", "「%@」が聞き取れませんでした。もう一度言うか、? で例を見てください", "没听清“%@”。请再说一次,或点 ? 查看可以说什么", "Не расслышал «%@». Скажите ещё раз или нажмите ? для подсказок", "لم أسمع «%@» جيدًا. أعد القول أو اضغط ? لمعرفة ما يمكنك قوله"],
+        "again": ["Sorry, I could not do that. Please say it again, for example “%@”", "ขอโทษครับ ทำรายการนี้ไม่ได้ ลองพูดอีกครั้ง เช่น “%@”", "すみません、できませんでした。もう一度どうぞ(例:「%@」)", "抱歉,没能完成。请再说一次,例如“%@”", "Не получилось. Скажите ещё раз, например «%@»", "عذرًا، لم أستطع ذلك. أعد القول، مثلًا «%@»"],
+        "leaveOpen": ["Leave this page and open “%@”?", "ออกจากหน้านี้เพื่อเปิด “%@” ใช่ไหม?", "このページを離れて「%@」を開きますか?", "离开此页面并打开“%@”吗?", "Покинуть эту страницу и открыть «%@»?", "هل تغادر هذه الصفحة وتفتح «%@»؟"],
+        "leaveHome": ["Leave this page and go Home?", "ออกจากหน้านี้และกลับหน้าแรกใช่ไหม?", "このページを離れてホームに戻りますか?", "离开此页面并返回首页吗?", "Покинуть эту страницу и вернуться на главную?", "هل تغادر هذه الصفحة وتعود إلى الرئيسية؟"],
+        "askLogout": ["Log out of GIS?", "ออกจากระบบ GIS ใช่ไหม?", "GIS からログアウトしますか?", "退出 GIS 登录吗?", "Выйти из GIS?", "تسجيل الخروج من GIS؟"],
+        "storeOpened": ["Choose a store: say “press” and its name", "เลือกสาขา: พูด “press” แล้วตามด้วยชื่อสาขา", "店舗を選んでください(「press 店舗名」)", "请选择门店:说“press”加门店名", "Выберите магазин: скажите «press» и название", "اختر المتجر: قل «press» ثم اسمه"],
+        "languageOpened": ["Choose a language, e.g. “change language to Thai”", "เลือกภาษา เช่น “change language to Thai”", "言語を選んでください(例:「change language to Thai」)", "请选择语言,例如“change language to Thai”", "Выберите язык, например «change language to Thai»", "اختر اللغة، مثل «change language to Thai»"],
+        "languageChanged": ["Language changed", "เปลี่ยนภาษาแล้ว", "言語を変更しました", "已切换语言", "Язык изменён", "تم تغيير اللغة"],
         "heardNothing": ["I did not hear anything.", "ไม่ได้ยินเสียง", "音声が聞こえませんでした。", "没有听到声音。", "Я ничего не услышал.", "لم أسمع شيئًا."],
         "noField": ["I could not find that field. Say its name first, for example: type note urgent order.", "ไม่พบช่องนั้น พูดชื่อช่องก่อน เช่น พิมพ์ หมายเหตุ ด่วน", "そのフィールドが見つかりません。先に名前を言ってください(例:入力 メモ 至急)。", "找不到该字段。请先说字段名称,例如:输入 备注 加急。", "Поле не найдено. Сначала назовите поле, например: ввести заметка срочно.", "لم أجد هذا الحقل. قل اسمه أولاً، مثل: اكتب ملاحظة عاجل."],
         "listening": ["Listening… say e.g. “open exchange”", "กำลังฟัง… พูดเช่น “เปิด แลกเปลี่ยน”", "聞いています… 例:「交換を開く」", "正在聆听… 例如:“打开交换”", "Слушаю… например: «открыть обмен»", "أستمع… مثل: «افتح تبادل»"]

@@ -976,6 +976,43 @@ enum GISIntentRouter {
         canvas.undoManager?.undo()
     }
 
+    /// True when the page on screen holds work that leaving would interrupt (a design, a cart, a checkout ...).
+    static func isOnImportantPage() async -> Bool {
+        guard let scene = try? await readySceneDelegate(), let nav = scene.window?.rootViewController as? UINavigationController,
+              let top = nav.topViewController, !(top is HomePage) else { return false }
+        let name = String(describing: type(of: top))
+        return ["Design", "Cart", "Checkout", "Payment", "Exchange", "Refund", "Deposit", "Quotation", "Repair", "Mix", "Receive", "StockTake"].contains { name.contains($0) }
+    }
+
+    private static func homePage() async throws -> HomePage {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController, nav.presentedViewController == nil,
+              let home = nav.topViewController as? HomePage, home.isViewLoaded, home.view.window != nil else { throw GISIntentError.returnHome }
+        return home
+    }
+
+    static func logOut() async throws { try await homePage().mLogoutAccount(UIButton()) }
+
+    static func openStoreList() async throws { try await homePage().openSwitchStore() }
+
+    /// Opens the language list; with a name ("thai") also picks that language.
+    @discardableResult
+    static func openLanguageList(choose key: String?) async throws -> Bool {
+        let home = try await homePage()
+        home.mChooseLanguage(UIButton())
+        guard let key else { return false }
+        try? await Task.sleep(nanoseconds: 600_000_000)
+        let names = GISVoiceCommandParser.languageNames.first { $0.key == key }?.names ?? [key]
+        for (index, item) in home.mLanguageData.enumerated() {
+            let name = ((item as? NSDictionary)?.value(forKey: "name") as? String ?? "").lowercased()
+            if names.contains(where: { name.contains($0.lowercased()) }) {
+                home.tableView(home.mLanguageTable, didSelectRowAt: IndexPath(row: index, section: 0))
+                return true
+            }
+        }
+        return false
+    }
+
     static func editSketch(_ edit: GISSketchEdit) async throws {
         let scene = try await readySceneDelegate()
         guard let nav = scene.window?.rootViewController as? UINavigationController, let design = nav.topViewController as? CustomDesign,

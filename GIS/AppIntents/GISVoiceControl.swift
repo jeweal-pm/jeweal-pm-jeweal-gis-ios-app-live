@@ -20,8 +20,8 @@ private final class GISVoicePassthroughWindow: UIWindow {
 
 /// Things the voice control explains in its own words (six languages), not through an App Intents error.
 enum GISVoiceError: Error {
-    case addItemFirst, nothingToUndo, noVoiceSketch
-    var key: String { switch self { case .addItemFirst: return "addItemFirst"; case .nothingToUndo: return "nothingToUndo"; case .noVoiceSketch: return "noVoiceSketch" } }
+    case addItemFirst, nothingToUndo, noVoiceSketch, cancelled
+    var key: String { switch self { case .addItemFirst: return "addItemFirst"; case .nothingToUndo: return "nothingToUndo"; case .noVoiceSketch: return "noVoiceSketch"; case .cancelled: return "" } }
 }
 
 @MainActor
@@ -358,9 +358,20 @@ final class GISVoiceControl: NSObject {
             let message = try await run(GISVoiceCommandParser.parse(sentence), sentence: sentence, locale: spoken)
             if !message.isEmpty { show(message) }
         } catch let hint as GISVoiceError {
-            show(GISVoiceText.text(hint.key, locale: spoken))
+            if !hint.key.isEmpty { show(GISVoiceText.text(hint.key, locale: spoken)) }
+        } catch let known as GISIntentError where Self.asksAgain(known) {
+            // Never a "not supported" dead end: ask the user to say it again, with an example that works.
+            show(GISVoiceText.text("again", locale: spoken, "sketch gold ring with three round blue diamonds"))
         } catch {
             show(Self.message(for: error, locale: spoken))
+        }
+    }
+
+    private static func asksAgain(_ error: GISIntentError) -> Bool {
+        switch error {
+        case .sketchDescriptionEmpty, .unsupportedJewelryType, .unsupportedStoneCount, .unsupportedStoneShape, .unsupportedStoneColor,
+             .unsupportedSetting, .unsupportedPattern, .unsupportedSketchDescription: return true
+        default: return false
         }
     }
 
@@ -415,6 +426,14 @@ final class GISVoiceControl: NSObject {
         }
     }
 
+    /// The header actions (store, language, log out) live on Home: go there first, asking when a page with work is open.
+    private func goHomeForHeader(locale spoken: String) async throws {
+        if await GISIntentRouter.isOnHome() { return }
+        if await GISIntentRouter.isOnImportantPage(), !(await askYesNo(GISVoiceText.text("leaveHome", locale: spoken), locale: spoken)) { throw GISVoiceError.cancelled }
+        try await GISIntentRouter.navigate("goHome")
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+    }
+
     /// A yes / no question as an alert on the page in front.
     private func askYesNo(_ question: String, locale spoken: String) async -> Bool {
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
@@ -460,6 +479,9 @@ final class GISVoiceControl: NSObject {
         do {
             try await GISIntentRouter.openModule(module)
         } catch GISIntentError.returnHome {
+            // Leaving a design, a cart or a checkout for another page: ask first.
+            if await GISIntentRouter.isOnImportantPage(),
+               !(await askYesNo(GISVoiceText.text("leaveOpen", locale: locale, String(describing: module)), locale: locale)) { throw GISVoiceError.cancelled }
             try await GISIntentRouter.navigate("goHome")
             try await Task.sleep(nanoseconds: 1_000_000_000)
             try await GISIntentRouter.openModule(module)
@@ -484,6 +506,7 @@ final class GISVoiceControl: NSObject {
             }
             throw lastError
         case .goHome:
+            if await GISIntentRouter.isOnImportantPage(), !(await askYesNo(GISVoiceText.text("leaveHome", locale: spoken), locale: spoken)) { return "" }
             try await GISIntentRouter.navigate("goHome")
             return GISVoiceText.text("home", locale: spoken)
         case .goBack:
@@ -540,6 +563,19 @@ final class GISVoiceControl: NSObject {
         case .clearSketch:
             try await GISIntentRouter.clearSketch()
             return GISVoiceText.text("sketchCleared", locale: spoken)
+        case .logout:
+            guard await askYesNo(GISVoiceText.text("askLogout", locale: spoken), locale: spoken) else { return "" }
+            try await goHomeForHeader(locale: spoken)
+            try await GISIntentRouter.logOut()
+            return ""
+        case .changeStore:
+            try await goHomeForHeader(locale: spoken)
+            try await GISIntentRouter.openStoreList()
+            return GISVoiceText.text("storeOpened", locale: spoken)
+        case .changeLanguage(let name):
+            try await goHomeForHeader(locale: spoken)
+            let chosen = try await GISIntentRouter.openLanguageList(choose: name)
+            return GISVoiceText.text(chosen ? "languageChanged" : "languageOpened", locale: spoken)
         case .editSketch(let edit):
             do { try await GISIntentRouter.editSketch(edit) } catch GISIntentError.openSketch { return try await guideToAddItem(locale: spoken) }
             return GISVoiceText.text("sketchEdited", locale: spoken)
