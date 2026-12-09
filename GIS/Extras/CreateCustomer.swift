@@ -2412,6 +2412,10 @@ final class VoiceDictation {
         guard isRunning, let recognizer else { return }
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
+        // Short commands, not sentences; nudge Apple's recognizer toward GIS and jewelry words
+        // so near sounds (e.g. "nut" / "not") resolve to the app vocabulary.
+        request.taskHint = .search
+        request.contextualStrings = ["nut", "ring", "diamond", "diamonds", "bracelet", "pendant", "necklace", "earring", "sketch", "undo", "redo", "clear sketch", "new sketch", "catalog", "inventory", "concept", "back home", "check out", "customer search", "gold", "silver", "rose gold", "white gold", "round", "oval", "marquise", "pear", "halo", "bezel", "prong"]
         self.request = request
         var current = ""
         task = recognizer.recognitionTask(with: request) { [weak self] result, error in

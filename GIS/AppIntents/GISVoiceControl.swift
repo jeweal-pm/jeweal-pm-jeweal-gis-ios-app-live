@@ -367,6 +367,33 @@ final class GISVoiceControl: NSObject {
         }
     }
 
+    /// Sketch / concept commands need an item in "Create your own": take the user there and say what to do.
+    private func guideToAddItem(locale spoken: String) async throws -> String {
+        try await openPage(.customOrder)
+        return GISVoiceText.text("sketchNeedsItem", locale: spoken)
+    }
+
+    /// "search CLEO-B1" on a page without a search box: ask which page to search, then open it and search.
+    private func searchFromAnywhere(_ query: String, locale spoken: String) async throws -> String {
+        let isCode = query.rangeOfCharacter(from: .decimalDigits) != nil
+        let choices: [(key: String, target: GISVoiceTarget)] = isCode
+            ? [("pageCatalog", .catalog), ("pageInventory", .inventory), ("pageItemSearch", .itemSearch), ("pageQuickView", .quickView)]
+            : [("pageCustomer", .customer), ("pageCatalog", .catalog), ("pageQuickView", .quickView)]
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
+              var host = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController else { throw GISIntentError.wrongPage }
+        while let next = host.presentedViewController { host = next }
+        let target: GISVoiceTarget? = await withCheckedContinuation { continuation in
+            let alert = UIAlertController(title: GISVoiceText.text("searchWhere", locale: spoken, query), message: nil, preferredStyle: .alert)
+            for choice in choices {
+                alert.addAction(UIAlertAction(title: GISVoiceText.text(choice.key, locale: spoken), style: .default) { _ in continuation.resume(returning: choice.target) })
+            }
+            alert.addAction(UIAlertAction(title: GISVoiceText.text("cancel", locale: spoken), style: .cancel) { _ in continuation.resume(returning: nil) })
+            host.present(alert, animated: true)
+        }
+        guard let target else { return "" }
+        return try await run(.openSearch(target, query), sentence: query, locale: spoken)
+    }
+
     /// Opens a page from wherever the user is: from a page other than Home, goes Home first.
     private func openFromAnywhere(_ module: GISVoiceModule) async throws {
         do {
@@ -421,17 +448,34 @@ final class GISVoiceControl: NSObject {
             if lastError is GISIntentError { throw lastError }
             return GISVoiceText.text("noField", locale: spoken)
         case .search(let text):
-            try await GISIntentRouter.enterSearchText(text)
-            return GISVoiceText.text("searching", locale: spoken, text)
+            do {
+                try await GISIntentRouter.enterSearchText(text)
+                return GISVoiceText.text("searching", locale: spoken, text)
+            } catch GISIntentError.wrongPage {
+                // This page has no search box: ask which page to search (a code → stock pages, a name → customers).
+                return try await searchFromAnywhere(text, locale: spoken)
+            }
         case .openSection(let section):
-            try await GISIntentRouter.openDesignSection(section.rawValue)
-            return GISVoiceText.text("designDone", locale: spoken)
+            do {
+                try await GISIntentRouter.openDesignSection(section.rawValue)
+                return GISVoiceText.text("designDone", locale: spoken)
+            } catch GISIntentError.openSketch {
+                return try await guideToAddItem(locale: spoken)
+            }
         case .designText(let section, let text):
-            try await GISIntentRouter.enterDesignText(text, field: section.rawValue)
-            return GISVoiceText.text("designDone", locale: spoken)
+            do {
+                try await GISIntentRouter.enterDesignText(text, field: section.rawValue)
+                return GISVoiceText.text("designDone", locale: spoken)
+            } catch GISIntentError.openSketch {
+                return try await guideToAddItem(locale: spoken)
+            }
         case .sketch(let description):
-            try await GISIntentRouter.drawJewelryDescription(description)
-            return GISVoiceText.text("designDone", locale: spoken)
+            do {
+                try await GISIntentRouter.drawJewelryDescription(description)
+                return GISVoiceText.text("designDone", locale: spoken)
+            } catch GISIntentError.openSketch {
+                return try await guideToAddItem(locale: spoken)
+            }
         case .clearSketch:
             try await GISIntentRouter.clearSketch()
             return GISVoiceText.text("sketchCleared", locale: spoken)
@@ -439,9 +483,13 @@ final class GISVoiceControl: NSObject {
             try await GISIntentRouter.undoSketch()
             return GISVoiceText.text("sketchUndone", locale: spoken)
         case .redraw(let description):
-            try await GISIntentRouter.clearSketch()
-            try await GISIntentRouter.drawJewelryDescription(description)
-            return GISVoiceText.text("designDone", locale: spoken)
+            do {
+                try await GISIntentRouter.clearSketch()
+                try await GISIntentRouter.drawJewelryDescription(description)
+                return GISVoiceText.text("designDone", locale: spoken)
+            } catch GISIntentError.openSketch {
+                return try await guideToAddItem(locale: spoken)
+            }
         case .unknown:
             return try await searchByName(sentence, locale: spoken)
         }
