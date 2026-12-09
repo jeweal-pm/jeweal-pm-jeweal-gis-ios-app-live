@@ -620,6 +620,10 @@ class CustomDesign: UIViewController,
     var mQty = ""
     var mPage = 0
     @IBOutlet weak var mCanvasView: PKCanvasView!
+    /// The last sketch drawn by voice: what was on the canvas before it, the description, and the drawing it produced (so it can be edited).
+    private var voiceBase: PKDrawing?
+    private var voiceDescription: GISJewelryDescription?
+    private var voiceResult: Data?
     
     var toolPicker = PKToolPicker()
     
@@ -959,6 +963,39 @@ class CustomDesign: UIViewController,
         }
         canvas.undoManager?.setActionName("Clear Sketch")
         canvas.drawing = PKDrawing()
+        voiceDescription = nil
+    }
+
+    enum VoiceEditResult { case done, noVoiceSketch, canvasNotReady }
+
+    /// Changes the sketch that was drawn by voice (remove the stones, recolour, other metal ...) as one undoable step.
+    func applyVoiceSketchEdit(_ edit: GISSketchEdit) -> VoiceEditResult {
+        guard let canvas = mCanvasView else { return .canvasNotReady }
+        // Only while the canvas still holds exactly what the voice drew; hand drawing since then is not touched.
+        guard let base = voiceBase, let old = voiceDescription, voiceResult == canvas.drawing.dataRepresentation() else { return .noVoiceSketch }
+        var count = old.stoneCount, shape = old.stoneShape, color = old.stoneColor, metal = old.metal, setting = old.setting, pattern = old.pattern
+        switch edit {
+        case .removeStones: count = 0; setting = "none"
+        case .stoneColor(let value): color = value; if count == 0 { count = 1 }
+        case .stoneShape(let value): shape = value; if count == 0 { count = 1 }
+        case .stoneCount(let value): count = value
+        case .metal(let value): metal = value
+        }
+        let updated = GISJewelryDescription(kind: old.kind, stoneCount: count, stoneShape: shape, stoneColor: color, metal: metal, setting: setting, pattern: pattern)
+        let visible = CGRect(origin: canvas.contentOffset, size: canvas.bounds.size)
+        guard let strokes = GISJewelrySketchRenderer.strokes(for: updated, in: visible) else { return .canvasNotReady }
+        let previous = canvas.drawing
+        canvas.undoManager?.registerUndo(withTarget: canvas) { target in
+            let current = target.drawing
+            target.drawing = previous
+            target.undoManager?.registerUndo(withTarget: target) { $0.drawing = current }
+        }
+        canvas.undoManager?.setActionName("Edit Sketch")
+        let result = PKDrawing(strokes: base.strokes + strokes)
+        canvas.drawing = result
+        voiceDescription = updated
+        voiceResult = result.dataRepresentation()
+        return .done
     }
 
     /// Adds editable PencilKit strokes without replacing the existing drawing.
@@ -982,6 +1019,9 @@ class CustomDesign: UIViewController,
         }
         canvas.undoManager?.setActionName("Draw Jewelry")
         canvas.drawing = updatedDrawing
+        voiceBase = previousDrawing
+        voiceDescription = description
+        voiceResult = updatedDrawing.dataRepresentation()
         return true
     }
 

@@ -20,8 +20,8 @@ private final class GISVoicePassthroughWindow: UIWindow {
 
 /// Things the voice control explains in its own words (six languages), not through an App Intents error.
 enum GISVoiceError: Error {
-    case addItemFirst, nothingToUndo
-    var key: String { switch self { case .addItemFirst: return "addItemFirst"; case .nothingToUndo: return "nothingToUndo" } }
+    case addItemFirst, nothingToUndo, noVoiceSketch
+    var key: String { switch self { case .addItemFirst: return "addItemFirst"; case .nothingToUndo: return "nothingToUndo"; case .noVoiceSketch: return "noVoiceSketch" } }
 }
 
 @MainActor
@@ -393,6 +393,7 @@ final class GISVoiceControl: NSObject {
     /// A short phrase that is no command is a name: search the open page, or the customers.
     private func searchByName(_ sentence: String, locale spoken: String) async throws -> String {
         let name = sentence.trimmingCharacters(in: .whitespacesAndNewlines)
+        if GISVoiceLexicon.search.contains(name.lowercased()) { return GISVoiceText.text("searchWhat", locale: spoken) }
         let words = name.split(separator: " ")
         guard (1...3).contains(words.count), name.rangeOfCharacter(from: .decimalDigits) == nil, name.count <= 40,
               !(["please", "thanks", "thank you", "ok", "okay", "hello", "hi", "yes", "no"].contains(name.lowercased())) else {
@@ -402,6 +403,8 @@ final class GISVoiceControl: NSObject {
             try await GISIntentRouter.enterSearchText(name)
             return GISVoiceText.text("searching", locale: spoken, name)
         } catch GISIntentError.wrongPage {
+            // A free phrase on a page with no search box: ask before leaving for the Customer page.
+            guard await askYesNo(GISVoiceText.text("askCustomers", locale: spoken, name), locale: spoken) else { return "" }
             try await openFromAnywhere(module(.customer))
             for _ in 0..<8 {
                 try await Task.sleep(nanoseconds: 900_000_000)
@@ -409,6 +412,19 @@ final class GISVoiceControl: NSObject {
                 catch GISIntentError.wrongPage { continue }
             }
             throw GISIntentError.wrongPage
+        }
+    }
+
+    /// A yes / no question as an alert on the page in front.
+    private func askYesNo(_ question: String, locale spoken: String) async -> Bool {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
+              var host = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController else { return false }
+        while let next = host.presentedViewController { host = next }
+        return await withCheckedContinuation { continuation in
+            let alert = UIAlertController(title: question, message: nil, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: GISVoiceText.text("yes", locale: spoken), style: .default) { _ in continuation.resume(returning: true) })
+            alert.addAction(UIAlertAction(title: GISVoiceText.text("cancel", locale: spoken), style: .cancel) { _ in continuation.resume(returning: false) })
+            host.present(alert, animated: true)
         }
     }
 
@@ -524,6 +540,9 @@ final class GISVoiceControl: NSObject {
         case .clearSketch:
             try await GISIntentRouter.clearSketch()
             return GISVoiceText.text("sketchCleared", locale: spoken)
+        case .editSketch(let edit):
+            do { try await GISIntentRouter.editSketch(edit) } catch GISIntentError.openSketch { return try await guideToAddItem(locale: spoken) }
+            return GISVoiceText.text("sketchEdited", locale: spoken)
         case .undoSketch:
             try await GISIntentRouter.undoSketch()
             return GISVoiceText.text("sketchUndone", locale: spoken)

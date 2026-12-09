@@ -976,6 +976,17 @@ enum GISIntentRouter {
         canvas.undoManager?.undo()
     }
 
+    static func editSketch(_ edit: GISSketchEdit) async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController, let design = nav.topViewController as? CustomDesign,
+              design.presentedViewController == nil, design.view.window != nil, design.mCanvasView != nil else { throw GISIntentError.openSketch }
+        switch design.applyVoiceSketchEdit(edit) {
+        case .done: return
+        case .noVoiceSketch: throw GISVoiceError.noVoiceSketch
+        case .canvasNotReady: throw GISIntentError.canvasNotReady
+        }
+    }
+
     static func drawJewelryDescription(_ text: String) async throws {
         guard let description = GISJewelryDescription.parse(text) else {
             switch GISJewelryDescription.unsupportedReason(text) {

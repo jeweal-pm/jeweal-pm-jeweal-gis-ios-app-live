@@ -38,7 +38,17 @@ enum GISVoiceAction: Equatable {
     case clearSketch
     case undoSketch
     case redraw(String)
+    /// "remove the diamonds", "make the diamonds red", "make the ring silver": change the sketch that was drawn by voice.
+    case editSketch(GISSketchEdit)
     case unknown(String)
+}
+
+enum GISSketchEdit: Equatable {
+    case removeStones
+    case stoneColor(String)
+    case stoneShape(String)
+    case stoneCount(Int)
+    case metal(String)
 }
 
 enum GISVoiceLexicon {
@@ -324,7 +334,36 @@ enum GISVoiceCommandParser {
     }
 
     /// "clear sketch", "undo", "new sketch a gold ring": changing what is already drawn.
+    /// "remove the diamonds", "make the diamonds red", "make the ring silver", "make it three diamonds" (English phrases).
+    static func sketchEdit(_ text: String) -> GISSketchEdit? {
+        let stone = "(?:diamonds?|stones?|gems?)"
+        let color = "(black|blue|red|green|yellow|pink|purple)"
+        let metal = "(rose gold|white gold|gold|silver)"
+        let shape = "(round|square|oval|heart|pear|marquise|princess|cushion|emerald|radiant|asscher|trillion|baguette|octagon)"
+        let number = "(one|two|three|four|five|six|seven|eight|nine|ten|10|[1-9])"
+        let item = "(?:ring|band|metal|bracelet|bangle|pendant|necklace|brooch|earrings?|cufflinks?|it|everything)"
+        let make = "(?:make|change|turn|paint|set|use|put)"
+        func match(_ pattern: String) -> [String]? {
+            guard let regex = try? NSRegularExpression(pattern: "^" + pattern + "[.!]?$"),
+                  let m = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
+            return (0..<m.numberOfRanges).map { Range(m.range(at: $0), in: text).map { String(text[$0]) } ?? "" }
+        }
+        if match("(?:remove|delete|erase|take off|take out|get rid of|clear)\\s+(?:the\\s+|all\\s+|all the\\s+)?" + stone + "(?:\\s+(?:off|out|away|from (?:the )?\\w+))?") != nil { return .removeStones }
+        if match("without\\s+(?:the\\s+)?" + stone) != nil { return .removeStones }
+        if let m = match(make + "\\s+(?:the\\s+)?" + stone + "(?:\\s+colou?r)?\\s+(?:to\\s+|into\\s+)?" + color) { return .stoneColor(m[1]) }
+        if let m = match(make + "\\s+(?:it\\s+|them\\s+)?(?:with\\s+)?" + color + "\\s+" + stone) { return .stoneColor(m[1]) }
+        if let m = match("change\\s+(?:the\\s+)?" + stone + "\\s+colou?r\\s+(?:to\\s+)?" + color) { return .stoneColor(m[1]) }
+        if let m = match(make + "\\s+(?:the\\s+)?" + stone + "\\s+(?:to\\s+|into\\s+)?" + shape) { return .stoneShape(m[1]) }
+        if let m = match(make + "\\s+(?:it\\s+|them\\s+)?" + shape + "\\s+" + stone) { return .stoneShape(m[1]) }
+        if let m = match(make + "\\s+(?:the\\s+)?" + item + "(?:\\s+colou?r)?\\s+(?:to\\s+|into\\s+)?" + metal) { return .metal(m[1]) }
+        if let m = match("change\\s+(?:the\\s+)?colou?r\\s+of\\s+(?:the\\s+)?" + item + "\\s+to\\s+" + metal) { return .metal(m[1]) }
+        if let m = match(make + "\\s+(?:it\\s+)?(?:with\\s+)?" + number + "\\s+" + stone),
+           let count = ["one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10][m[1]] ?? Int(m[1]) { return .stoneCount(count) }
+        return nil
+    }
+
     private static func sketchEditing(_ text: String, raw: String) -> GISVoiceAction? {
+        if let edit = sketchEdit(text) { return .editSketch(edit) }
         for w in GISVoiceLexicon.redraw.sorted(by: { $0.count > $1.count }) {
             if text == w { return .clearSketch }
             if text.hasPrefix(w + " ") || (!isSpaced(w) && text.hasPrefix(w)) {
@@ -454,6 +493,11 @@ enum GISVoiceText {
         "sketchUndone": ["Undone.", "ย้อนกลับแล้ว", "元に戻しました。", "已撤销。", "Отменено.", "تم التراجع."],
         "nothingToUndo": ["There is nothing to undo.", "ไม่มีอะไรให้ย้อน", "元に戻す操作はありません。", "没有可撤销的内容。", "Нечего отменять.", "لا يوجد ما يمكن التراجع عنه."],
         "addItemFirst": ["Add an item to the order first (press catalog), then say open concept.", "เพิ่มสินค้าในออเดอร์ก่อน (กด catalog) แล้วค่อยพูด open concept", "先に商品を注文に追加してください(catalog を押す)。", "请先把商品加入订单(按 catalog)。", "Сначала добавьте товар в заказ (нажмите catalog).", "أضف منتجًا إلى الطلب أولاً (اضغط catalog)."],
+        "sketchEdited": ["Sketch changed — say “undo” to go back", "แก้สเก็ตช์แล้ว — พูด “undo” เพื่อย้อนกลับ", "スケッチを変更しました。「undo」で元に戻せます", "已修改草图——说“undo”可撤销", "Эскиз изменён — скажите «undo», чтобы вернуть", "تم تعديل الرسم — قل «undo» للتراجع"],
+        "noVoiceSketch": ["Nothing to change yet. Say e.g. “sketch gold ring with three round diamonds” first", "ยังไม่มีสเก็ตช์ที่สั่งด้วยเสียงให้แก้ พูดก่อน เช่น “sketch gold ring with three round diamonds”", "変更するスケッチがありません。先に「sketch gold ring with three round diamonds」と言ってください", "还没有可修改的草图。请先说“sketch gold ring with three round diamonds”", "Пока нечего менять. Сначала скажите «sketch gold ring with three round diamonds»", "لا يوجد رسم لتعديله. قل أولاً «sketch gold ring with three round diamonds»"],
+        "askCustomers": ["Search customers for “%@”?", "ค้นหา “%@” ในลูกค้าใช่ไหม?", "顧客で「%@」を検索しますか?", "在客户中搜索“%@”吗?", "Искать «%@» среди клиентов?", "البحث عن «%@» في العملاء؟"],
+        "yes": ["Yes", "ใช่", "はい", "是", "Да", "نعم"],
+        "searchWhat": ["Say what to search, e.g. “search CLEO-B1”", "พูดสิ่งที่จะค้นหาด้วย เช่น “search CLEO-B1”", "検索する内容も言ってください(例:「search CLEO-B1」)", "请说出要搜索的内容,例如“search CLEO-B1”", "Скажите, что искать, например «search CLEO-B1»", "قل ما تبحث عنه، مثل «search CLEO-B1»"],
         "sketchNeedsItem": ["Opened Create your own. Add an item first (press catalog), then say sketch …", "เปิด Create your own แล้ว เพิ่มสินค้าก่อน (กด catalog) แล้วค่อยสั่ง sketch ได้", "Create your own を開きました。先に商品を追加してから sketch と言ってください。", "已打开 Create your own。请先添加商品,再说 sketch。", "Открыл Create your own. Сначала добавьте товар (catalog), затем скажите sketch.", "تم فتح Create your own. أضف منتجًا أولاً (catalog) ثم قل sketch."],
         "searchWhere": ["Search “%@” in which page?", "ค้นหา “%@” จากหน้าไหน?", "「%@」をどのページで検索しますか?", "在哪个页面搜索“%@”?", "Где искать «%@»?", "في أي صفحة تبحث عن «%@»؟"],
         "cancel": ["Cancel", "ยกเลิก", "キャンセル", "取消", "Отмена", "إلغاء"],
