@@ -367,6 +367,11 @@ final class GISVoiceControl: NSObject {
         }
     }
 
+    /// "customOrder" -> "custom order"
+    private static func spoken(_ name: String) -> String {
+        name.replacingOccurrences(of: "([a-z])([A-Z])", with: "$1 $2", options: .regularExpression).lowercased()
+    }
+
     private static func asksAgain(_ error: GISIntentError) -> Bool {
         switch error {
         case .sketchDescriptionEmpty, .unsupportedJewelryType, .unsupportedStoneCount, .unsupportedStoneShape, .unsupportedStoneColor,
@@ -440,7 +445,8 @@ final class GISVoiceControl: NSObject {
               var host = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController else { return false }
         while let next = host.presentedViewController { host = next }
         return await withCheckedContinuation { continuation in
-            let alert = UIAlertController(title: question, message: nil, preferredStyle: .alert)
+            // The long question goes in the message so it wraps instead of being cut off.
+            let alert = UIAlertController(title: nil, message: question, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: GISVoiceText.text("yes", locale: spoken), style: .default) { _ in continuation.resume(returning: true) })
             alert.addAction(UIAlertAction(title: GISVoiceText.text("cancel", locale: spoken), style: .cancel) { _ in continuation.resume(returning: false) })
             host.present(alert, animated: true)
@@ -481,7 +487,7 @@ final class GISVoiceControl: NSObject {
         } catch GISIntentError.returnHome {
             // Leaving a design, a cart or a checkout for another page: ask first.
             if await GISIntentRouter.isOnImportantPage(),
-               !(await askYesNo(GISVoiceText.text("leaveOpen", locale: locale, String(describing: module)), locale: locale)) { throw GISVoiceError.cancelled }
+               !(await askYesNo(GISVoiceText.text("leaveOpen", locale: locale, Self.spoken(String(describing: module))), locale: locale)) { throw GISVoiceError.cancelled }
             try await GISIntentRouter.navigate("goHome")
             try await Task.sleep(nanoseconds: 1_000_000_000)
             try await GISIntentRouter.openModule(module)

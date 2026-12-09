@@ -981,6 +981,8 @@ enum GISIntentRouter {
         guard let scene = try? await readySceneDelegate(), let nav = scene.window?.rootViewController as? UINavigationController,
               let top = nav.topViewController, !(top is HomePage) else { return false }
         let name = String(describing: type(of: top))
+        // A customer picker (the first step of Repair, Exchange, Refund ...) holds no work yet.
+        if name.contains("Customer") { return false }
         return ["Design", "Cart", "Checkout", "Payment", "Exchange", "Refund", "Deposit", "Quotation", "Repair", "Mix", "Receive", "StockTake"].contains { name.contains($0) }
     }
 
