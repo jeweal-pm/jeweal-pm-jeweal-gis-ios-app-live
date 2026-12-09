@@ -34,6 +34,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     private let toast = UILabel()
     private let helpButton = UIButton(type: .system)
     private var dictation: VoiceDictation?
+    private let grip = UIView()                       // the thin line on the right edge, level with where the mic comes out
     private let mic = UIButton(type: .custom)          // the round mic that slides out of the right edge
     private var micTrailing: NSLayoutConstraint!
     private var micOut = false                        // the round mic is slid out of the edge
@@ -78,7 +79,6 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         button.translatesAutoresizingMaskIntoConstraints = false
         button.backgroundColor = .clear
         button.accessibilityLabel = "Voice control: swipe in from the right edge"
-        let grip = UIView()
         grip.translatesAutoresizingMaskIntoConstraints = false
         grip.isUserInteractionEnabled = false
         grip.backgroundColor = teal
@@ -87,7 +87,6 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         button.addSubview(grip)
         NSLayoutConstraint.activate([
             grip.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -2),
-            grip.centerYAnchor.constraint(equalTo: button.centerYAnchor),
             grip.widthAnchor.constraint(equalToConstant: 5),
             grip.heightAnchor.constraint(equalToConstant: 56)
         ])
@@ -146,6 +145,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         micTrailing = mic.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: 50)   // hidden: off the screen edge
         NSLayoutConstraint.activate([
             micTrailing,
+            grip.centerYAnchor.constraint(equalTo: mic.centerYAnchor),
             mic.widthAnchor.constraint(equalToConstant: 44),
             mic.heightAnchor.constraint(equalToConstant: 44),
             mic.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: 60),
@@ -221,13 +221,27 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             view.layoutIfNeeded()
         case .changed:
             micOut = false
-            micTrailing.constant = 50 - pulled
-            // Pale and small at first, growing and getting stronger as it comes out: full strength means "let go now and it listens".
+            // Pale and small at first, growing and getting stronger as it comes out; at the threshold it buzzes and pops all the way out:
+            // let go now and it listens.
             let progress = min(pulled / Self.pullToListen, 1)
-            applyPull(progress)
-            if progress >= 1, !pullReached { pullReached = true; UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
-            if progress < 1 { pullReached = false }
-            view.layoutIfNeeded()
+            if progress >= 1 {
+                if !pullReached {
+                    pullReached = true
+                    UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+                    micTrailing.constant = -12
+                    applyPull(1)
+                    mic.transform = CGAffineTransform(scaleX: 0.9, y: 0.9)
+                    UIView.animate(withDuration: 0.45, delay: 0, usingSpringWithDamping: 0.45, initialSpringVelocity: 12, options: []) {
+                        self.mic.transform = .identity
+                        view.layoutIfNeeded()
+                    }
+                }
+            } else {
+                pullReached = false
+                micTrailing.constant = 50 - pulled
+                applyPull(progress)
+                view.layoutIfNeeded()
+            }
         case .ended:
             if pulled >= Self.pullToListen { start() } else { slideMic(out: false) }
         case .cancelled, .failed:
