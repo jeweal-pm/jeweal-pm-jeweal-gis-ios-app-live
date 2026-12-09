@@ -43,11 +43,18 @@ enum GISVoiceAction: Equatable {
     /// Home page header: "log out", "change store", "change language (to Thai)".
     /// "select item", "select first item", "select RG025": tick a row of the Inventory list ("deselect ..." unticks it).
     case selectItem(GISItemRef, Bool)
+    /// Answers to a pop-up GIS is showing: "yes", "cancel", "the second one".
+    case answer(GISVoiceAnswer)
+    case scroll(GISScrollDirection)
+    case help
     case logout
     case changeStore
     case changeLanguage(String?)
     case unknown(String)
 }
+
+enum GISVoiceAnswer: Equatable { case yes, no, pick(Int) }
+enum GISScrollDirection: Equatable { case down, up, top, bottom }
 
 enum GISItemRef: Equatable {
     case only            // "select item": the one row there is
@@ -316,7 +323,7 @@ enum GISVoiceCommandParser {
         return t
     }
 
-    private static func editDistance(_ a: String, _ b: String) -> Int {
+    static func editDistance(_ a: String, _ b: String) -> Int {
         let a = Array(a), b = Array(b)
         if a.isEmpty { return b.count }
         if b.isEmpty { return a.count }
@@ -360,9 +367,32 @@ enum GISVoiceCommandParser {
         ("arabic", ["arabic", "อาหรับ", "アラビア語", "阿拉伯语", "арабский", "العربية"])
     ]
 
+    static let yesWords = ["yes", "yeah", "yep", "yup", "ok", "okay", "sure", "confirm", "correct", "that's right", "go ahead", "ใช่", "ได้", "ตกลง", "ยืนยัน", "ถูกต้อง", "はい", "オーケー", "是", "是的", "好", "да", "угу", "نعم", "أجل"]
+    static let noWords = ["no", "nope", "cancel", "never mind", "nevermind", "don't", "ไม่", "ไม่ใช่", "ยกเลิก", "ไม่เอา", "いいえ", "キャンセル", "不", "不是", "取消", "нет", "отмена", "لا", "إلغاء"]
+    static let helpWords = ["help", "help me", "what can i say", "what can i do", "what can you do", "commands", "ช่วยเหลือ", "ช่วยด้วย", "พูดอะไรได้บ้าง", "ヘルプ", "帮助", "помощь", "مساعدة"]
+    static let scrollWords: [(GISScrollDirection, [String])] = [
+        (.top, ["scroll to top", "go to top", "back to top", "to the top", "top of page", "เลื่อนขึ้นบนสุด", "บนสุด"]),
+        (.bottom, ["scroll to bottom", "go to bottom", "to the bottom", "bottom of page", "เลื่อนลงล่างสุด", "ล่างสุด"]),
+        (.down, ["scroll down", "page down", "scroll", "more results", "เลื่อนลง", "ลงล่าง", "下にスクロール", "向下滚动", "прокрутить вниз", "مرر لأسفل"]),
+        (.up, ["scroll up", "page up", "เลื่อนขึ้น", "ขึ้นบน", "上にスクロール", "向上滚动", "прокрутить вверх", "مرر لأعلى"])
+    ]
+
+    /// Short replies: "yes", "no", "help", "scroll down", "the second one".
+    static func shortReply(_ text: String) -> GISVoiceAction? {
+        if yesWords.contains(text) { return .answer(.yes) }
+        if noWords.contains(text) { return .answer(.no) }
+        if helpWords.contains(text) { return .help }
+        for (direction, words) in scrollWords where words.contains(where: { text == $0 }) { return .scroll(direction) }
+        // "the second one", "number two", "first": a choice in a pop-up.
+        let fillers: Set<String> = ["the", "one", "number", "no", "option", "choice", "please"]
+        let core = text.split(separator: " ").map(String.init).filter { !fillers.contains($0) }
+        if core.count == 1, let n = ordinals[core[0]], n > 0 { return .answer(.pick(n)) }
+        return nil
+    }
+
     static let selectWords = ["select", "choose", "pick", "tick", "เลือก", "選択", "选择", "выбрать", "выбери", "اختر"]
     static let deselectWords = ["deselect", "unselect", "untick", "un select", "ยกเลิกเลือก", "ไม่เลือก", "選択解除", "取消选择", "снять выбор", "إلغاء تحديد"]
-    private static let ordinals: [String: Int] = ["first": 1, "1st": 1, "one": 1, "second": 2, "2nd": 2, "two": 2, "third": 3, "3rd": 3, "three": 3,
+    static let ordinals: [String: Int] = ["first": 1, "1st": 1, "one": 1, "second": 2, "2nd": 2, "two": 2, "third": 3, "3rd": 3, "three": 3,
         "fourth": 4, "4th": 4, "four": 4, "fifth": 5, "5th": 5, "five": 5, "sixth": 6, "seventh": 7, "eighth": 8, "ninth": 9, "tenth": 10, "last": -1]
 
     /// "select item" / "select the first item" / "select RG025" -> which row. Page names ("select store") are no rows.
@@ -460,6 +490,7 @@ enum GISVoiceCommandParser {
     static func parse(_ raw: String) -> GISVoiceAction {
         let text = stripPoliteness(normalize(raw))
         if text.isEmpty { return .unknown(raw) }
+        if let reply = shortReply(text) { return reply }
         // Home before back: "กลับหน้าแรก" contains "กลับ".
         if GISVoiceLexicon.home.contains(where: { text == $0 || (index(of: $0, in: text) != nil && text.count <= $0.count + 8) }) { return .goHome }
         if GISVoiceLexicon.back.contains(where: { text == $0 || (index(of: $0, in: text) != nil && text.count <= $0.count + 6) }) { return .goBack }
@@ -593,6 +624,11 @@ enum GISVoiceText {
         "whichRow": ["Which item? Say “select first item”, “select second item” or its SKU", "รายการไหน? พูด “select first item”, “select second item” หรือบอก SKU", "どの商品ですか?「select first item」のように言うか SKU を言ってください", "选哪一个?请说“select first item”或说出 SKU", "Какой товар? Скажите «select first item» или SKU", "أي صنف؟ قل «select first item» أو رمز SKU"],
         "noRowToSelect": ["No item to select here. Open Inventory and search first, e.g. “inventory RG025”", "ไม่มีรายการให้เลือก เปิด Inventory และค้นหาก่อน เช่น “inventory RG025”", "選択できる商品がありません。まず「inventory RG025」で検索してください", "没有可选项。请先打开 Inventory 并搜索,例如“inventory RG025”", "Нечего выбирать. Сначала откройте Inventory и найдите, например «inventory RG025»", "لا يوجد صنف للاختيار. افتح Inventory وابحث أولاً"],
         "whichOne": ["Which one for “%@”?", "“%@” อันไหน?", "「%@」はどれですか?", "“%@”是哪一个?", "Какой вариант для «%@»?", "أي واحد لـ «%@»؟"],
+        "didYouMean": ["Did you mean “%@”?", "หมายถึง “%@” ใช่ไหม?", "「%@」のことですか?", "您是想说“%@”吗?", "Вы имели в виду «%@»?", "هل تقصد «%@»؟"],
+        "didYouMeanOne": ["Did you mean one of these?", "หมายถึงอันไหนใช่ไหม?", "どれのことですか?", "您是想说其中哪一个?", "Вы имели в виду что-то из этого?", "هل تقصد أحد هذه؟"],
+        "nothingToAnswer": ["Nothing is waiting for an answer", "ไม่มีคำถามที่รอคำตอบ", "回答待ちの質問はありません", "没有等待回答的问题", "Нет вопроса, ожидающего ответа", "لا يوجد سؤال ينتظر إجابة"],
+        "scrolled": ["Scrolled", "เลื่อนแล้ว", "スクロールしました", "已滚动", "Прокручено", "تم التمرير"],
+        "nothingToScroll": ["Nothing to scroll here", "หน้านี้ไม่มีอะไรให้เลื่อน", "スクロールできるものがありません", "此处没有可滚动内容", "Здесь нечего прокручивать", "لا يوجد ما يُمرَّر هنا"],
         "sketchNeedsItem": ["Opened Create your own. Add an item first (press catalog), then say sketch …", "เปิด Create your own แล้ว เพิ่มสินค้าก่อน (กด catalog) แล้วค่อยสั่ง sketch ได้", "Create your own を開きました。先に商品を追加してから sketch と言ってください。", "已打开 Create your own。请先添加商品,再说 sketch。", "Открыл Create your own. Сначала добавьте товар (catalog), затем скажите sketch.", "تم فتح Create your own. أضف منتجًا أولاً (catalog) ثم قل sketch."],
         "searchWhere": ["Search “%@” in which page?", "ค้นหา “%@” จากหน้าไหน?", "「%@」をどのページで検索しますか?", "在哪个页面搜索“%@”?", "Где искать «%@»?", "في أي صفحة تبحث عن «%@»؟"],
         "cancel": ["Cancel", "ยกเลิก", "キャンセル", "取消", "Отмена", "إلغاء"],

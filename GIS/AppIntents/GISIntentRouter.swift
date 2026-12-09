@@ -12,6 +12,7 @@ import UIKit
 struct GISAmbiguousTargets: Error {
     let names: [String]
     let pick: (Int) -> Void
+    var didYouMean = false   // nothing fit, but these names sound close: ask "did you mean …?"
 }
 
 enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
@@ -177,6 +178,38 @@ enum GISIntentRouter {
         guard inventory.mSelectedInventoryIndex.contains(path) != selected else { return }
         inventory.tableView(inventory.mMyInventoryTableView, didSelectRowAt: path)
         guard inventory.mSelectedInventoryIndex.contains(path) == selected else { throw GISIntentError.wrongPage }
+    }
+
+    /// Scrolls the page: the biggest scrollable list or scroll view that is on screen.
+    static func scrollPage(_ direction: GISScrollDirection) async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController, let top = nav.topViewController,
+              let window = scene.window else { throw GISIntentError.wrongPage }
+        var host: UIViewController = (top as? UITabBarController)?.selectedViewController ?? top
+        while let next = host.presentedViewController, !(next is UIAlertController) { host = next }
+        guard host.isViewLoaded else { throw GISIntentError.wrongPage }
+        var best: (view: UIScrollView, area: CGFloat)?
+        func visit(_ view: UIView) {
+            guard !view.isHidden, view.alpha > 0.01 else { return }
+            if let scroll = view as? UIScrollView, scroll.window === window, scroll.contentSize.height > scroll.bounds.height + 8 {
+                let area = scroll.bounds.width * scroll.bounds.height
+                if best == nil || area > best!.area { best = (scroll, area) }
+            }
+            view.subviews.forEach(visit)
+        }
+        visit(host.view)
+        guard let scroll = best?.view else { throw GISVoiceError.nothingToScroll }
+        let page = scroll.bounds.height * 0.8
+        let minY = -scroll.adjustedContentInset.top
+        let maxY = max(minY, scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom)
+        var y = scroll.contentOffset.y
+        switch direction {
+        case .down: y += page
+        case .up: y -= page
+        case .top: y = minY
+        case .bottom: y = maxY
+        }
+        scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: min(max(y, minY), maxY)), animated: true)
     }
 
     /// Ticks (or unticks) a row of the Inventory list: the one row, the n-th row, or the row with that stock id / SKU.
@@ -436,8 +469,19 @@ enum GISIntentRouter {
         // First pass: the name as it is on screen. Second pass (when nothing matched): the spoken words are part of the name, so
         // "create" finds "Create your own", "mix" finds "Mix & Match" and "born" finds "Born Sha".
         var partial = false
+        var fuzzy = false   // third pass: a word that is one or two letters off ("boon" for "born")
         let wantedWords = Set(wanted.split(separator: " ").map(String.init))
+        func near(_ a: String, _ b: String) -> Bool {
+            guard a.count >= 4, b.count >= 4 else { return false }
+            return GISVoiceCommandParser.editDistance(a, b) <= (max(a.count, b.count) >= 7 ? 2 : 1)
+        }
         func isMatch(_ names: [String]) -> Bool {
+            if fuzzy {
+                return wanted.count >= 4 && names.contains { name in
+                    let words = name.split(separator: " ").map(String.init)
+                    return wantedWords.allSatisfy { w in words.contains { near(w, $0) } }
+                }
+            }
             if !partial { return !wantedForms.isDisjoint(with: names) }
             return wanted.count >= 3 && names.contains { wantedWords.isSubset(of: Set($0.split(separator: " ").map(String.init))) }
         }
@@ -556,13 +600,25 @@ enum GISIntentRouter {
         var matches = collectMatches()
         // Page opening ("open catalog" looks for a tab of that name) stays exact; only press / select use the spoken words.
         if matches.isEmpty, !navigationOnly { partial = true; matches = collectMatches() }
+        if matches.isEmpty, !navigationOnly {
+            partial = false; fuzzy = true
+            matches = collectMatches()
+            if !matches.isEmpty {
+                var seen = Set<String>(); var picks: [Target] = []
+                for target in matches where seen.insert(title(target).lowercased()).inserted { picks.append(target) }
+                throw GISAmbiguousTargets(names: picks.prefix(4).map { title($0).capitalized }, pick: { index in
+                    guard picks.indices.contains(index) else { return }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { activateTarget(picks[index]) }
+                }, didYouMean: true)
+            }
+        }
         // Several rows / buttons fit the few words that were said ("born" -> Born Sha, Born Free): offer them to pick from.
         if partial, matches.count > 1 {
             let names = matches.map { title($0).capitalized }
             if Set(names).count > 1 || matches.count > 1 { throw GISAmbiguousTargets(names: Array(names.prefix(6)), pick: { index in
                 guard matches.indices.contains(index) else { return }
                 let chosen = matches[index]
-                DispatchQueue.main.async { activateTarget(chosen) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { activateTarget(chosen) }
             }) }
         }
         guard matches.count == 1, let target = matches.first else { throw GISIntentError.buttonNotUnique }

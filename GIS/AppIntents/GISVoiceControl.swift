@@ -20,8 +20,8 @@ private final class GISVoicePassthroughWindow: UIWindow {
 
 /// Things the voice control explains in its own words (six languages), not through an App Intents error.
 enum GISVoiceError: Error {
-    case addItemFirst, nothingToUndo, noVoiceSketch, cancelled, noRowToSelect, whichRow
-    var key: String { switch self { case .addItemFirst: return "addItemFirst"; case .nothingToUndo: return "nothingToUndo"; case .noVoiceSketch: return "noVoiceSketch"; case .cancelled: return ""; case .noRowToSelect: return "noRowToSelect"; case .whichRow: return "whichRow" } }
+    case addItemFirst, nothingToUndo, noVoiceSketch, cancelled, noRowToSelect, whichRow, nothingToScroll
+    var key: String { switch self { case .addItemFirst: return "addItemFirst"; case .nothingToUndo: return "nothingToUndo"; case .noVoiceSketch: return "noVoiceSketch"; case .cancelled: return ""; case .noRowToSelect: return "noRowToSelect"; case .whichRow: return "whichRow"; case .nothingToScroll: return "nothingToScroll" } }
 }
 
 @MainActor
@@ -387,7 +387,12 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             if !message.isEmpty { show(message) }
         } catch let several as GISAmbiguousTargets {
             // "select born" fits more than one row: ask which one.
-            if let index = await askChoice(GISVoiceText.text("whichOne", locale: spoken, sentence), names: several.names, locale: spoken) { several.pick(index) }
+            if several.didYouMean {
+                // Nothing fit, but a name is close ("boon" -> "Born Sha"): ask before doing anything.
+                if several.names.count == 1 {
+                    if await askYesNo(GISVoiceText.text("didYouMean", locale: spoken, several.names[0]), locale: spoken) { several.pick(0) }
+                } else if let index = await askChoice(GISVoiceText.text("didYouMeanOne", locale: spoken), names: several.names, locale: spoken) { several.pick(index) }
+            } else if let index = await askChoice(GISVoiceText.text("whichOne", locale: spoken, sentence), names: several.names, locale: spoken) { several.pick(index) }
         } catch let hint as GISVoiceError {
             if !hint.key.isEmpty { show(GISVoiceText.text(hint.key, locale: spoken)) }
         } catch let known as GISIntentError where Self.asksAgain(known) {
@@ -450,7 +455,12 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             try await GISIntentRouter.enterSearchText(name)
             return GISVoiceText.text("searching", locale: spoken, name)
         } catch GISIntentError.wrongPage {
-            // A phrase that matches nothing and has no search box to fill: never guess a page (no Customer question), ask again.
+            // No search box here: the phrase may name a button, tab or row on the page, or sound like one ("did you mean ...?").
+            do {
+                if try await GISIntentRouter.confirmVisibleButton(name) { return GISVoiceText.text("pressed", locale: spoken, name) }
+                return ""
+            } catch let several as GISAmbiguousTargets { throw several } catch {}
+            // Nothing fits: never guess a page (no Customer question), ask again.
             return GISVoiceText.text("unknown", locale: spoken, sentence)
         }
     }
@@ -463,33 +473,39 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         try await Task.sleep(nanoseconds: 1_000_000_000)
     }
 
-    /// A pop-up with one button per name; returns the index chosen, nil for Cancel.
-    private func askChoice(_ question: String, names: [String], locale spoken: String) async -> Int? {
+    /// The pop-up on screen and what answers it, so that "yes", "cancel" or "the second one" can be said as well as tapped.
+    private var activeAnswer: (alert: UIAlertController, resolve: (Int?) -> Void)?
+
+    /// A pop-up with one button per title (plus Cancel); returns the index chosen, nil for Cancel.
+    private func presentChoice(_ question: String, titles: [String], locale spoken: String) async -> Int? {
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
               var host = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController else { return nil }
         while let next = host.presentedViewController { host = next }
         return await withCheckedContinuation { continuation in
+            var finished = false
             let alert = UIAlertController(title: nil, message: question, preferredStyle: .alert)
-            for (index, name) in names.enumerated() {
-                alert.addAction(UIAlertAction(title: name, style: .default) { _ in continuation.resume(returning: index) })
+            let finish: (Int?) -> Void = { [weak self] index in
+                guard !finished else { return }
+                finished = true
+                self?.activeAnswer = nil
+                continuation.resume(returning: index)
             }
-            alert.addAction(UIAlertAction(title: GISVoiceText.text("cancel", locale: spoken), style: .cancel) { _ in continuation.resume(returning: nil) })
+            for (index, title) in titles.enumerated() {
+                alert.addAction(UIAlertAction(title: title, style: .default) { _ in finish(index) })
+            }
+            alert.addAction(UIAlertAction(title: GISVoiceText.text("cancel", locale: spoken), style: .cancel) { _ in finish(nil) })
+            activeAnswer = (alert, finish)
             host.present(alert, animated: true)
         }
     }
 
+    private func askChoice(_ question: String, names: [String], locale spoken: String) async -> Int? {
+        await presentChoice(question, titles: names, locale: spoken)
+    }
+
     /// A yes / no question as an alert on the page in front.
     private func askYesNo(_ question: String, locale spoken: String) async -> Bool {
-        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
-              var host = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController else { return false }
-        while let next = host.presentedViewController { host = next }
-        return await withCheckedContinuation { continuation in
-            // The long question goes in the message so it wraps instead of being cut off.
-            let alert = UIAlertController(title: nil, message: question, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: GISVoiceText.text("yes", locale: spoken), style: .default) { _ in continuation.resume(returning: true) })
-            alert.addAction(UIAlertAction(title: GISVoiceText.text("cancel", locale: spoken), style: .cancel) { _ in continuation.resume(returning: false) })
-            host.present(alert, animated: true)
-        }
+        await presentChoice(question, titles: [GISVoiceText.text("yes", locale: spoken)], locale: spoken) != nil
     }
 
     /// Sketch / concept commands need an item in "Create your own": take the user there and say what to do.
@@ -614,6 +630,24 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         case .clearSketch:
             try await GISIntentRouter.clearSketch()
             return GISVoiceText.text("sketchCleared", locale: spoken)
+        case .answer(let answer):
+            guard let waiting = activeAnswer else { return GISVoiceText.text("nothingToAnswer", locale: spoken) }
+            let actions = waiting.alert.actions
+            let choice: Int?
+            switch answer {
+            case .yes: choice = 0
+            case .no: choice = nil
+            case .pick(let n): choice = n >= 1 && n <= actions.count - 1 ? n - 1 : nil
+            }
+            waiting.alert.dismiss(animated: true)
+            waiting.resolve(choice)
+            return ""
+        case .scroll(let direction):
+            try await GISIntentRouter.scrollPage(direction)
+            return ""
+        case .help:
+            showHelp()
+            return ""
         case .selectItem(let ref, let selected):
             do {
                 try await GISIntentRouter.selectInventoryRow(ref, selected: selected)
