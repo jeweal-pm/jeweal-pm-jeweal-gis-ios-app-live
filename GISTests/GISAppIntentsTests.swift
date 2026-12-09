@@ -230,6 +230,30 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertEqual(parse("search ring"), .search("ring"))
     }
 
+    /// A recogniser writes spelled codes one piece at a time.
+    func testVoiceSpokenCodesAreJoined() {
+        let parse = GISVoiceCommandParser.parse
+        XCTAssertEqual(GISVoiceCommandParser.spokenCode("r g zero two five"), "RG025")
+        XCTAssertEqual(GISVoiceCommandParser.spokenCode("john a smith"), "john a smith")
+        XCTAssertEqual(GISVoiceCommandParser.spokenCode("ring 5"), "ring 5")
+        XCTAssertEqual(parse("search r g zero two five"), .search("RG025"))
+        XCTAssertEqual(parse("search a v e n dash r 1"), .search("AVEN-R1"))
+        XCTAssertEqual(parse("customer search r g 0 2 5"), .openSearch(.customer, "RG025"))
+        XCTAssertEqual(parse("customer mobile zero eight one two three four"), .openSearch(.customer, "081234"))
+        XCTAssertEqual(parse("inventory R G 0 2 5 R G D D dash 5 1"), .openSearch(.inventory, "RG025RGDD-51"))
+        XCTAssertEqual(parse("search born"), .search("born"))
+    }
+
+    func testVoiceHelpExistsForEveryPage() {
+        let pages: [GISVoiceHelp.Page] = [.home, .customer, .inventory, .itemSearch, .quickView, .pos, .catalog, .trace, .wishlist, .quotations, .design, .other]
+        for page in pages {
+            for locale in ["en-US", "th-TH", "ja-JP"] {
+                XCTAssertTrue(GISVoiceHelp.body(for: page, locale: locale).contains("•"))
+            }
+        }
+        XCTAssertTrue(GISVoiceHelp.body(for: .customer, locale: "en-US").contains("customer mobile"))
+    }
+
     /// SKUs and stock IDs carry hyphens and slashes; they must reach a search box exactly as spoken.
     func testVoiceSearchKeepsMarksInsideCodes() {
         let parse = GISVoiceCommandParser.parse

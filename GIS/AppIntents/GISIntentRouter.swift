@@ -359,7 +359,9 @@ enum GISIntentRouter {
         field.sendActions(for: .editingChanged)
     }
 
-    static func confirmVisibleButton(_ name: String) async throws {
+    /// Presses at once when it only moves around (returns true) or asks for confirmation first (returns false).
+    @discardableResult
+    static func confirmVisibleButton(_ name: String) async throws -> Bool {
         let scene = try await readySceneDelegate()
         guard let nav = scene.window?.rootViewController as? UINavigationController,
               let top = nav.topViewController else { throw GISIntentError.wrongPage }
@@ -378,6 +380,9 @@ enum GISIntentRouter {
         }
         let wanted = norm(name)
         guard !wanted.isEmpty else { throw GISIntentError.emptyText }
+        // Words people say differently from the screen ("checkout" for "CHECK OUT").
+        let aliasTable: [String: [String]] = ["checkout": ["check out"], "check out": ["checkout"], "add to cart": ["add to order"], "add to order": ["add to cart"]]
+        let wantedForms = Set([wanted] + (aliasTable[wanted] ?? []))
 
         // What can be pressed on the page: buttons (named by their title, accessibility label, connected action, or the label drawn
         // over them, as on the Home / More tiles), tab bar items and list rows (named by their text).
@@ -410,11 +415,11 @@ enum GISIntentRouter {
             var matches: [Target] = []
             if let table = view as? UITableView, table.window === window {
                 for indexPath in table.indexPathsForVisibleRows ?? [] {
-                    if let cell = table.cellForRow(at: indexPath), texts(in: cell.contentView).contains(wanted) { matches.append(.row(table, indexPath)) }
+                    if let cell = table.cellForRow(at: indexPath), !wantedForms.isDisjoint(with: texts(in: cell.contentView)) { matches.append(.row(table, indexPath)) }
                 }
             } else if let collection = view as? UICollectionView, collection.window === window {
                 for indexPath in collection.indexPathsForVisibleItems {
-                    if let cell = collection.cellForItem(at: indexPath), texts(in: cell.contentView).contains(wanted) { matches.append(.item(collection, indexPath)) }
+                    if let cell = collection.cellForItem(at: indexPath), !wantedForms.isDisjoint(with: texts(in: cell.contentView)) { matches.append(.item(collection, indexPath)) }
                 }
             }
             guard view.isUserInteractionEnabled else { return matches }
@@ -446,7 +451,7 @@ enum GISIntentRouter {
             ]
             for name in names { names += friendly[name] ?? [] }
             let center = button.convert(CGPoint(x: button.bounds.midX, y: button.bounds.midY), to: window)
-            guard names.contains(wanted), window.bounds.contains(center),
+            guard !wantedForms.isDisjoint(with: names), window.bounds.contains(center),
                   let hit = window.hitTest(center, with: nil), hit === button || hit.isDescendant(of: button) else { return matches }
             matches.append(.button(button))
             return matches
@@ -455,17 +460,27 @@ enum GISIntentRouter {
         // The tab bar belongs to the tab bar controller, not to the page inside it.
         if page === base, let tabs = (top as? UITabBarController) ?? base.tabBarController, !tabs.tabBar.isHidden {
             for (index, item) in (tabs.tabBar.items ?? []).enumerated() where item.isEnabled {
-                if item.title.map({ norm($0) }) == wanted { matches.append(.tab(tabs, index)) }
+                if let title = item.title.map({ norm($0) }), wantedForms.contains(title) { matches.append(.tab(tabs, index)) }
             }
         }
         guard matches.count == 1, let target = matches.first else { throw GISIntentError.buttonNotUnique }
-        let prompt = UIAlertController(title: "Press \(name)?", message: "Confirm this action in GIS.", preferredStyle: .alert)
-        prompt.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-        prompt.addAction(UIAlertAction(title: "Confirm", style: .default) { [weak page, weak window, weak nav] _ in
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                guard let page = page, let window = window, let nav = nav, nav.topViewController != nil,
-                      page.view.window === window, page.presentedViewController == nil else { return }
-                switch target {
+
+        // Moving around (tabs, tiles, steps, list rows) is done at once. Anything that can change data or take money asks first.
+        let menuNames = Set(GISVoiceLexicon.modules.flatMap { $0.1 }.filter { $0.unicodeScalars.allSatisfy { $0.isASCII } }.map { norm($0) })
+        let onMenuPage = Set(labels.map { $0.text }).intersection(menuNames).count >= 6      // Home, POS More: every button is a page tile
+        let navigationNames: Set<String> = ["next", "next step", "forward", "concept", "sketch", "picture", "engraving", "summary", "my inventory", "all", "layby",
+                                            "installments", "history", "preview", "reserve list", "customer", "catalog", "inventory", "more", "search", "reset",
+                                            "most wishlist", "quotations", "create your own", "mix match", "custom order", "repair"]
+        let movesOnly: Bool
+        switch target {
+        case .tab, .row, .item: movesOnly = true
+        case .button: movesOnly = onMenuPage || !navigationNames.isDisjoint(with: wantedForms)
+        }
+
+        let activate: () -> Void = { [weak page, weak window, weak nav] in
+            guard let page = page, let window = window, let nav = nav, nav.topViewController != nil,
+                  page.view.window === window, page.presentedViewController == nil else { return }
+            switch target {
                 case .button(let button):
                     guard button.window === window, button.isEnabled, !button.isHidden else { return }
                     let point = button.convert(CGPoint(x: button.bounds.midX, y: button.bounds.midY), to: window)
@@ -483,9 +498,16 @@ enum GISIntentRouter {
                     collection.selectItem(at: indexPath, animated: false, scrollPosition: [])
                     collection.delegate?.collectionView?(collection, didSelectItemAt: indexPath)
                 }
-            }
+        }
+        if movesOnly { activate(); return true }
+
+        let prompt = UIAlertController(title: "Press \(name)?", message: "Confirm this action in GIS.", preferredStyle: .alert)
+        prompt.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        prompt.addAction(UIAlertAction(title: "Confirm", style: .default) { _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { activate() }
         })
         page.present(prompt, animated: true)
+        return false
     }
 
     /// Types into the one visible text field whose placeholder / accessibility label matches `name` (any page).

@@ -595,3 +595,18 @@ struct GISAppShortcuts: AppShortcutsProvider {
                     shortTitle: "POS Tool", systemImageName: "cart")
     }
 }
+
+/// For the Shortcuts app: assign it to the Action Button or Back Tap to open GIS and start listening at once.
+@available(iOS 16.0, *)
+struct GISStartVoiceControlIntent: GISForegroundIntent {
+    static var title: LocalizedStringResource = "Start Voice Control"
+    static var description = IntentDescription("Open GIS and start listening for a command, without saying the app name.")
+
+    init() {}
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        GISVoiceControl.shared.startFromShortcut()
+        return .result()
+    }
+}

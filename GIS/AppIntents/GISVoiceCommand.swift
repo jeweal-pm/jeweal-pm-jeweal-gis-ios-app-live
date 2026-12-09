@@ -207,12 +207,57 @@ enum GISVoiceCommandParser {
         while let shorter = dropLead(rest) { rest = shorter }
         // "customer search" or "customer mobile no" with nothing after it is just the page.
         guard !rest.isEmpty else { return .open(page.target) }
-        var query = recase(rest, raw)
+        var query = spokenCode(recase(rest, raw))
         // A spoken phone number comes as groups of digits ("081 234 5678").
         if query.range(of: "^[0-9 +\\-]+$", options: .regularExpression) != nil {
             query = query.replacingOccurrences(of: "[ \\-]", with: "", options: .regularExpression)
         }
         return .openSearch(page.target, query)
+    }
+
+    private static let spokenDigits: [String: String] = [
+        "zero": "0", "oh": "0", "one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9",
+        "ศูนย์": "0", "หนึ่ง": "1", "สอง": "2", "สาม": "3", "สี่": "4", "ห้า": "5", "หก": "6", "เจ็ด": "7", "แปด": "8", "เก้า": "9"
+    ]
+    private static let spokenMarks: [String: String] = ["dash": "-", "hyphen": "-", "minus": "-", "slash": "/", "dot": ".", "point": "."]
+
+    /// A code a recogniser writes one piece at a time: "r g zero two five" -> "RG025", "a v e n dash r 1" -> "AVEN-R1", "081 234 5678" -> "0812345678".
+    /// Only runs of two or more pieces (single letters, digits, digit words, marks) are joined; ordinary words are left alone.
+    static func spokenCode(_ query: String) -> String {
+        enum Piece { case code(String, String), mark(String), word(String) }   // code: joined form, as spoken
+        let pieces: [Piece] = query.split(separator: " ").map(String.init).map { token in
+            let lower = token.lowercased()
+            if let digit = spokenDigits[lower] { return .code(digit, token) }
+            if let mark = spokenMarks[lower] { return .mark(mark) }
+            if token.count == 1, let c = token.first, c.isASCII, c.isLetter { return .code(token.uppercased(), token) }
+            if token.range(of: "^[0-9]+$", options: .regularExpression) != nil { return .code(token, token) }
+            return .word(token)
+        }
+        var out: [String] = []
+        var run: [Piece] = []
+        func raw(_ piece: Piece) -> String {
+            switch piece { case .code(let c, _): return c; case .mark(let m): return m; case .word(let w): return w }
+        }
+        func flush() {
+            // A run needs at least two pieces and must start and end with a letter or digit, not a mark.
+            var trimmedStart = 0, trimmedEnd = run.count
+            while trimmedStart < trimmedEnd, case .mark = run[trimmedStart] { out.append(raw(run[trimmedStart])); trimmedStart += 1 }
+            var tail: [String] = []
+            while trimmedEnd > trimmedStart, case .mark = run[trimmedEnd - 1] { tail.insert(raw(run[trimmedEnd - 1]), at: 0); trimmedEnd -= 1 }
+            let core = Array(run[trimmedStart..<trimmedEnd])
+            if core.count >= 2 { out.append(core.map(raw).joined()) }
+            else { out.append(contentsOf: core.map { if case .code(_, let spoken) = $0 { return spoken } else { return raw($0) } }) }
+            out.append(contentsOf: tail)
+            run = []
+        }
+        for piece in pieces {
+            switch piece {
+            case .word(let w): flush(); out.append(w)
+            default: run.append(piece)
+            }
+        }
+        flush()
+        return out.joined(separator: " ")
     }
 
     static func parse(_ raw: String) -> GISVoiceAction {
@@ -257,13 +302,58 @@ enum GISVoiceCommandParser {
             if let module = findModule(text), findModule(arg) == nil || arg.isEmpty { return .open(module) }
             // "search customer born": the page name comes after the verb.
             if let compound = leadingPageSearch(arg, raw: raw) { return compound }
-            return arg.isEmpty ? .unknown(raw) : .search(recase(arg, raw))
+            return arg.isEmpty ? .unknown(raw) : .search(spokenCode(recase(arg, raw)))
         case "sketch":
             // "open sketch design" is a section; "sketch a gold ring..." is a drawing.
             return arg.isEmpty || arg == "design" ? .openSection(.sketch) : .sketch(recase(arg, raw))
         default:
             return .unknown(raw)
         }
+    }
+}
+
+
+/// What to say on each page: the list shown by the "?" button of the microphone panel.
+enum GISVoiceHelp {
+    enum Page { case home, customer, inventory, itemSearch, quickView, pos, catalog, trace, wishlist, quotations, design, other }
+
+    static func title(locale: String) -> String {
+        switch String(locale.prefix(2)) {
+        case "th": return "พูดอะไรได้บ้าง"
+        case "ja": return "話せること"
+        case "zh": return "可以说什么"
+        case "ru": return "Что можно сказать"
+        case "ar": return "ماذا يمكنني أن أقول"
+        default: return "What can I say?"
+        }
+    }
+
+    static func body(for page: Page, locale: String) -> String {
+        let thai = locale.hasPrefix("th")
+        let anywhere = thai
+            ? ["เปิด POS  ·  custom order  ·  ลูกค้า (พูดชื่อหน้าก็เปิดได้)", "กลับหน้าแรก  ·  ย้อนกลับ", "ลูกค้า ค้นหา born  ·  inventory RG025", "ค้นหา <ข้อความ>  ·  พิมพ์ note urgent order  ·  กด <ชื่อปุ่ม>"]
+            : ["POS  ·  custom order  ·  customer (a page name opens it)", "back home  ·  back", "customer search born  ·  inventory RG025", "search <text>  ·  type note urgent order  ·  press <button name>"]
+        let here: [String]
+        switch page {
+        case .home: here = thai ? ["เปิด POS / quick view / inventory / diamond / catalog / item search / stock take / customer / trace", "customer mobile 081 234 5678"] : ["POS / quick view / inventory / diamond / catalog / item search / stock take / customer / trace", "customer mobile 081 234 5678"]
+        case .customer: here = thai ? ["ค้นหา born  ·  customer mobile 081 234 5678", "กด walk-in-customer"] : ["search born  ·  customer mobile 081 234 5678", "press walk-in-customer"]
+        case .inventory: here = thai ? ["ค้นหา RG025RGDD-51", "กด summary  ·  กด my inventory", "กด preview  ·  กด reserve list"] : ["search RG025RGDD-51", "press summary  ·  press my inventory", "press preview  ·  press reserve list"]
+        case .itemSearch: here = thai ? ["ค้นหา RG02518KRDM-51 (Stock ID)", "กด reserve list  ·  กด customer"] : ["search RG02518KRDM-51 (a stock ID)", "press reserve list  ·  press customer"]
+        case .quickView: here = thai ? ["ค้นหา AVEN-R1 (SKU หรือ Stock ID)"] : ["search AVEN-R1 (a SKU or stock ID)"]
+        case .pos: here = thai ? ["พิมพ์ note urgent order", "กด park  ·  กด check out", "กด catalog  ·  กด inventory  ·  กด customer  ·  กด more", "ค้นหา AVEN-R1"] : ["type note urgent order", "press park  ·  press check out", "press catalog  ·  press inventory  ·  press customer  ·  press more", "search AVEN-R1"]
+        case .catalog: here = thai ? ["กด walk-in-customer (เลือกลูกค้าก่อน)", "ค้นหา ring"] : ["press walk-in-customer (choose the customer first)", "search ring"]
+        case .trace: here = thai ? ["ค้นหา <Stock ID>", "กด scan now"] : ["search <stock ID>", "press scan now"]
+        case .wishlist: here = thai ? ["ค้นหา <SKU>", "กด most wishlist"] : ["search <SKU>", "press most wishlist"]
+        case .quotations: here = thai ? ["ค้นหา <เลขที่ใบ / ลูกค้า>", "กด all  ·  กด repair"] : ["search <invoice / customer>", "press all  ·  press repair"]
+        case .design: here = thai ? ["sketch a gold ring with three round blue diamonds", "พิมพ์ concept Platinum solitaire ring", "เปิด concept  ·  เปิด sketch  ·  เปิด picture  ·  เปิด engraving", "กด next  ·  กด back"] : ["sketch a gold ring with three round blue diamonds", "enter design text concept Platinum solitaire ring", "open concept  ·  open sketch  ·  open picture  ·  open engraving", "press next  ·  press back"]
+        case .other: here = []
+        }
+        // This page first: the list scrolls, and the first lines are what is read.
+        var lines: [String] = []
+        if !here.isEmpty { lines += [thai ? "หน้านี้:" : "On this page:"] + here.map { "• " + $0 } + [""] }
+        lines += [thai ? "ที่ไหนก็ได้ (พูดสั้นๆ ไม่ต้องมี Siri หรือชื่อแอป):" : "Anywhere (short, no Siri, no app name):"]
+        lines += anywhere.map { "• " + $0 }
+        return lines.joined(separator: "\n")
     }
 }
 
@@ -275,6 +365,7 @@ enum GISVoiceText {
         "home": ["Back to Home", "กลับหน้าแรก", "ホームに戻ります", "返回主页", "Возврат на главную", "العودة إلى الصفحة الرئيسية"],
         "back": ["Going back", "ย้อนกลับ", "戻ります", "返回上一页", "Назад", "رجوع"],
         "typed": ["Typed it. Please review it.", "พิมพ์แล้ว กรุณาตรวจสอบ", "入力しました。確認してください。", "已输入,请检查。", "Введено. Проверьте.", "تمت الكتابة. يرجى المراجعة."],
+        "pressed": ["Pressed “%@”", "กด “%@” แล้ว", "「%@」を押しました", "已按“%@”", "Нажато: «%@»", "تم الضغط على «%@»"],
         "searching": ["Searching for “%@”", "กำลังค้นหา “%@”", "「%@」を検索しています", "正在搜索“%@”", "Ищу «%@»", "جارٍ البحث عن «%@»"],
         "designDone": ["Done. Please review it.", "เรียบร้อย กรุณาตรวจสอบ", "完了しました。確認してください。", "完成,请检查。", "Готово. Проверьте.", "تم. يرجى المراجعة."],
         "unknown": ["I did not understand: “%@”", "ไม่เข้าใจคำสั่ง: “%@”", "理解できませんでした:「%@」", "没听懂:“%@”", "Не понял: «%@»", "لم أفهم: «%@»"],

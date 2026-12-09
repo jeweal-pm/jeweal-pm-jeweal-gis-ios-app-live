@@ -26,6 +26,7 @@ final class GISVoiceControl: NSObject {
     private let button = UIButton(type: .custom)
     private let panel = VoicePanelView()
     private let toast = UILabel()
+    private let helpButton = UIButton(type: .system)
     private var dictation: VoiceDictation?
     private var heard = ""
     private var timer: Timer?
@@ -99,8 +100,21 @@ final class GISVoiceControl: NSObject {
         toast.clipsToBounds = true
         toast.isHidden = true
 
+        helpButton.translatesAutoresizingMaskIntoConstraints = false
+        helpButton.setImage(UIImage(systemName: "questionmark.circle.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 26, weight: .regular)), for: .normal)
+        helpButton.tintColor = teal
+        helpButton.backgroundColor = .white
+        helpButton.layer.cornerRadius = 18
+        helpButton.layer.shadowColor = UIColor.black.cgColor
+        helpButton.layer.shadowOpacity = 0.2
+        helpButton.layer.shadowRadius = 4
+        helpButton.layer.shadowOffset = CGSize(width: 0, height: 2)
+        helpButton.accessibilityLabel = "What can I say?"
+        helpButton.addAction(UIAction { [weak self] _ in self?.showHelp() }, for: .touchUpInside)
+        helpButton.isHidden = true
+
         let view = root.view!
-        [button, panel, toast].forEach(view.addSubview)
+        [button, panel, toast, helpButton].forEach(view.addSubview)
         buttonLeading = button.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 4)
         buttonTop = button.topAnchor.constraint(equalTo: view.topAnchor, constant: 400)
         buttonLeading.isActive = true
@@ -111,6 +125,10 @@ final class GISVoiceControl: NSObject {
             panel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
             panel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
             panel.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8),
+            helpButton.widthAnchor.constraint(equalToConstant: 36),
+            helpButton.heightAnchor.constraint(equalToConstant: 36),
+            helpButton.trailingAnchor.constraint(equalTo: panel.trailingAnchor),
+            helpButton.bottomAnchor.constraint(equalTo: panel.topAnchor, constant: -8),
             toast.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             toast.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -170),
             toast.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -48)
@@ -180,6 +198,7 @@ final class GISVoiceControl: NSObject {
         panel.reset()
         panel.select(locale: locale)
         panel.isHidden = false
+        helpButton.isHidden = false
         button.isHidden = true
         beginDictation()
     }
@@ -222,6 +241,7 @@ final class GISVoiceControl: NSObject {
         silenceTimer?.invalidate(); silenceTimer = nil
         dictation?.stop(); dictation = nil
         panel.isHidden = true; panel.wave.reset()
+        helpButton.isHidden = true
         button.isHidden = !signedIn()
     }
 
@@ -231,6 +251,43 @@ final class GISVoiceControl: NSObject {
         cancelListening()
         guard !text.isEmpty else { show(GISVoiceText.text("heardNothing", locale: spoken)); return }
         Task { await execute(text, locale: spoken) }
+    }
+
+    /// The "?" button: what can be said, for the page that is open.
+    private func showHelp() {
+        let spoken = panel.localeIdentifier
+        cancelListening()
+        let top = window?.windowScene?.windows.compactMap({ $0.rootViewController as? UINavigationController }).first?.topViewController
+        let page = Self.helpPage(for: (top as? UITabBarController)?.selectedViewController ?? top)
+        let alert = UIAlertController(title: GISVoiceHelp.title(locale: spoken), message: GISVoiceHelp.body(for: page, locale: spoken), preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        window?.rootViewController?.present(alert, animated: true)
+    }
+
+    private static func helpPage(for vc: UIViewController?) -> GISVoiceHelp.Page {
+        switch vc {
+        case is HomePage: return .home
+        case is PosCustomerSearch: return .customer
+        case is InventoryPage: return .inventory
+        case is ItemSearchPage: return .itemSearch
+        case is QuickView, is QuickViewSearch: return .quickView
+        case is POSCatalog: return .catalog
+        case is Track: return .trace
+        case is WishlistSearch: return .wishlist
+        case is Quotations: return .quotations
+        case is CustomDesign: return .design
+        default: return vc?.navigationController?.tabBarController != nil || vc is POSTabBarController ? .pos : .other
+        }
+    }
+
+    /// Started from the Shortcuts app (Action Button / Back Tap): waits for the app to be on screen and signed in, then listens.
+    func startFromShortcut() {
+        Task { @MainActor in
+            for _ in 0..<12 {
+                if window != nil, signedIn(), panel.isHidden { start(); return }
+                try? await Task.sleep(nanoseconds: 500_000_000)
+            }
+        }
     }
 
     // MARK: running a command
@@ -308,9 +365,9 @@ final class GISVoiceControl: NSObject {
             try await GISIntentRouter.navigate("goBack")
             return GISVoiceText.text("back", locale: spoken)
         case .press(let name):
-            // The router asks for confirmation on screen before the button is pressed.
-            try await GISIntentRouter.confirmVisibleButton(name)
-            return ""
+            // Moving around is pressed at once; a button that can change data asks for confirmation on screen first.
+            let pressed = try await GISIntentRouter.confirmVisibleButton(name)
+            return pressed ? GISVoiceText.text("pressed", locale: spoken, name) : ""
         case .typeIn(let spokenText):
             // "note urgent order": try the first word, then the first two or three, as the field's name.
             let words = spokenText.split(separator: " ").map(String.init)
