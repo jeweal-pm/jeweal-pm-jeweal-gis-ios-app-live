@@ -248,7 +248,19 @@ enum GISIntentRouter {
                 return norm(row["stock_id"]) == wanted || norm(row["SKU"]) == wanted
             }
             guard !hits.isEmpty else { throw GISVoiceError.noRowToSelect }
-            guard hits.count == 1 else { throw GISVoiceError.whichRow }   // several rows share the SKU: say "first" ...
+            if hits.count > 1 {
+                // Several stock rows share this SKU ("select RG050"): all of them, or one stock id, to choose from.
+                let ids = hits.map { i in "\((inventory.mInventoryData[i] as? NSDictionary)?["stock_id"] ?? "")" }
+                func tick(_ rows: [Int]) {
+                    for row in rows {
+                        let path = IndexPath(row: row, section: 0)
+                        if inventory.mSelectedInventoryIndex.contains(path) != selected { inventory.tableView(inventory.mMyInventoryTableView, didSelectRowAt: path) }
+                    }
+                }
+                throw GISAmbiguousTargets(names: ["All \(hits.count)"] + ids.prefix(5).map { String($0) }, pick: { choice in
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { tick(choice == 0 ? hits : [hits[choice - 1]]) }
+                })
+            }
             index = hits[0]
         }
         let path = IndexPath(row: index, section: 0)
@@ -628,7 +640,7 @@ enum GISIntentRouter {
         let onMenuPage = Set(labels.map { $0.text }).intersection(menuNames).count >= 6      // Home, POS More: every button is a page tile
         let navigationNames: Set<String> = ["next", "next step", "forward", "concept", "sketch", "picture", "engraving", "summary", "my inventory", "all", "layby",
                                             "installments", "history", "preview", "reserve list", "customer", "catalog", "inventory", "more", "search", "reset",
-                                            "most wishlist", "quotations", "create your own", "mix match", "custom order", "repair"]
+                                            "most wishlist", "quotations", "create your own", "mix match", "custom order", "repair", "share", "reserve"]
         let movesOnly: Bool
         switch target {
         case .tab, .row, .item: movesOnly = true

@@ -576,9 +576,11 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         case .press(let name):
             // "press / pass RG025": on the Inventory list a stock id or SKU ticks that item.
             let code = GISVoiceCommandParser.spokenCode(name)
-            if code.rangeOfCharacter(from: .decimalDigits) != nil, !code.contains(" "),
-               (try? await GISIntentRouter.selectInventoryRow(.code(code), selected: true)) != nil {
-                return GISVoiceText.text("itemSelected", locale: spoken)
+            if code.rangeOfCharacter(from: .decimalDigits) != nil, !code.contains(" ") {
+                do {
+                    try await GISIntentRouter.selectInventoryRow(.code(code), selected: true)
+                    return GISVoiceText.text("itemSelected", locale: spoken)
+                } catch let several as GISAmbiguousTargets { throw several } catch {}
             }
             // Moving around is pressed at once; a button that can change data asks for confirmation on screen first.
             let pressed = try await GISIntentRouter.confirmVisibleButton(name)
