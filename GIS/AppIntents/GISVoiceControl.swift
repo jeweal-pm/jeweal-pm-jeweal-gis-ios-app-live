@@ -133,7 +133,10 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         mic.layer.shadowRadius = 6
         mic.layer.shadowOffset = CGSize(width: 0, height: 2)
         mic.tintColor = teal
-        mic.setImage(UIImage(systemName: "mic.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold)), for: .normal)
+        // The GIS microphone (a G with a diamond, drawn as a microphone), in its own colours.
+        mic.setImage(UIImage(named: "GISMicIcon")?.withRenderingMode(.alwaysOriginal) ?? UIImage(systemName: "mic.fill"), for: .normal)
+        mic.imageView?.contentMode = .scaleAspectFit
+        mic.imageEdgeInsets = UIEdgeInsets(top: 8, left: 8, bottom: 8, right: 8)
         mic.accessibilityLabel = "Voice control"
         mic.addAction(UIAction { [weak self] _ in self?.start() }, for: .touchUpInside)
         mic.isHidden = true
