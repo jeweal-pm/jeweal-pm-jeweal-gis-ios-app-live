@@ -36,6 +36,8 @@ final class GISVoiceControl: NSObject {
     private var dictation: VoiceDictation?
     private let mic = UIButton(type: .custom)          // the round mic that slides out of the right edge
     private var micTrailing: NSLayoutConstraint!
+    private var micOut = false                        // the round mic is slid out of the edge
+    private var micToken = 0                           // a newer slide cancels an older timed tuck-away
     private var introShown = false                     // once per launch: show the mic, then tuck it away
     private var heard = ""
     private var timer: Timer?
@@ -137,6 +139,7 @@ final class GISVoiceControl: NSObject {
         mic.setImage(UIImage(systemName: "mic.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold)), for: .normal)
         mic.accessibilityLabel = "Voice control"
         mic.addAction(UIAction { [weak self] _ in self?.start() }, for: .touchUpInside)
+        mic.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(dragMic(_:))))
         mic.isHidden = true
 
         let view = root.view!
@@ -178,36 +181,53 @@ final class GISVoiceControl: NSObject {
     // MARK: edge swipe
 
     @objc private func edgeSwipe(_ gesture: UIScreenEdgePanGestureRecognizer) {
-        guard gesture.state == .ended || gesture.state == .changed, let view = window?.rootViewController?.view else { return }
-        // Pulled in far enough from the right edge: start listening once.
-        if -gesture.translation(in: view).x > 40 {
+        guard let view = window?.rootViewController?.view, !micOut, panel.isHidden else { return }
+        // Pulled in far enough from the right edge: the mic slides out. Nothing starts until the mic is pressed.
+        if gesture.state == .changed, -gesture.translation(in: view).x > 40 {
             gesture.isEnabled = false
             gesture.isEnabled = true
-            // The mic comes out of the edge, then listening starts.
             slideMic(out: true)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.start() }
         }
     }
 
-    /// Slides the round mic out of (or back into) the right screen edge.
+    /// Drag the mic back towards the edge (or swipe it right) to tuck it away without starting anything.
+    @objc private func dragMic(_ gesture: UIPanGestureRecognizer) {
+        guard let view = window?.rootViewController?.view else { return }
+        let dx = max(0, gesture.translation(in: view).x)
+        switch gesture.state {
+        case .changed:
+            micTrailing.constant = -12 + dx
+            view.layoutIfNeeded()
+        case .ended, .cancelled:
+            if dx > 30 || gesture.velocity(in: view).x > 400 { slideMic(out: false) } else { slideMic(out: true) }
+        default: break
+        }
+    }
+
+    /// Slides the round mic out of (or back into) the right screen edge; it always moves, never jumps.
     private func slideMic(out: Bool) {
         guard let view = window?.rootViewController?.view else { return }
-        if out { mic.isHidden = false }
+        micToken += 1
+        micOut = out
+        mic.isHidden = false
+        view.layoutIfNeeded()   // settle the starting position first so the move below is animated
         micTrailing.constant = out ? -12 : 50
-        UIView.animate(withDuration: 0.3, delay: 0, options: .curveEaseOut, animations: { view.layoutIfNeeded() }) { [weak self] _ in
-            if !out { self?.mic.isHidden = true }
-        }
+        UIView.animate(withDuration: 0.35, delay: 0, options: .curveEaseInOut) { view.layoutIfNeeded() }
     }
 
     private func refreshVisibility() {
         let show = signedIn()
         button.isHidden = !show || !panel.isHidden
-        if show && !introShown {
-            // First time after signing in this launch: show where the mic is, then tuck it away.
+        if !show {
+            introShown = false   // signed out: show the mic again at the next sign in
+            if micOut { slideMic(out: false) }
+        } else if !introShown {
+            // Every time somebody signs in: the mic slides out to show where it is, then slides back.
             introShown = true
             slideMic(out: true)
+            let token = micToken
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
-                guard let self, self.panel.isHidden else { return }
+                guard let self, self.micToken == token, self.panel.isHidden else { return }
                 self.slideMic(out: false)
             }
         }
@@ -225,8 +245,10 @@ final class GISVoiceControl: NSObject {
         panel.isHidden = false
         helpButton.isHidden = false
         button.isHidden = true
-        mic.isHidden = true
+        micToken += 1
+        micOut = false
         micTrailing.constant = 50
+        mic.isHidden = true
         beginDictation()
     }
 
