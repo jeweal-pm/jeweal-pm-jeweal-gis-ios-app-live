@@ -385,6 +385,9 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         do {
             let message = try await run(GISVoiceCommandParser.parse(sentence), sentence: sentence, locale: spoken)
             if !message.isEmpty { show(message) }
+        } catch let several as GISAmbiguousTargets {
+            // "select born" fits more than one row: ask which one.
+            if let index = await askChoice(GISVoiceText.text("whichOne", locale: spoken, sentence), names: several.names, locale: spoken) { several.pick(index) }
         } catch let hint as GISVoiceError {
             if !hint.key.isEmpty { show(GISVoiceText.text(hint.key, locale: spoken)) }
         } catch let known as GISIntentError where Self.asksAgain(known) {
@@ -458,6 +461,21 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         if await GISIntentRouter.isOnImportantPage(), !(await askYesNo(GISVoiceText.text("leaveHome", locale: spoken), locale: spoken)) { throw GISVoiceError.cancelled }
         try await GISIntentRouter.navigate("goHome")
         try await Task.sleep(nanoseconds: 1_000_000_000)
+    }
+
+    /// A pop-up with one button per name; returns the index chosen, nil for Cancel.
+    private func askChoice(_ question: String, names: [String], locale spoken: String) async -> Int? {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
+              var host = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController else { return nil }
+        while let next = host.presentedViewController { host = next }
+        return await withCheckedContinuation { continuation in
+            let alert = UIAlertController(title: nil, message: question, preferredStyle: .alert)
+            for (index, name) in names.enumerated() {
+                alert.addAction(UIAlertAction(title: name, style: .default) { _ in continuation.resume(returning: index) })
+            }
+            alert.addAction(UIAlertAction(title: GISVoiceText.text("cancel", locale: spoken), style: .cancel) { _ in continuation.resume(returning: nil) })
+            host.present(alert, animated: true)
+        }
     }
 
     /// A yes / no question as an alert on the page in front.

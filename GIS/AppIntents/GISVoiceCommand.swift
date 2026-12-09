@@ -388,7 +388,19 @@ enum GISVoiceCommandParser {
         if code.isEmpty { return nil }
         // A code with digits is a stock id / SKU; a plain name ("select next", "select summary") is a button to press.
         if code.rangeOfCharacter(from: .decimalDigits) != nil { return .selectItem(.code(code), selected) }
-        return selected ? .press(core.joined(separator: " ")) : nil
+        return selected ? .press(core.allSatisfy({ $0.count == 1 }) && core.count >= 2 ? core.joined() : core.joined(separator: " ")) : nil
+    }
+
+    private static let jewelryTypes = ["ring", "rings", "bracelet", "bangle", "pendant", "necklace", "brooch", "earring", "earrings", "cufflink", "cufflinks"]
+    static func mentionsJewelry(_ text: String) -> Bool {
+        text.split(separator: " ").contains { jewelryTypes.contains(String($0)) }
+    }
+
+    /// The sentence without its drawing verb ("make me a gold ring ..." -> "a gold ring ...").
+    static func drawingText(_ text: String) -> String {
+        text.replacingOccurrences(of: "^(?:(?:i want|i would like|i need)(?: to)?\\s+)?(?:draw|sketch|create|make|write|design|paint|build|give|show)(?: me)?\\s+", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "\\s+for me$", with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
     }
 
     static func homeAction(_ text: String) -> GISVoiceAction? {
@@ -460,6 +472,12 @@ enum GISVoiceCommandParser {
         // "customer search born", "customer mobile 0812345678", "inventory RG025": a page name, then what to look for.
         if let compound = leadingPageSearch(text, raw: raw) { return compound }
 
+        // "draw / create / make / write / sketch a ring with 3 diamonds": a jewelry piece in the sentence is a drawing, even when it
+        // says "diamonds" (a page name) - unless the user said open / press / search or named a design step (concept, engraving).
+        if mentionsJewelry(text), firstOf(text, GISVoiceLexicon.open + GISVoiceLexicon.press + GISVoiceLexicon.search) == nil, findSection(text) == nil {
+            return .sketch(recase(drawingText(text), raw))
+        }
+
         // Sketch / open / press / type / search: the one said first wins.
         let verbs: [(String, (start: Int, length: Int))] = [
             ("sketch", GISVoiceLexicon.sketch), ("open", GISVoiceLexicon.open), ("press", GISVoiceLexicon.press),
@@ -480,7 +498,10 @@ enum GISVoiceCommandParser {
             if let near = fuzzyModule(arg) { return .open(near) }
             return .unknown(raw)
         case "press":
-            let name = stripFillers(arg)
+            var name = stripFillers(arg)
+            // "b o r n" -> "born": single spoken letters make one word.
+            let parts = name.split(separator: " ").map(String.init)
+            if parts.count >= 2, parts.allSatisfy({ $0.count == 1 && $0.first?.isLetter == true }) { name = parts.joined() }
             return name.isEmpty ? .unknown(raw) : .press(name)
         case "type":
             if let section = findSection(arg), section.section == .concept || section.section == .engraving, section.position <= 14 {
@@ -571,6 +592,7 @@ enum GISVoiceText {
         "itemDeselected": ["Item unselected", "ยกเลิกการเลือกแล้ว", "選択を解除しました", "已取消选择", "Выбор снят", "تم إلغاء الاختيار"],
         "whichRow": ["Which item? Say “select first item”, “select second item” or its SKU", "รายการไหน? พูด “select first item”, “select second item” หรือบอก SKU", "どの商品ですか?「select first item」のように言うか SKU を言ってください", "选哪一个?请说“select first item”或说出 SKU", "Какой товар? Скажите «select first item» или SKU", "أي صنف؟ قل «select first item» أو رمز SKU"],
         "noRowToSelect": ["No item to select here. Open Inventory and search first, e.g. “inventory RG025”", "ไม่มีรายการให้เลือก เปิด Inventory และค้นหาก่อน เช่น “inventory RG025”", "選択できる商品がありません。まず「inventory RG025」で検索してください", "没有可选项。请先打开 Inventory 并搜索,例如“inventory RG025”", "Нечего выбирать. Сначала откройте Inventory и найдите, например «inventory RG025»", "لا يوجد صنف للاختيار. افتح Inventory وابحث أولاً"],
+        "whichOne": ["Which one for “%@”?", "“%@” อันไหน?", "「%@」はどれですか?", "“%@”是哪一个?", "Какой вариант для «%@»?", "أي واحد لـ «%@»؟"],
         "sketchNeedsItem": ["Opened Create your own. Add an item first (press catalog), then say sketch …", "เปิด Create your own แล้ว เพิ่มสินค้าก่อน (กด catalog) แล้วค่อยสั่ง sketch ได้", "Create your own を開きました。先に商品を追加してから sketch と言ってください。", "已打开 Create your own。请先添加商品,再说 sketch。", "Открыл Create your own. Сначала добавьте товар (catalog), затем скажите sketch.", "تم فتح Create your own. أضف منتجًا أولاً (catalog) ثم قل sketch."],
         "searchWhere": ["Search “%@” in which page?", "ค้นหา “%@” จากหน้าไหน?", "「%@」をどのページで検索しますか?", "在哪个页面搜索“%@”?", "Где искать «%@»?", "في أي صفحة تبحث عن «%@»؟"],
         "cancel": ["Cancel", "ยกเลิก", "キャンセル", "取消", "Отмена", "إلغاء"],
