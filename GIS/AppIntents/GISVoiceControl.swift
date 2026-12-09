@@ -210,22 +210,48 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     @objc private func edgeSwipe(_ gesture: UIPanGestureRecognizer) {
         guard let view = window?.rootViewController?.view, panel.isHidden, signedIn() else { return }
         let travel: CGFloat = 62   // from hidden (+50) to fully out (-12)
-        let pulled = min(max(-gesture.translation(in: gesture.view).x, 0), travel)
+        // Counted from where the finger touched down (not from where the pan began after its small slop), so it matches what the finger did.
+        let moved = ((gesture as? EdgePan)?.startX ?? 0) - gesture.location(in: gesture.view).x
+        let pulled = min(max(moved, 0), travel)
         switch gesture.state {
         case .began:
             micToken += 1   // cancels a timed tuck-away of the sign-in hint
             mic.isHidden = false
+            applyPull(0)
             view.layoutIfNeeded()
         case .changed:
             micOut = false
             micTrailing.constant = 50 - pulled
+            // Pale and small at first, growing and getting stronger as it comes out: full strength means "let go now and it listens".
+            let progress = min(pulled / Self.pullToListen, 1)
+            applyPull(progress)
+            if progress >= 1, !pullReached { pullReached = true; UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+            if progress < 1 { pullReached = false }
             view.layoutIfNeeded()
         case .ended:
-            if pulled >= 40 { start() } else { slideMic(out: false) }
+            if pulled >= Self.pullToListen { start() } else { slideMic(out: false) }
         case .cancelled, .failed:
             slideMic(out: false)
         default: break
         }
+    }
+
+    private static let pullToListen: CGFloat = 40   // points pulled out before letting go starts listening
+    private var pullReached = false
+
+    /// 0 = just touched the edge (small, pale), 1 = pulled far enough (full size and colour).
+    private func applyPull(_ progress: CGFloat) {
+        mic.alpha = 0.25 + 0.75 * progress
+        let scale = 0.6 + 0.55 * progress
+        mic.transform = CGAffineTransform(scaleX: scale, y: scale)
+        mic.layer.borderColor = (UIColor(named: "themeColor") ?? UIColor(red: 0.36, green: 0.78, blue: 0.76, alpha: 1)).withAlphaComponent(0.2 + 0.8 * progress).cgColor
+    }
+
+    private func resetPull() {
+        pullReached = false
+        mic.alpha = 1
+        mic.transform = .identity
+        mic.layer.borderColor = (UIColor(named: "themeColor") ?? UIColor(red: 0.36, green: 0.78, blue: 0.76, alpha: 1)).cgColor
     }
 
     /// Slides the round mic out of (or back into) the right screen edge; it always moves, never jumps.
@@ -234,9 +260,13 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         micToken += 1
         micOut = out
         mic.isHidden = false
+        if out { resetPull() }
         view.layoutIfNeeded()   // settle the starting position first so the move below is animated
         micTrailing.constant = out ? -12 : 50
-        UIView.animate(withDuration: 0.35, delay: 0, options: .curveEaseInOut) { view.layoutIfNeeded() }
+        UIView.animate(withDuration: 0.35, delay: 0, options: .curveEaseInOut) {
+            view.layoutIfNeeded()
+            if !out { self.mic.alpha = 0.25; self.mic.transform = CGAffineTransform(scaleX: 0.6, y: 0.6) }
+        } completion: { _ in if !out { self.resetPull() } }
     }
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
@@ -282,6 +312,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         micOut = false
         micTrailing.constant = 50
         mic.isHidden = true
+        resetPull()
         beginDictation()
     }
 
