@@ -173,6 +173,50 @@ enum GISIntentRouter {
         guard inventory.mSelectedInventoryIndex.contains(path) == selected else { throw GISIntentError.wrongPage }
     }
 
+    /// Ticks (or unticks) a row of the Inventory list: the one row, the n-th row, or the row with that stock id / SKU.
+    static func selectInventoryRow(_ ref: GISItemRef, selected: Bool) async throws {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              nav.presentedViewController == nil, let top = nav.topViewController else { throw GISIntentError.wrongPage }
+        let page = (top as? UITabBarController)?.selectedViewController ?? top
+        guard let inventory = page as? InventoryPage, inventory.isViewLoaded, inventory.view.window != nil,
+              inventory.presentedViewController == nil else { throw GISIntentError.wrongPage }
+        // Items are ticked on the My Inventory tab: from the Summary tab, open it first.
+        if inventory.mTYPE == "S" || inventory.mMyInventoryTableView.isHidden {
+            guard (try? await confirmVisibleButton("my inventory", navigationOnly: true)) == true else { throw GISIntentError.wrongPage }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            guard inventory.mTYPE != "S", !inventory.mMyInventoryTableView.isHidden else { throw GISIntentError.wrongPage }
+        }
+        let selectable = inventory.mInventoryData.enumerated().compactMap { index, item -> Int? in
+            guard let row = item as? NSDictionary, let status = row["status_type"] as? String,
+                  ["stock", "warehouse", "reserve", "custom_order"].contains(status) else { return nil }
+            return index
+        }
+        guard !selectable.isEmpty else { throw GISVoiceError.noRowToSelect }
+        let index: Int
+        switch ref {
+        case .only:
+            guard selectable.count == 1 else { throw GISVoiceError.whichRow }
+            index = selectable[0]
+        case .ordinal(let n):
+            guard n == -1 ? true : n <= selectable.count else { throw GISVoiceError.whichRow }
+            index = n == -1 ? selectable[selectable.count - 1] : selectable[n - 1]
+        case .code(let code):
+            func norm(_ value: Any?) -> String { "\(value ?? "")".filter { $0.isLetter || $0.isNumber }.lowercased() }
+            let wanted = norm(code)
+            let hits = selectable.filter { i in
+                guard let row = inventory.mInventoryData[i] as? NSDictionary else { return false }
+                return norm(row["stock_id"]) == wanted || norm(row["SKU"]) == wanted
+            }
+            guard !hits.isEmpty else { throw GISVoiceError.noRowToSelect }
+            guard hits.count == 1 else { throw GISVoiceError.whichRow }   // several rows share the SKU: say "first" ...
+            index = hits[0]
+        }
+        let path = IndexPath(row: index, section: 0)
+        guard inventory.mSelectedInventoryIndex.contains(path) != selected else { return }
+        inventory.tableView(inventory.mMyInventoryTableView, didSelectRowAt: path)
+    }
+
     static func performPOSAction(_ action: String) async throws {
         let scene = try await readySceneDelegate()
         guard let nav = scene.window?.rootViewController as? UINavigationController,

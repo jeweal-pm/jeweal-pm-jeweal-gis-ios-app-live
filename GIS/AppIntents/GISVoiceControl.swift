@@ -20,12 +20,12 @@ private final class GISVoicePassthroughWindow: UIWindow {
 
 /// Things the voice control explains in its own words (six languages), not through an App Intents error.
 enum GISVoiceError: Error {
-    case addItemFirst, nothingToUndo, noVoiceSketch, cancelled
-    var key: String { switch self { case .addItemFirst: return "addItemFirst"; case .nothingToUndo: return "nothingToUndo"; case .noVoiceSketch: return "noVoiceSketch"; case .cancelled: return "" } }
+    case addItemFirst, nothingToUndo, noVoiceSketch, cancelled, noRowToSelect, whichRow
+    var key: String { switch self { case .addItemFirst: return "addItemFirst"; case .nothingToUndo: return "nothingToUndo"; case .noVoiceSketch: return "noVoiceSketch"; case .cancelled: return ""; case .noRowToSelect: return "noRowToSelect"; case .whichRow: return "whichRow" } }
 }
 
 @MainActor
-final class GISVoiceControl: NSObject {
+final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     static let shared = GISVoiceControl()
 
     private var window: GISVoicePassthroughWindow?
@@ -91,10 +91,7 @@ final class GISVoiceControl: NSObject {
             grip.widthAnchor.constraint(equalToConstant: 5),
             grip.heightAnchor.constraint(equalToConstant: 56)
         ])
-        button.addAction(UIAction { [weak self] _ in self?.start() }, for: .touchUpInside)
-        let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(edgeSwipe(_:)))
-        edge.edges = .right
-        button.addGestureRecognizer(edge)
+        button.isUserInteractionEnabled = false   // only shows the grip; the swipe is caught by a pan on the app window (a wide zone)
         button.isHidden = true
 
         panel.translatesAutoresizingMaskIntoConstraints = false
@@ -181,10 +178,36 @@ final class GISVoiceControl: NSObject {
 
     /// The mic follows the finger out of the right edge. Let go with the mic pulled out: listening starts.
     /// Move the finger back to the edge before letting go: the mic tucks away and nothing starts.
-    @objc private func edgeSwipe(_ gesture: UIScreenEdgePanGestureRecognizer) {
-        guard let view = window?.rootViewController?.view, panel.isHidden else { return }
+    /// A pan that starts within the right edge zone, on the app window itself (taps and scrolling elsewhere are untouched).
+    private final class EdgePan: UIPanGestureRecognizer {
+        var startX: CGFloat = 0
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            startX = touches.first.map { $0.location(in: view).x } ?? 0
+            super.touchesBegan(touches, with: event)
+        }
+    }
+    private static let edgeZone: CGFloat = 56   // points from the right edge where the pull may start
+    private var edgePan: EdgePan?
+
+    /// Puts the pan on the app's main window (again, when the window changes).
+    private func attachEdgePan() {
+        guard let overlay = window, let main = overlay.windowScene?.windows.first(where: { $0 !== overlay && !$0.isHidden }) else { return }
+        if edgePan?.view === main { return }
+        edgePan?.view?.removeGestureRecognizer(edgePan!)
+        let pan = EdgePan(target: self, action: #selector(edgeSwipe(_:)))
+        pan.maximumNumberOfTouches = 1
+        pan.cancelsTouchesInView = true
+        pan.delegate = self
+        main.addGestureRecognizer(pan)
+        edgePan = pan
+    }
+
+    /// The mic follows the finger out of the right edge. Let go with the mic pulled out: listening starts.
+    /// Move the finger back to the edge before letting go: the mic tucks away and nothing starts.
+    @objc private func edgeSwipe(_ gesture: UIPanGestureRecognizer) {
+        guard let view = window?.rootViewController?.view, panel.isHidden, signedIn() else { return }
         let travel: CGFloat = 62   // from hidden (+50) to fully out (-12)
-        let pulled = min(max(-gesture.translation(in: view).x, 0), travel)
+        let pulled = min(max(-gesture.translation(in: gesture.view).x, 0), travel)
         switch gesture.state {
         case .began:
             micToken += 1   // cancels a timed tuck-away of the sign-in hint
@@ -195,11 +218,7 @@ final class GISVoiceControl: NSObject {
             micTrailing.constant = 50 - pulled
             view.layoutIfNeeded()
         case .ended:
-            if pulled >= 40 {
-                start()
-            } else {
-                slideMic(out: false)
-            }
+            if pulled >= 40 { start() } else { slideMic(out: false) }
         case .cancelled, .failed:
             slideMic(out: false)
         default: break
@@ -217,7 +236,16 @@ final class GISVoiceControl: NSObject {
         UIView.animate(withDuration: 0.35, delay: 0, options: .curveEaseInOut) { view.layoutIfNeeded() }
     }
 
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard let pan = gestureRecognizer as? EdgePan, let view = pan.view, panel.isHidden, signedIn() else { return false }
+        let velocity = pan.velocity(in: view)
+        return view.bounds.width - pan.startX <= Self.edgeZone && velocity.x < 0 && abs(velocity.x) > abs(velocity.y)
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+
     private func refreshVisibility() {
+        attachEdgePan()
         let show = signedIn()
         button.isHidden = !show || !panel.isHidden
         if !show {
@@ -419,15 +447,8 @@ final class GISVoiceControl: NSObject {
             try await GISIntentRouter.enterSearchText(name)
             return GISVoiceText.text("searching", locale: spoken, name)
         } catch GISIntentError.wrongPage {
-            // A free phrase on a page with no search box: ask before leaving for the Customer page.
-            guard await askYesNo(GISVoiceText.text("askCustomers", locale: spoken, name), locale: spoken) else { return "" }
-            try await openFromAnywhere(module(.customer))
-            for _ in 0..<8 {
-                try await Task.sleep(nanoseconds: 900_000_000)
-                do { try await GISIntentRouter.enterSearchText(name); return GISVoiceText.text("searchingCustomers", locale: spoken, name) }
-                catch GISIntentError.wrongPage { continue }
-            }
-            throw GISIntentError.wrongPage
+            // A phrase that matches nothing and has no search box to fill: never guess a page (no Customer question), ask again.
+            return GISVoiceText.text("unknown", locale: spoken, sentence)
         }
     }
 
@@ -519,6 +540,12 @@ final class GISVoiceControl: NSObject {
             try await GISIntentRouter.navigate("goBack")
             return GISVoiceText.text("back", locale: spoken)
         case .press(let name):
+            // "press / pass RG025": on the Inventory list a stock id or SKU ticks that item.
+            let code = GISVoiceCommandParser.spokenCode(name)
+            if code.rangeOfCharacter(from: .decimalDigits) != nil, !code.contains(" "),
+               (try? await GISIntentRouter.selectInventoryRow(.code(code), selected: true)) != nil {
+                return GISVoiceText.text("itemSelected", locale: spoken)
+            }
             // Moving around is pressed at once; a button that can change data asks for confirmation on screen first.
             let pressed = try await GISIntentRouter.confirmVisibleButton(name)
             return pressed ? GISVoiceText.text("pressed", locale: spoken, name) : ""
@@ -569,6 +596,16 @@ final class GISVoiceControl: NSObject {
         case .clearSketch:
             try await GISIntentRouter.clearSketch()
             return GISVoiceText.text("sketchCleared", locale: spoken)
+        case .selectItem(let ref, let selected):
+            do {
+                try await GISIntentRouter.selectInventoryRow(ref, selected: selected)
+                return GISVoiceText.text(selected ? "itemSelected" : "itemDeselected", locale: spoken)
+            } catch let error where selected {
+                // Not the Inventory list (or no such row): "select RG025" presses a visible button / tile / list row of that name.
+                guard case .code(let code) = ref, error is GISIntentError || (error as? GISVoiceError) == .noRowToSelect else { throw error }
+                if try await GISIntentRouter.confirmVisibleButton(code) { return GISVoiceText.text("pressed", locale: spoken, code) }
+                throw error
+            }
         case .logout:
             guard await askYesNo(GISVoiceText.text("askLogout", locale: spoken), locale: spoken) else { return "" }
             try await goHomeForHeader(locale: spoken)

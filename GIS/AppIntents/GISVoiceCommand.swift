@@ -41,10 +41,18 @@ enum GISVoiceAction: Equatable {
     /// "remove the diamonds", "make the diamonds red", "make the ring silver": change the sketch that was drawn by voice.
     case editSketch(GISSketchEdit)
     /// Home page header: "log out", "change store", "change language (to Thai)".
+    /// "select item", "select first item", "select RG025": tick a row of the Inventory list ("deselect ..." unticks it).
+    case selectItem(GISItemRef, Bool)
     case logout
     case changeStore
     case changeLanguage(String?)
     case unknown(String)
+}
+
+enum GISItemRef: Equatable {
+    case only            // "select item": the one row there is
+    case ordinal(Int)    // "select first item"; -1 = the last one
+    case code(String)    // a stock id or SKU
 }
 
 enum GISSketchEdit: Equatable {
@@ -88,7 +96,7 @@ enum GISVoiceLexicon {
     static let home = ["go back home", "back to the home page", "back to home", "back home", "return to home", "return home", "go to home", "home page", "home", "go home", "home screen", "main menu", "กลับหน้าแรก", "กลับหน้าหลัก", "หน้าแรก", "หน้าหลัก", "ホームに戻る", "ホーム画面", "ホーム", "返回主页", "回到主页", "主页", "на главную", "домой", "главная", "الصفحة الرئيسية", "الرئيسية"]
     static let back = ["go back", "back", "ย้อนกลับ", "กลับ", "戻る", "戻って", "返回", "后退", "назад", "вернись", "رجوع", "ارجع", "عودة"]
     static let open = ["open", "go to", "show me", "show", "เปิด", "ไปที่", "ไปหน้า", "開く", "開いて", "を開", "打开", "打開", "进入", "открыть", "открой", "откройте", "افتح", "فتح"]
-    static let press = ["press", "tap", "click", "push", "กดปุ่ม", "กด", "押す", "押して", "タップ", "按下", "点击", "按", "нажать", "нажми", "нажмите", "اضغط", "انقر"]
+    static let press = ["press", "pass", "tap", "click", "push", "กดปุ่ม", "กด", "押す", "押して", "タップ", "按下", "点击", "按", "нажать", "нажми", "нажмите", "اضغط", "انقر"]
     static let type = ["type", "enter", "write", "fill", "พิมพ์", "ใส่", "กรอก", "入力", "输入", "填写", "ввести", "введи", "введите", "напиши", "اكتب", "أدخل"]
     static let search = ["search for", "search", "find", "look for", "ค้นหา", "หา", "検索", "搜索", "查找", "искать", "найти", "поиск", "ابحث", "بحث"]
     static let sketch = ["describe a jewelry sketch", "sketch jewelry", "sketch a", "sketch", "draw a", "draw", "วาดสเก็ตช์", "สเก็ตช์", "วาด", "スケッチして", "スケッチ", "描いて", "绘制草图", "草图", "绘制", "画", "нарисуй", "нарисовать", "эскиз", "ارسم", "رسم"]
@@ -352,6 +360,37 @@ enum GISVoiceCommandParser {
         ("arabic", ["arabic", "อาหรับ", "アラビア語", "阿拉伯语", "арабский", "العربية"])
     ]
 
+    static let selectWords = ["select", "choose", "pick", "tick", "เลือก", "選択", "选择", "выбрать", "выбери", "اختر"]
+    static let deselectWords = ["deselect", "unselect", "untick", "un select", "ยกเลิกเลือก", "ไม่เลือก", "選択解除", "取消选择", "снять выбор", "إلغاء تحديد"]
+    private static let ordinals: [String: Int] = ["first": 1, "1st": 1, "one": 1, "second": 2, "2nd": 2, "two": 2, "third": 3, "3rd": 3, "three": 3,
+        "fourth": 4, "4th": 4, "four": 4, "fifth": 5, "5th": 5, "five": 5, "sixth": 6, "seventh": 7, "eighth": 8, "ninth": 9, "tenth": 10, "last": -1]
+
+    /// "select item" / "select the first item" / "select RG025" -> which row. Page names ("select store") are no rows.
+    static func selectAction(_ text: String, raw: String) -> GISVoiceAction? {
+        var selected = true
+        var rest: String
+        if let d = deselectWords.sorted(by: { $0.count > $1.count }).first(where: { text.hasPrefix($0 + " ") || text == $0 }) {
+            selected = false; rest = String(text.dropFirst(d.count))
+        } else if let w = selectWords.sorted(by: { $0.count > $1.count }).first(where: { text.hasPrefix($0 + " ") || text == $0 || (!isSpaced($0) && text.hasPrefix($0)) }) {
+            rest = String(text.dropFirst(w.count))
+        } else { return nil }
+        rest = rest.trimmingCharacters(in: .whitespaces)
+        let fillers: Set<String> = ["the", "this", "that", "it", "item", "items", "row", "product", "number", "no", "of", "in", "list", "รายการ", "สินค้า", "อัน", "ชิ้น", "ที่", "นี้", "ตัวนี้"]
+        let words = rest.split(separator: " ").map(String.init)
+        let core = words.filter { !fillers.contains($0) }
+        if core.isEmpty { return .selectItem(.only, selected) }
+        if core.count == 1, let n = ordinals[core[0]] ?? Int(core[0]), n == -1 || (1...50).contains(n) { return .selectItem(.ordinal(n), selected) }
+        // Anything with a code in it (letters and digits, or spoken digits) is a stock id / SKU.
+        let rawWords = stripPunctuation(raw).split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        let keep = rawWords.filter { !fillers.contains($0.lowercased()) }
+        let tail = Array(keep.dropFirst(1))   // drop the verb itself
+        let code = spokenCode(tail.joined(separator: " "))
+        if code.isEmpty { return nil }
+        // A code with digits is a stock id / SKU; a plain name ("select next", "select summary") is a button to press.
+        if code.rangeOfCharacter(from: .decimalDigits) != nil { return .selectItem(.code(code), selected) }
+        return selected ? .press(core.joined(separator: " ")) : nil
+    }
+
     static func homeAction(_ text: String) -> GISVoiceAction? {
         if logoutWords.contains(where: { text == $0 || (index(of: $0, in: text) != nil && text.count <= $0.count + 8) }) { return .logout }
         if storeWords.contains(where: { index(of: $0, in: text) != nil }) { return .changeStore }
@@ -416,6 +455,7 @@ enum GISVoiceCommandParser {
         if let editing = sketchEditing(text, raw: raw) { return editing }
         // Only phrases that start with an open / press / search verb are other commands ("press language" is a button).
         if firstOf(text, GISVoiceLexicon.press + GISVoiceLexicon.search + GISVoiceLexicon.type) == nil, let home = homeAction(text) { return home }
+        if let pick = selectAction(text, raw: raw) { return pick }
 
         // "customer search born", "customer mobile 0812345678", "inventory RG025": a page name, then what to look for.
         if let compound = leadingPageSearch(text, raw: raw) { return compound }
@@ -527,6 +567,10 @@ enum GISVoiceText {
         "askCustomers": ["Search customers for “%@”?", "ค้นหา “%@” ในลูกค้าใช่ไหม?", "顧客で「%@」を検索しますか?", "在客户中搜索“%@”吗?", "Искать «%@» среди клиентов?", "البحث عن «%@» في العملاء؟"],
         "yes": ["Yes", "ใช่", "はい", "是", "Да", "نعم"],
         "searchWhat": ["Say what to search, e.g. “search CLEO-B1”", "พูดสิ่งที่จะค้นหาด้วย เช่น “search CLEO-B1”", "検索する内容も言ってください(例:「search CLEO-B1」)", "请说出要搜索的内容,例如“search CLEO-B1”", "Скажите, что искать, например «search CLEO-B1»", "قل ما تبحث عنه، مثل «search CLEO-B1»"],
+        "itemSelected": ["Item selected", "เลือกรายการแล้ว", "選択しました", "已选择", "Выбрано", "تم الاختيار"],
+        "itemDeselected": ["Item unselected", "ยกเลิกการเลือกแล้ว", "選択を解除しました", "已取消选择", "Выбор снят", "تم إلغاء الاختيار"],
+        "whichRow": ["Which item? Say “select first item”, “select second item” or its SKU", "รายการไหน? พูด “select first item”, “select second item” หรือบอก SKU", "どの商品ですか?「select first item」のように言うか SKU を言ってください", "选哪一个?请说“select first item”或说出 SKU", "Какой товар? Скажите «select first item» или SKU", "أي صنف؟ قل «select first item» أو رمز SKU"],
+        "noRowToSelect": ["No item to select here. Open Inventory and search first, e.g. “inventory RG025”", "ไม่มีรายการให้เลือก เปิด Inventory และค้นหาก่อน เช่น “inventory RG025”", "選択できる商品がありません。まず「inventory RG025」で検索してください", "没有可选项。请先打开 Inventory 并搜索,例如“inventory RG025”", "Нечего выбирать. Сначала откройте Inventory и найдите, например «inventory RG025»", "لا يوجد صنف للاختيار. افتح Inventory وابحث أولاً"],
         "sketchNeedsItem": ["Opened Create your own. Add an item first (press catalog), then say sketch …", "เปิด Create your own แล้ว เพิ่มสินค้าก่อน (กด catalog) แล้วค่อยสั่ง sketch ได้", "Create your own を開きました。先に商品を追加してから sketch と言ってください。", "已打开 Create your own。请先添加商品,再说 sketch。", "Открыл Create your own. Сначала добавьте товар (catalog), затем скажите sketch.", "تم فتح Create your own. أضف منتجًا أولاً (catalog) ثم قل sketch."],
         "searchWhere": ["Search “%@” in which page?", "ค้นหา “%@” จากหน้าไหน?", "「%@」をどのページで検索しますか?", "在哪个页面搜索“%@”?", "Где искать «%@»?", "في أي صفحة تبحث عن «%@»؟"],
         "cancel": ["Cancel", "ยกเลิก", "キャンセル", "取消", "Отмена", "إلغاء"],
