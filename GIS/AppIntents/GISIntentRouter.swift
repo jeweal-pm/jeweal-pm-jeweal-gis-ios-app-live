@@ -200,6 +200,37 @@ enum GISIntentRouter {
         return names
     }
 
+    /// What typing the cash amount of the POS checkout found: the amount that is typed in (not added yet) and the balance still due.
+    struct CashFill { let entered: Double; let balanceDue: Double? }
+
+    /// Opens Cash on the POS checkout page and types the amount with its keypad (the page's own functions, as a finger would). Nothing is
+    /// added to the sale and nothing is paid: the person confirms, then presses PAY NOW.
+    static func fillCash(amount: Double?, full: Bool) async throws -> CashFill {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController, let page = nav.topViewController as? POSCheckout,
+              page.isViewLoaded, page.view.window != nil, page.presentedViewController == nil else { throw GISVoiceError.notOnCheckout }
+        func number(_ text: String?) -> Double? { Double((text ?? "").replacingOccurrences(of: ",", with: "").filter { "0123456789.-".contains($0) }) }
+        let balance = number(page.mBALANCEDUE.text)
+        let value = full ? (balance ?? number(page.mTOTALAMOUNT.text) ?? 0) : (amount ?? 0)
+        guard value > 0 else { throw GISVoiceError.nothingToPay }
+        page.mCash(UIButton())
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        var guardCount = 0
+        while !page.mCashAmounts.isEmpty, guardCount < 40 { page.mDeleteCashAmount(UIButton()); guardCount += 1 }
+        let text = value.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(value)) : String(format: "%.2f", value)
+        for ch in text { page.mInsertAmount(num: String(ch)) }
+        return CashFill(entered: Double(page.mCashAmounts) ?? value, balanceDue: balance)
+    }
+
+    /// Adds the typed cash amount to the sale (the check mark of the keypad). It does not pay.
+    static func addCashAmount() async throws -> Double? {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController, let page = nav.topViewController as? POSCheckout else { throw GISVoiceError.notOnCheckout }
+        page.mSub(UIButton())
+        try? await Task.sleep(nanoseconds: 500_000_000)
+        return Double((page.mBALANCEDUE.text ?? "").replacingOccurrences(of: ",", with: ""))
+    }
+
     /// Scrolls the page: the biggest scrollable list or scroll view that is on screen.
     static func scrollPage(_ direction: GISScrollDirection) async throws {
         let scene = try await readySceneDelegate()
@@ -474,6 +505,9 @@ enum GISIntentRouter {
         field.sendActions(for: .editingChanged)
     }
 
+    /// Set by a long sentence that stopped at a confirmation: runs the rest of the sentence once that confirmation is accepted.
+    nonisolated(unsafe) static var afterConfirmedPress: (() -> Void)?
+
     /// Presses at once when it only moves around (returns true) or asks for confirmation first (returns false).
     @discardableResult
     static func confirmVisibleButton(_ name: String, navigationOnly: Bool = false) async throws -> Bool {
@@ -495,6 +529,8 @@ enum GISIntentRouter {
         }
         let wanted = norm(name)
         guard !wanted.isEmpty else { throw GISIntentError.emptyText }
+        // The button that takes the money is never pressed by voice: the person presses it.
+        if ["pay now", "paynow", "pay", "confirm payment", "submit payment"].contains(wanted) { throw GISVoiceError.payByHand }
         // Words people say differently from the screen ("checkout" for "CHECK OUT").
         let aliasTable: [String: [String]] = ["checkout": ["check out"], "check out": ["checkout"], "add to cart": ["add to order"], "add to order": ["add to cart"], "print": ["print invoice", "preview"], "print invoice": ["print", "preview"], "delete": ["remove", "trash"], "quote": ["quotation", "quotations"]]
         let wantedForms = Set([wanted] + (aliasTable[wanted] ?? []))
@@ -611,6 +647,7 @@ enum GISIntentRouter {
             switch target {
                 case .button(let button):
                     guard button.window === window, button.isEnabled, !button.isHidden else { return }
+                    if title(.button(button)).lowercased().contains("pay now") { return }   // PAY NOW is pressed by the person only
                     let point = button.convert(CGPoint(x: button.bounds.midX, y: button.bounds.midY), to: window)
                     guard let hit = window.hitTest(point, with: nil), hit === button || hit.isDescendant(of: button) else { return }
                     button.sendActions(for: .touchUpInside)
@@ -720,9 +757,13 @@ enum GISIntentRouter {
         if movesOnly { activate(); return true }
 
         let prompt = UIAlertController(title: "Press \(partial ? title(target) : name)?", message: "Confirm this action in GIS.", preferredStyle: .alert)
-        prompt.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        prompt.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in afterConfirmedPress = nil })
         prompt.addAction(UIAlertAction(title: "Confirm", style: .default) { _ in
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { activate() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                activate()
+                // A long sentence that stopped here for this confirmation goes on with its remaining steps.
+                if let next = afterConfirmedPress { afterConfirmedPress = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { next() } }
+            }
         })
         page.present(prompt, animated: true)
         return false

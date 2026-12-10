@@ -9,6 +9,7 @@
 //
 
 import UIKit
+import AVFoundation
 
 /// A window that only reacts where the mic button or the panel is; every other touch goes to the app underneath.
 private final class GISVoicePassthroughWindow: UIWindow {
@@ -20,8 +21,8 @@ private final class GISVoicePassthroughWindow: UIWindow {
 
 /// Things the voice control explains in its own words (six languages), not through an App Intents error.
 enum GISVoiceError: Error {
-    case addItemFirst, nothingToUndo, noVoiceSketch, cancelled, noRowToSelect, whichRow, nothingToScroll
-    var key: String { switch self { case .addItemFirst: return "addItemFirst"; case .nothingToUndo: return "nothingToUndo"; case .noVoiceSketch: return "noVoiceSketch"; case .cancelled: return ""; case .noRowToSelect: return "noRowToSelect"; case .whichRow: return "whichRow"; case .nothingToScroll: return "nothingToScroll" } }
+    case addItemFirst, nothingToUndo, noVoiceSketch, cancelled, noRowToSelect, whichRow, nothingToScroll, payByHand, notOnCheckout, nothingToPay
+    var key: String { switch self { case .addItemFirst: return "addItemFirst"; case .nothingToUndo: return "nothingToUndo"; case .noVoiceSketch: return "noVoiceSketch"; case .cancelled: return ""; case .noRowToSelect: return "noRowToSelect"; case .whichRow: return "whichRow"; case .nothingToScroll: return "nothingToScroll"; case .payByHand: return "payByHand"; case .notOnCheckout: return "notOnCheckout"; case .nothingToPay: return "nothingToPay" } }
 }
 
 @MainActor
@@ -575,10 +576,16 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             while true {
                 do {
                     let action = GISVoiceCommandParser.parse(step)
+                    if case .unknown = action { throw GISIntentError.wrongPage }   // GIS cannot do this step: stop here and say so
                     let message = try await run(action, sentence: step, locale: spoken)
                     show("\(index + 1)/\(steps.count)  \(step)")
                     // A press that opened a confirmation ("Press check out?") or a pop-up ends the sequence: the person decides.
-                    if message.isEmpty, case .press = action { return }
+                    if message.isEmpty, case .press = action {
+                        // Waiting for "Press ...?": the rest of the sentence goes on when that is confirmed.
+                        let rest = Array(steps.dropFirst(index + 1))
+                        if !rest.isEmpty { GISIntentRouter.afterConfirmedPress = { [weak self] in Task { @MainActor in await self?.runSteps(rest, locale: spoken) } } }
+                        return
+                    }
                     if activeAnswer != nil { return }
                     try? await Task.sleep(nanoseconds: 1_300_000_000)
                     break
@@ -598,6 +605,22 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             }
         }
         show(GISVoiceText.text("stepsDone", locale: spoken))
+    }
+
+    /// 42000 -> "42,000", 1250.5 -> "1,250.50"
+    static func money(_ value: Double) -> String {
+        let f = NumberFormatter(); f.numberStyle = .decimal; f.minimumFractionDigits = value.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 2; f.maximumFractionDigits = 2
+        return f.string(from: NSNumber(value: value)) ?? "\(value)"
+    }
+
+    private static let synthesizer = AVSpeechSynthesizer()
+    /// Reads an amount back aloud, in the language that was spoken (the spoken amount is checked by ear as well as by eye).
+    static func speak(_ text: String, locale: String) {
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = AVSpeechSynthesisVoice(language: locale)
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.95
+        synthesizer.stopSpeaking(at: .immediate)
+        synthesizer.speak(utterance)
     }
 
     private static func asksAgain(_ error: GISIntentError) -> Bool {
@@ -895,6 +918,19 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         case .editSketch(let edit):
             do { try await GISIntentRouter.editSketch(edit) } catch GISIntentError.openSketch { return try await guideToAddItem(locale: spoken) }
             return GISVoiceText.text("sketchEdited", locale: spoken)
+        case .payNowByHand:
+            return GISVoiceText.text("payByHand", locale: spoken)
+        case .payment(let request):
+            let fill = try await GISIntentRouter.fillCash(amount: request.amount, full: request.full)
+            let amountText = Self.money(fill.entered)
+            let ask = String(format: GISVoiceText.text("askAddCash", locale: spoken), amountText)
+            Self.speak(ask, locale: spoken)
+            // Typing the amount is harmless; adding it to the sale needs a yes, and PAY NOW stays with the person.
+            guard await askYesNo(ask, locale: spoken) else { return GISVoiceText.text("cashTyped", locale: spoken) }
+            let left = try await GISIntentRouter.addCashAmount()
+            let done = String(format: GISVoiceText.text("cashAdded", locale: spoken), amountText, left.map { Self.money($0) } ?? "-")
+            Self.speak(done, locale: spoken)
+            return done
         case .undoAllSketch:
             var count = 0
             while count < 50, (try? await GISIntentRouter.undoSketch()) != nil { count += 1 }

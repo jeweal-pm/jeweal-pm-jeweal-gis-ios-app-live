@@ -49,12 +49,22 @@ enum GISVoiceAction: Equatable {
     case suggestOpen(GISVoiceTarget)
     /// "undo all": take back every change of the sketch.
     case undoAllSketch
+    /// "cash 42,000", "full payment": fills the cash amount of the checkout page (never pays: the person confirms and presses PAY NOW).
+    case payment(GISPaymentRequest)
+    /// "pay now": GIS does not press it; it says so.
+    case payNowByHand
     case scroll(GISScrollDirection)
     case help
     case logout
     case changeStore
     case changeLanguage(String?)
     case unknown(String)
+}
+
+struct GISPaymentRequest: Equatable {
+    var method: String        // "cash"
+    var amount: Double?       // nil with `full`
+    var full: Bool
 }
 
 enum GISVoiceAnswer: Equatable { case yes, no, pick(Int) }
@@ -438,7 +448,10 @@ enum GISVoiceCommandParser {
     /// "Go to Custom Order, Create Your Own, open Inventory, select Stock ID WED002, add to cart and checkout" - or the same said without any
     /// commas: the sentence as steps, when it is several commands (each one a real command). Otherwise nil.
     static func splitSteps(_ raw: String) -> [String]? {
-        var t = raw.replacingOccurrences(of: "(?i)mix\\s*(?:&|and)\\s*match", with: "mix_match", options: .regularExpression)
+        // "G," / "Hey G" in front, and the commas inside amounts ("42,000"), are not step separators.
+        var t = raw.replacingOccurrences(of: "^(?i)(?:hey|ok|okay)?\\s*g\\s*[,.]?\\s+", with: "", options: .regularExpression)
+        t = t.replacingOccurrences(of: "(?<=[0-9]),(?=[0-9]{3}(?![0-9]))", with: "", options: .regularExpression)
+        t = t.replacingOccurrences(of: "(?i)mix\\s*(?:&|and)\\s*match", with: "mix_match", options: .regularExpression)
         t = t.replacingOccurrences(of: "(?i)\\b(?:and then|after that|then|and)\\b", with: ",", options: .regularExpression)
         var parts: [String] = []
         for piece in t.split(whereSeparator: { ",;.".contains($0) }) {
@@ -446,8 +459,10 @@ enum GISVoiceCommandParser {
             if !cleaned.isEmpty { parts += cutAtCommandStarts(cleaned) }
         }
         guard parts.count >= 2, parts.count <= 14 else { return nil }
-        // Each piece must be a command on its own.
-        for part in parts { if case .unknown = parse(part) { return nil } }
+        // Each piece must be a command on its own; a piece GIS cannot do may only come after at least two that it can (it stops there and says so).
+        var valid = 0
+        for part in parts { if case .unknown = parse(part) { break }; valid += 1 }
+        guard valid >= 2 || valid == parts.count else { return nil }
         // A search text or a description with "and" in it is one command, not several.
         switch parse(raw) {
         case .sketch, .redraw, .openSearch, .designText:
@@ -552,6 +567,31 @@ enum GISVoiceCommandParser {
             if hasQuote, let fixed = contextual[key] { return fixed }
             return String(word)
         }.joined(separator: " ")
+    }
+
+    /// "cash 42,000", "pay cash 42000 baht", "cash full payment", "full payment": the cash amount to fill in. Only cash; other methods are pressed by name.
+    static func paymentRequest(_ text: String) -> GISPaymentRequest? {
+        // The sentence has its punctuation turned into spaces: "42,000" arrives as "42 000". Digit groups of three are joined again.
+        var text = text
+        while let m = text.range(of: "(?<=[0-9]) (?=[0-9]{3}(?![0-9]))", options: .regularExpression) { text.replaceSubrange(m, with: "") }
+        let full = ["full payment", "pay in full", "pay full", "full amount", "pay the full amount", "100 percent", "whole amount"].contains { text.contains($0) }
+        let cash = ["cash", "เงินสด"].contains { text.contains($0) }
+        guard cash || full else { return nil }
+        // "cash register" or a page word is not a payment
+        if text.contains("cash register") { return nil }
+        var amount: Double?
+        if let m = text.range(of: "[0-9][0-9,]*(\\.[0-9]+)?", options: .regularExpression) {
+            let raw = String(text[m]).replacingOccurrences(of: ",", with: "")
+            if var value = Double(raw) {
+                let after = text[m.upperBound...].trimmingCharacters(in: .whitespaces)
+                if after.hasPrefix("thousand") || after.hasPrefix("k ") || after == "k" { value *= 1000 }
+                if after.hasPrefix("million") { value *= 1_000_000 }
+                amount = value
+            }
+        }
+        if amount == nil && !full { return nil }          // "cash" alone is the Cash button, not an amount
+        guard amount ?? 1 > 0 else { return nil }
+        return GISPaymentRequest(method: "cash", amount: full ? nil : amount, full: full)
     }
 
     /// Short replies: "yes", "no", "help", "scroll down", "the second one".
@@ -741,7 +781,9 @@ enum GISVoiceCommandParser {
     }
 
     /// Sentences that fit nothing are tried again with the words repaired.
-    static func parse(_ raw: String) -> GISVoiceAction {
+    static func parse(_ rawInput: String) -> GISVoiceAction {
+        // "G, checkout ..." / "Hey G open ...": the name of the voice control is not part of the command.
+        let raw = rawInput.replacingOccurrences(of: "^(?i)(?:hey|ok|okay)?\\s*g\\s*[,.]?\\s+", with: "", options: .regularExpression)
         let first = parseCore(raw)
         if case .unknown = first, let fixed = repair(raw) {
             let second = parseCore(fixed)
@@ -755,6 +797,8 @@ enum GISVoiceCommandParser {
         let text = stripPoliteness(normalize(raw))
         if text.isEmpty { return .unknown(raw) }
         if let reply = shortReply(text) { return reply }
+        if ["pay now", "pay it", "pay", "confirm payment", "submit payment", "take payment"].contains(text) { return .payNowByHand }
+        if let pay = paymentRequest(text) { return .payment(pay) }
         if ["undo all", "undo everything", "undo all changes", "ย้อนกลับทั้งหมด"].contains(text) { return .undoAllSketch }
         // Words the staff say for a button of the sale page: "checkout", "print invoice", "remove" / "delete".
         if ["checkout", "check out"].contains(text) { return .press("check out") }
@@ -917,6 +961,12 @@ enum GISVoiceText {
         "stepsDone": ["All steps done", "ทำครบทุกขั้นแล้ว", "すべて完了しました", "全部完成", "Все шаги выполнены", "تمت جميع الخطوات"],
         "paused": ["Paused — say more, or press Send", "หยุดชั่วคราว — พูดต่อ หรือกด Send", "一時停止 — 続けて話すか、送信を押してください", "已暂停——继续说,或按发送", "Пауза — продолжайте или нажмите «Отправить»", "إيقاف مؤقت — تابع أو اضغط إرسال"],
         "checkBeforeSend": ["Please check, then press Send", "กรุณาตรวจสอบ แล้วกด Send", "確認してから送信を押してください", "请检查后按发送", "Проверьте и нажмите «Отправить»", "يرجى المراجعة ثم الضغط على إرسال"],
+        "payByHand": ["Please press PAY NOW yourself: GIS never takes a payment", "กรุณากด PAY NOW เอง: GIS ไม่ตัดเงินแทน", "PAY NOW はご自身で押してください。GIS は支払いを実行しません", "请自己按 PAY NOW:GIS 不会代为付款", "Нажмите PAY NOW сами: GIS никогда не проводит оплату", "اضغط PAY NOW بنفسك: لا ينفذ GIS الدفع أبدًا"],
+        "notOnCheckout": ["Open the POS checkout first (press check out), then say the cash amount", "เปิดหน้า checkout ของ POS ก่อน (กด check out) แล้วพูดจำนวนเงินสด", "先に POS のチェックアウトを開いてください(check out を押す)", "请先打开 POS 结账页(按 check out)再说现金金额", "Сначала откройте оформление POS (check out), потом назовите сумму", "افتح صفحة الدفع في POS أولاً ثم قل المبلغ"],
+        "nothingToPay": ["There is no amount to pay here", "ไม่มียอดให้ชำระ", "支払う金額がありません", "没有需要支付的金额", "Нет суммы к оплате", "لا يوجد مبلغ للدفع"],
+        "askAddCash": ["Add cash %@ to this sale?", "เพิ่มเงินสด %@ ให้ใบขายนี้ใช่ไหม?", "現金 %@ をこの売上に追加しますか?", "将现金 %@ 加入本次销售吗?", "Добавить наличные %@ к продаже?", "إضافة نقد %@ إلى هذا البيع؟"],
+        "cashTyped": ["The amount is typed in. Add it with the check mark when it is right", "พิมพ์จำนวนเงินแล้ว กดเครื่องหมายถูกเมื่อถูกต้อง", "金額を入力しました。正しければチェックを押してください", "已输入金额,确认无误后请按对勾", "Сумма введена. Нажмите галочку, если верно", "تم إدخال المبلغ. اضغط علامة الصح إذا كان صحيحًا"],
+        "cashAdded": ["Cash %@ added. Balance due %@. Press PAY NOW yourself", "เพิ่มเงินสด %@ แล้ว ยอดคงเหลือ %@ กรุณากด PAY NOW เอง", "現金 %@ を追加しました。残額 %@。PAY NOW はご自身で押してください", "已加入现金 %@。余额 %@。请自己按 PAY NOW", "Наличные %@ добавлены. Остаток %@. Нажмите PAY NOW сами", "تمت إضافة النقد %@. المتبقي %@. اضغط PAY NOW بنفسك"],
         "sketchNeedsItem": ["Opened Create your own. Add an item first (press catalog), then say sketch …", "เปิด Create your own แล้ว เพิ่มสินค้าก่อน (กด catalog) แล้วค่อยสั่ง sketch ได้", "Create your own を開きました。先に商品を追加してから sketch と言ってください。", "已打开 Create your own。请先添加商品,再说 sketch。", "Открыл Create your own. Сначала добавьте товар (catalog), затем скажите sketch.", "تم فتح Create your own. أضف منتجًا أولاً (catalog) ثم قل sketch."],
         "searchWhere": ["Search “%@” in which page?", "ค้นหา “%@” จากหน้าไหน?", "「%@」をどのページで検索しますか?", "在哪个页面搜索“%@”?", "Где искать «%@»?", "في أي صفحة تبحث عن «%@»؟"],
         "cancel": ["Cancel", "ยกเลิก", "キャンセル", "取消", "Отмена", "إلغاء"],
