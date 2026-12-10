@@ -686,7 +686,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
 
     private func module(_ target: GISVoiceTarget) -> GISVoiceModule {
         switch target {
-        case .pos: return .pos; case .quickView: return .quickView; case .inventory: return .inventory; case .diamond: return .diamond
+        case .pos: return .pos; case .quickView: return .quickView; case .inventory: return .inventory; case .diamond: return .diamond; case .gemstone: return .gemstone; case .colorStones: return .colorStones
         case .catalog: return .catalog; case .itemSearch: return .itemSearch; case .stockTake: return .stockTake; case .customer: return .customer
         case .trace: return .trace; case .customOrder: return .customOrder; case .repair: return .repair; case .exchange: return .exchange
         case .refund: return .refund; case .deposit: return .deposit; case .receive: return .receive; case .giftCard: return .giftVoucher

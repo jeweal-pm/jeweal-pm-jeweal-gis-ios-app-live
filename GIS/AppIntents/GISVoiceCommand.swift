@@ -11,7 +11,7 @@ import Foundation
 
 /// Every page a spoken command can open: the Home tiles and the POS "More" menu.
 enum GISVoiceTarget: CaseIterable {
-    case pos, quickView, inventory, diamond, catalog, itemSearch, stockTake, customer, trace
+    case pos, quickView, inventory, diamond, gemstone, colorStones, catalog, itemSearch, stockTake, customer, trace
     case customOrder, repair, exchange, refund, deposit, receive, giftCard, reserve, wishlist, quotation
 }
 
@@ -93,6 +93,8 @@ enum GISVoiceLexicon {
         (.quickView, ["quick look", "ควิกวิว", "ควิกวิวส์", "quick view", "quickview", "ดูด่วน", "クイックビュー", "快速浏览", "快速查看", "быстрый просмотр", "نظرة سريعة"]),
         (.inventory, ["my inventory", "อินเวนทอรี", "อินเวนทรี่", "inventory", "คลังสินค้า", "สินค้าคงคลัง", "在庫", "仓库", "库存", "инвентаризация", "запасы", "المخزون"]),
         (.diamond, ["ไดมอนด์", "ไดม่อน", "diamond", "diamonds", "เพชร", "ダイヤモンド", "ダイヤ", "钻石", "бриллиант", "бриллианты", "الماس", "ألماس"]),
+        (.colorStones, ["color stones", "colour stones", "colored stones", "coloured stones", "color stone", "colour stone", "colored stone", "coloured stone", "colorstones", "colorstone", "gemstones color", "สีสโตน", "คัลเลอร์สโตน", "คัลเลอร์ สโตน", "พลอย", "อัญมณีสี", "カラーストーン", "彩色宝石", "彩石", "цветные камни", "цветной камень", "أحجار ملونة"]),
+        (.gemstone, ["gemstones", "gemstone", "gem stones", "gem stone", "เจมสโตน", "เจม สโตน", "อัญมณี", "ジェムストーン", "宝石", "драгоценные камни", "драгоценный камень", "أحجار كريمة"]),
         (.catalog, ["catalog", "catalogue", "แคตตาล็อก", "カタログ", "产品目录", "目录", "каталог", "كتالوج"]),
         (.itemSearch, ["ไอเท็มเสิร์ช", "ไอเทมเสิร์ช", "item search", "ค้นหาสินค้า", "製品を探す", "商品検索", "搜寻", "商品搜索", "поиск товара", "البحث عن منتج"]),
         (.stockTake, ["สต็อกเทค", "สต๊อกเทค", "stock take", "stocktake", "การนับสต็อค", "นับสต็อก", "ตรวจนับสต็อก", "棚卸し", "棚卸", "库存计数", "盘点", "переучет", "инвентаризация склада", "جرد المخزون", "الجرد"]),
@@ -141,7 +143,7 @@ enum GISVoiceLexicon {
     /// The first English name of a page, as it is written on its tab or tile.
     static func pressName(_ target: GISVoiceTarget) -> String {
         switch target {
-        case .pos: return "pos"; case .quickView: return "quick view"; case .inventory: return "inventory"; case .diamond: return "diamond"
+        case .pos: return "pos"; case .quickView: return "quick view"; case .inventory: return "inventory"; case .diamond: return "diamond"; case .gemstone: return "gemstone"; case .colorStones: return "color stones"
         case .catalog: return "catalog"; case .itemSearch: return "item search"; case .stockTake: return "stock take"; case .customer: return "customer"
         case .trace: return "trace"; case .customOrder: return "custom order"; case .repair: return "repair"; case .exchange: return "exchange"
         case .refund: return "refund"; case .deposit: return "deposit"; case .receive: return "receive"; case .giftCard: return "gift card"
@@ -976,7 +978,7 @@ enum GISVoiceHelp {
             : ["POS  ·  custom order  ·  customer (a page name opens it)", "back home  ·  back", "customer search born  ·  inventory RG025", "search <text>  ·  type note urgent order  ·  press <button name>", "just a name, e.g. beam  ·  apple  ·  om (searches customers)"]
         let here: [String]
         switch page {
-        case .home: here = thai ? ["เปิด POS / quick view / inventory / diamond / catalog / item search / stock take / customer / trace", "customer mobile 081 234 5678"] : ["POS / quick view / inventory / diamond / catalog / item search / stock take / customer / trace", "customer mobile 081 234 5678"]
+        case .home: here = thai ? ["เปิด POS / quick view / inventory / diamonds / color stones / catalog / item search / stock take / customer / trace", "customer mobile 081 234 5678"] : ["POS / quick view / inventory / diamonds / color stones / catalog / item search / stock take / customer / trace", "customer mobile 081 234 5678"]
         case .customer: here = thai ? ["ค้นหา born  ·  customer mobile 081 234 5678", "กด walk-in-customer"] : ["search born  ·  customer mobile 081 234 5678", "press walk-in-customer"]
         case .inventory: here = thai ? ["ค้นหา RG025RGDD-51", "กด summary  ·  กด my inventory", "กด preview  ·  กด reserve list"] : ["search RG025RGDD-51", "press summary  ·  press my inventory", "press preview  ·  press reserve list"]
         case .itemSearch: here = thai ? ["ค้นหา RG02518KRDM-51 (Stock ID)", "กด reserve list  ·  กด customer"] : ["search RG02518KRDM-51 (a stock ID)", "press reserve list  ·  press customer"]

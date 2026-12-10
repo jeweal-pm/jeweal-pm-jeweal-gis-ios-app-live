@@ -416,12 +416,12 @@ struct DrawRingSketchIntent: GISForegroundIntent {
 @available(iOS 16.0, *)
 enum GISVoiceModule: String, AppEnum {
     // Home tiles
-    case pos, quickView, inventory, diamond, catalog, itemSearch, stockTake, customer, trace
+    case pos, quickView, inventory, diamond, gemstone, colorStones, catalog, itemSearch, stockTake, customer, trace
     // POS "More" menu
     case customOrder, repair, exchange, refund, deposit, receive, giftVoucher, reserve, wishlist, quotation
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "GIS Module")
     static var caseDisplayRepresentations: [GISVoiceModule: DisplayRepresentation] = [
-        .pos: "POS", .quickView: "Quick View", .inventory: "Inventory", .diamond: "Diamond",
+        .pos: "POS", .quickView: "Quick View", .inventory: "Inventory", .diamond: "Diamond", .gemstone: "Gemstone", .colorStones: "Color Stones",
         .catalog: "Catalog", .itemSearch: "Item Search", .stockTake: "Stock Take", .customer: "Customer", .trace: "Trace",
         .customOrder: "Custom Order", .repair: "Repair", .exchange: "Exchange", .refund: "Refund",
         .deposit: "Deposit", .receive: "Receive", .giftVoucher: "Gift Voucher", .reserve: "Reserve",

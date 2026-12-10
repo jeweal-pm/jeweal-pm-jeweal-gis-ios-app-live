@@ -1372,6 +1372,10 @@ enum GISIntentRouter {
         case .stockTake: home.openFromSiri(buttonName: "StockTake")
         case .quickView: home.openFromSiri(buttonName: "QuickView")
         case .diamond: home.openFromSiri(buttonName: "Diamond")
+        case .gemstone:
+            // The Home tile (now "Gemstone") opens the Diamonds / Color Stones choice.
+            _ = try await confirmVisibleButton("gemstone", navigationOnly: true)
+        case .colorStones: openColorStonesPreview(from: home, isPOS: false)
         case .itemSearch: home.openFromSiri(buttonName: "ItemSearch")
         case .trace: home.openFromSiri(buttonName: "Trace")
         default:
