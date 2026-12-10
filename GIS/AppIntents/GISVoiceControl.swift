@@ -695,6 +695,11 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         case .clearSketch:
             try await GISIntentRouter.clearSketch()
             return GISVoiceText.text("sketchCleared", locale: spoken)
+        case .suggestOpen(let target):
+            let name = GISVoiceLexicon.pressName(target)
+            guard await askYesNo(GISVoiceText.text("didYouMean", locale: spoken, name.capitalized), locale: spoken) else { return "" }
+            try await openPage(target)
+            return GISVoiceText.text("opening", locale: spoken, String(describing: target))
         case .answer(let answer):
             guard let waiting = activeAnswer else { return GISVoiceText.text("nothingToAnswer", locale: spoken) }
             let actions = waiting.alert.actions

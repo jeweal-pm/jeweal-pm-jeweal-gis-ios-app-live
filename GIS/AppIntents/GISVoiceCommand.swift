@@ -45,6 +45,8 @@ enum GISVoiceAction: Equatable {
     case selectItem(GISItemRef, Bool)
     /// Answers to a pop-up GIS is showing: "yes", "cancel", "the second one".
     case answer(GISVoiceAnswer)
+    /// Nearly a page name ("inventry", "stock"): GIS asks "Did you mean Inventory?" before it opens anything.
+    case suggestOpen(GISVoiceTarget)
     case scroll(GISScrollDirection)
     case help
     case logout
@@ -336,6 +338,26 @@ enum GISVoiceCommandParser {
         return previous[b.count]
     }
 
+    /// Plain words people say for a page that is not its name: close in meaning, so GIS asks before opening it.
+    static func nearMeaning(_ text: String) -> GISVoiceTarget? {
+        let table: [(GISVoiceTarget, [String])] = [
+            (.inventory, ["stock", "stocks", "my stock", "warehouse", "products in store", "what we have"]),
+            (.catalog, ["products", "product", "items", "item list", "collection", "collections", "designs"]),
+            (.customer, ["client", "clients", "buyer", "buyers", "member", "members", "people"]),
+            (.pos, ["sell", "selling", "cashier", "checkout page", "register", "till"]),
+            (.itemSearch, ["find item", "find items", "look up item", "lookup item", "find product"]),
+            (.stockTake, ["count stock", "counting", "stock count", "audit"]),
+            (.quotation, ["price quote", "estimate", "quotes"]),
+            (.refund, ["money back", "give back", "return item"]),
+            (.exchange, ["swap", "trade in", "trade"]),
+            (.wishlist, ["favourites", "favorites", "favourite", "favorite", "liked"]),
+            (.reserve, ["hold", "booking", "book"]),
+            (.diamond, ["gem", "gems", "stone", "stones", "loose stones"]),
+            (.customOrder, ["made to order", "bespoke", "custom made"])
+        ]
+        return table.first { $0.1.contains(text) }?.0
+    }
+
     /// A page named almost right ("inventry", "custumer"): short Latin text within one or two letters of a page name.
     static func fuzzyModule(_ text: String) -> GISVoiceTarget? {
         guard text.count >= 4, text.split(separator: " ").count <= 3, text.unicodeScalars.allSatisfy({ $0.isASCII }) else { return nil }
@@ -527,7 +549,7 @@ enum GISVoiceCommandParser {
             // A bare name ("exchange", "แลกเปลี่ยน") opens that page.
             if let module = findModule(text) { return .open(module) }
             if let section = findSection(text), section.rest.isEmpty { return .openSection(section.section) }
-            if let near = fuzzyModule(text) { return .open(near) }
+            if let near = fuzzyModule(text) ?? nearMeaning(text) { return .suggestOpen(near) }
             return .unknown(raw)
         }
         let arg = without(text, first.1)
@@ -535,7 +557,7 @@ enum GISVoiceCommandParser {
         case "open":
             if let module = findModule(arg) { return .open(module) }
             if let section = findSection(arg) { return .openSection(section.section) }
-            if let near = fuzzyModule(arg) { return .open(near) }
+            if let near = fuzzyModule(arg) ?? nearMeaning(arg) { return .suggestOpen(near) }
             return .unknown(raw)
         case "press":
             var name = stripFillers(arg)
