@@ -422,18 +422,57 @@ enum GISVoiceCommandParser {
 
     /// "Go to Custom Order, Create Your Own, open Inventory, select Stock ID WED002, add to cart and checkout": the sentence as steps,
     /// when it is several commands (each one a real command). Otherwise nil.
+    /// Words and phrases that begin a command. A recogniser writes no commas, so these are where a long sentence is cut into steps.
+    private static let stepStarts: [[String]] = [
+        ["go", "to"], ["go", "back"], ["go", "home"], ["back", "home"], ["open"], ["select"], ["deselect"], ["pass"], ["press"], ["tap"], ["click"],
+        ["add", "to", "cart"], ["add", "to", "order"], ["checkout"], ["check", "out"], ["print"], ["undo"], ["clear"], ["remove"], ["delete"], ["scroll"],
+        ["create", "your", "own"], ["mix", "and", "match"], ["log", "out"], ["change", "store"], ["change", "language"]
+    ]
+
+    /// "Go to Custom Order, Create Your Own, open Inventory, select Stock ID WED002, add to cart and checkout" - or the same said without any
+    /// commas: the sentence as steps, when it is several commands (each one a real command). Otherwise nil.
     static func splitSteps(_ raw: String) -> [String]? {
         var t = raw.replacingOccurrences(of: "(?i)mix\\s*(?:&|and)\\s*match", with: "mix_match", options: .regularExpression)
         t = t.replacingOccurrences(of: "(?i)\\b(?:and then|after that|then|and)\\b", with: ",", options: .regularExpression)
-        let parts = t.split(whereSeparator: { ",;.".contains($0) }).map { $0.replacingOccurrences(of: "mix_match", with: "mix match").trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-        guard parts.count >= 2, parts.count <= 8 else { return nil }
-        // Each piece must be a command on its own; "go to" / "open" carry over to a bare page name ("Custom Order, Create Your Own").
+        var parts: [String] = []
+        for piece in t.split(whereSeparator: { ",;.".contains($0) }) {
+            let cleaned = piece.replacingOccurrences(of: "mix_match", with: "mix match").trimmingCharacters(in: .whitespaces)
+            if !cleaned.isEmpty { parts += cutAtCommandStarts(cleaned) }
+        }
+        guard parts.count >= 2, parts.count <= 10 else { return nil }
+        // Each piece must be a command on its own.
         for part in parts { if case .unknown = parse(part) { return nil } }
         // A search text or a description with "and" in it is one command, not several.
-        if case .sketch = parse(raw) { return nil }
-        if case .redraw = parse(raw) { return nil }
-        if case .openSearch = parse(raw) { return nil }
+        switch parse(raw) { case .sketch, .redraw, .openSearch, .designText: return nil; default: break }
         return parts
+    }
+
+    /// Cuts a run of words where a new command starts ("go to custom order create your own open inventory"), but only when both sides
+    /// are commands on their own, and never inside a search / drawing / design text that must stay in one piece.
+    private static func cutAtCommandStarts(_ text: String) -> [String] {
+        let words = text.split(separator: " ").map(String.init)
+        guard words.count >= 3 else { return [text] }
+        func startsCommand(at i: Int) -> Bool {
+            stepStarts.contains { phrase in
+                i + phrase.count <= words.count && (0..<phrase.count).allSatisfy { words[i + $0].lowercased() == phrase[$0] }
+            }
+        }
+        var out: [String] = []
+        var begin = 0
+        var i = 1
+        while i < words.count {
+            let rest = words[begin...].joined(separator: " ")
+            switch parse(rest) { case .sketch, .redraw, .openSearch, .designText: i = words.count; continue; default: break }
+            if startsCommand(at: i) {
+                let left = words[begin..<i].joined(separator: " ")
+                if case .unknown = parse(left) {} else {
+                    out.append(left); begin = i
+                }
+            }
+            i += 1
+        }
+        out.append(words[begin...].joined(separator: " "))
+        return out
     }
 
     /// Words that are almost always a mis-hearing of a GIS word, fixed before the sentence is read ("bond" -> "band", "inventry" -> "inventory").

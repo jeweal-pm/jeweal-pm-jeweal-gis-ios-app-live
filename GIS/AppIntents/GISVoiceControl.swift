@@ -45,6 +45,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     static let autoLocales = ["en-US", "th-TH", "ja-JP", "zh-CN", "ru-RU", "ar-SA"]
     private var dictationBase = ""             // the words said before a Resume (the recognisers only hear the new part)
     private var paused = false
+    private var draftLocale: String?           // the language the draft was spoken in
     private var draft = ""                      // text kept when the panel was closed (X) or paused; it is checked again before it is sent
     private var alternatives: [String] = []   // other guesses of the recogniser for what was heard
     private var timer: Timer?
@@ -325,15 +326,15 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
 
     private func start() {
         guard panel.isHidden else { return }
+        // What was said before stays (even after Close or Pause) until Reset or Send; opening the mic again adds to it.
         heard = draft
-        draft = ""
         paused = false
         panel.setPaused(false)
         alternatives = []
         lastChange = Date()
         panel.reset()
+        panel.select(locale: draftLocale ?? locale)
         if !heard.isEmpty { panel.setTranscript(heard) }
-        panel.select(locale: locale)
         panel.isHidden = false
         helpButton.isHidden = false
         button.isHidden = true
@@ -357,6 +358,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             let full = [base, text].filter { !$0.isEmpty }.joined(separator: " ")
             if full != self.heard { self.lastChange = Date() }
             self.heard = full
+            self.draft = full
             self.panel.setTranscript(full)
         }
         dictation.autoLocales = Self.autoLocales
@@ -375,13 +377,11 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
 
     /// Auto-stop: run the command once the user has been quiet for a moment, or give up when nothing was said.
     private func checkSilence() {
-        guard !panel.isHidden else { return }
+        guard !panel.isHidden, !paused else { return }
         let quiet = Date().timeIntervalSince(lastChange)
         if !heard.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            if quiet >= Self.silenceAfterSpeech {
-                // Money and sales commands are never sent by themselves: pause and let the person check the text, then press Send.
-                if Self.needsCheck(heard) { pauseListening(); show(GISVoiceText.text("checkBeforeSend", locale: panel.localeIdentifier)) } else { finishListening() }
-            }
+            // Nothing runs by itself: after a pause in the speech GIS stops listening, keeps the words and waits for Send.
+            if quiet >= Self.silenceAfterSpeech { pauseListening(); show(GISVoiceText.text("checkBeforeSend", locale: panel.localeIdentifier)) }
         } else if quiet >= Self.silenceBeforeSpeech {
             let spoken = panel.localeIdentifier
             cancelListening()
@@ -389,20 +389,28 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         }
     }
 
-    /// Words that can change money or a sale: such a sentence waits for Send.
-    nonisolated static func needsCheck(_ text: String) -> Bool {
-        let t = text.lowercased()
-        let words = ["cash", "pay", "payment", "paid", "amount", "baht", "refund", "invoice", "checkout", "check out", "deposit", "exchange", "park", "submit", "discount", "บาท", "ชำระ", "จ่าย", "คืนเงิน", "ยอด"]
-        return words.contains { t.contains($0) } || t.range(of: "\\d{3,}", options: .regularExpression) != nil && t.contains(",") 
+    /// Stops listening, lets the recognisers give their final answers and keeps what was said (in the language that was really spoken).
+    private func commitSpeech() async {
+        let listener = dictation
+        dictation = nil
+        silenceTimer?.invalidate(); silenceTimer = nil
+        if let pick = await listener?.finishPicking() {
+            heard = [dictationBase, pick.text].filter { !$0.isEmpty }.joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+            alternatives = pick.alternatives
+            if pick.locale != panel.localeIdentifier { panel.select(locale: pick.locale) }
+            draftLocale = pick.locale
+        }
+        listener?.stop()
+        draft = heard.trimmingCharacters(in: .whitespacesAndNewlines)
+        panel.setTranscript(draft)
     }
 
     private func pauseListening() {
         guard !paused else { return }
         paused = true
-        silenceTimer?.invalidate(); silenceTimer = nil
-        dictation?.stop(); dictation = nil
         panel.setPaused(true)
         panel.wave.reset()
+        Task { @MainActor in await self.commitSpeech() }
     }
 
     private func resumeListening() {
@@ -410,25 +418,29 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         paused = false
         panel.setPaused(false)
         lastChange = Date()
+        heard = draft
         beginDictation()
     }
 
     private func togglePause() { paused ? resumeListening() : pauseListening() }
 
-    /// Reset: forget the text and start again.
+    /// Reset: forget everything that was said and start again.
     private func resetText() {
-        heard = ""; alternatives = []
+        dictation?.stop(); dictation = nil
+        heard = ""; draft = ""; draftLocale = nil; dictationBase = ""; alternatives = []
         panel.setTranscript("")
-        if paused { paused = false; panel.setPaused(false) }
+        paused = false; panel.setPaused(false)
         lastChange = Date()
         beginDictation()
     }
 
-    /// Close (X): the panel goes away but the text is kept; it comes back when the mic is opened again.
+    /// Close (X): the panel goes away, the words are kept (and come back when the mic is opened again) until Reset or Send.
     private func closePanelKeepingDraft() {
-        let text = heard.trimmingCharacters(in: .whitespacesAndNewlines)
-        cancelListening()
-        draft = text
+        let wasPaused = paused
+        Task { @MainActor in
+            if !wasPaused { await self.commitSpeech() }
+            self.cancelListening()
+        }
     }
 
     private func restartListening() { heard = ""; lastChange = Date(); beginDictation() }
@@ -442,24 +454,19 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         button.isHidden = !signedIn()
     }
 
+    /// Send: everything that was said (one command or several) is done, in order. The draft is cleared.
     private func finishListening() {
-        var text = heard.trimmingCharacters(in: .whitespacesAndNewlines)
-        var spoken = panel.localeIdentifier
-        let listener = dictation
-        var others = alternatives
-        alternatives = []
-        // Keep the recognisers running just long enough to get their final answers, then hide the panel.
         panel.isHidden = true; helpButton.isHidden = true; silenceTimer?.invalidate(); silenceTimer = nil
+        let wasPaused = paused
         Task { @MainActor in
-            if let pick = await listener?.finishPicking() {
-                // The language that was really spoken: its text, its other guesses, and the messages come back in it too.
-                text = [dictationBase, pick.text].filter { !$0.isEmpty }.joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
-                spoken = pick.locale
-                others = pick.alternatives
-            }
-            cancelListening()
-            guard !text.isEmpty else { show(GISVoiceText.text("heardNothing", locale: spoken)); return }
-            await execute(text, locale: spoken, alternatives: others)
+            if !wasPaused { await self.commitSpeech() }
+            let text = self.draft.trimmingCharacters(in: .whitespacesAndNewlines)
+            let spoken = self.panel.localeIdentifier
+            let others = self.alternatives
+            self.draft = ""; self.draftLocale = nil; self.heard = ""; self.dictationBase = ""; self.alternatives = []
+            self.cancelListening()
+            guard !text.isEmpty else { self.show(GISVoiceText.text("heardNothing", locale: spoken)); return }
+            await self.execute(text, locale: spoken, alternatives: others)
         }
     }
 
