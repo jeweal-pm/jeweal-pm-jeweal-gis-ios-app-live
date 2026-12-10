@@ -2824,6 +2824,7 @@ final class VoicePanelView: UIView {
     private let controls = UIStackView()
     private var languageBottom: NSLayoutConstraint!
     private var languageWidth: NSLayoutConstraint!
+    private var waveTrailing: NSLayoutConstraint!
     private var stopLeading: NSLayoutConstraint!
     private(set) var localeIdentifier = "en-US"
     /// The text shown before anything is heard (the form's own example when nil); the in-app voice control gives its own.
@@ -2903,7 +2904,13 @@ final class VoicePanelView: UIView {
             b.widthAnchor.constraint(equalToConstant: 40).isActive = true
             b.heightAnchor.constraint(equalToConstant: 40).isActive = true
         }
-        style(pause, "pause.fill", "Pause"); style(resetButton, "arrow.counterclockwise", "Reset"); style(close, "xmark", "Close")
+        style(pause, "pause.fill", "Pause"); style(resetButton, "arrow.counterclockwise", "Reset")
+        // Close (X) sits in the top-right corner of the panel, where people look for it, away from Send.
+        close.translatesAutoresizingMaskIntoConstraints = false
+        close.setImage(UIImage(systemName: "xmark.circle.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 24, weight: .regular)), for: .normal)
+        close.tintColor = UIColor(white: 0.62, alpha: 1)
+        close.accessibilityLabel = "Close"
+        close.isHidden = true
         pause.addAction(UIAction { [weak self] _ in self?.onPause?() }, for: .touchUpInside)
         resetButton.addAction(UIAction { [weak self] _ in self?.onReset?() }, for: .touchUpInside)
         close.addAction(UIAction { [weak self] _ in self?.onClose?() }, for: .touchUpInside)
@@ -2912,9 +2919,12 @@ final class VoicePanelView: UIView {
         controls.distribution = .fill
         controls.spacing = 6
         controls.isHidden = true
-        [pause, resetButton, close].forEach(controls.addArrangedSubview)
+        [pause, resetButton].forEach(controls.addArrangedSubview)
         addSubview(controls)
+        addSubview(close)
         [wave, transcript, language, stop].forEach(addSubview)
+        waveTrailing = wave.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16)
+        waveTrailing.isActive = true
         languageWidth = language.widthAnchor.constraint(equalToConstant: 72)
         stopLeading = stop.leadingAnchor.constraint(equalTo: language.trailingAnchor, constant: 12)
         languageWidth.isActive = true; stopLeading.isActive = true
@@ -2922,7 +2932,6 @@ final class VoicePanelView: UIView {
         NSLayoutConstraint.activate([
             wave.topAnchor.constraint(equalTo: topAnchor, constant: 14),
             wave.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
-            wave.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
             wave.heightAnchor.constraint(equalToConstant: 34),
 
             transcript.topAnchor.constraint(equalTo: wave.bottomAnchor, constant: 8),
@@ -2950,6 +2959,14 @@ final class VoicePanelView: UIView {
         stop.setImage(UIImage(systemName: "paperplane.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)), for: .normal)
         stop.tintColor = .white
         stop.accessibilityLabel = "Send"
+        close.isHidden = false
+        waveTrailing.constant = -48
+        NSLayoutConstraint.activate([
+            close.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            close.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            close.widthAnchor.constraint(equalToConstant: 36),
+            close.heightAnchor.constraint(equalToConstant: 36)
+        ])
         languageWidth.constant = 52
         stopLeading.isActive = false
         NSLayoutConstraint.activate([
