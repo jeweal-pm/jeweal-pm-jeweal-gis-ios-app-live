@@ -47,6 +47,8 @@ enum GISVoiceAction: Equatable {
     case answer(GISVoiceAnswer)
     /// Nearly a page name ("inventry", "stock"): GIS asks "Did you mean Inventory?" before it opens anything.
     case suggestOpen(GISVoiceTarget)
+    /// "undo all": take back every change of the sketch.
+    case undoAllSketch
     case scroll(GISScrollDirection)
     case help
     case logout
@@ -69,6 +71,7 @@ enum GISSketchEdit: Equatable {
     case stoneColor(String)
     case stoneShape(String)
     case stoneCount(Int)
+    case addStone
     case metal(String)
 }
 
@@ -92,7 +95,7 @@ enum GISVoiceLexicon {
         (.giftCard, ["gift cards", "gift vouchers", "vouchers", "voucher", "กิฟต์การ์ด", "กิฟการ์ด", "gift card", "gift voucher", "gift", "บัตรส่วนลด", "บัตรของขวัญ", "割引券", "ギフト券", "折扣卡", "礼品券", "подарочная карта", "подарочный сертификат", "كرت هدية", "قسيمة هدايا"]),
         (.reserve, ["reservations", "reservation", "รีเซิร์ฟ", "รีเสิร์ฟ", "reserve", "จอง", "予約", "预订", "预留", "бронировать", "резерв", "محجوز", "حجز"]),
         (.wishlist, ["wishlists", "wish lists", "วิชลิสต์", "วิชลิสท์", "วิชลิส", "wishlist", "wish list", "รายการโปรด", "お気に入りアイテム", "お気に入り", "收藏", "список желаемого", "список желаний", "قائمة الرغبات"]),
-        (.quotation, ["โควเทชั่น", "โควเตชั่น", "โควเทชัน", "quotation", "quotations", "quote", "คำอ้างอิง", "ใบเสนอราคา", "引用", "見積", "引述", "报价单", "报价", "цитата", "предложение", "اقتباس", "عرض سعر", "عروض الأسعار"])
+        (.quotation, ["โควเทชั่น", "โควเตชั่น", "โควเทชัน", "quotation", "quotations", "quote", "estimate", "quote page", "คำอ้างอิง", "ใบเสนอราคา", "引用", "見積", "引述", "报价单", "报价", "цитата", "предложение", "اقتباس", "عرض سعر", "عروض الأسعار"])
     ]
 
     static let sections: [(GISVoiceSection, [String])] = [
@@ -347,7 +350,7 @@ enum GISVoiceCommandParser {
             (.pos, ["sell", "selling", "cashier", "checkout page", "register", "till"]),
             (.itemSearch, ["find item", "find items", "look up item", "lookup item", "find product"]),
             (.stockTake, ["count stock", "counting", "stock count", "audit"]),
-            (.quotation, ["price quote", "estimate", "quotes"]),
+            (.quotation, ["price quote", "quotes"]),
             (.refund, ["money back", "give back", "return item"]),
             (.exchange, ["swap", "trade in", "trade"]),
             (.wishlist, ["favourites", "favorites", "favourite", "favorite", "liked"]),
@@ -417,6 +420,22 @@ enum GISVoiceCommandParser {
         }
     }
 
+    /// "Go to Custom Order, Create Your Own, open Inventory, select Stock ID WED002, add to cart and checkout": the sentence as steps,
+    /// when it is several commands (each one a real command). Otherwise nil.
+    static func splitSteps(_ raw: String) -> [String]? {
+        var t = raw.replacingOccurrences(of: "(?i)mix\\s*(?:&|and)\\s*match", with: "mix_match", options: .regularExpression)
+        t = t.replacingOccurrences(of: "(?i)\\b(?:and then|after that|then|and)\\b", with: ",", options: .regularExpression)
+        let parts = t.split(whereSeparator: { ",;.".contains($0) }).map { $0.replacingOccurrences(of: "mix_match", with: "mix match").trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        guard parts.count >= 2, parts.count <= 8 else { return nil }
+        // Each piece must be a command on its own; "go to" / "open" carry over to a bare page name ("Custom Order, Create Your Own").
+        for part in parts { if case .unknown = parse(part) { return nil } }
+        // A search text or a description with "and" in it is one command, not several.
+        if case .sketch = parse(raw) { return nil }
+        if case .redraw = parse(raw) { return nil }
+        if case .openSearch = parse(raw) { return nil }
+        return parts
+    }
+
     /// Short replies: "yes", "no", "help", "scroll down", "the second one".
     static func shortReply(_ text: String) -> GISVoiceAction? {
         if yesWords.contains(text) { return .answer(.yes) }
@@ -445,7 +464,7 @@ enum GISVoiceCommandParser {
             rest = String(text.dropFirst(w.count))
         } else { return nil }
         rest = rest.trimmingCharacters(in: .whitespaces)
-        let fillers: Set<String> = ["the", "this", "that", "it", "item", "items", "row", "product", "number", "no", "of", "in", "list", "รายการ", "สินค้า", "อัน", "ชิ้น", "ที่", "นี้", "ตัวนี้"]
+        let fillers: Set<String> = ["the", "this", "that", "it", "item", "items", "row", "product", "number", "no", "of", "in", "list", "stock", "id", "sku", "code", "รายการ", "สินค้า", "อัน", "ชิ้น", "ที่", "นี้", "ตัวนี้"]
         let words = rest.split(separator: " ").map(String.init)
         let core = words.filter { !fillers.contains($0) }
         if core.isEmpty { return .selectItem(.only, selected) }
@@ -468,7 +487,7 @@ enum GISVoiceCommandParser {
 
     /// The sentence without its drawing verb ("make me a gold ring ..." -> "a gold ring ...").
     static func drawingText(_ text: String) -> String {
-        text.replacingOccurrences(of: "^(?:(?:i want|i would like|i need)(?: to)?\\s+)?(?:draw|sketch|create|make|write|design|paint|build|give|show)(?: me)?\\s+", with: "", options: .regularExpression)
+        text.replacingOccurrences(of: "solitaire diamond ring", with: "ring with one diamond").replacingOccurrences(of: "solitaire ring", with: "ring with one diamond").replacingOccurrences(of: "^(?:(?:i want|i would like|i need)(?: to)?\\s+)?(?:draw|sketch|create|make|write|design|paint|build|give|show)(?: me)?\\s+", with: "", options: .regularExpression)
             .replacingOccurrences(of: "\\s+for me$", with: "", options: .regularExpression)
             .trimmingCharacters(in: .whitespaces)
     }
@@ -498,6 +517,7 @@ enum GISVoiceCommandParser {
         }
         if match("(?:remove|delete|erase|take off|take out|get rid of|clear)\\s+(?:the\\s+|all\\s+|all the\\s+)?" + stone + "(?:\\s+(?:off|out|away|from (?:the )?\\w+))?") != nil { return .removeStones }
         if match("without\\s+(?:the\\s+)?" + stone) != nil { return .removeStones }
+        if match("(?:add|put|give me)\\s+(?:(?:a|one|1)\\s+)?(?:more\\s+|another\\s+|extra\\s+)?" + stone + "(?:\\s+more)?") != nil || match("(?:one|1)\\s+more\\s+" + stone) != nil { return .addStone }
         if let m = match(make + "\\s+(?:the\\s+)?" + stone + "(?:\\s+colou?r)?\\s+(?:to\\s+|into\\s+)?" + color) { return .stoneColor(m[1]) }
         if let m = match(make + "\\s+(?:it\\s+|them\\s+)?(?:with\\s+)?" + color + "\\s+" + stone) { return .stoneColor(m[1]) }
         if let m = match("change\\s+(?:the\\s+)?" + stone + "\\s+colou?r\\s+(?:to\\s+)?" + color) { return .stoneColor(m[1]) }
@@ -531,6 +551,14 @@ enum GISVoiceCommandParser {
         let text = stripPoliteness(normalize(raw))
         if text.isEmpty { return .unknown(raw) }
         if let reply = shortReply(text) { return reply }
+        if ["undo all", "undo everything", "undo all changes", "ย้อนกลับทั้งหมด"].contains(text) { return .undoAllSketch }
+        // Words the staff say for a button of the sale page: "checkout", "print invoice", "remove" / "delete".
+        if ["checkout", "check out"].contains(text) { return .press("check out") }
+        if ["add to cart", "add to order", "add it", "add to bag"].contains(text) { return .press("add to cart") }
+        if ["print", "print invoice", "print it", "print receipt"].contains(text) { return .press("print") }
+        if ["remove", "delete", "remove item", "delete item"].contains(text) { return .press("delete") }
+        // The names of the choice buttons and tabs, said on their own ("create your own", "mix and match").
+        if ["create your own", "mix match", "mix and match", "my inventory", "reserve list", "summary", "history", "preview", "next", "next step"].contains(text) { return .press(text == "mix and match" ? "mix match" : text) }
         // Home before back: "กลับหน้าแรก" contains "กลับ".
         if GISVoiceLexicon.home.contains(where: { text == $0 || (index(of: $0, in: text) != nil && text.count <= $0.count + 8) }) { return .goHome }
         if GISVoiceLexicon.back.contains(where: { text == $0 || (index(of: $0, in: text) != nil && text.count <= $0.count + 6) }) { return .goBack }
@@ -678,6 +706,10 @@ enum GISVoiceText {
         "nothingToAnswer": ["Nothing is waiting for an answer", "ไม่มีคำถามที่รอคำตอบ", "回答待ちの質問はありません", "没有等待回答的问题", "Нет вопроса, ожидающего ответа", "لا يوجد سؤال ينتظر إجابة"],
         "scrolled": ["Scrolled", "เลื่อนแล้ว", "スクロールしました", "已滚动", "Прокручено", "تم التمرير"],
         "nothingToScroll": ["Nothing to scroll here", "หน้านี้ไม่มีอะไรให้เลื่อน", "スクロールできるものがありません", "此处没有可滚动内容", "Здесь нечего прокручивать", "لا يوجد ما يُمرَّر هنا"],
+        "stoppedAt": ["Stopped at step %d: “%@”", "หยุดที่ขั้นที่ %d: “%@”", "ステップ %d で停止: 「%@」", "在第 %d 步停止:“%@”", "Остановлено на шаге %d: «%@»", "توقف عند الخطوة %d: «%@»"],
+        "stepsDone": ["All steps done", "ทำครบทุกขั้นแล้ว", "すべて完了しました", "全部完成", "Все шаги выполнены", "تمت جميع الخطوات"],
+        "paused": ["Paused — say more, or press Send", "หยุดชั่วคราว — พูดต่อ หรือกด Send", "一時停止 — 続けて話すか、送信を押してください", "已暂停——继续说,或按发送", "Пауза — продолжайте или нажмите «Отправить»", "إيقاف مؤقت — تابع أو اضغط إرسال"],
+        "checkBeforeSend": ["Please check, then press Send", "กรุณาตรวจสอบ แล้วกด Send", "確認してから送信を押してください", "请检查后按发送", "Проверьте и нажмите «Отправить»", "يرجى المراجعة ثم الضغط على إرسال"],
         "sketchNeedsItem": ["Opened Create your own. Add an item first (press catalog), then say sketch …", "เปิด Create your own แล้ว เพิ่มสินค้าก่อน (กด catalog) แล้วค่อยสั่ง sketch ได้", "Create your own を開きました。先に商品を追加してから sketch と言ってください。", "已打开 Create your own。请先添加商品,再说 sketch。", "Открыл Create your own. Сначала добавьте товар (catalog), затем скажите sketch.", "تم فتح Create your own. أضف منتجًا أولاً (catalog) ثم قل sketch."],
         "searchWhere": ["Search “%@” in which page?", "ค้นหา “%@” จากหน้าไหน?", "「%@」をどのページで検索しますか?", "在哪个页面搜索“%@”?", "Где искать «%@»?", "في أي صفحة تبحث عن «%@»؟"],
         "cancel": ["Cancel", "ยกเลิก", "キャンセル", "取消", "Отмена", "إلغاء"],

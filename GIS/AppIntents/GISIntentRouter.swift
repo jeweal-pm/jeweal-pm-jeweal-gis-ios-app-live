@@ -496,7 +496,7 @@ enum GISIntentRouter {
         let wanted = norm(name)
         guard !wanted.isEmpty else { throw GISIntentError.emptyText }
         // Words people say differently from the screen ("checkout" for "CHECK OUT").
-        let aliasTable: [String: [String]] = ["checkout": ["check out"], "check out": ["checkout"], "add to cart": ["add to order"], "add to order": ["add to cart"]]
+        let aliasTable: [String: [String]] = ["checkout": ["check out"], "check out": ["checkout"], "add to cart": ["add to order"], "add to order": ["add to cart"], "print": ["print invoice", "preview"], "print invoice": ["print", "preview"], "delete": ["remove", "trash"], "quote": ["quotation", "quotations"]]
         let wantedForms = Set([wanted] + (aliasTable[wanted] ?? []))
         // First pass: the name as it is on screen. Second pass (when nothing matched): the spoken words are part of the name, so
         // "create" finds "Create your own", "mix" finds "Mix & Match" and "born" finds "Born Sha".

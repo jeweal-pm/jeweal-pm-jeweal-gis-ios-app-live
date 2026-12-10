@@ -979,6 +979,7 @@ class CustomDesign: UIViewController,
         case .stoneColor(let value): color = value; if count == 0 { count = 1 }
         case .stoneShape(let value): shape = value; if count == 0 { count = 1 }
         case .stoneCount(let value): count = value
+        case .addStone: count = min(old.stoneCount + 1, 10)
         case .metal(let value): metal = value
         }
         let updated = GISJewelryDescription(kind: old.kind, stoneCount: count, stoneShape: shape, stoneColor: color, metal: metal, setting: setting, pattern: pattern)

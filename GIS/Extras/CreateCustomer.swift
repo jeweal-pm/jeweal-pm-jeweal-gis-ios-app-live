@@ -2341,6 +2341,8 @@ final class VoiceDictation {
     var onTranscript: ((String) -> Void)?
     /// Other sentences the recogniser considered for the same speech (best first), so a wrong top guess can be replaced by a better fit.
     var onAlternatives: (([String]) -> Void)?
+    /// Words on the screen that the recogniser should favour (buttons, tabs, rows).
+    var extraContext: [String] = []
     var onLevel: ((Float) -> Void)?
     var onError: ((String) -> Void)?
     private(set) var isRunning = false
@@ -2417,7 +2419,7 @@ final class VoiceDictation {
         // Short commands, not sentences; nudge Apple's recognizer toward GIS and jewelry words
         // so near sounds (e.g. "nut" / "not") resolve to the app vocabulary.
         request.taskHint = .search
-        request.contextualStrings = ["nut", "ring", "diamond", "diamonds", "bracelet", "pendant", "necklace", "earring", "sketch", "undo", "redo", "clear sketch", "new sketch", "catalog", "inventory", "concept", "back home", "check out", "customer search", "gold", "silver", "rose gold", "white gold", "round", "oval", "marquise", "pear", "halo", "bezel", "prong"]
+        request.contextualStrings = extraContext + ["checkout", "check out", "quotation", "print invoice", "custom order", "create your own", "mix and match", "stock id", "SKU", "WED002", "nut", "ring", "diamond", "diamonds", "bracelet", "pendant", "necklace", "earring", "sketch", "undo", "redo", "clear sketch", "new sketch", "catalog", "inventory", "concept", "back home", "check out", "customer search", "gold", "silver", "rose gold", "white gold", "round", "oval", "marquise", "pear", "halo", "bezel", "prong"]
         self.request = request
         var current = ""
         task = recognizer.recognitionTask(with: request) { [weak self] result, error in
@@ -2812,6 +2814,17 @@ final class VoicePanelView: UIView {
     private let stop = UIButton(type: .system)
     var onStop: (() -> Void)?
     var onLanguage: (() -> Void)?
+    /// The in-app voice control adds a second row: Pause / Resume, Reset, Close (X); the red button then says Send.
+    var onPause: (() -> Void)?
+    var onReset: (() -> Void)?
+    var onClose: (() -> Void)?
+    private let pause = UIButton(type: .system)
+    private let resetButton = UIButton(type: .system)
+    private let close = UIButton(type: .system)
+    private let controls = UIStackView()
+    private var languageBottom: NSLayoutConstraint!
+    private var languageWidth: NSLayoutConstraint!
+    private var stopLeading: NSLayoutConstraint!
     private(set) var localeIdentifier = "en-US"
     /// The text shown before anything is heard (the form's own example when nil); the in-app voice control gives its own.
     var promptOverride: ((String) -> String)?
@@ -2879,7 +2892,33 @@ final class VoicePanelView: UIView {
         stop.layer.cornerRadius = 8
         stop.addAction(UIAction { [weak self] _ in self?.onStop?() }, for: .touchUpInside)
 
+        languageBottom = language.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -14)
+        func style(_ b: UIButton, _ symbol: String, _ label: String) {
+            b.setImage(UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .semibold)), for: .normal)
+            b.tintColor = teal
+            b.accessibilityLabel = label
+            b.layer.cornerRadius = 8
+            b.layer.borderWidth = 1
+            b.layer.borderColor = teal.cgColor
+            b.widthAnchor.constraint(equalToConstant: 40).isActive = true
+            b.heightAnchor.constraint(equalToConstant: 40).isActive = true
+        }
+        style(pause, "pause.fill", "Pause"); style(resetButton, "arrow.counterclockwise", "Reset"); style(close, "xmark", "Close")
+        pause.addAction(UIAction { [weak self] _ in self?.onPause?() }, for: .touchUpInside)
+        resetButton.addAction(UIAction { [weak self] _ in self?.onReset?() }, for: .touchUpInside)
+        close.addAction(UIAction { [weak self] _ in self?.onClose?() }, for: .touchUpInside)
+        controls.translatesAutoresizingMaskIntoConstraints = false
+        controls.axis = .horizontal
+        controls.distribution = .fill
+        controls.spacing = 6
+        controls.isHidden = true
+        [pause, resetButton, close].forEach(controls.addArrangedSubview)
+        addSubview(controls)
         [wave, transcript, language, stop].forEach(addSubview)
+        languageWidth = language.widthAnchor.constraint(equalToConstant: 72)
+        stopLeading = stop.leadingAnchor.constraint(equalTo: language.trailingAnchor, constant: 12)
+        languageWidth.isActive = true; stopLeading.isActive = true
+        languageBottom.isActive = true
         NSLayoutConstraint.activate([
             wave.topAnchor.constraint(equalTo: topAnchor, constant: 14),
             wave.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
@@ -2893,11 +2932,7 @@ final class VoicePanelView: UIView {
 
             language.topAnchor.constraint(equalTo: transcript.bottomAnchor, constant: 10),
             language.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
-            language.widthAnchor.constraint(equalToConstant: 72),
             language.heightAnchor.constraint(equalToConstant: 40),
-            language.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -14),
-
-            stop.leadingAnchor.constraint(equalTo: language.trailingAnchor, constant: 12),
             stop.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
             stop.centerYAnchor.constraint(equalTo: language.centerYAnchor),
             stop.heightAnchor.constraint(equalToConstant: 40)
@@ -2905,6 +2940,31 @@ final class VoicePanelView: UIView {
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    /// Shows the second row (Pause / Reset / Close) and turns the red button into Send. Used by the in-app voice control only.
+    func enableControls() {
+        guard controls.isHidden else { return }
+        controls.isHidden = false
+        // One row of icons: language | pause | reset | close | send (paper plane).
+        stop.setTitle(nil, for: .normal)
+        stop.setImage(UIImage(systemName: "paperplane.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)), for: .normal)
+        stop.tintColor = .white
+        stop.accessibilityLabel = "Send"
+        languageWidth.constant = 52
+        stopLeading.isActive = false
+        NSLayoutConstraint.activate([
+            controls.leadingAnchor.constraint(equalTo: language.trailingAnchor, constant: 6),
+            controls.centerYAnchor.constraint(equalTo: language.centerYAnchor),
+            stop.leadingAnchor.constraint(equalTo: controls.trailingAnchor, constant: 8)
+        ])
+    }
+
+    /// While paused the first control says Resume.
+    func setPaused(_ paused: Bool) {
+        pause.setImage(UIImage(systemName: paused ? "play.fill" : "pause.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .semibold)), for: .normal)
+        pause.accessibilityLabel = paused ? "Resume" : "Pause"
+        wave.alpha = paused ? 0.35 : 1
+    }
 
     func setTranscript(_ text: String) {
         let example = Self.languages.first { $0.locale == localeIdentifier }?.example ?? ""

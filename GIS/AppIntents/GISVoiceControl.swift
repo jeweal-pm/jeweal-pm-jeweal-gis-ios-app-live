@@ -41,6 +41,8 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     private var micToken = 0                           // a newer slide cancels an older timed tuck-away
     private var introShown = false                     // once per launch: show the mic, then tuck it away
     private var heard = ""
+    private var paused = false
+    private var draft = ""                      // text kept when the panel was closed (X) or paused; it is checked again before it is sent
     private var alternatives: [String] = []   // other guesses of the recogniser for what was heard
     private var timer: Timer?
     private var toastWork: DispatchWorkItem?
@@ -97,7 +99,11 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         panel.translatesAutoresizingMaskIntoConstraints = false
         panel.isHidden = true
         panel.promptOverride = { GISVoiceText.text("listening", locale: $0) }
+        panel.enableControls()
         panel.onStop = { [weak self] in self?.finishListening() }
+        panel.onPause = { [weak self] in self?.togglePause() }
+        panel.onReset = { [weak self] in self?.resetText() }
+        panel.onClose = { [weak self] in self?.closePanelKeepingDraft() }
         panel.onLanguage = { [weak self] in self?.restartListening() }
 
         toast.translatesAutoresizingMaskIntoConstraints = false
@@ -316,10 +322,14 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
 
     private func start() {
         guard panel.isHidden else { return }
-        heard = ""
+        heard = draft
+        draft = ""
+        paused = false
+        panel.setPaused(false)
         alternatives = []
         lastChange = Date()
         panel.reset()
+        if !heard.isEmpty { panel.setTranscript(heard) }
         panel.select(locale: locale)
         panel.isHidden = false
         helpButton.isHidden = false
@@ -337,15 +347,21 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         let dictation = VoiceDictation()
         self.dictation = dictation
         dictation.onLevel = { [weak self] level in self?.panel.wave.push(level) }
+        let base = heard   // what was already said before a Resume (or kept from a closed panel)
         dictation.onTranscript = { [weak self] text in
             guard let self else { return }
-            if text != self.heard { self.lastChange = Date() }
-            self.heard = text
-            self.panel.setTranscript(text)
+            let full = [base, text].filter { !$0.isEmpty }.joined(separator: " ")
+            if full != self.heard { self.lastChange = Date() }
+            self.heard = full
+            self.panel.setTranscript(full)
         }
         dictation.onAlternatives = { [weak self] list in self?.alternatives = list }
         dictation.onError = { [weak self] message in self?.cancelListening(); self?.show(message) }
-        dictation.start(localeIdentifier: panel.localeIdentifier)
+        Task { @MainActor in
+            // The words on the screen (buttons, tabs, rows) help the recogniser pick them out of similar sounds.
+            dictation.extraContext = Array(await GISIntentRouter.visibleNameSet().prefix(60))
+            dictation.start(localeIdentifier: self.panel.localeIdentifier)
+        }
         silenceTimer?.invalidate()
         silenceTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.checkSilence() }
@@ -357,7 +373,10 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         guard !panel.isHidden else { return }
         let quiet = Date().timeIntervalSince(lastChange)
         if !heard.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            if quiet >= Self.silenceAfterSpeech { finishListening() }
+            if quiet >= Self.silenceAfterSpeech {
+                // Money and sales commands are never sent by themselves: pause and let the person check the text, then press Send.
+                if Self.needsCheck(heard) { pauseListening(); show(GISVoiceText.text("checkBeforeSend", locale: panel.localeIdentifier)) } else { finishListening() }
+            }
         } else if quiet >= Self.silenceBeforeSpeech {
             let spoken = panel.localeIdentifier
             cancelListening()
@@ -365,9 +384,52 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         }
     }
 
+    /// Words that can change money or a sale: such a sentence waits for Send.
+    nonisolated static func needsCheck(_ text: String) -> Bool {
+        let t = text.lowercased()
+        let words = ["cash", "pay", "payment", "paid", "amount", "baht", "refund", "invoice", "checkout", "check out", "deposit", "exchange", "park", "submit", "discount", "บาท", "ชำระ", "จ่าย", "คืนเงิน", "ยอด"]
+        return words.contains { t.contains($0) } || t.range(of: "\\d{3,}", options: .regularExpression) != nil && t.contains(",") 
+    }
+
+    private func pauseListening() {
+        guard !paused else { return }
+        paused = true
+        silenceTimer?.invalidate(); silenceTimer = nil
+        dictation?.stop(); dictation = nil
+        panel.setPaused(true)
+        panel.wave.reset()
+    }
+
+    private func resumeListening() {
+        guard paused else { return }
+        paused = false
+        panel.setPaused(false)
+        lastChange = Date()
+        beginDictation()
+    }
+
+    private func togglePause() { paused ? resumeListening() : pauseListening() }
+
+    /// Reset: forget the text and start again.
+    private func resetText() {
+        heard = ""; alternatives = []
+        panel.setTranscript("")
+        if paused { paused = false; panel.setPaused(false) }
+        lastChange = Date()
+        beginDictation()
+    }
+
+    /// Close (X): the panel goes away but the text is kept; it comes back when the mic is opened again.
+    private func closePanelKeepingDraft() {
+        let text = heard.trimmingCharacters(in: .whitespacesAndNewlines)
+        cancelListening()
+        draft = text
+    }
+
     private func restartListening() { heard = ""; lastChange = Date(); beginDictation() }
 
     private func cancelListening() {
+        paused = false
         silenceTimer?.invalidate(); silenceTimer = nil
         dictation?.stop(); dictation = nil
         panel.isHidden = true; panel.wave.reset()
@@ -447,6 +509,12 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             }
             sentence = best.text
         }
+        // Several commands in one sentence ("go to custom order, create your own, open inventory ..."): one after the other, each checked,
+        // and the chain stops at the first step that fails or that asks the user something.
+        if let steps = GISVoiceCommandParser.splitSteps(sentence) {
+            await runSteps(steps, locale: spoken)
+            return
+        }
         do {
             let message = try await run(GISVoiceCommandParser.parse(sentence), sentence: sentence, locale: spoken)
             if !message.isEmpty { show(message) }
@@ -471,6 +539,39 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     /// "customOrder" -> "custom order"
     private static func spoken(_ name: String) -> String {
         name.replacingOccurrences(of: "([a-z])([A-Z])", with: "$1 $2", options: .regularExpression).lowercased()
+    }
+
+    /// Runs the steps of a spoken sequence in order. A step that needs a page that is still opening is retried for a few seconds;
+    /// a step that fails stops the rest ("Stopped at step 3 …"); a step that asks for a confirmation ends the sequence there.
+    private func runSteps(_ steps: [String], locale spoken: String) async {
+        for (index, step) in steps.enumerated() {
+            var attempt = 0
+            while true {
+                do {
+                    let action = GISVoiceCommandParser.parse(step)
+                    let message = try await run(action, sentence: step, locale: spoken)
+                    show("\(index + 1)/\(steps.count)  \(step)")
+                    // A press that opened a confirmation ("Press check out?") or a pop-up ends the sequence: the person decides.
+                    if message.isEmpty, case .press = action { return }
+                    if activeAnswer != nil { return }
+                    try? await Task.sleep(nanoseconds: 1_300_000_000)
+                    break
+                } catch let several as GISAmbiguousTargets {
+                    if let choice = await askChoice(GISVoiceText.text("whichOne", locale: spoken, step), names: several.names, locale: spoken) { several.pick(choice) }
+                    return
+                } catch {
+                    attempt += 1
+                    // The page of the previous step may still be loading.
+                    if attempt < 6 { try? await Task.sleep(nanoseconds: 800_000_000); continue }
+                    var reason = ""
+                    if let hint = error as? GISVoiceError { reason = GISVoiceText.text(hint.key, locale: spoken) }
+                    else if let known = error as? GISIntentError { reason = Self.message(for: known, locale: spoken) }
+                    show(String(format: GISVoiceText.text("stoppedAt", locale: spoken), index + 1, step) + (reason.isEmpty ? "" : " — " + reason))
+                    return
+                }
+            }
+        }
+        show(GISVoiceText.text("stepsDone", locale: spoken))
     }
 
     private static func asksAgain(_ error: GISIntentError) -> Bool {
@@ -761,6 +862,11 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         case .editSketch(let edit):
             do { try await GISIntentRouter.editSketch(edit) } catch GISIntentError.openSketch { return try await guideToAddItem(locale: spoken) }
             return GISVoiceText.text("sketchEdited", locale: spoken)
+        case .undoAllSketch:
+            var count = 0
+            while count < 50, (try? await GISIntentRouter.undoSketch()) != nil { count += 1 }
+            guard count > 0 else { throw GISVoiceError.nothingToUndo }
+            return GISVoiceText.text("sketchUndone", locale: spoken)
         case .undoSketch:
             try await GISIntentRouter.undoSketch()
             return GISVoiceText.text("sketchUndone", locale: spoken)
