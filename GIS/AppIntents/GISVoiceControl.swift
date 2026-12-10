@@ -153,6 +153,20 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         mic.isHidden = true
 
         let view = root.view!
+        edgeGuard.translatesAutoresizingMaskIntoConstraints = false
+        edgeGuard.backgroundColor = .clear
+        edgeGuard.isUserInteractionEnabled = false
+        let guardPan = EdgePan(target: self, action: #selector(edgeSwipe(_:)))
+        guardPan.maximumNumberOfTouches = 1
+        guardPan.delegate = self
+        edgeGuard.addGestureRecognizer(guardPan)
+        view.addSubview(edgeGuard)
+        NSLayoutConstraint.activate([
+            edgeGuard.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            edgeGuard.widthAnchor.constraint(equalToConstant: Self.edgeZone),
+            edgeGuard.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 90),
+            edgeGuard.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -90)
+        ])
         [button, mic, panel, toast, helpButton].forEach(view.addSubview)
         micTrailing = mic.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: 50)   // hidden: off the screen edge
         NSLayoutConstraint.activate([
@@ -203,6 +217,9 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     }
     private static let edgeZone: CGFloat = 56   // points from the right edge where the pull may start
     private var edgePan: EdgePan?
+    /// On the Sketch step the canvas takes every touch, so a pull from the edge started a stroke instead. A strip of the overlay window sits over
+    /// the right edge of the canvas there (the canvas is not drawn on in this strip) and gets the pull, so the pull always wins.
+    private let edgeGuard = UIView()
 
     /// Puts the pan on the app's main window (again, when the window changes).
     private func attachEdgePan() {
@@ -305,6 +322,10 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
 
     private func refreshVisibility() {
         attachEdgePan()
+        // The strip only exists while the Sketch step of a custom design is open (and the panel is not).
+        let nav = window?.windowScene?.windows.compactMap({ $0.rootViewController as? UINavigationController }).first
+        let onSketch = (nav?.topViewController as? CustomDesign).map { $0.mPage == 1 && $0.isViewLoaded && $0.view.window != nil } ?? false
+        edgeGuard.isUserInteractionEnabled = onSketch && panel.isHidden && signedIn()
         let show = signedIn()
         button.isHidden = !show || !panel.isHidden
         if !show {
