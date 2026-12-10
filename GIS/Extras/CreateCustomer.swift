@@ -2346,6 +2346,24 @@ final class VoiceDictation {
     var onLevel: ((Float) -> Void)?
     var onError: ((String) -> Void)?
     private(set) var isRunning = false
+    /// When not empty the speech is heard in all these languages at once and, at the end, the language that fits best wins
+    /// (the first one is the preferred language and shows while speaking). The caller then learns it from `finishPicking`.
+    var autoLocales: [String] = []
+
+    /// One recogniser of the several that listen at once.
+    private final class Slot {
+        let locale: String
+        let recognizer: SFSpeechRecognizer
+        var request: SFSpeechAudioBufferRecognitionRequest?
+        var task: SFSpeechRecognitionTask?
+        var text = ""
+        var alternatives: [String] = []
+        var confidence = 0.0
+        var isFinal = false
+        init(locale: String, recognizer: SFSpeechRecognizer) { self.locale = locale; self.recognizer = recognizer }
+    }
+    private var slots: [Slot] = []
+    private var multiRequests: [SFSpeechAudioBufferRecognitionRequest] = []
 
     private var recognizer: SFSpeechRecognizer?
     private let engine = AVAudioEngine()
@@ -2381,7 +2399,15 @@ final class VoiceDictation {
 
     private func begin(localeIdentifier: String) {
         guard !isRunning else { return }
-        recognizer = SFSpeechRecognizer(locale: Locale(identifier: localeIdentifier))
+        if !autoLocales.isEmpty {
+            var locales = [localeIdentifier] + autoLocales.filter { $0 != localeIdentifier }
+            locales = Array(NSOrderedSet(array: locales)) as? [String] ?? locales
+            slots = locales.compactMap { id in
+                guard let r = SFSpeechRecognizer(locale: Locale(identifier: id)), r.isAvailable else { return nil }
+                return Slot(locale: id, recognizer: r)
+            }
+        }
+        if slots.isEmpty { recognizer = SFSpeechRecognizer(locale: Locale(identifier: localeIdentifier)) } else { recognizer = slots[0].recognizer }
         guard let recognizer, recognizer.isAvailable else { onError?("Speech recognition is not available for this language right now."); return }
         committed = ""
         failures = 0
@@ -2394,6 +2420,7 @@ final class VoiceDictation {
             input.removeTap(onBus: 0)
             input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
                 self?.request?.append(buffer)
+                self?.multiRequests.forEach { $0.append(buffer) }
                 guard let samples = buffer.floatChannelData?[0] else { return }
                 let count = Int(buffer.frameLength)
                 var sum: Float = 0
@@ -2405,11 +2432,71 @@ final class VoiceDictation {
             engine.prepare()
             try engine.start()
             isRunning = true
-            beginRound()
+            if slots.isEmpty { beginRound() } else { beginMulti() }
         } catch {
             onError?("Could not start the microphone.")
             stop()
         }
+    }
+
+    /// One request per language, all fed with the same sound. Only the preferred language is shown while speaking.
+    private func beginMulti() {
+        multiRequests = []
+        for slot in slots {
+            let request = SFSpeechAudioBufferRecognitionRequest()
+            request.shouldReportPartialResults = true
+            request.taskHint = .search
+            request.contextualStrings = extraContext
+            slot.request = request
+            multiRequests.append(request)
+            slot.task = slot.recognizer.recognitionTask(with: request) { [weak self, weak slot] result, error in
+                DispatchQueue.main.async {
+                    guard let self, let slot, self.isRunning else { return }
+                    if let result {
+                        slot.text = result.bestTranscription.formattedString
+                        slot.alternatives = result.transcriptions.prefix(5).map { $0.formattedString }
+                        let segments = result.bestTranscription.segments
+                        slot.confidence = segments.isEmpty ? 0 : Double(segments.map { $0.confidence }.reduce(0, +)) / Double(segments.count)
+                        slot.isFinal = result.isFinal
+                        if slot === self.slots.first {
+                            self.onTranscript?(slot.text)
+                            self.onAlternatives?(slot.alternatives)
+                        }
+                    }
+                    if error != nil { slot.isFinal = true }
+                }
+            }
+        }
+    }
+
+    /// How well a result in [locale] fits: the recogniser's own confidence, plus a bonus when the text is in the script of that language
+    /// (a Thai recogniser that wrote Thai letters), plus a small bonus for the preferred language. Pure, so it can be tested.
+    static func fit(text: String, locale: String, confidence: Double, preferred: Bool) -> Double {
+        guard !text.trimmingCharacters(in: .whitespaces).isEmpty else { return -1 }
+        func has(_ ranges: [ClosedRange<UInt32>]) -> Bool { text.unicodeScalars.contains { s in ranges.contains { $0.contains(s.value) } } }
+        let script: Bool
+        switch String(locale.prefix(2)) {
+        case "th": script = has([0x0E00...0x0E7F])
+        case "ja": script = has([0x3040...0x30FF, 0x4E00...0x9FFF])
+        case "zh": script = has([0x4E00...0x9FFF])
+        case "ru": script = has([0x0400...0x04FF])
+        case "ar": script = has([0x0600...0x06FF])
+        default: script = text.unicodeScalars.contains { $0.isASCII && CharacterSet.letters.contains($0) }
+        }
+        return confidence + (script ? 0.15 : -0.3) + (preferred ? 0.05 : 0)
+    }
+
+    /// Ends the audio of every recogniser, waits a moment for their final results, and returns the language that fits best.
+    func finishPicking() async -> (locale: String, text: String, alternatives: [String])? {
+        guard !slots.isEmpty else { return nil }
+        slots.forEach { $0.request?.endAudio() }
+        let deadline = Date().addingTimeInterval(1.4)
+        while Date() < deadline, slots.contains(where: { !$0.isFinal && !$0.text.isEmpty }) { try? await Task.sleep(nanoseconds: 80_000_000) }
+        let ranked = slots.enumerated().map { index, slot in
+            (slot: slot, score: Self.fit(text: slot.text, locale: slot.locale, confidence: slot.confidence, preferred: index == 0))
+        }.sorted { $0.score > $1.score }
+        guard let best = ranked.first, best.score > -1, !best.slot.text.isEmpty else { return nil }
+        return (best.slot.locale, best.slot.text, best.slot.alternatives)
     }
 
     private func beginRound() {
@@ -2954,6 +3041,8 @@ final class VoicePanelView: UIView {
     func enableControls() {
         guard controls.isHidden else { return }
         controls.isHidden = false
+        // The language is heard automatically (all six at once), so there is no language button.
+        language.isHidden = true
         // One row of icons: language | pause | reset | close | send (paper plane).
         stop.setTitle(nil, for: .normal)
         stop.setImage(UIImage(systemName: "paperplane.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)), for: .normal)
@@ -2967,10 +3056,10 @@ final class VoicePanelView: UIView {
             close.widthAnchor.constraint(equalToConstant: 36),
             close.heightAnchor.constraint(equalToConstant: 36)
         ])
-        languageWidth.constant = 52
+        languageWidth.constant = 0
         stopLeading.isActive = false
         NSLayoutConstraint.activate([
-            controls.leadingAnchor.constraint(equalTo: language.trailingAnchor, constant: 6),
+            controls.leadingAnchor.constraint(equalTo: language.trailingAnchor, constant: 0),
             controls.centerYAnchor.constraint(equalTo: language.centerYAnchor),
             stop.leadingAnchor.constraint(equalTo: controls.trailingAnchor, constant: 8)
         ])

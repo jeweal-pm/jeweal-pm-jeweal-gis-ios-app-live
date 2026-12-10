@@ -41,6 +41,9 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     private var micToken = 0                           // a newer slide cancels an older timed tuck-away
     private var introShown = false                     // once per launch: show the mic, then tuck it away
     private var heard = ""
+    /// The six languages of the app, all heard at once: whichever is spoken is used.
+    static let autoLocales = ["en-US", "th-TH", "ja-JP", "zh-CN", "ru-RU", "ar-SA"]
+    private var dictationBase = ""             // the words said before a Resume (the recognisers only hear the new part)
     private var paused = false
     private var draft = ""                      // text kept when the panel was closed (X) or paused; it is checked again before it is sent
     private var alternatives: [String] = []   // other guesses of the recogniser for what was heard
@@ -348,6 +351,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         self.dictation = dictation
         dictation.onLevel = { [weak self] level in self?.panel.wave.push(level) }
         let base = heard   // what was already said before a Resume (or kept from a closed panel)
+        dictationBase = base
         dictation.onTranscript = { [weak self] text in
             guard let self else { return }
             let full = [base, text].filter { !$0.isEmpty }.joined(separator: " ")
@@ -355,6 +359,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             self.heard = full
             self.panel.setTranscript(full)
         }
+        dictation.autoLocales = Self.autoLocales
         dictation.onAlternatives = { [weak self] list in self?.alternatives = list }
         dictation.onError = { [weak self] message in self?.cancelListening(); self?.show(message) }
         Task { @MainActor in
@@ -438,13 +443,24 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     }
 
     private func finishListening() {
-        let text = heard.trimmingCharacters(in: .whitespacesAndNewlines)
-        let spoken = panel.localeIdentifier
-        cancelListening()
-        guard !text.isEmpty else { show(GISVoiceText.text("heardNothing", locale: spoken)); return }
-        let others = alternatives
+        var text = heard.trimmingCharacters(in: .whitespacesAndNewlines)
+        var spoken = panel.localeIdentifier
+        let listener = dictation
+        var others = alternatives
         alternatives = []
-        Task { await execute(text, locale: spoken, alternatives: others) }
+        // Keep the recognisers running just long enough to get their final answers, then hide the panel.
+        panel.isHidden = true; helpButton.isHidden = true; silenceTimer?.invalidate(); silenceTimer = nil
+        Task { @MainActor in
+            if let pick = await listener?.finishPicking() {
+                // The language that was really spoken: its text, its other guesses, and the messages come back in it too.
+                text = [dictationBase, pick.text].filter { !$0.isEmpty }.joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+                spoken = pick.locale
+                others = pick.alternatives
+            }
+            cancelListening()
+            guard !text.isEmpty else { show(GISVoiceText.text("heardNothing", locale: spoken)); return }
+            await execute(text, locale: spoken, alternatives: others)
+        }
     }
 
     /// The "?" button: what can be said, for the page that is open.

@@ -390,4 +390,16 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertEqual(parse("พิมพ์ concept Platinum solitaire ring"), .designText(.concept, "Platinum solitaire ring"))
         XCTAssertEqual(parse("เปิด sketch"), .openSection(.sketch))
     }
+
+    func testSpokenLanguageFitsBestOfTheSix() {
+        // Thai spoken: the Thai recogniser wrote Thai letters with good confidence, the English one wrote gibberish with little.
+        let thai = VoiceDictation.fit(text: "เปิด inventory", locale: "th-TH", confidence: 0.8, preferred: false)
+        let english = VoiceDictation.fit(text: "bird in ventory", locale: "en-US", confidence: 0.35, preferred: true)
+        XCTAssertGreaterThan(thai, english)
+        // English spoken: the Thai recogniser's Thai-letter guess must not win over a confident English one.
+        let thaiGuess = VoiceDictation.fit(text: "โอเพน อินเวนทอรี", locale: "th-TH", confidence: 0.3, preferred: false)
+        let englishOK = VoiceDictation.fit(text: "open inventory", locale: "en-US", confidence: 0.9, preferred: true)
+        XCTAssertGreaterThan(englishOK, thaiGuess)
+        XCTAssertEqual(VoiceDictation.fit(text: "", locale: "en-US", confidence: 0.9, preferred: true), -1)
+    }
 }
