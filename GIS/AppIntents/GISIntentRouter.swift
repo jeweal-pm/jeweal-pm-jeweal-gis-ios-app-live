@@ -180,6 +180,26 @@ enum GISIntentRouter {
         guard inventory.mSelectedInventoryIndex.contains(path) == selected else { throw GISIntentError.wrongPage }
     }
 
+    /// The names on the page in front (buttons, tab items, list rows, labels), lower case without punctuation.
+    static func visibleNameSet() async -> Set<String> {
+        guard let scene = try? await readySceneDelegate(), let nav = scene.window?.rootViewController as? UINavigationController, let top = nav.topViewController else { return [] }
+        var host: UIViewController = (top as? UITabBarController)?.selectedViewController ?? top
+        while let next = host.presentedViewController, !(next is UIAlertController) { host = next }
+        guard host.isViewLoaded else { return [] }
+        func norm(_ t: String) -> String { t.lowercased().replacingOccurrences(of: "\\(\\s*\\d+\\s*\\)", with: " ", options: .regularExpression).replacingOccurrences(of: "[\\p{P}\\p{S}]", with: " ", options: .regularExpression).replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces) }
+        var names = Set<String>()
+        func visit(_ view: UIView) {
+            guard !view.isHidden, view.alpha > 0.01 else { return }
+            if let label = view as? UILabel, let t = label.text, !t.isEmpty { names.insert(norm(t)) }
+            if let button = view as? UIButton, let t = button.currentTitle ?? button.accessibilityLabel, !t.isEmpty { names.insert(norm(t)) }
+            view.subviews.forEach(visit)
+        }
+        visit(host.view)
+        if let tabs = (top as? UITabBarController) ?? host.tabBarController { for item in tabs.tabBar.items ?? [] { if let t = item.title { names.insert(norm(t)) } } }
+        names.remove("")
+        return names
+    }
+
     /// Scrolls the page: the biggest scrollable list or scroll view that is on screen.
     static func scrollPage(_ direction: GISScrollDirection) async throws {
         let scene = try await readySceneDelegate()

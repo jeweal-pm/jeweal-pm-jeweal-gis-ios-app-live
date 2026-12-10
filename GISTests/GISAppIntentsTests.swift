@@ -255,6 +255,10 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertEqual(parse("new sketch a gold ring with three round blue diamonds"), .redraw("a gold ring with three round blue diamonds"))
         XCTAssertEqual(parse("redraw"), .clearSketch)
         XCTAssertEqual(parse("log out"), .logout)
+        let screen: Set<String> = ["born sha", "beam san", "customer", "catalog"]
+        XCTAssertGreaterThan(GISVoiceCommandParser.candidateScore("press customer", visibleNames: screen), GISVoiceCommandParser.candidateScore("press costumer", visibleNames: screen))
+        XCTAssertEqual(GISVoiceCommandParser.candidateScore("zzzz qqq", visibleNames: screen), 0)
+        XCTAssertEqual(GISVoiceCommandParser.candidateScore("open inventory", visibleNames: screen), 3)
         XCTAssertEqual(parse("concept Platinum solitaire ring"), .designText(.concept, "Platinum solitaire ring"))
         XCTAssertEqual(parse("engraving Forever yours"), .designText(.engraving, "Forever yours"))
         XCTAssertEqual(parse("write Platinum solitaire ring"), .typeIn("Platinum solitaire ring"))

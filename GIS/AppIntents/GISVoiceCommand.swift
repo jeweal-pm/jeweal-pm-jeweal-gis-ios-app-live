@@ -399,6 +399,24 @@ enum GISVoiceCommandParser {
         (.up, ["scroll up", "page up", "เลื่อนขึ้น", "ขึ้นบน", "上にスクロール", "向上滚动", "прокрутить вверх", "مرر لأعلى"])
     ]
 
+    /// How well a sentence fits as a command here: 3 = a clear command (page, search, drawing ...), 2 = presses / selects a name that is on the
+    /// screen, 1 = a guess (did you mean ...), 0 = nothing. Used to choose among the recogniser's several guesses.
+    static func candidateScore(_ sentence: String, visibleNames: Set<String>) -> Int {
+        func norm(_ t: String) -> String { t.lowercased().replacingOccurrences(of: "[\\p{P}\\p{S}]", with: " ", options: .regularExpression).replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces) }
+        switch parse(sentence) {
+        case .unknown: return 0
+        case .suggestOpen: return 1
+        case .press(let name), .typeIn(let name):
+            let n = norm(name)
+            return visibleNames.contains(n) ? 2 : (visibleNames.contains { $0.contains(n) && n.count >= 3 } ? 1 : 0)
+        case .selectItem(let ref, _):
+            if case .code(let code) = ref { return visibleNames.contains(norm(code)) ? 2 : 1 }
+            return 2
+        case .search: return 1
+        default: return 3
+        }
+    }
+
     /// Short replies: "yes", "no", "help", "scroll down", "the second one".
     static func shortReply(_ text: String) -> GISVoiceAction? {
         if yesWords.contains(text) { return .answer(.yes) }

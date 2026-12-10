@@ -2339,6 +2339,8 @@ enum VoiceFormParser {
 /// Listens to the microphone and reports the whole transcript (and the sound level for the wave) while it is running.
 final class VoiceDictation {
     var onTranscript: ((String) -> Void)?
+    /// Other sentences the recogniser considered for the same speech (best first), so a wrong top guess can be replaced by a better fit.
+    var onAlternatives: (([String]) -> Void)?
     var onLevel: ((Float) -> Void)?
     var onError: ((String) -> Void)?
     private(set) var isRunning = false
@@ -2425,6 +2427,7 @@ final class VoiceDictation {
                     current = result.bestTranscription.formattedString
                     self.failures = 0
                     self.onTranscript?(self.join(self.committed, current))
+                    self.onAlternatives?(result.transcriptions.prefix(5).map { self.join(self.committed, $0.formattedString) })
                 }
                 if (result?.isFinal ?? false) || error != nil {
                     // The round ended (time limit, a pause or an error): keep what was heard and listen again until Stop.

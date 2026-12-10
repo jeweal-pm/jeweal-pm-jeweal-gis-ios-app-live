@@ -41,6 +41,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     private var micToken = 0                           // a newer slide cancels an older timed tuck-away
     private var introShown = false                     // once per launch: show the mic, then tuck it away
     private var heard = ""
+    private var alternatives: [String] = []   // other guesses of the recogniser for what was heard
     private var timer: Timer?
     private var toastWork: DispatchWorkItem?
     /// It stops by itself and runs the command when nothing new has been heard for this long after the user spoke.
@@ -316,6 +317,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     private func start() {
         guard panel.isHidden else { return }
         heard = ""
+        alternatives = []
         lastChange = Date()
         panel.reset()
         panel.select(locale: locale)
@@ -341,6 +343,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             self.heard = text
             self.panel.setTranscript(text)
         }
+        dictation.onAlternatives = { [weak self] list in self?.alternatives = list }
         dictation.onError = { [weak self] message in self?.cancelListening(); self?.show(message) }
         dictation.start(localeIdentifier: panel.localeIdentifier)
         silenceTimer?.invalidate()
@@ -377,7 +380,9 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         let spoken = panel.localeIdentifier
         cancelListening()
         guard !text.isEmpty else { show(GISVoiceText.text("heardNothing", locale: spoken)); return }
-        Task { await execute(text, locale: spoken) }
+        let others = alternatives
+        alternatives = []
+        Task { await execute(text, locale: spoken, alternatives: others) }
     }
 
     /// The "?" button: what can be said, for the page that is open.
@@ -429,7 +434,19 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     }
 
     /// Runs a spoken sentence; the result (or what went wrong) is shown in the spoken language.
-    func execute(_ sentence: String, locale spoken: String) async {
+    func execute(_ sentence: String, locale spoken: String, alternatives: [String] = []) async {
+        // The recogniser's first guess is not always the best fit: of its guesses, take the one that makes a real command on this page
+        // (a page name, or a name that is on the screen). A different spelling of the same sound ("born" for "boon") wins this way.
+        var sentence = sentence
+        if !alternatives.isEmpty {
+            let names = await GISIntentRouter.visibleNameSet()
+            var best = (score: GISVoiceCommandParser.candidateScore(sentence, visibleNames: names), text: sentence)
+            for other in alternatives where other != sentence {
+                let score = GISVoiceCommandParser.candidateScore(other, visibleNames: names)
+                if score > best.score { best = (score, other) }
+            }
+            sentence = best.text
+        }
         do {
             let message = try await run(GISVoiceCommandParser.parse(sentence), sentence: sentence, locale: spoken)
             if !message.isEmpty { show(message) }
