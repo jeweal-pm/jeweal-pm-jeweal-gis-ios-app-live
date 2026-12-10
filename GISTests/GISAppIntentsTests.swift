@@ -255,6 +255,23 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertEqual(parse("new sketch a gold ring with three round blue diamonds"), .redraw("a gold ring with three round blue diamonds"))
         XCTAssertEqual(parse("redraw"), .clearSketch)
         XCTAssertEqual(parse("log out"), .logout)
+        // Near misses of the words GIS knows
+        XCTAssertEqual(parse("opin inventory"), .open(.inventory))
+        XCTAssertEqual(parse("go two custom order"), .open(.customOrder))
+        XCTAssertEqual(parse("opn catalogue"), .open(.catalog))
+        XCTAssertEqual(parse("in ventory"), .suggestOpen(.inventory))
+        XCTAssertEqual(parse("pres checkout"), .press("checkout"))
+        XCTAssertEqual(parse("open custumer"), .suggestOpen(.customer))
+        XCTAssertEqual(GISVoiceCommandParser.repair("sketch a gould ring with tree ovel blue diamonds"), "sketch a gold ring with three oval blue diamonds")
+        XCTAssertNotNil(GISJewelryDescription.parse(GISVoiceCommandParser.repair("a gould ring with tree ovel blue diamonds") ?? ""))
+        XCTAssertNil(GISVoiceCommandParser.repair("search peach"))
+        XCTAssertNil(GISVoiceCommandParser.repair("select RG025"))
+        // Long: commands said one after another, cut where each starts
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("open inventory search RG025 select first item press share")?.count, 4)
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("go to custom order create your own open catalog search CLEO-B1")?.count, 4)
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("go to custom order create your own open inventory select stock id WED002 add to cart and checkout")?.count, 6)
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("make a gold ring with three diamonds then make the diamonds red then undo")?.count, 3)
+        XCTAssertNil(GISVoiceCommandParser.splitSteps("inventory RG025"))
         let sim = GISVoiceCommandParser.similarity
         XCTAssertGreaterThan(sim("boon", "born sha"), 0.55)
         XCTAssertGreaterThan(sim("jotee tanwar", "jyoti tanwar"), 0.8)

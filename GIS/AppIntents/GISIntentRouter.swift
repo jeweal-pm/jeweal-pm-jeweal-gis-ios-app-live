@@ -523,7 +523,7 @@ enum GISIntentRouter {
 
         // What can be pressed on the page: buttons (named by their title, accessibility label, connected action, or the label drawn
         // over them, as on the Home / More tiles), tab bar items and list rows (named by their text).
-        enum Target { case button(UIButton), tab(UITabBarController, Int), row(UITableView, IndexPath), item(UICollectionView, IndexPath) }
+        enum Target { case button(UIButton), tab(UITabBarController, Int), row(UITableView, IndexPath), item(UICollectionView, IndexPath), toggle(UISwitch), segment(UISegmentedControl, Int) }
 
         // Visible labels with their frames in window coordinates.
         var labels: [(text: String, frame: CGRect)] = []
@@ -561,6 +561,18 @@ enum GISIntentRouter {
             }
             guard view.isUserInteractionEnabled else { return matches }
             matches += view.subviews.flatMap { matchingTargets($0) }
+            // A switch is named by the label beside it (on its left, on the same line); a segmented control has one target per segment.
+            if let toggle = view as? UISwitch, toggle.isEnabled, toggle.window === window {
+                let frame = toggle.convert(toggle.bounds, to: window)
+                let beside = labels.filter { abs($0.frame.midY - frame.midY) < frame.height && $0.frame.maxX <= frame.minX + 4 }.sorted { $0.frame.maxX > $1.frame.maxX }.map { $0.text }
+                let names = [toggle.accessibilityLabel.map { norm($0) }].compactMap { $0 } + Array(beside.prefix(2))
+                if !names.isEmpty, isMatch(names) { matches.append(.toggle(toggle)); matchedNames.append(names) }
+            }
+            if let segmented = view as? UISegmentedControl, segmented.isEnabled, segmented.window === window {
+                for index in 0..<segmented.numberOfSegments where segmented.isEnabledForSegment(at: index) {
+                    if let title = segmented.titleForSegment(at: index).map({ norm($0) }), !title.isEmpty, isMatch([title]) { matches.append(.segment(segmented, index)); matchedNames.append([title]) }
+                }
+            }
             // Buttons wired with a UIAction (iOS 14 style) have no target, so any enabled, visible button counts.
             guard let button = view as? UIButton, button.isEnabled, button.window === window else { return matches }
             var names = [button.accessibilityLabel, button.currentTitle].compactMap { $0.map { norm($0) } }
@@ -613,6 +625,12 @@ enum GISIntentRouter {
                 case .item(let collection, let indexPath):
                     collection.selectItem(at: indexPath, animated: false, scrollPosition: [])
                     collection.delegate?.collectionView?(collection, didSelectItemAt: indexPath)
+                case .toggle(let toggle):
+                    toggle.setOn(!toggle.isOn, animated: true)
+                    toggle.sendActions(for: .valueChanged)
+                case .segment(let segmented, let index):
+                    segmented.selectedSegmentIndex = index
+                    segmented.sendActions(for: .valueChanged)
                 }
         }
         func title(_ target: Target) -> String {
@@ -621,7 +639,13 @@ enum GISIntentRouter {
             case .item(let collection, let path): return collection.cellForItem(at: path).map { texts(in: $0.contentView).first ?? "" } ?? ""
             case .button(let button): return button.accessibilityLabel ?? button.currentTitle ?? overlaidNames(button).first ?? ""
             case .tab(let tabs, let index): return tabs.tabBar.items?[index].title ?? ""
+            case .toggle(let toggle): return toggle.accessibilityLabel ?? matchedLabelBeside(toggle)
+            case .segment(let segmented, let index): return segmented.titleForSegment(at: index) ?? ""
             }
+        }
+        func matchedLabelBeside(_ toggle: UISwitch) -> String {
+            let frame = toggle.convert(toggle.bounds, to: window)
+            return labels.filter { abs($0.frame.midY - frame.midY) < frame.height && $0.frame.maxX <= frame.minX + 4 }.sorted { $0.frame.maxX > $1.frame.maxX }.first?.text ?? "switch"
         }
         func collectMatches() -> [Target] {
             var found = matchingTargets(page.view)
@@ -684,7 +708,8 @@ enum GISIntentRouter {
                                             "most wishlist", "quotations", "create your own", "mix match", "custom order", "repair", "share", "reserve"]
         let movesOnly: Bool
         switch target {
-        case .tab, .row, .item: movesOnly = true
+        case .tab, .row, .item, .segment: movesOnly = true
+        case .toggle: movesOnly = false
         case .button: movesOnly = onMenuPage || !navigationNames.isDisjoint(with: wantedForms) || navigationNames.contains(norm(title(target)))
         }
 
@@ -1223,7 +1248,10 @@ enum GISIntentRouter {
         }
     }
 
-    static func drawJewelryDescription(_ text: String) async throws {
+    static func drawJewelryDescription(_ spoken: String) async throws {
+        // A near miss in the description ("gould ring with tree ovel blue diamonds") is repaired before it is read.
+        var text = spoken
+        if GISJewelryDescription.parse(text) == nil, let fixed = GISVoiceCommandParser.repair(text), GISJewelryDescription.parse(fixed) != nil { text = fixed }
         guard let description = GISJewelryDescription.parse(text) else {
             switch GISJewelryDescription.unsupportedReason(text) {
             case .empty: throw GISIntentError.sketchDescriptionEmpty

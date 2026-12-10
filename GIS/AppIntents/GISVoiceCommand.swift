@@ -429,8 +429,11 @@ enum GISVoiceCommandParser {
     private static let stepStarts: [[String]] = [
         ["go", "to"], ["go", "back"], ["go", "home"], ["back", "home"], ["open"], ["select"], ["deselect"], ["pass"], ["press"], ["tap"], ["click"],
         ["add", "to", "cart"], ["add", "to", "order"], ["checkout"], ["check", "out"], ["print"], ["undo"], ["clear"], ["remove"], ["delete"], ["scroll"],
-        ["create", "your", "own"], ["mix", "and", "match"], ["log", "out"], ["change", "store"], ["change", "language"]
+        ["create", "your", "own"], ["mix", "and", "match"], ["log", "out"], ["change", "store"], ["change", "language"],
+        ["search"], ["sketch"], ["draw"], ["write"], ["type"], ["enter"], ["put"], ["new", "sketch"], ["redraw"], ["help"], ["estimate"], ["quote"], ["quotation"]
     ]
+    private static let makeVerbs: Set<String> = ["make", "create", "design", "draw", "build"]
+    private static let jewelryWords: Set<String> = ["ring", "bracelet", "bangle", "pendant", "necklace", "brooch", "earring", "earrings", "cufflink", "cufflinks"]
 
     /// "Go to Custom Order, Create Your Own, open Inventory, select Stock ID WED002, add to cart and checkout" - or the same said without any
     /// commas: the sentence as steps, when it is several commands (each one a real command). Otherwise nil.
@@ -442,11 +445,22 @@ enum GISVoiceCommandParser {
             let cleaned = piece.replacingOccurrences(of: "mix_match", with: "mix match").trimmingCharacters(in: .whitespaces)
             if !cleaned.isEmpty { parts += cutAtCommandStarts(cleaned) }
         }
-        guard parts.count >= 2, parts.count <= 10 else { return nil }
+        guard parts.count >= 2, parts.count <= 14 else { return nil }
         // Each piece must be a command on its own.
         for part in parts { if case .unknown = parse(part) { return nil } }
         // A search text or a description with "and" in it is one command, not several.
-        switch parse(raw) { case .sketch, .redraw, .openSearch, .designText: return nil; default: break }
+        switch parse(raw) {
+        case .sketch, .redraw, .openSearch, .designText:
+            // Read as one command: keep it one, unless a later piece is clearly another command (open, press, edit, undo ...).
+            let laterIsCommand = parts.dropFirst().contains { part in
+                switch parse(part) {
+                case .unknown, .sketch, .redraw, .search, .typeIn, .designText, .openSearch: return false
+                default: return true
+                }
+            }
+            if !laterIsCommand { return nil }
+        default: break
+        }
         return parts
     }
 
@@ -456,7 +470,9 @@ enum GISVoiceCommandParser {
         let words = text.split(separator: " ").map(String.init)
         guard words.count >= 3 else { return [text] }
         func startsCommand(at i: Int) -> Bool {
-            stepStarts.contains { phrase in
+            // "make / create / draw a gold ring ...": a drawing starts here when a piece of jewelry follows within a few words.
+            if makeVerbs.contains(words[i].lowercased()), words[(i + 1)..<min(words.count, i + 5)].contains(where: { jewelryWords.contains($0.lowercased()) }) { return true }
+            return stepStarts.contains { phrase in
                 i + phrase.count <= words.count && (0..<phrase.count).allSatisfy { words[i + $0].lowercased() == phrase[$0] }
             }
         }
@@ -649,7 +665,93 @@ enum GISVoiceCommandParser {
         return nil
     }
 
+    // MARK: repairing what was heard
+
+    /// Every plain English word GIS knows: commands, page names, design steps, jewelry. A word that is not one of them but sounds or is spelt
+    /// almost like one is probably it ("opin" -> "open", "catalogue" -> "catalog", "gould" -> "gold").
+    static let vocabulary: Set<String> = {
+        var words = Set<String>()
+        func add(_ list: [String]) { for entry in list { for w in entry.lowercased().split(separator: " ") where w.count >= 3 && w.unicodeScalars.allSatisfy({ $0.isASCII && CharacterSet.letters.contains($0) }) { words.insert(String(w)) } } }
+        add(GISVoiceLexicon.open); add(GISVoiceLexicon.press); add(GISVoiceLexicon.type); add(GISVoiceLexicon.search); add(GISVoiceLexicon.sketch)
+        add(GISVoiceLexicon.back); add(GISVoiceLexicon.home); add(GISVoiceLexicon.clearSketch); add(GISVoiceLexicon.undoSketch); add(GISVoiceLexicon.redraw)
+        for (_, names) in GISVoiceLexicon.modules { add(names) }
+        for (_, names) in GISVoiceLexicon.sections { add(names) }
+        add(["checkout", "check", "out", "cart", "order", "invoice", "print", "quote", "estimate", "scroll", "help", "select", "deselect", "choose", "pass",
+             "create", "make", "draw", "design", "write", "remove", "delete", "clear", "undo", "add", "again", "language", "store", "log", "logout", "change",
+             "ring", "bracelet", "bangle", "pendant", "necklace", "brooch", "earring", "earrings", "cufflink", "cufflinks", "diamond", "diamonds", "stone", "stones",
+             "gold", "silver", "rose", "white", "black", "blue", "red", "green", "yellow", "pink", "purple", "round", "square", "oval", "heart", "pear", "marquise",
+             "princess", "cushion", "emerald", "radiant", "asscher", "trillion", "baguette", "octagon", "halo", "bezel", "prong", "channel", "pave", "tension", "flush",
+             "setting", "pattern", "floral", "leaf", "twist", "wave", "star", "chevron", "dotted", "solitaire", "with", "one", "two", "three", "four", "five", "six",
+             "seven", "eight", "nine", "ten", "first", "second", "third", "last", "next", "item", "items", "share", "reserve", "stock", "name", "note", "customer", "mobile"])
+        return words
+    }()
+
+    /// Words said that sound like another word and are meant as it ("go two ..." is "go to ...").
+    private static let homophones: [String: String] = ["won": "one", "tree": "three", "fore": "four", "fife": "five", "ate": "eight", "sicks": "six", "tin": "ten",
+                                                        "bule": "blue", "gould": "gold", "ovel": "oval", "sliver": "silver", "pendent": "pendant", "brasslet": "bracelet"]
+
+    /// A rewritten form of what was heard that is more likely to be a GIS sentence, or nil. Joins words that were split ("in ventory"),
+    /// turns near misses into the word they are close to, and fixes number homophones. Only words that are not already known are touched,
+    /// and never a word with a digit in it (codes, SKUs, amounts).
+    static func repair(_ raw: String) -> String? {
+        var tokens = raw.split(whereSeparator: { $0 == " " }).map(String.init)
+        guard !tokens.isEmpty, tokens.count <= 40 else { return nil }
+        func plain(_ t: String) -> String { t.lowercased().filter { $0.isLetter } }
+        func known(_ t: String) -> Bool { vocabulary.contains(plain(t)) }
+        // 1. Words split in two: "in ventory", "check out" stays, "stock take" stays; join only when the joined word is a known word or close to one.
+        var i = 0
+        while i + 1 < tokens.count {
+            let a = plain(tokens[i]), b = plain(tokens[i + 1])
+            if a.count >= 2, b.count >= 2, !(known(tokens[i]) && known(tokens[i + 1])) {
+                let joined = a + b
+                if vocabulary.contains(joined) || nearest(to: joined) != nil {
+                    tokens.replaceSubrange(i...(i + 1), with: [vocabulary.contains(joined) ? joined : (nearest(to: joined) ?? joined)])
+                    continue
+                }
+            }
+            i += 1
+        }
+        // 2. Homophones and near misses, one word at a time.
+        var changed = false
+        for (index, token) in tokens.enumerated() {
+            let w = plain(token)
+            guard w.count >= 3, !token.contains(where: { $0.isNumber }), !vocabulary.contains(w) else { continue }
+            if let fix = homophones[w] { tokens[index] = fix; changed = true; continue }
+            if let fix = nearest(to: w) { tokens[index] = fix; changed = true }
+        }
+        // "go two custom order" / "go too ...": a number said instead of "to".
+        for index in tokens.indices.dropFirst() where ["two", "too", "tu"].contains(tokens[index].lowercased()) && tokens[index - 1].lowercased() == "go" { tokens[index] = "to"; changed = true }
+        let result = tokens.joined(separator: " ")
+        return result == raw && !changed ? nil : result
+    }
+
+    /// The one known word that [w] is a near miss of: close in spelling or in sound, starting with the same letter, and clearly the best.
+    private static func nearest(to w: String) -> String? {
+        guard w.count >= 3, let first = w.first else { return nil }
+        var best: (word: String, score: Double)?
+        var second = 0.0
+        for v in vocabulary where v.first == first && abs(v.count - w.count) <= 3 {
+            let score = similarity(heard: w, name: v)
+            guard score >= 0.78 else { continue }
+            if best == nil || score > best!.score { second = best?.score ?? 0; best = (v, score) } else if score > second { second = score }
+        }
+        // Short words have to be one slip away; and the best must beat the next one clearly, or it is a guess.
+        guard let b = best, b.score - second >= 0.05, w.count >= 4 || editDistance(w, b.word) <= 1 else { return nil }
+        return b.word
+    }
+
+    /// Sentences that fit nothing are tried again with the words repaired.
     static func parse(_ raw: String) -> GISVoiceAction {
+        let first = parseCore(raw)
+        if case .unknown = first, let fixed = repair(raw) {
+            let second = parseCore(fixed)
+            if case .unknown = second { return first }
+            return second
+        }
+        return first
+    }
+
+    private static func parseCore(_ raw: String) -> GISVoiceAction {
         let text = stripPoliteness(normalize(raw))
         if text.isEmpty { return .unknown(raw) }
         if let reply = shortReply(text) { return reply }
