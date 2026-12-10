@@ -261,6 +261,7 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertEqual(parse("cash full payment"), .payment(GISPaymentRequest(method: "cash", amount: nil, full: true)))
         XCTAssertEqual(parse("cash 42 thousand"), .payment(GISPaymentRequest(method: "cash", amount: 42000, full: false)))
         XCTAssertEqual(parse("pay now"), .payNowByHand)
+        XCTAssertEqual(parse("create an invoice"), .invoiceInfo)
         XCTAssertEqual(parse("press cash"), .press("cash"))
         XCTAssertEqual(parse("G, checkout"), .press("check out"))
         XCTAssertEqual(parse("hey g open inventory"), .open(.inventory))

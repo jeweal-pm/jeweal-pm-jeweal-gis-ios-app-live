@@ -53,6 +53,8 @@ enum GISVoiceAction: Equatable {
     case payment(GISPaymentRequest)
     /// "pay now": GIS does not press it; it says so.
     case payNowByHand
+    /// "create an invoice": the invoice is made by the app when the payment is completed; GIS says so and points to "print".
+    case invoiceInfo
     case scroll(GISScrollDirection)
     case help
     case logout
@@ -797,6 +799,7 @@ enum GISVoiceCommandParser {
         let text = stripPoliteness(normalize(raw))
         if text.isEmpty { return .unknown(raw) }
         if let reply = shortReply(text) { return reply }
+        if ["create an invoice", "create invoice", "make an invoice", "make invoice", "issue an invoice", "issue invoice", "create the invoice", "invoice"].contains(text) { return .invoiceInfo }
         if ["pay now", "pay it", "pay", "confirm payment", "submit payment", "take payment"].contains(text) { return .payNowByHand }
         if let pay = paymentRequest(text) { return .payment(pay) }
         if ["undo all", "undo everything", "undo all changes", "ย้อนกลับทั้งหมด"].contains(text) { return .undoAllSketch }
@@ -961,6 +964,7 @@ enum GISVoiceText {
         "stepsDone": ["All steps done", "ทำครบทุกขั้นแล้ว", "すべて完了しました", "全部完成", "Все шаги выполнены", "تمت جميع الخطوات"],
         "paused": ["Paused — say more, or press Send", "หยุดชั่วคราว — พูดต่อ หรือกด Send", "一時停止 — 続けて話すか、送信を押してください", "已暂停——继续说,或按发送", "Пауза — продолжайте или нажмите «Отправить»", "إيقاف مؤقت — تابع أو اضغط إرسال"],
         "checkBeforeSend": ["Please check, then press Send", "กรุณาตรวจสอบ แล้วกด Send", "確認してから送信を押してください", "请检查后按发送", "Проверьте и нажмите «Отправить»", "يرجى المراجعة ثم الضغط على إرسال"],
+        "invoiceInfo": ["The invoice is created by GIS when the payment is completed. On the completed page say “print”", "GIS สร้างใบแจ้งหนี้เองเมื่อชำระเงินเสร็จ ที่หน้าชำระเสร็จพูดว่า “print”", "請求書は支払い完了時に自動で作成されます。完了画面で「print」と言ってください", "付款完成时系统自动生成发票。在完成页面说“print”", "Счёт создаётся автоматически после оплаты. На странице завершения скажите «print»", "تُنشأ الفاتورة تلقائيًا عند اكتمال الدفع. في صفحة الإتمام قل «print»"],
         "payByHand": ["Please press PAY NOW yourself: GIS never takes a payment", "กรุณากด PAY NOW เอง: GIS ไม่ตัดเงินแทน", "PAY NOW はご自身で押してください。GIS は支払いを実行しません", "请自己按 PAY NOW:GIS 不会代为付款", "Нажмите PAY NOW сами: GIS никогда не проводит оплату", "اضغط PAY NOW بنفسك: لا ينفذ GIS الدفع أبدًا"],
         "notOnCheckout": ["Open the POS checkout first (press check out), then say the cash amount", "เปิดหน้า checkout ของ POS ก่อน (กด check out) แล้วพูดจำนวนเงินสด", "先に POS のチェックアウトを開いてください(check out を押す)", "请先打开 POS 结账页(按 check out)再说现金金额", "Сначала откройте оформление POS (check out), потом назовите сумму", "افتح صفحة الدفع في POS أولاً ثم قل المبلغ"],
         "nothingToPay": ["There is no amount to pay here", "ไม่มียอดให้ชำระ", "支払う金額がありません", "没有需要支付的金额", "Нет суммы к оплате", "لا يوجد مبلغ للدفع"],

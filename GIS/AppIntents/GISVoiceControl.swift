@@ -918,6 +918,8 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         case .editSketch(let edit):
             do { try await GISIntentRouter.editSketch(edit) } catch GISIntentError.openSketch { return try await guideToAddItem(locale: spoken) }
             return GISVoiceText.text("sketchEdited", locale: spoken)
+        case .invoiceInfo:
+            return GISVoiceText.text("invoiceInfo", locale: spoken)
         case .payNowByHand:
             return GISVoiceText.text("payByHand", locale: spoken)
         case .payment(let request):
