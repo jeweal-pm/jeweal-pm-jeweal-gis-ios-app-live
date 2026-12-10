@@ -557,6 +557,29 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             }
             sentence = best.text
         }
+        // On the Sketch step, a description with no verb at all ("three oval blue diamonds", "gold bangle", "solitaire") is drawn.
+        if await GISIntentRouter.currentDesignStep() == 1 {
+            let action = GISVoiceCommandParser.parse(sentence)
+            // "diamonds" is also a page name: with more jewelry words around it, and no open / go to, it is a drawing.
+            let navigates = GISVoiceCommandParser.hasOpenVerb(sentence)
+            var drawable = false
+            switch action {
+            case .unknown, .suggestOpen, .press, .typeIn, .search: drawable = true
+            case .open, .openSearch: drawable = !navigates
+            default: break
+            }
+            if drawable {
+                if let drawing = GISVoiceCommandParser.canonicalDescription(sentence, requireKind: false),
+                   GISVoiceCommandParser.descriptorCount(sentence) >= 2 || GISVoiceCommandParser.mentionsJewelry(sentence.lowercased()) || sentence.lowercased().contains("solitaire") {
+                    do {
+                        try await GISIntentRouter.drawJewelryDescription(drawing)
+                        show(GISVoiceText.text("designDone", locale: spoken))
+                    } catch let hint as GISVoiceError { show(GISVoiceText.text(hint.key, locale: spoken)) }
+                    catch { show(Self.message(for: error, locale: spoken)) }
+                    return
+                }
+            }
+        }
         // Several commands in one sentence ("go to custom order, create your own, open inventory ..."): one after the other, each checked,
         // and the chain stops at the first step that fails or that asks the user something.
         if let steps = GISVoiceCommandParser.splitSteps(sentence) {

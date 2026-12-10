@@ -707,6 +707,75 @@ enum GISVoiceCommandParser {
         return nil
     }
 
+    // MARK: a jewelry description said without any verb
+
+    private static let descKinds = ["ring", "rings", "bracelet", "bangle", "pendant", "necklace", "brooch", "earring", "earrings", "cufflink", "cufflinks"]
+    private static let descMetals = ["rose gold", "white gold", "gold", "silver"]
+    private static let descColors = ["black", "blue", "red", "green", "yellow", "pink", "purple"]
+    private static let descShapes = ["round", "square", "oval", "heart", "pear", "marquise", "princess", "cushion", "emerald", "radiant", "asscher", "trillion", "baguette", "octagon"]
+    private static let descSettings = ["halo", "bezel", "prong", "channel", "pave", "tension", "flush", "bar"]
+    private static let descPatterns = ["floral", "leaf", "twist", "wave", "star", "chevron", "dotted"]
+    private static let descStones = ["diamond", "diamonds", "stone", "stones", "gem", "gems", "solitaire"]
+    private static let descCounts: [String: Int] = ["one": 1, "a": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10]
+
+    /// True when the sentence says open / go to / show (so a page name in it is a page).
+    static func hasOpenVerb(_ text: String) -> Bool {
+        let t = normalize(text)
+        return firstOf(t, GISVoiceLexicon.open + GISVoiceLexicon.press) != nil
+    }
+
+    /// How many words of a jewelry description are in the sentence (kinds, metals, colours, shapes, stones, settings, patterns, counts).
+    static func descriptorCount(_ text: String) -> Int {
+        let lists = Set(descKinds + descColors + descShapes + descSettings + descPatterns + ["diamond", "diamonds", "stone", "stones", "gem", "gems", "solitaire", "gold", "silver"] + Array(descCounts.keys).filter { $0 != "a" })
+        return (repair(text) ?? text).lowercased().split(separator: " ").filter { lists.contains(String($0)) }.count
+    }
+
+    /// "ring with three diamon", "three oval blue diamonds gold ring halo", "solitaire", "gold bangle": the words of a jewelry description in any order,
+    /// as the sentence the sketch reads ("gold ring with three oval blue diamonds in a halo setting"). With [requireKind] false a description
+    /// without a piece of jewelry is a ring (used only on the Sketch step). Nil when no jewelry word is in it.
+    static func canonicalDescription(_ text: String, requireKind: Bool) -> String? {
+        let repaired = repair(text) ?? text
+        let lower = repaired.lowercased().replacingOccurrences(of: "[^a-z0-9 ]", with: " ", options: .regularExpression)
+        var words = lower.split(separator: " ").map(String.init)
+        // "solitaire ring" is a ring with one diamond
+        let hasSolitaire = words.contains("solitaire")
+        words = words.filter { $0 != "solitaire" }
+        var metal: String?
+        for m in descMetals where lower.contains(m) { metal = m; break }
+        let kind = words.first { descKinds.contains($0) }
+        let colors = words.filter { descColors.contains($0) }
+        let stoneWord = words.contains { ["diamond", "diamonds", "stone", "stones", "gem", "gems"].contains($0) }
+        // "diamond" before a stone word is a shape ("diamond diamonds" never said); a lone "diamond" next to a kind is the stone ("diamond ring")
+        var shape = words.first { descShapes.contains($0) }
+        if shape == nil, words.filter({ $0 == "diamond" }).count >= 1, words.contains(where: { ["stone", "stones", "gem", "gems", "diamonds"].contains($0) }) { shape = "diamond" }
+        let setting = words.first { descSettings.contains($0) }
+        let pattern = words.first { descPatterns.contains($0) }
+        var count: Int?
+        for (i, w) in words.enumerated() {
+            if let n = Int(w), (1...10).contains(n) { count = n; break }
+            if let n = descCounts[w], w != "a" || (i + 1 < words.count && (descStones.contains(words[i + 1]) || descShapes.contains(words[i + 1]) || descColors.contains(words[i + 1]))) { count = n; break }
+        }
+        let anyDescriptor = kind != nil || metal != nil || stoneWord || hasSolitaire || shape != nil || !colors.isEmpty || setting != nil || pattern != nil
+        guard anyDescriptor else { return nil }
+        if requireKind && kind == nil { return nil }
+        // Nothing to draw if it is only a colour or a shape word: too little to be sure it is a drawing
+        guard kind != nil || stoneWord || hasSolitaire || metal != nil || (!requireKind && (shape != nil || !colors.isEmpty || setting != nil || pattern != nil)) else { return nil }
+        let kindWord = kind ?? "ring"
+        var sentence = [metal, kindWord].compactMap { $0 }.joined(separator: " ")
+        let wantsStone = stoneWord || hasSolitaire || count != nil || shape != nil || !colors.isEmpty
+        if wantsStone, kindWord != "cufflink" || true {
+            var with = ["with"]
+            if let n = count ?? (hasSolitaire ? 1 : nil) { with.append(String(n)) }
+            if let s = shape { with.append(s) }
+            if let c = colors.first { with.append(c) }
+            with.append(count.map { $0 > 1 } ?? false ? "diamonds" : "diamond")
+            sentence += " " + with.joined(separator: " ")
+        }
+        if let st = setting { sentence += " in a \(st) setting" }
+        if let pt = pattern { sentence += " with a \(pt) pattern" }
+        return sentence
+    }
+
     // MARK: repairing what was heard
 
     /// Every plain English word GIS knows: commands, page names, design steps, jewelry. A word that is not one of them but sounds or is spelt
@@ -834,7 +903,7 @@ enum GISVoiceCommandParser {
         // A sentence that starts with write / type / put is text: the page decides (design step: text box; Sketch step or elsewhere: a drawing).
         let startsWithTypeVerb = firstOf(text, GISVoiceLexicon.type)?.start == 0
         if mentionsJewelry(text), !startsWithTypeVerb, firstOf(text, GISVoiceLexicon.open + GISVoiceLexicon.press + GISVoiceLexicon.search) == nil, findSection(text) == nil {
-            return .sketch(recase(drawingText(text), raw))
+            return .sketch(canonicalDescription(drawingText(text), requireKind: true) ?? recase(drawingText(text), raw))
         }
 
         // Sketch / open / press / type / search: the one said first wins.
