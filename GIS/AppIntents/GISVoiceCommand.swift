@@ -873,11 +873,14 @@ enum GISVoiceHelp {
         case .design: here = thai ? ["ล้างสเก็ตช์  ·  undo  ·  วาดใหม่ sketch a gold ring", "sketch a gold ring with three round blue diamonds", "พิมพ์ concept Platinum solitaire ring", "เปิด concept  ·  เปิด sketch  ·  เปิด picture  ·  เปิด engraving", "กด next  ·  กด back"] : ["clear sketch  ·  undo  ·  new sketch a gold ring", "sketch a gold ring with three round blue diamonds", "enter design text concept Platinum solitaire ring", "open concept  ·  open sketch  ·  open picture  ·  open engraving", "press next  ·  press back"]
         case .other: here = []
         }
+        let more = thai
+            ? ["พูดหลายคำสั่งต่อกันได้: go to custom order create your own open inventory", "select first item  ·  select RG025  ·  pass RG025  ·  press share  ·  press reserve", "scroll down  ·  scroll to top  ·  help", "log out  ·  change store  ·  change language to thai", "ตอบ popup ด้วยเสียง: yes  ·  cancel  ·  the second one", "พูดไม่ชัดก็ได้ GIS จะถามว่า “หมายถึง … ใช่ไหม?”", "พูดแล้วกด Send (เครื่องบินกระดาษ) ถึงจะทำงาน"]
+            : ["Several commands in a row: go to custom order create your own open inventory", "select first item  ·  select RG025  ·  pass RG025  ·  press share  ·  press reserve", "scroll down  ·  scroll to top  ·  help", "log out  ·  change store  ·  change language to thai", "answer a pop-up by voice: yes  ·  cancel  ·  the second one", "Not clear? GIS asks “Did you mean …?”", "Speak, then press Send (the paper plane): nothing runs before"]
         // This page first: the list scrolls, and the first lines are what is read.
         var lines: [String] = []
         if !here.isEmpty { lines += [thai ? "หน้านี้:" : "On this page:"] + here.map { "• " + $0 } + [""] }
         lines += [thai ? "ที่ไหนก็ได้ (พูดสั้นๆ ไม่ต้องมี Siri หรือชื่อแอป):" : "Anywhere (short, no Siri, no app name):"]
-        lines += anywhere.map { "• " + $0 }
+        lines += (anywhere + more).map { "• " + $0 }
         return lines.joined(separator: "\n")
     }
 }
