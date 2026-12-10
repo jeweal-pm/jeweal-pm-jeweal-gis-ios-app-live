@@ -502,12 +502,15 @@ enum GISIntentRouter {
         // "create" finds "Create your own", "mix" finds "Mix & Match" and "born" finds "Born Sha".
         var partial = false
         var fuzzy = false   // third pass: a word that is one or two letters off ("boon" for "born")
+        var ranking = false // last pass: every target of the page with its names, to pick the ones that sound closest
+        var matchedNames: [[String]] = []   // the names of each target found, in the order the targets are found
         let wantedWords = Set(wanted.split(separator: " ").map(String.init))
         func near(_ a: String, _ b: String) -> Bool {
             guard a.count >= 4, b.count >= 4 else { return false }
             return GISVoiceCommandParser.editDistance(a, b) <= (max(a.count, b.count) >= 7 ? 2 : 1)
         }
         func isMatch(_ names: [String]) -> Bool {
+            if ranking { return true }
             if fuzzy {
                 return wanted.count >= 4 && names.contains { name in
                     let words = name.split(separator: " ").map(String.init)
@@ -549,11 +552,11 @@ enum GISIntentRouter {
             var matches: [Target] = []
             if let table = view as? UITableView, table.window === window {
                 for indexPath in table.indexPathsForVisibleRows ?? [] {
-                    if let cell = table.cellForRow(at: indexPath), isMatch(texts(in: cell.contentView)) { matches.append(.row(table, indexPath)) }
+                    if let cell = table.cellForRow(at: indexPath), isMatch(texts(in: cell.contentView)) { matches.append(.row(table, indexPath)); matchedNames.append(texts(in: cell.contentView)) }
                 }
             } else if let collection = view as? UICollectionView, collection.window === window {
                 for indexPath in collection.indexPathsForVisibleItems {
-                    if let cell = collection.cellForItem(at: indexPath), isMatch(texts(in: cell.contentView)) { matches.append(.item(collection, indexPath)) }
+                    if let cell = collection.cellForItem(at: indexPath), isMatch(texts(in: cell.contentView)) { matches.append(.item(collection, indexPath)); matchedNames.append(texts(in: cell.contentView)) }
                 }
             }
             guard view.isUserInteractionEnabled else { return matches }
@@ -588,6 +591,7 @@ enum GISIntentRouter {
             guard isMatch(names), window.bounds.contains(center),
                   let hit = window.hitTest(center, with: nil), hit === button || hit.isDescendant(of: button) else { return matches }
             matches.append(.button(button))
+            matchedNames.append(names)
             return matches
         }
         func activateTarget(_ target: Target) {
@@ -624,7 +628,7 @@ enum GISIntentRouter {
             // The tab bar belongs to the tab bar controller, not to the page inside it.
             if page === base, let tabs = (top as? UITabBarController) ?? base.tabBarController, !tabs.tabBar.isHidden {
                 for (index, item) in (tabs.tabBar.items ?? []).enumerated() where item.isEnabled {
-                    if let title = item.title.map({ norm($0) }), isMatch([title]) { found.append(.tab(tabs, index)) }
+                    if let title = item.title.map({ norm($0) }), isMatch([title]) { found.append(.tab(tabs, index)); matchedNames.append([title]) }
                 }
             }
             return found
@@ -632,15 +636,32 @@ enum GISIntentRouter {
         var matches = collectMatches()
         // Page opening ("open catalog" looks for a tab of that name) stays exact; only press / select use the spoken words.
         if matches.isEmpty, !navigationOnly { partial = true; matches = collectMatches() }
+        // Nothing fits by name: take every button, tab and row of the page, rank them by how close they are in spelling and sound to what was
+        // said, and offer the best ones ("Did you mean ...?"). It is never pressed without the person saying yes.
         if matches.isEmpty, !navigationOnly {
-            partial = false; fuzzy = true
-            matches = collectMatches()
-            if !matches.isEmpty {
-                var seen = Set<String>(); var picks: [Target] = []
-                for target in matches where seen.insert(title(target).lowercased()).inserted { picks.append(target) }
-                throw GISAmbiguousTargets(names: picks.prefix(4).map { title($0).capitalized }, pick: { index in
+            partial = false; fuzzy = false; ranking = true
+            matchedNames = []
+            let everything = collectMatches()
+            let names = matchedNames
+            ranking = false
+            var scored: [(target: Target, label: String, score: Double)] = []
+            var seen = Set<String>()
+            for (target, targetNames) in zip(everything, names) {
+                let best = targetNames.filter { !$0.isEmpty }.map { (GISVoiceCommandParser.similarity(heard: wanted, name: $0), $0) }.max { $0.0 < $1.0 }
+                guard let best, best.0 > 0 else { continue }
+                let label = title(target).isEmpty ? best.1 : title(target)
+                if seen.insert(label.lowercased()).inserted { scored.append((target, label, best.0)) }
+            }
+            scored.sort { $0.score > $1.score }
+            // A clear best (and the ones nearly as good) are offered; with nothing clear, the closest few.
+            var offer: [(target: Target, label: String, score: Double)] = []
+            if let top = scored.first, top.score >= 0.55 { offer = scored.filter { $0.score >= top.score - 0.12 } }
+            else { offer = scored.filter { $0.score >= 0.4 } }
+            if !offer.isEmpty {
+                let picks = Array(offer.prefix(4))
+                throw GISAmbiguousTargets(names: picks.map { $0.label.capitalized }, pick: { index in
                     guard picks.indices.contains(index) else { return }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { activateTarget(picks[index]) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { activateTarget(picks[index].target) }
                 }, didYouMean: true)
             }
         }

@@ -639,6 +639,13 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         let name = sentence.trimmingCharacters(in: .whitespacesAndNewlines)
         if GISVoiceLexicon.search.contains(name.lowercased()) { return GISVoiceText.text("searchWhat", locale: spoken) }
         let words = name.split(separator: " ")
+        // Anything of a few words that fits no command may still name (or sound like) a button, tab or row of this page.
+        if words.count > 3, words.count <= 6, name.count <= 60 {
+            do {
+                if try await GISIntentRouter.confirmVisibleButton(name) { return GISVoiceText.text("pressed", locale: spoken, name) }
+                return ""
+            } catch let several as GISAmbiguousTargets { throw several } catch {}
+        }
         guard (1...3).contains(words.count), name.rangeOfCharacter(from: .decimalDigits) == nil, name.count <= 40,
               !(["please", "thanks", "thank you", "ok", "okay", "hello", "hi", "yes", "no"].contains(name.lowercased())) else {
             return GISVoiceText.text("unknown", locale: spoken, sentence)

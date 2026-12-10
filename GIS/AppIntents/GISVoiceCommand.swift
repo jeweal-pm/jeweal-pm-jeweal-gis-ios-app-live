@@ -407,7 +407,10 @@ enum GISVoiceCommandParser {
     static func candidateScore(_ sentence: String, visibleNames: Set<String>) -> Int {
         func norm(_ t: String) -> String { t.lowercased().replacingOccurrences(of: "[\\p{P}\\p{S}]", with: " ", options: .regularExpression).replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces) }
         switch parse(sentence) {
-        case .unknown: return 0
+        case .unknown:
+            // Not a command, but it may sound like something on the screen.
+            let heard = norm(sentence)
+            return visibleNames.contains { similarity(heard: heard, name: $0) >= 0.7 } ? 1 : 0
         case .suggestOpen: return 1
         case .press(let name), .typeIn(let name):
             let n = norm(name)
@@ -473,6 +476,51 @@ enum GISVoiceCommandParser {
         }
         out.append(words[begin...].joined(separator: " "))
         return out
+    }
+
+    // MARK: how close is what was heard to a name on the screen
+
+    /// A rough "how it sounds" key: vowels (but the first letter) and doubled letters go, look-alike consonants share a letter.
+    /// "born", "bourne", "bone" -> "brn"/"bn"; "check", "chek", "cheque" -> "chk".
+    static func soundKey(_ word: String) -> String {
+        var w = word.lowercased().filter { $0.isLetter || $0.isNumber }
+        for (a, b) in [("ph", "f"), ("ck", "k"), ("qu", "kw"), ("q", "k"), ("x", "ks"), ("z", "s"), ("dg", "j"), ("kn", "n"), ("wr", "r"), ("wh", "w"), ("gh", ""), ("ch", "x"), ("sh", "x"), ("th", "t")] {
+            w = w.replacingOccurrences(of: a, with: b)
+        }
+        w = w.replacingOccurrences(of: "c(?=[eiy])", with: "s", options: .regularExpression).replacingOccurrences(of: "c", with: "k")
+        var out = ""
+        for (index, c) in w.enumerated() {
+            if index > 0, "aeiouyhw".contains(c) { continue }
+            if out.last == c { continue }
+            out.append(c)
+        }
+        return out
+    }
+
+    /// 0...1: how well [heard] fits [name] (both lower case words). Same words 1; the name contains what was heard, or a word is one slip
+    /// away, or the words sound alike: high; unrelated: 0. Used to turn speech that fits no command into the closest button of the page.
+    static func similarity(heard: String, name: String) -> Double {
+        let h = heard.split(separator: " ").map(String.init), n = name.split(separator: " ").map(String.init)
+        guard !h.isEmpty, !n.isEmpty else { return 0 }
+        if h == n { return 1 }
+        if h.joined() == n.joined() { return 0.97 }          // "check out" / "checkout"
+        func word(_ a: String, _ b: String) -> Double {
+            if a == b { return 1 }
+            let longest = Double(max(a.count, b.count))
+            var best = 1 - Double(editDistance(a, b)) / longest
+            if a.count >= 3, b.count >= 3 {
+                let ka = soundKey(a), kb = soundKey(b)
+                if !ka.isEmpty, ka == kb { best = max(best, 0.6 + 0.3 * (1 - Double(editDistance(a, b)) / longest)) }   // sounds the same: more when also spelt alike
+                else if ka.count >= 2, kb.count >= 2 { best = max(best, 0.85 * (1 - Double(editDistance(ka, kb)) / Double(max(ka.count, kb.count)))) }
+            }
+            if b.hasPrefix(a) && a.count >= 3 { best = max(best, 0.8) }     // "inven" for "inventory"
+            return best < 0.5 ? 0 : best
+        }
+        // Each heard word takes its best partner in the name; the score is their average, so a missing word costs.
+        let heardScore = h.map { hw in n.map { word(hw, $0) }.max() ?? 0 }.reduce(0, +) / Double(h.count)
+        // A name of several words is also fine when only part of it was said, but not as good as all of it.
+        let coverage = Double(h.count) / Double(max(h.count, n.count))
+        return min(1, heardScore * (0.85 + 0.15 * coverage))
     }
 
     /// Words that are almost always a mis-hearing of a GIS word, fixed before the sentence is read ("bond" -> "band", "inventry" -> "inventory").
