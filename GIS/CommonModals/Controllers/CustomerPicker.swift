@@ -314,7 +314,7 @@ class CustomerPicker: UIViewController , UITableViewDelegate ,UITableViewDataSou
             
             if let defaultCustomerId = UserDefaults.standard.string(forKey: "DEFAULTCUSTOMER"),
                "\(mData["_id"] ?? "")" == defaultCustomerId {
-                cell.mCustomerName.textColor = UIColor(named: "themeColor")
+                cell.mCustomerName.textColor = UIColor(red: 0x5C/255.0, green: 0xC7/255.0, blue: 0xC1/255.0, alpha: 1)
             } else {
                 cell.mCustomerName.textColor = .black
             }

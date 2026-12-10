@@ -215,6 +215,8 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             super.touchesBegan(touches, with: event)
         }
     }
+    /// Set while a control that is dragged sideways near the right edge (a range slider thumb) is being used: the pull must not start then.
+    static var edgePullBlocked = false
     private static let edgeZone: CGFloat = 56   // points from the right edge where the pull may start
     private var edgePan: EdgePan?
     /// On the Sketch step the canvas takes every touch, so a pull from the edge started a stroke instead. A strip of the overlay window sits over
@@ -313,7 +315,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard let pan = gestureRecognizer as? EdgePan, let view = pan.view, panel.isHidden, signedIn() else { return false }
+        guard let pan = gestureRecognizer as? EdgePan, let view = pan.view, panel.isHidden, signedIn(), !Self.edgePullBlocked else { return false }
         let velocity = pan.velocity(in: view)
         return view.bounds.width - pan.startX <= Self.edgeZone && velocity.x < 0 && abs(velocity.x) > abs(velocity.y)
     }

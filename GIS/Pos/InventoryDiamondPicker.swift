@@ -19,11 +19,53 @@ class InventoryDiamondPicker: UIViewController, UIViewControllerTransitioningDel
     @IBOutlet weak var mJewelryLABEL: UILabel!
     @IBOutlet weak var mDiamondLABEL: UILabel!
     var mCustomerId = ""
+    private var colorStonesTile: UIButton?
     override func viewDidLoad() {
         super.viewDidLoad()
         
         mCustomerId = UserDefaults.standard.string(forKey: "DEFAULTCUSTOMER") ?? ""
-        
+        setupColorStonesTile()
+    }
+
+    private func setupColorStonesTile() {
+        guard let stack = mDiamondView.superview as? UIStackView else { return }
+        stack.spacing = 12
+        for tile in stack.arrangedSubviews {
+            tile.constraints.filter { $0.firstAttribute == .width && $0.constant == 130 }.forEach { $0.constant = 100 }
+        }
+        let button = UIButton(type: .system)
+        if #available(iOS 15.0, *) {
+            var configuration = UIButton.Configuration.plain()
+            configuration.title = "Color Stones".localizedString
+            configuration.image = UIImage(named: "GemstonesColor")?.withRenderingMode(.alwaysOriginal)
+            configuration.imagePlacement = .top
+            configuration.imagePadding = 12
+            configuration.baseForegroundColor = .gray
+            configuration.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 4, bottom: 12, trailing: 4)
+            button.configuration = configuration
+        } else {
+            button.setTitle("Color Stones".localizedString, for: .normal)
+            button.setTitleColor(.gray, for: .normal)
+            button.setImage(UIImage(named: "GemstonesColor")?.withRenderingMode(.alwaysOriginal), for: .normal)
+        }
+        button.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
+        button.titleLabel?.adjustsFontSizeToFitWidth = true
+        button.backgroundColor = .white
+        button.layer.cornerRadius = 12
+        button.addTarget(self, action: #selector(openColorStones), for: .touchUpInside)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        stack.addArrangedSubview(button)
+        NSLayoutConstraint.activate([button.widthAnchor.constraint(equalToConstant: 100), button.heightAnchor.constraint(equalToConstant: 130)])
+        colorStonesTile = button
+    }
+
+    @objc private func openColorStones() {
+        if mCustomerId.isEmpty {
+            CommonClass.showSnackBar(message: "Please choose customer first!")
+            mOpenCustomerSheet()
+            return
+        }
+        openColorStonesPreview(from: self, isPOS: true)
     }
     
     override func viewWillAppear(_ animated: Bool) {
@@ -31,6 +73,7 @@ class InventoryDiamondPicker: UIViewController, UIViewControllerTransitioningDel
         mDiamondLABEL.text = "Diamond".localizedString
         
         self.mDiamondView.isHidden = UserDefaults.standard.bool(forKey: "isMixMatch") ? false : true
+        colorStonesTile?.isHidden = mDiamondView.isHidden
         
     }
     
