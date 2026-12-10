@@ -516,8 +516,11 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         // The recogniser's first guess is not always the best fit: of its guesses, take the one that makes a real command on this page
         // (a page name, or a name that is on the screen). A different spelling of the same sound ("born" for "boon") wins this way.
         var sentence = sentence
+        let screenNames = await GISIntentRouter.visibleNameSet()
+        sentence = GISVoiceCommandParser.fixHeard(sentence, visibleNames: screenNames)
+        let alternatives = alternatives.map { GISVoiceCommandParser.fixHeard($0, visibleNames: screenNames) }
         if !alternatives.isEmpty {
-            let names = await GISIntentRouter.visibleNameSet()
+            let names = screenNames
             var best = (score: GISVoiceCommandParser.candidateScore(sentence, visibleNames: names), text: sentence)
             for other in alternatives where other != sentence {
                 let score = GISVoiceCommandParser.candidateScore(other, visibleNames: names)

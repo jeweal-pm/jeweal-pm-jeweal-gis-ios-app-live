@@ -436,6 +436,21 @@ enum GISVoiceCommandParser {
         return parts
     }
 
+    /// Words that are almost always a mis-hearing of a GIS word, fixed before the sentence is read ("bond" -> "band", "inventry" -> "inventory").
+    /// A few are only fixed when the page in front has the word they probably mean ("cross" -> "quote" on a page with a Quote button).
+    static func fixHeard(_ sentence: String, visibleNames: Set<String>) -> String {
+        let always: [String: String] = ["bond": "band", "inventry": "inventory", "inventori": "inventory", "inventary": "inventory", "custumer": "customer",
+                                        "costumer": "customer", "catalogue": "catalog", "cataloge": "catalog", "stoke": "stock", "checkup": "checkout", "chekout": "checkout"]
+        let contextual: [String: String] = ["cross": "quote", "coat": "quote", "court": "quote", "boat": "quote", "quota": "quote"]
+        let hasQuote = visibleNames.contains { $0.contains("quote") || $0.contains("quotation") }
+        return sentence.split(separator: " ", omittingEmptySubsequences: true).map { word -> String in
+            let key = word.lowercased()
+            if let fixed = always[key] { return fixed }
+            if hasQuote, let fixed = contextual[key] { return fixed }
+            return String(word)
+        }.joined(separator: " ")
+    }
+
     /// Short replies: "yes", "no", "help", "scroll down", "the second one".
     static func shortReply(_ text: String) -> GISVoiceAction? {
         if yesWords.contains(text) { return .answer(.yes) }
