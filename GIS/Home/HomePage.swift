@@ -3973,7 +3973,7 @@ private struct ColorStoneMockFilters: View {
                 Spacer()
                 Button("Clear filters") { draft = ColorStoneFilterState() }.font(.system(size: 13)).foregroundColor(.primary)
                 Button(action: { presentation.wrappedValue.dismiss() }) { Image(systemName: "xmark").font(.system(size: 13)).foregroundColor(.primary).padding(.leading, 12) }.accessibilityLabel("Close filters")
-            }.padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 34)
+            }.padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 46)
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     if kind == .diamonds { chipSection(.category) }
@@ -4012,7 +4012,7 @@ private struct ColorStoneMockFilters: View {
         let field = ColorStoneFilterField.shape
         let order = ["Round", "Oval", "Pear", "Emerald", "Heart"]
         let choices = field.choices(kind).filter { gemShapeAsset($0) != nil }.sorted { (order.firstIndex(of: $0) ?? 9) < (order.firstIndex(of: $1) ?? 9) }
-        return VStack(alignment: .leading, spacing: 16) {
+        return VStack(alignment: .leading, spacing: 11) {
             header("Shape", field: field)
             if !collapsed.contains("Shape") {
                 HStack(alignment: .top, spacing: 16) {
@@ -4033,7 +4033,7 @@ private struct ColorStoneMockFilters: View {
         }
     }
     private func chipSection(_ field: ColorStoneFilterField) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
             header(field.rawValue, field: field)
             if !collapsed.contains(field.rawValue) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -4084,9 +4084,11 @@ private struct ColorStoneMockFilters: View {
         }.padding(.horizontal, 8)
     }
     private func rangeField(_ text: Binding<String>, placeholder: String, unit: String) -> some View {
-        HStack {
-            TextField(placeholder, text: text).keyboardType(.decimalPad).font(.system(size: 14))
-            Text(unit).font(.system(size: 14)).foregroundColor(Color(white: 0.4))
+        // Figma shows the limits as real values (dark text), not as grey placeholders; empty = the limit itself.
+        let shown = Binding<String>(get: { text.wrappedValue.isEmpty ? placeholder : text.wrappedValue }, set: { text.wrappedValue = $0 == placeholder ? "" : $0 })
+        return HStack {
+            TextField(placeholder, text: shown).keyboardType(.decimalPad).font(.system(size: 14)).foregroundColor(Color(white: 0.15))
+            Text(unit).font(.system(size: 14)).foregroundColor(Color(white: 0.25))
         }.padding(.horizontal, 12).frame(height: 36).overlay(RoundedRectangle(cornerRadius: 4).stroke(Color(white: 0.85)))
     }
     private func toggle(_ field: ColorStoneFilterField, _ value: String) {
