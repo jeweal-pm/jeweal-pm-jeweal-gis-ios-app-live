@@ -3412,6 +3412,10 @@ private struct ReserveOtherMockItem: Identifiable {
     let location: String
     let detail: String
     let dueDate: String
+    var delivery = false                       // "Delivery <date>" instead of "Due <date>" (custom order)
+    var dot: ColorStoneStatus = .reserved      // yellow Reserve, red Custom, purple for the third state of the design
+    var purple = false
+    var collection = "Leo by Winter"
     var imageName: String { category == "Jewelry" ? "ReserveSampleJewelry" : "ReserveSampleDiamond" }
     var properties: [(String, String)] {
         if category == "Jewelry" {
@@ -3424,8 +3428,9 @@ private struct ReserveOtherMockItem: Identifiable {
     }
 }
 private let reserveOtherMockItems: [ReserveOtherMockItem] = [
-    .init(id: "jewelry-10001", category: "Jewelry", productID: "LEO-R1", stockID: "10001", name: "Leo Lotus Diamond Ring", customer: "Angelina Jolie", price: 50000, location: "Siam Paragon", detail: "18KW · Diamond · Size 41", dueDate: "30/09/2026"),
-    .init(id: "jewelry-10007", category: "Jewelry", productID: "LEO-R7", stockID: "10007", name: "Leo Lotus Full Diamond Slim Ring", customer: "Christina Easter Shanabarger", price: 83000, location: "Siam Paragon", detail: "18KW · Diamond · Size 41", dueDate: "30/09/2026"),
+    .init(id: "jewelry-10001", category: "Jewelry", productID: "LEO-R1", stockID: "10001", name: "Unique Minimalist 18 Karat Gold Natural Diamond Ring", customer: "Angelina Jolie", price: 50000, location: "Siam Paragon", detail: "18KW · Diamond · Size 41", dueDate: "30/09/2022"),
+    .init(id: "jewelry-10007", category: "Jewelry", productID: "LEO-R7", stockID: "10007", name: "Unique Minimalist 18 Karat Gold Natural Full Diamond Ring", customer: "Angelina Jolie", price: 83000, location: "Siam Paragon", detail: "18KW · Diamond · Size 41", dueDate: "30/09/2022", delivery: true, dot: .custom),
+    .init(id: "jewelry-100312", category: "Jewelry", productID: "MOMO-B7", stockID: "100312", name: "Momo Bangle", customer: "Angelina Jolie", price: 83000, location: "Siam Paragon", detail: "18KW · Diamond · Size 41", dueDate: "30/09/2022", delivery: true, dot: .custom, purple: true, collection: "Momo"),
     .init(id: "diamond-8711", category: "Diamonds", productID: "7035", stockID: "8711", name: "Pear Diamond", customer: "Christina Easter Shanabarger", price: 20000, location: "Siam Paragon", detail: "Pear · 6.13 ct · D / VS1", dueDate: "02/12/2026"),
     .init(id: "diamond-8712", category: "Diamonds", productID: "7036", stockID: "8712", name: "Round Diamond", customer: "Angelina Jolie", price: 18500, location: "Central World", detail: "Round · 1.58 ct · E / VS2", dueDate: "03/12/2026")
 ]
@@ -3449,6 +3454,13 @@ private func mockAppendAmount(_ current: String, key: String) -> String {
 }
 private func mockRoundCurrency(_ value: Double) -> Double { (value * 100).rounded() / 100 }
 /// "$632.00" -> "$632", "$2328.00" -> "$2,328", "$662.50" -> "$662.5" (Figma shows no forced decimals).
+private func mockPlain(_ value: Double) -> String {
+    let formatter = NumberFormatter()
+    formatter.numberStyle = .decimal
+    formatter.minimumFractionDigits = 2
+    formatter.maximumFractionDigits = 2
+    return formatter.string(from: NSNumber(value: value)) ?? String(format: "%.2f", value)
+}
 private func gemPriceLabel(_ price: String) -> String {
     let value = mockPrice(price)
     let formatter = NumberFormatter()
@@ -3635,7 +3647,7 @@ private struct ColorStonesMockScreen: View {
             }
         }.onChange(of: query) { _ in page = 0 }.onChange(of: comparison) { _ in page = 0 }.onChange(of: results.count) { _ in page = min(page, pageCount - 1) }.onChange(of: selected) { _ in page = min(page, pageCount - 1) }.background(Color(white: 0.97)).overlay(bottomBar.ignoresSafeArea(.container, edges: .bottom), alignment: .bottom).navigationBarTitle(kind.title, displayMode: .inline)
         .alert(isPresented: $showStatusInfo) { Alert(title: Text(infoTitle), message: Text(statusInfo), dismissButton: .default(Text("OK"))) }
-        .sheet(isPresented: $showReserveList) { ColorStoneMockReserveList(store: store) }
+        .fullScreenCover(isPresented: $showReserveList) { ColorStoneMockReserveList(store: store) }
         .sheet(isPresented: $showCart) { ColorStoneMockCart(store: store) }
         .sheet(isPresented: $showCatalog) { ColorStoneMockCatalog(store: store) }
         .sheet(isPresented: $showMore, onDismiss: {
@@ -4698,7 +4710,7 @@ private struct ColorStoneMockReserveList: View {
     @State private var query = ""
     @State private var selectedItem: MockColorStone?
     @State private var selectedOther: ReserveOtherMockItem?
-    @State private var category = "Color"
+    @State private var category = "Jewelry"
     @State private var selectedIDs = Set<String>()
     @State private var confirmRemove = false
     @State private var summaryExpanded = false
@@ -4709,82 +4721,153 @@ private struct ColorStoneMockReserveList: View {
     private var others: [ReserveOtherMockItem] {
         store.otherReserved.filter { $0.category == category && (query.isEmpty || ($0.productID + " " + $0.stockID + " " + $0.name + " " + $0.customer).localizedCaseInsensitiveContains(query)) }
     }
+    private let teal = Color(red: 0.36, green: 0.78, blue: 0.76)
+    private var firstSummaryID: String? { category == "Color" ? colors.first?.id : others.first?.id }
     var body: some View {
-        NavigationView {
-            VStack(spacing: 0) {
-                Picker("Category", selection: $category) { Text("Jewelry").tag("Jewelry"); Text("Diamonds").tag("Diamonds"); Text("Color").tag("Color") }.pickerStyle(SegmentedPickerStyle()).padding(.horizontal)
-                Text("Sample reservations only • not sent to server").font(.caption).foregroundColor(.secondary).padding(.top, 8)
-                TextField("Search by SKU / Stock ID / Customer", text: $query).textFieldStyle(RoundedBorderTextFieldStyle()).padding()
-                List {
+        VStack(spacing: 0) {
+            ColorStoneHeader(title: "Reserve List", goBack: { presentation.wrappedValue.dismiss() })
+            HStack(spacing: 0) {
+                ForEach(["Jewelry", "Diamonds", "Color"], id: \.self) { name in
+                    Button(action: { category = name }) {
+                        VStack(spacing: 10) {
+                            Text(name).font(.system(size: 15, weight: category == name ? .medium : .regular)).foregroundColor(category == name ? Color(white: 0.15) : Color(white: 0.55))
+                            Rectangle().fill(category == name ? teal : Color.clear).frame(height: 2)
+                        }.frame(maxWidth: .infinity)
+                    }.buttonStyle(PlainButtonStyle())
+                }
+            }.padding(.horizontal, 16).background(Color.white).overlay(Rectangle().fill(Color(white: 0.85)).frame(height: 1), alignment: .bottom)
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass").foregroundColor(Color(white: 0.45))
+                TextField("Search By SKU/Stock ID/Customer", text: $query).font(.system(size: 14)).autocapitalization(.none)
+            }.padding(.horizontal, 14).frame(height: 36).background(Color.white).overlay(RoundedRectangle(cornerRadius: 18).stroke(Color(white: 0.8))).padding(.horizontal, 16).padding(.vertical, 12).background(Color.white)
+            ScrollView {
+                VStack(spacing: 0) {
                     if category == "Color", let preview = colors.first(where: { $0.id == summaryID }) ?? colors.first {
                         colorSummary(preview)
                     } else if category != "Color", let preview = others.first(where: { $0.id == summaryID }) ?? others.first {
                         otherSummary(preview)
                     }
                     if category == "Color" {
-                        ForEach(colors) { reservation in
-                            sampleRow(id: reservation.id, image: nil, colorItem: reservation.item, title: reservation.item.name, productID: reservation.item.id, stockID: reservation.item.stockID, customer: reservation.customer, due: reservation.dueDate.formatted(date: .numeric, time: .omitted), quantity: reservation.quantity, price: reservation.unitPrice * Double(reservation.quantity)) { selectedItem = reservation.item }
+                        ForEach(Array(colors.enumerated()), id: \.element.id) { index, reservation in
+                            sampleRow(id: reservation.id, shade: index % 2 == 1, customer: reservation.customer, sku: reservation.item.id, stockID: reservation.item.stockID, label: "Due", date: reservation.dueDate.formatted(date: .numeric, time: .omitted), quantity: reservation.quantity, price: reservation.unitPrice * Double(reservation.quantity), dot: ColorStoneStatus.reserved.color, person: false) { selectedItem = reservation.item }
                         }
                     } else {
-                        ForEach(others) { item in
-                            sampleRow(id: item.id, image: item.imageName, colorItem: nil, title: item.name, productID: item.productID, stockID: item.stockID, customer: item.customer, due: item.dueDate, quantity: 1, price: item.price) { selectedOther = item }
+                        ForEach(Array(others.enumerated()), id: \.element.id) { index, item in
+                            sampleRow(id: item.id, shade: index % 2 == 1, customer: item.customer, sku: item.productID, stockID: item.stockID, label: item.delivery ? "Delivery" : "Due", date: item.dueDate, quantity: 1, price: item.price, dot: item.purple ? Color(red: 0.62, green: 0.58, blue: 0.82) : item.dot.color, person: item.purple) { selectedOther = item }
                         }
                     }
-                }.listStyle(PlainListStyle())
-                if (category == "Color" ? colors.isEmpty : others.isEmpty) { Text("No sample reservations found.").font(.caption).foregroundColor(.secondary).padding() }
-                if !selectedIDs.isEmpty {
-                    Button("Remove selected (\(selectedIDs.count))") { confirmRemove = true }.foregroundColor(.white).frame(maxWidth: .infinity).padding(12).background(Color(red: 0.36, green: 0.77, blue: 0.74)).cornerRadius(6).padding()
+                    if (category == "Color" ? colors.isEmpty : others.isEmpty) { Text("No sample reservations found.").font(.caption).foregroundColor(.secondary).padding() }
+                    Color.clear.frame(height: 110)
                 }
-            }.onChange(of: category) { _ in selectedIDs.removeAll(); summaryID = nil; summaryExpanded = false }
-                .navigationBarTitle("Reserve List", displayMode: .inline).navigationBarItems(trailing: Button("Close") { presentation.wrappedValue.dismiss() })
-                .sheet(item: $selectedItem) { item in ColorStoneMockDetail(store: store, kind: item.stone == "Diamond" ? .diamonds : .colorStones, item: item, isPOS: false, goBack: { selectedItem = nil }) }
-                .sheet(item: $selectedOther) { item in ReserveOtherMockDetail(item: item) }
-                .alert(isPresented: $confirmRemove) {
-                    Alert(title: Text("Remove sample reservations?"), message: Text("Only the selected preview records will be removed."), primaryButton: .destructive(Text("Remove"), action: removeSelected), secondaryButton: .cancel())
-                }
+            }.background(Color(white: 0.97))
+        }.background(Color.white)
+            .onChange(of: category) { _ in selectedIDs.removeAll(); summaryID = nil; summaryExpanded = false }
+            .overlay(reserveBottom.ignoresSafeArea(.container, edges: .bottom), alignment: .bottom)
+            .sheet(item: $selectedItem) { item in ColorStoneMockDetail(store: store, kind: item.stone == "Diamond" ? .diamonds : .colorStones, item: item, isPOS: false, goBack: { selectedItem = nil }) }
+            .sheet(item: $selectedOther) { item in ReserveOtherMockDetail(item: item) }
+            .alert(isPresented: $confirmRemove) {
+                Alert(title: Text("Remove sample reservations?"), message: Text("Only the selected preview records will be removed."), primaryButton: .destructive(Text("Remove"), action: removeSelected), secondaryButton: .cancel())
+            }
+    }
+    /// Glass bar of the Reserve List: the first icon is the active one.
+    private var reserveBottom: some View {
+        VStack(spacing: 10) {
+            if !selectedIDs.isEmpty {
+                Button("Remove selected (\(selectedIDs.count))") { confirmRemove = true }.font(.system(size: 14)).foregroundColor(.white).frame(maxWidth: .infinity).frame(height: 38).background(teal).cornerRadius(6).padding(.horizontal, 16)
+            }
+            HStack(spacing: 0) {
+                Image("GemTabReserveList").renderingMode(.template).resizable().scaledToFit().frame(width: 22, height: 22).foregroundColor(teal)
+                    .frame(maxWidth: .infinity, minHeight: 44).background(Capsule().fill(teal.opacity(0.12)))
+                Button(action: { presentation.wrappedValue.dismiss() }) { Image("GemTabInventory").resizable().scaledToFit().frame(width: 22, height: 22).frame(maxWidth: .infinity, minHeight: 44) }.accessibilityLabel("Items")
+                Image("GemTabCustomer").resizable().scaledToFit().frame(width: 22, height: 22).frame(maxWidth: .infinity, minHeight: 44)
+            }.padding(.vertical, 6).padding(.horizontal, 8).gemGlassBar().padding(.horizontal, 16).padding(.bottom, 24)
         }
     }
-    private func otherSummary(_ item: ReserveOtherMockItem) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(item.imageName).resizable().scaledToFit().frame(width: 76, height: 76).background(Color(white: 0.97)).cornerRadius(6)
-                VStack(alignment: .leading, spacing: 4) {
-                    Button(item.productID) { selectedOther = item }.font(.subheadline).fontWeight(.semibold)
-                    Text(item.name).font(.caption).lineLimit(2)
-                    Text(item.location).font(.caption).fontWeight(.medium)
-                    Text(item.detail).font(.caption).foregroundColor(.secondary)
+    private func infoPair(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.system(size: 11)).foregroundColor(Color(white: 0.5))
+            Text(value).font(.system(size: 14)).foregroundColor(Color(white: 0.15)).lineLimit(1)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+    /// The product card of the Figma Reserve List: stock id and picture on the left, SKU link, description, place and a 2 x 2 grid on the right.
+    private func summaryCard<Picture: View>(stockID: String, statusText: String, link: String, description: String, place: String, pairs: [(String, String)], open: @escaping () -> Void, @ViewBuilder picture: () -> Picture) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            VStack(spacing: 6) {
+                Text(stockID).font(.system(size: 12)).foregroundColor(Color(white: 0.2))
+                picture().frame(width: 74, height: 56)
+                HStack(spacing: 4) { Circle().fill(ColorStoneStatus.reserved.color).frame(width: 8, height: 8); Text(statusText).font(.system(size: 11)).foregroundColor(ColorStoneStatus.reserved.color) }
+            }.frame(width: 80)
+            VStack(alignment: .leading, spacing: 6) {
+                Button(action: open) { Text(link).underline().font(.system(size: 15, weight: .medium)).foregroundColor(teal) }.buttonStyle(BorderlessButtonStyle())
+                Text(description).font(.system(size: 12)).foregroundColor(Color(white: 0.2)).lineLimit(1)
+                Text(place).font(.system(size: 12, weight: .medium)).foregroundColor(Color(white: 0.15))
+                Rectangle().fill(Color(white: 0.85)).frame(height: 1).padding(.vertical, 2)
+                HStack(alignment: .top) { infoPair(pairs[0].0, pairs[0].1); infoPair(pairs[1].0, pairs[1].1) }
+                HStack(alignment: .top) { infoPair(pairs[2].0, pairs[2].1); infoPair(pairs[3].0, pairs[3].1) }
+            }
+        }.padding(.horizontal, 16).padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading).background(Color.white)
+    }
+    private func detailsBlock(title: String, rows: [(String, String, String)], certificate: (String, String)?) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(title).font(.system(size: 18, weight: .semibold)).foregroundColor(Color(white: 0.1))
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                HStack(alignment: .top) {
+                    Text(row.0).font(.system(size: 14)).foregroundColor(Color(white: 0.15)).frame(width: 120, alignment: .leading)
+                    Text(row.1).font(.system(size: 14)).foregroundColor(Color(white: 0.3))
+                    Spacer()
+                    Text(row.2).font(.system(size: 14)).foregroundColor(Color(white: 0.3))
                 }
-                Spacer()
             }
+            if let certificate = certificate {
+                HStack(alignment: .top) {
+                    Text("Certificate").font(.system(size: 14)).foregroundColor(Color(white: 0.15)).frame(width: 120, alignment: .leading)
+                    HStack(spacing: 4) { Text(certificate.0); Image(systemName: "arrow.up.right.square").font(.system(size: 12)).foregroundColor(teal) }.font(.system(size: 14)).foregroundColor(Color(white: 0.3))
+                    Spacer()
+                    Text(certificate.1).font(.system(size: 14)).foregroundColor(Color(white: 0.3))
+                }
+            }
+        }.padding(.horizontal, 16).padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading).background(Color(white: 0.97))
+    }
+    private var chevronToggle: some View {
+        Button(action: { summaryExpanded.toggle() }) {
+            Image(systemName: summaryExpanded ? "chevron.up" : "chevron.down").font(.system(size: 12)).foregroundColor(Color(white: 0.3)).frame(maxWidth: .infinity, minHeight: 30)
+        }.buttonStyle(BorderlessButtonStyle()).background(Color(white: 0.97)).accessibilityLabel(summaryExpanded ? "Collapse product summary" : "Expand product summary")
+    }
+    private func otherSummary(_ item: ReserveOtherMockItem) -> some View {
+        let pairs: [(String, String)] = item.category == "Jewelry"
+            ? [("Metal", "18KW"), ("Stone", "Diamond"), ("Size", "41"), ("Collection", item.collection)]
+            : Array(item.properties.prefix(4)).map { ($0.0, $0.1) }
+        return VStack(spacing: 0) {
+            summaryCard(stockID: item.stockID, statusText: "Reserve", link: item.productID, description: item.name, place: item.location, pairs: pairs, open: { selectedOther = item }) {
+                Image(item.imageName).resizable().scaledToFit()
+            }
+            chevronToggle
             if summaryExpanded {
-                HStack { Text("Stock ID"); Spacer(); Text(item.stockID) }.font(.caption)
-                HStack { Text("Price"); Spacer(); Text(mockMoney(item.price)) }.font(.caption)
-                HStack { Text("Status"); Spacer(); Text("Reserved") }.font(.caption)
+                if item.category == "Jewelry" {
+                    detailsBlock(title: "Product Details", rows: [("Material", "18KW", "5.65 g"), ("Stone", "Diamond", "3.20 Ct"), ("", "Ruby", "0.40 Ct"), ("Reference No.", "", "LEO-R7")], certificate: ("GIA", "0123456789"))
+                } else {
+                    detailsBlock(title: "Diamond Details", rows: item.properties.map { ($0.0, "", $0.1) }, certificate: nil)
+                }
+                chevronToggle
             }
-            Button(action: { summaryExpanded.toggle() }) { Image(systemName: summaryExpanded ? "chevron.up" : "chevron.down").frame(maxWidth: .infinity) }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel(summaryExpanded ? "Collapse product summary" : "Expand product summary")
-        }.padding(.vertical, 6)
+        }
     }
     private func colorSummary(_ reservation: ColorStoneMockReservation) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 12) {
-                ColorStoneThumbnail(item: reservation.item).frame(width: 76, height: 76).clipped().cornerRadius(6)
-                VStack(alignment: .leading, spacing: 4) {
-                    Button(reservation.item.id) { selectedItem = reservation.item }.font(.subheadline).fontWeight(.semibold)
-                    Text(reservation.item.name).font(.caption).lineLimit(2)
-                    Text(reservation.item.stone).font(.caption).foregroundColor(.secondary)
-                }
-                Spacer()
+        let info = colorStoneMockAttributes[reservation.item.id]
+        let pairs: [(String, String)] = [("Stone", reservation.item.stone), ("Colour", info?.color ?? "-"), ("Weight", info.map { String(format: "%.2f", $0.weight) + " " + $0.weightUnit } ?? "-"), ("Shape", info?.shape ?? "-")]
+        return VStack(spacing: 0) {
+            summaryCard(stockID: reservation.item.stockID, statusText: "Reserve", link: reservation.item.id, description: reservation.item.name, place: info?.location ?? "", pairs: pairs, open: { selectedItem = reservation.item }) {
+                ColorStoneThumbnail(item: reservation.item).clipped()
             }
+            chevronToggle
             if summaryExpanded {
-                HStack { Text("Stock ID"); Spacer(); Text(reservation.item.stockID) }.font(.caption)
-                HStack { Text("Price"); Spacer(); Text(mockMoney(reservation.unitPrice * Double(reservation.quantity))) }.font(.caption)
-                HStack { Text("Status"); Spacer(); Text("Reserved") }.font(.caption)
+                detailsBlock(title: "Stone Details", rows: [("Stock ID", "", reservation.item.stockID), ("Price", "", mockMoney(reservation.unitPrice * Double(reservation.quantity))), ("Size", "", reservation.item.size), ("Status", "", "Reserved")], certificate: nil)
+                chevronToggle
             }
-            Button(action: { summaryExpanded.toggle() }) { Image(systemName: summaryExpanded ? "chevron.up" : "chevron.down").frame(maxWidth: .infinity) }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel(summaryExpanded ? "Collapse product summary" : "Expand product summary")
-        }.padding(.vertical, 6)
+        }
     }
-    private func sampleRow(id: String, image: String?, colorItem: MockColorStone?, title: String, productID: String, stockID: String, customer: String, due: String, quantity: Int, price: Double, open: @escaping () -> Void) -> some View {
-        HStack(alignment: .center, spacing: 10) {
+    private func sampleRow(id: String, shade: Bool, customer: String, sku: String, stockID: String, label: String, date: String, quantity: Int, price: Double, dot: Color, person: Bool, open: @escaping () -> Void) -> some View {
+        HStack(alignment: .center, spacing: 12) {
             Button(action: {
                 if selectedIDs.contains(id) {
                     selectedIDs.remove(id)
@@ -4794,29 +4877,28 @@ private struct ColorStoneMockReserveList: View {
                     summaryID = id
                 }
             }) {
-                Image(systemName: selectedIDs.contains(id) ? "checkmark.square.fill" : "square").foregroundColor(selectedIDs.contains(id) ? Color(red: 0.36, green: 0.77, blue: 0.74) : .gray)
-            }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("Select \(title)")
+                Image(systemName: selectedIDs.contains(id) ? "checkmark.square.fill" : "square").font(.system(size: 22)).foregroundColor(selectedIDs.contains(id) ? teal : Color(white: 0.8))
+            }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("Select \(sku)")
             Button(action: open) {
-                HStack(spacing: 10) {
-                    Group {
-                        if let colorItem = colorItem { ColorStoneThumbnail(item: colorItem) }
-                        else if let image = image { Image(image).resizable().scaledToFit() }
-                    }.frame(width: 45, height: 45).clipped().background(Color(white: 0.96)).cornerRadius(4)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(customer).font(.caption).foregroundColor(.secondary)
-                        Text(title).font(.subheadline).fontWeight(.medium).lineLimit(1)
-                        Text("\(productID) · \(stockID)").font(.caption).foregroundColor(.secondary)
+                HStack(alignment: .center, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(customer).font(.system(size: 14)).foregroundColor(Color(white: 0.15)).lineLimit(1)
+                        HStack(spacing: 6) {
+                            Text(sku).font(.system(size: 14, weight: .bold)).foregroundColor(Color(white: 0.1))
+                            if person { Image(systemName: "person.crop.circle").font(.system(size: 13)).foregroundColor(Color(white: 0.55)) }
+                        }
+                        Text(stockID).font(.system(size: 13)).foregroundColor(Color(white: 0.3))
                     }
                     Spacer(minLength: 4)
-                    VStack(alignment: .trailing, spacing: 4) {
-                        Text("Due \(due)").font(.caption2).foregroundColor(.secondary)
-                        Text("\(quantity) pcs").font(.caption)
-                        Text(mockMoney(price)).font(.caption)
+                    VStack(alignment: .trailing, spacing: 5) {
+                        (Text(label + " ").foregroundColor(Color(white: 0.55)) + Text(date).foregroundColor(Color(white: 0.2))).font(.system(size: 13))
+                        (Text("\(quantity)").fontWeight(.bold).foregroundColor(Color(white: 0.1)) + Text(" pcs").foregroundColor(Color(white: 0.2))).font(.system(size: 14))
+                        Text("$ " + mockPlain(price)).font(.system(size: 13)).foregroundColor(Color(white: 0.3))
                     }
-                    Circle().fill(ColorStoneStatus.reserved.color).frame(width: 8, height: 8)
-                }.foregroundColor(.primary)
-            }.buttonStyle(BorderlessButtonStyle())
-        }.padding(.vertical, 4)
+                    Circle().fill(dot).frame(width: 10, height: 10).padding(.leading, 6)
+                }
+            }.buttonStyle(PlainButtonStyle())
+        }.padding(.horizontal, 16).padding(.vertical, 12).background(shade ? Color(white: 0.97) : Color.white)
     }
     private func removeSelected() {
         for id in selectedIDs where store.reserved.contains(where: { $0.id == id }) { store.release(id) }
