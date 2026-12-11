@@ -3614,7 +3614,7 @@ private struct ColorStonesMockScreen: View {
                     }.frame(height: CGFloat(52 + 38 + pageItems.count * 56))
                     }
                     HStack {
-                        Menu { ForEach([10, 20, 30, 50], id: \.self) { value in Button("\(value)") { pageSize = value; page = 0 } } } label: { Text("\(pageSize) ▾").padding(8).background(Color.white).cornerRadius(5) }
+                        Menu { ForEach([10, 20, 30, 50], id: \.self) { value in Button("\(value)") { pageSize = value; page = 0 } } } label: { Text("\(visible.count <= 10 ? 10 : pageSize) ▾").padding(8).background(Color.white).cornerRadius(5) }
                         Text("Rows per page").font(.caption).foregroundColor(.secondary)
                         Spacer()
                         Text("Page \(min(page + 1, pageCount)) of \(pageCount)").font(.caption).foregroundColor(.secondary)
