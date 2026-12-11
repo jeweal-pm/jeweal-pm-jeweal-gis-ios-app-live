@@ -3920,26 +3920,26 @@ private struct GemRangeSlider: View {
     private let accent = Color(red: 0.31, green: 0.80, blue: 0.75)
     var body: some View {
         GeometryReader { geometry in
-            let width = max(1, geometry.size.width - 24)
+            let width = max(1, geometry.size.width - 26)
             let span = bounds.upperBound - bounds.lowerBound
             let lowX = CGFloat((low - bounds.lowerBound) / span) * width
             let highX = CGFloat((high - bounds.lowerBound) / span) * width
             ZStack(alignment: .leading) {
-                Capsule().fill(Color(white: 0.9)).frame(height: 4).padding(.horizontal, 12)
-                Capsule().fill(accent).frame(width: max(0, highX - lowX), height: 4).offset(x: 12 + lowX)
+                Capsule().fill(Color(white: 0.9)).frame(height: 5).padding(.horizontal, 13)
+                Capsule().fill(accent).frame(width: max(0, highX - lowX), height: 5).offset(x: 13 + lowX)
                 thumb.offset(x: lowX).gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("gemSlider")).onChanged { value in
-                    let v = bounds.lowerBound + Double(min(max(0, value.location.x - 12), width) / width) * span
+                    let v = bounds.lowerBound + Double(min(max(0, value.location.x - 13), width) / width) * span
                     low = min(max(bounds.lowerBound, v), high)
                 }.onEnded { _ in })
                 thumb.offset(x: highX).gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("gemSlider")).onChanged { value in
-                    let v = bounds.lowerBound + Double(min(max(0, value.location.x - 12), width) / width) * span
+                    let v = bounds.lowerBound + Double(min(max(0, value.location.x - 13), width) / width) * span
                     high = max(min(bounds.upperBound, v), low)
                 }.onEnded { _ in })
             }.coordinateSpace(name: "gemSlider")
         }.frame(height: 28)
     }
     private var thumb: some View {
-        Circle().fill(Color.white).frame(width: 24, height: 24)
+        Circle().fill(Color.white).frame(width: 26, height: 26)
             .overlay(Circle().stroke(Color(white: 0.88), lineWidth: 1)).shadow(color: Color.black.opacity(0.18), radius: 2, y: 1)
     }
 }
@@ -3973,21 +3973,23 @@ private struct ColorStoneMockFilters: View {
                 Spacer()
                 Button("Clear filters") { draft = ColorStoneFilterState() }.font(.system(size: 13)).foregroundColor(.primary)
                 Button(action: { presentation.wrappedValue.dismiss() }) { Image(systemName: "xmark").font(.system(size: 13)).foregroundColor(.primary).padding(.leading, 12) }.accessibilityLabel("Close filters")
-            }.padding(.horizontal, 20).padding(.top, 22).padding(.bottom, 14)
+            }.padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 34)
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 28) {
                     if kind == .diamonds { chipSection(.category) }
                     shapeSection
-                    rangeBlock("Carat", unit: "Ct", bounds: caratBounds, minimum: $draft.minWeight, maximum: $draft.maxWeight, decimals: 2)
-                    rangeBlock("Price", unit: "$", bounds: priceBounds, minimum: $draft.minPrice, maximum: $draft.maxPrice, decimals: 0)
+                    VStack(alignment: .leading, spacing: 14) {
+                        rangeBlock("Carat", unit: "Ct", bounds: caratBounds, minimum: $draft.minWeight, maximum: $draft.maxWeight, decimals: 2)
+                        rangeBlock("Price", unit: "$", bounds: priceBounds, minimum: $draft.minPrice, maximum: $draft.maxPrice, decimals: 0)
+                    }.padding(.top, -8)
                     ForEach(chipFields.filter { !($0 == .category && kind == .diamonds) }) { field in chipSection(field) }
-                }.padding(.horizontal, 20).padding(.bottom, 20)
+                }.padding(.horizontal, 24).padding(.bottom, 20)
             }
             Button(action: {
                 if let error = draft.validationError { validationMessage = error; showError = true }
                 else { apply(draft) }
-            }) { Text("Apply Filters").font(.system(size: 15)).foregroundColor(.white).frame(maxWidth: .infinity).frame(height: 44).background(accent).cornerRadius(6) }
-                .padding(.horizontal, 12).padding(.vertical, 10)
+            }) { Text("Apply Filters").font(.system(size: 15)).foregroundColor(.white).frame(maxWidth: .infinity).frame(height: 38).background(Color(red: 0.44, green: 0.79, blue: 0.75)).cornerRadius(6) }
+                .padding(.horizontal, 16).padding(.vertical, 10)
         }.background(Color.white)
             // The Carat / Price thumbs are dragged near the right edge: the voice pull must not start from there while this sheet is open.
             .onAppear { GISVoiceControl.edgePullBlocked = true }
@@ -4010,10 +4012,10 @@ private struct ColorStoneMockFilters: View {
         let field = ColorStoneFilterField.shape
         let order = ["Round", "Oval", "Pear", "Emerald", "Heart"]
         let choices = field.choices(kind).filter { gemShapeAsset($0) != nil }.sorted { (order.firstIndex(of: $0) ?? 9) < (order.firstIndex(of: $1) ?? 9) }
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 16) {
             header("Shape", field: field)
             if !collapsed.contains("Shape") {
-                HStack(alignment: .top, spacing: 12) {
+                HStack(alignment: .top, spacing: 16) {
                     ForEach(choices, id: \.self) { value in
                         let isOn = draft.selections[field]?.contains(value) == true
                         Button(action: { toggle(field, value) }) {
@@ -4021,7 +4023,7 @@ private struct ColorStoneMockFilters: View {
                                 Image(gemShapeAsset(value) ?? "GemShapeRound").resizable().scaledToFit().padding(10).frame(width: 48, height: 48)
                                     .background(isOn ? accent.opacity(0.10) : Color.white)
                                     .overlay(RoundedRectangle(cornerRadius: 4).stroke(isOn ? accent : Color(white: 0.88)))
-                                Text(value).font(.system(size: 11)).foregroundColor(isOn ? accent : Color(white: 0.55))
+                                Text(value).font(.system(size: 12)).foregroundColor(isOn ? accent : Color(white: 0.55))
                             }
                         }.buttonStyle(PlainButtonStyle()).accessibilityLabel(value)
                     }
@@ -4031,7 +4033,7 @@ private struct ColorStoneMockFilters: View {
         }
     }
     private func chipSection(_ field: ColorStoneFilterField) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 16) {
             header(field.rawValue, field: field)
             if !collapsed.contains(field.rawValue) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -4040,8 +4042,8 @@ private struct ColorStoneMockFilters: View {
                             ForEach(row, id: \.self) { value in
                                 let isOn = draft.selections[field]?.contains(value) == true
                                 Button(action: { toggle(field, value) }) {
-                                    Text(chipLabel(field, value)).font(.system(size: 12)).foregroundColor(isOn ? accent : Color(white: 0.55))
-                                        .padding(.horizontal, 8).padding(.vertical, 6)
+                                    Text(chipLabel(field, value)).font(.system(size: 13)).foregroundColor(isOn ? accent : Color(white: 0.55))
+                                        .padding(.horizontal, 8).padding(.vertical, 8)
                                         .background(isOn ? accent.opacity(0.10) : Color.white)
                                         .overlay(RoundedRectangle(cornerRadius: 3).stroke(isOn ? accent : Color(white: 0.85)))
                                 }.buttonStyle(PlainButtonStyle())
@@ -4055,10 +4057,10 @@ private struct ColorStoneMockFilters: View {
     }
     /// Splits the chips into lines that fit the width of the dialog (chip text is measured, so the lines match the Figma wrapping).
     private func chipRows(_ values: [String], field: ColorStoneFilterField) -> [[String]] {
-        let available = min(UIScreen.main.bounds.width, 520) - 40
+        let available = min(UIScreen.main.bounds.width, 520) - 48
         var rows: [[String]] = [], current: [String] = [], used: CGFloat = 0
         for value in values {
-            let width = (chipLabel(field, value) as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 12)]).width + 18
+            let width = (chipLabel(field, value) as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 13)]).width + 18
             if !current.isEmpty, used + width > available { rows.append(current); current = []; used = 0 }
             current.append(value); used += width + 6
         }
@@ -4072,20 +4074,20 @@ private struct ColorStoneMockFilters: View {
     private func rangeBlock(_ title: String, unit: String, bounds: ClosedRange<Double>, minimum: Binding<String>, maximum: Binding<String>, decimals: Int) -> some View {
         let low = Binding<Double>(get: { Double(minimum.wrappedValue) ?? bounds.lowerBound }, set: { minimum.wrappedValue = $0 <= bounds.lowerBound ? "" : String(format: "%.\(decimals)f", $0) })
         let high = Binding<Double>(get: { Double(maximum.wrappedValue) ?? bounds.upperBound }, set: { maximum.wrappedValue = $0 >= bounds.upperBound ? "" : String(format: "%.\(decimals)f", $0) })
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 20) {
             Text(title).font(.system(size: 13, weight: .medium)).foregroundColor(Color(white: 0.3))
             GemRangeSlider(bounds: bounds, low: low, high: high)
-            HStack(spacing: 14) {
+            HStack(spacing: 56) {
                 rangeField(minimum, placeholder: String(format: "%.\(decimals)f", bounds.lowerBound), unit: unit)
                 rangeField(maximum, placeholder: String(format: "%.\(decimals)f", bounds.upperBound), unit: unit)
             }
-        }
+        }.padding(.horizontal, 8)
     }
     private func rangeField(_ text: Binding<String>, placeholder: String, unit: String) -> some View {
         HStack {
             TextField(placeholder, text: text).keyboardType(.decimalPad).font(.system(size: 14))
             Text(unit).font(.system(size: 14)).foregroundColor(Color(white: 0.4))
-        }.padding(.horizontal, 12).frame(height: 44).overlay(RoundedRectangle(cornerRadius: 4).stroke(Color(white: 0.85)))
+        }.padding(.horizontal, 12).frame(height: 36).overlay(RoundedRectangle(cornerRadius: 4).stroke(Color(white: 0.85)))
     }
     private func toggle(_ field: ColorStoneFilterField, _ value: String) {
         var selected = draft.selections[field] ?? []
