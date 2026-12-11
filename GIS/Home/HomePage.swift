@@ -3594,7 +3594,7 @@ private struct ColorStonesMockScreen: View {
             }
             ScrollView(.vertical, showsIndicators: true) {
                 HStack(alignment: .top, spacing: 0) {
-                    LazyVStack(spacing: 0) {
+                    VStack(spacing: 0) {
                         pinnedHeader
                         HStack { Text("Total").font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.8); Spacer(minLength: 0) }.padding(.horizontal, 6).frame(height: 38).background(Color.white)
                         ForEach(Array(pageItems.enumerated()), id: \.element.id) { index, item in
@@ -3602,32 +3602,20 @@ private struct ColorStonesMockScreen: View {
                         }
                     }.frame(width: 46).background(Color.white)
                     ScrollView(.horizontal, showsIndicators: true) {
-                        LazyVStack(alignment: .leading, spacing: 0) {
+                        VStack(alignment: .leading, spacing: 0) {
                             scrollingHeader
                             scrollingTotals
                             ForEach(Array(pageItems.enumerated()), id: \.element.id) { index, item in
                                 scrollingRow(item).frame(height: 56).background(index.isMultiple(of: 2) ? Color.white : Color(white: 0.97))
                             }
                         }.frame(width: kind == .diamonds ? 1110 : 1090, alignment: .leading)
-                    }
-                }
+                    }.frame(height: CGFloat(52 + 38 + pageItems.count * 56))
+                }.padding(.bottom, 100)
             }
             if visible.isEmpty {
                 Text(comparison ? kind.emptyComparison : "No items found.").font(.system(size: 12)).foregroundColor(.secondary).padding()
             }
-            HStack {
-                if isPOS {
-                    posNavigationButton("POS", symbol: "cart", active: false) { showCart = true }
-                    posNavigationButton("Catalog", symbol: "book", active: false) { showCatalog = true }
-                    posNavigationButton("Inventory", symbol: "shippingbox", active: true) { openPOSTab(1) }
-                    posNavigationButton("More", symbol: "square.grid.2x2", active: false) { showMore = true }
-                } else {
-                    gemTabButton("GemTabReserveList", label: "Reserve List") { showReserveList = true }
-                    gemTabButton("GemTabInventory", label: "Items") { comparison = false; loaded = batch }
-                    gemTabButton("GemTabCustomer", label: "Customer") { showCustomerList = true }
-                }
-            }.font(.caption).foregroundColor(.gray).padding().background(Color.white).cornerRadius(24).padding(.horizontal).padding(.bottom, 8)
-        }.onChange(of: query) { _ in loaded = batch }.onChange(of: comparison) { _ in loaded = batch }.background(Color(white: 0.97)).navigationBarTitle(kind.title, displayMode: .inline)
+        }.onChange(of: query) { _ in loaded = batch }.onChange(of: comparison) { _ in loaded = batch }.background(Color(white: 0.97)).overlay(bottomBar, alignment: .bottom).navigationBarTitle(kind.title, displayMode: .inline)
         .alert(isPresented: $showStatusInfo) { Alert(title: Text(infoTitle), message: Text(statusInfo), dismissButton: .default(Text("OK"))) }
         .sheet(isPresented: $showReserveList) { ColorStoneMockReserveList(store: store) }
         .sheet(isPresented: $showCart) { ColorStoneMockCart(store: store) }
@@ -3644,6 +3632,21 @@ private struct ColorStonesMockScreen: View {
                 showingFilters = false
             }
         }
+    }
+    /// Floating bar at the bottom in Liquid Glass (iOS 26+; a blurred material on older systems). The list scrolls underneath it.
+    private var bottomBar: some View {
+        HStack {
+                if isPOS {
+                    posNavigationButton("POS", symbol: "cart", active: false) { showCart = true }
+                    posNavigationButton("Catalog", symbol: "book", active: false) { showCatalog = true }
+                    posNavigationButton("Inventory", symbol: "shippingbox", active: true) { openPOSTab(1) }
+                    posNavigationButton("More", symbol: "square.grid.2x2", active: false) { showMore = true }
+                } else {
+                    gemTabButton("GemTabReserveList", label: "Reserve List") { showReserveList = true }
+                    gemTabButton("GemTabInventory", label: "Items") { comparison = false; loaded = batch }
+                    gemTabButton("GemTabCustomer", label: "Customer") { showCustomerList = true }
+                }
+            }.font(.caption).foregroundColor(.gray).padding().gemGlassBar().padding(.horizontal).padding(.bottom, 8)
     }
     private var pinnedHeader: some View {
         HStack(spacing: 6) {
@@ -3839,6 +3842,15 @@ private struct ColorStonesMockScreen: View {
 }
 
 // Local outline drawings are placeholders until the shape-image API is supplied.
+private extension View {
+    @ViewBuilder func gemGlassBar() -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(.regular, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        } else {
+            self.background(.ultraThinMaterial).cornerRadius(28)
+        }
+    }
+}
 private func gemShapeAsset(_ shape: String?) -> String? {
     switch shape?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
     case "round": return "GemShapeRound"
