@@ -4726,22 +4726,22 @@ private struct ColorStoneMockReserveList: View {
     var body: some View {
         VStack(spacing: 0) {
             ColorStoneHeader(title: "Reserve List", goBack: { presentation.wrappedValue.dismiss() })
-            HStack(spacing: 0) {
-                ForEach(["Jewelry", "Diamonds", "Color"], id: \.self) { name in
-                    Button(action: { category = name }) {
-                        VStack(spacing: 10) {
-                            Text(name).font(.system(size: 15, weight: category == name ? .medium : .regular)).foregroundColor(category == name ? Color(white: 0.15) : Color(white: 0.55))
-                            Rectangle().fill(category == name ? teal : Color.clear).frame(height: 2)
-                        }.frame(maxWidth: .infinity)
-                    }.buttonStyle(PlainButtonStyle())
-                }
-            }.padding(.horizontal, 16).background(Color.white).overlay(Rectangle().fill(Color(white: 0.85)).frame(height: 1), alignment: .bottom)
-            HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass").foregroundColor(Color(white: 0.45))
-                TextField("Search By SKU/Stock ID/Customer", text: $query).font(.system(size: 14)).autocapitalization(.none)
-            }.padding(.horizontal, 14).frame(height: 36).background(Color.white).overlay(RoundedRectangle(cornerRadius: 18).stroke(Color(white: 0.8))).padding(.horizontal, 16).padding(.vertical, 12).background(Color.white)
             ScrollView {
                 VStack(spacing: 0) {
+                    HStack(spacing: 0) {
+                        ForEach(["Jewelry", "Diamonds", "Color"], id: \.self) { name in
+                            Button(action: { category = name }) {
+                                VStack(spacing: 10) {
+                                    Text(name).font(.system(size: 15, weight: category == name ? .medium : .regular)).foregroundColor(category == name ? Color(white: 0.15) : Color(white: 0.55))
+                                    Rectangle().fill(category == name ? teal : Color.clear).frame(height: 2)
+                                }.frame(maxWidth: .infinity)
+                            }.buttonStyle(PlainButtonStyle())
+                        }
+                    }.padding(.horizontal, 16).background(Color.white).overlay(Rectangle().fill(Color(white: 0.85)).frame(height: 1), alignment: .bottom)
+                    HStack(spacing: 10) {
+                        Image(systemName: "magnifyingglass").foregroundColor(Color(white: 0.45))
+                        TextField("Search By SKU/Stock ID/Customer", text: $query).font(.system(size: 14)).autocapitalization(.none)
+                    }.padding(.horizontal, 14).frame(height: 36).background(Color.white).overlay(RoundedRectangle(cornerRadius: 18).stroke(Color(white: 0.8))).padding(.horizontal, 16).padding(.vertical, 12).background(Color.white)
                     if category == "Color", let preview = colors.first(where: { $0.id == summaryID }) ?? colors.first {
                         colorSummary(preview)
                     } else if category != "Color", let preview = others.first(where: { $0.id == summaryID }) ?? others.first {
@@ -4777,7 +4777,7 @@ private struct ColorStoneMockReserveList: View {
             }
             HStack(spacing: 0) {
                 Image("GemTabReserveList").renderingMode(.template).resizable().scaledToFit().frame(width: 22, height: 22).foregroundColor(teal)
-                    .frame(maxWidth: .infinity, minHeight: 44).background(Capsule().fill(teal.opacity(0.12)))
+                    .frame(maxWidth: .infinity, minHeight: 44)
                 Button(action: { presentation.wrappedValue.dismiss() }) { Image("GemTabInventory").resizable().scaledToFit().frame(width: 22, height: 22).frame(maxWidth: .infinity, minHeight: 44) }.accessibilityLabel("Items")
                 Image("GemTabCustomer").resizable().scaledToFit().frame(width: 22, height: 22).frame(maxWidth: .infinity, minHeight: 44)
             }.padding(.vertical, 6).padding(.horizontal, 8).gemGlassBar().padding(.horizontal, 16).padding(.bottom, 24)
