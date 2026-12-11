@@ -3610,7 +3610,7 @@ private struct ColorStonesMockScreen: View {
                             ForEach(Array(pageItems.enumerated()), id: \.element.id) { index, item in
                                 scrollingRow(item).frame(height: 56).background(index.isMultiple(of: 2) ? Color.white : Color(white: 0.97))
                             }
-                        }.frame(width: kind == .diamonds ? 1110 : 1090, alignment: .leading)
+                        }.frame(width: kind == .diamonds ? 1124 : 1090, alignment: .leading)
                     }.frame(height: CGFloat(52 + 38 + pageItems.count * 56))
                     }
                     HStack {
@@ -3690,7 +3690,7 @@ private struct ColorStonesMockScreen: View {
         HStack(alignment: .top, spacing: 8) {
             Color.clear.frame(width: 10, height: 1)
             headerColumn("Product ID\nStock ID", width: 66); headerColumn("Shape", width: 54)
-            headerColumn("Weight\nDimension", width: 90); headerColumn("Color · Clarity · Cut\nCategory", width: 150)
+            headerColumn("Weight\nDimension", width: 104); headerColumn("Color · Clarity · Cut\nCategory", width: 150)
             headerColumn("Polish", width: 75); headerColumn("Symmetry", width: 75)
             headerColumn("Lab", width: 75); headerColumn("Aging\nDay", width: 50)
             headerColumn("Origin", width: 90); headerColumn("Custom", width: 110)
@@ -3725,7 +3725,7 @@ private struct ColorStonesMockScreen: View {
         return HStack(spacing: 8) {
             Color.clear.frame(width: 10, height: 1)
             Text("\(visible.count)").font(.system(size: 11)).frame(width: isDiamond ? 66 : 66 + 8 + 158, alignment: .leading)
-            ForEach(Array((isDiamond ? [54, 90, 150, 75, 75, 75, 50, 90, 110] : [90, 54, 90, 70, 75, 75, 55, 90]).enumerated()), id: \.offset) { _, width in
+            ForEach(Array((isDiamond ? [54, 104, 150, 75, 75, 75, 50, 90, 110] : [90, 54, 90, 70, 75, 75, 55, 90]).enumerated()), id: \.offset) { _, width in
                 Color.clear.frame(width: CGFloat(width), height: 1)
             }
             column(totalQuantityLabel, width: 40, trailing: true)
@@ -3757,17 +3757,20 @@ private struct ColorStonesMockScreen: View {
                 Circle().fill(status(for: item).color).frame(width: 9, height: 9).frame(width: 16, height: 32).contentShape(Rectangle())
             }.buttonStyle(BorderlessButtonStyle()).frame(width: 10).accessibilityLabel("Status: \(status(for: item).rawValue)")
             VStack(alignment: .leading, spacing: 3) {
-                Button(action: { openDetails(item) }) { Text(displayValue(item.id)).foregroundColor(accent).font(.system(size: 12, weight: .medium)) }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("Open product \(item.id)")
-                Text(displayValue(item.stockID)).foregroundColor(Color(white: 0.55)).font(.system(size: 10))
+                Button(action: { openDetails(item) }) { Text(displayValue(item.id)).foregroundColor(accent).font(.system(size: 12)) }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("Open product \(item.id)")
+                Text(displayValue(item.stockID)).foregroundColor(Color(white: 0.4)).font(.system(size: 11))
             }.frame(width: 66, alignment: .leading)
             ColorStoneShapeIcon(shape: info?.shape).frame(width: 54)
             VStack(alignment: .leading, spacing: 3) {
-                Text(info.map { String(format: "%.2f", $0.weight) + " " + ($0.weightUnit == "ct" ? "cts" : $0.weightUnit) } ?? "-").font(.system(size: 11, weight: .semibold))
-                Text(displayValue(item.size)).font(.system(size: 9)).foregroundColor(Color(white: 0.55)).lineLimit(1)
-            }.frame(width: 90, alignment: .leading)
+                if let info = info {
+                    (Text(String(format: "%.2f", info.weight)).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15))
+                        + Text(" " + (info.weightUnit == "ct" ? "cts" : info.weightUnit)).font(.system(size: 12)).foregroundColor(Color(white: 0.4))).lineLimit(1)
+                } else { Text("-").font(.system(size: 12)) }
+                Text(displayValue(item.size)).font(.system(size: 9.5)).foregroundColor(Color(white: 0.4)).lineLimit(1).fixedSize()
+            }.frame(width: 104, alignment: .leading)
             VStack(alignment: .leading, spacing: 3) {
                 Text([info?.color, info?.clarity, info?.cut].compactMap { $0 }.joined(separator: " · ")).font(.system(size: 11)).lineLimit(1)
-                Text(displayValue(info?.category)).font(.system(size: 9)).foregroundColor(Color(white: 0.55)).lineLimit(1)
+                Text(displayValue(info?.category)).font(.system(size: 9)).foregroundColor(Color(white: 0.4)).lineLimit(1)
             }.frame(width: 150, alignment: .leading)
             column(info?.polish, width: 75); column(info?.symmetry, width: 75)
             diamondLab(info).frame(width: 75, alignment: .leading)
@@ -3775,12 +3778,12 @@ private struct ColorStonesMockScreen: View {
             column(info?.origin, width: 90)
             VStack(alignment: .leading, spacing: 3) {
                 Text(displayValue(info?.custom.prefix(2).joined(separator: ", "))).font(.system(size: 11)).lineLimit(1)
-                if let extra = info?.custom.count, extra > 2 { Text("+\(extra - 2)").font(.system(size: 9)).foregroundColor(Color(white: 0.55)) }
+                if let extra = info?.custom.count, extra > 2 { Text("+\(extra - 2)").font(.system(size: 9)).foregroundColor(Color(white: 0.4)) }
             }.frame(width: 110, alignment: .leading)
             column(info.map { "\($0.quantity)" }, width: 40, trailing: true)
             VStack(alignment: .trailing, spacing: 3) {
                 Text(gemPriceLabel(item.price)).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15))
-                if let info = info { Text(String(format: "$%.0f / cts", mockPrice(item.price) / max(info.weight, 0.01))).font(.system(size: 10)).foregroundColor(Color(white: 0.55)).lineLimit(1) }
+                if let info = info { Text(String(format: "$%.0f / cts", mockPrice(item.price) / max(info.weight, 0.01))).font(.system(size: 10)).foregroundColor(Color(white: 0.4)).lineLimit(1) }
             }.frame(width: 80, alignment: .trailing)
         }.padding(.horizontal, 8)
     }
@@ -3803,21 +3806,21 @@ private struct ColorStonesMockScreen: View {
                 Circle().fill(status(for: item).color).frame(width: 9, height: 9).frame(width: 16, height: 32).contentShape(Rectangle())
             }.buttonStyle(BorderlessButtonStyle()).frame(width: 10).accessibilityLabel("Status: \(status(for: item).rawValue)")
             VStack(alignment: .leading, spacing: 3) {
-                Button(action: { openDetails(item) }) { Text(displayValue(item.id)).foregroundColor(accent).font(.system(size: 12, weight: .medium)) }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("Open product \(item.id)")
-                Text(displayValue(item.stockID)).foregroundColor(Color(white: 0.55)).font(.system(size: 10))
+                Button(action: { openDetails(item) }) { Text(displayValue(item.id)).foregroundColor(accent).font(.system(size: 12)) }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("Open product \(item.id)")
+                Text(displayValue(item.stockID)).foregroundColor(Color(white: 0.4)).font(.system(size: 11))
             }.frame(width: 66, alignment: .leading)
             Button(action: { openDetails(item) }) {
                 HStack(spacing: 7) {
                     ColorStoneThumbnail(item: item).frame(width: 30, height: 30).cornerRadius(4)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(displayValue(item.name)).font(.system(size: 12, weight: .semibold)).lineLimit(1)
-                        Text(displayValue(item.size)).font(.system(size: 10)).foregroundColor(Color(white: 0.55)).lineLimit(1)
+                        Text(displayValue(item.size)).font(.system(size: 10)).foregroundColor(Color(white: 0.4)).lineLimit(1)
                     }
                 }.foregroundColor(Color(white: 0.2))
             }.buttonStyle(BorderlessButtonStyle()).frame(width: 158, alignment: .leading)
             VStack(alignment: .leading, spacing: 3) {
                 Text(displayValue(item.stone)).font(.system(size: 12)).foregroundColor(Color(white: 0.2)).lineLimit(1)
-                Text(displayValue(info?.color)).font(.system(size: 10)).foregroundColor(Color(white: 0.55)).lineLimit(1)
+                Text(displayValue(info?.color)).font(.system(size: 10)).foregroundColor(Color(white: 0.4)).lineLimit(1)
             }.frame(width: 90, alignment: .leading)
             ColorStoneShapeIcon(shape: info?.shape).frame(width: 54)
             column(info?.clarity, width: 90); column(info?.cut, width: 70)
@@ -3837,7 +3840,7 @@ private struct ColorStonesMockScreen: View {
                 if let info = info {
                     let isPearl = info.category == "Pearl"
                     let unitPrice = mockPrice(item.price) / Double(isPearl ? max(info.quantity, 1) : 1) / (isPearl ? 1 : max(info.weight, 0.01))
-                    Text("$" + String(format: unitPrice.truncatingRemainder(dividingBy: 1) == 0 ? "%.0f" : "%.1f", unitPrice) + (isPearl ? " / pcs" : " / cts")).font(.system(size: 10)).foregroundColor(Color(white: 0.55)).lineLimit(1)
+                    Text("$" + String(format: unitPrice.truncatingRemainder(dividingBy: 1) == 0 ? "%.0f" : "%.1f", unitPrice) + (isPearl ? " / pcs" : " / cts")).font(.system(size: 10)).foregroundColor(Color(white: 0.4)).lineLimit(1)
                 }
             }.frame(width: 80, alignment: .trailing)
         }.padding(.horizontal, 8)
