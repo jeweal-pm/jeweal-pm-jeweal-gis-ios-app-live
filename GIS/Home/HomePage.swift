@@ -3627,8 +3627,12 @@ private struct ColorStonesMockScreen: View {
                     }.frame(height: CGFloat(52 + 38 + pageItems.count * 56))
                     }
                     pagingFooter
-                }.padding(.bottom, 100)
-            }.onChange(of: page) { _ in withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo("gemTop", anchor: .top) } }
+                    Color.clear.frame(height: 100).id("gemEnd")
+                }
+            }.onChange(of: page) { _ in
+                // The pager stays where the finger is: the page changes and the view stays at the end of the list, the new last item right above the pager.
+                DispatchQueue.main.async { proxy.scrollTo("gemEnd", anchor: .bottom) }
+            }
             }
             if visible.isEmpty {
                 Text(comparison ? kind.emptyComparison : "No items found.").font(.system(size: 12)).foregroundColor(.secondary).padding()
