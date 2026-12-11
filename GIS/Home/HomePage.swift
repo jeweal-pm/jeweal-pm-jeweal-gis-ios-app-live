@@ -3633,7 +3633,7 @@ private struct ColorStonesMockScreen: View {
             if visible.isEmpty {
                 Text(comparison ? kind.emptyComparison : "No items found.").font(.system(size: 12)).foregroundColor(.secondary).padding()
             }
-        }.onChange(of: query) { _ in page = 0 }.onChange(of: comparison) { _ in page = 0 }.onChange(of: results.count) { _ in page = min(page, pageCount - 1) }.onChange(of: selected) { _ in page = min(page, pageCount - 1) }.background(Color(white: 0.97)).overlay(bottomBar, alignment: .bottom).navigationBarTitle(kind.title, displayMode: .inline)
+        }.onChange(of: query) { _ in page = 0 }.onChange(of: comparison) { _ in page = 0 }.onChange(of: results.count) { _ in page = min(page, pageCount - 1) }.onChange(of: selected) { _ in page = min(page, pageCount - 1) }.background(Color(white: 0.97)).overlay(bottomBar.ignoresSafeArea(.container, edges: .bottom), alignment: .bottom).navigationBarTitle(kind.title, displayMode: .inline)
         .alert(isPresented: $showStatusInfo) { Alert(title: Text(infoTitle), message: Text(statusInfo), dismissButton: .default(Text("OK"))) }
         .sheet(isPresented: $showReserveList) { ColorStoneMockReserveList(store: store) }
         .sheet(isPresented: $showCart) { ColorStoneMockCart(store: store) }
@@ -3664,7 +3664,7 @@ private struct ColorStonesMockScreen: View {
                     gemTabButton("GemTabInventory", label: "Items") { comparison = false; page = 0 }
                     gemTabButton("GemTabCustomer", label: "Customer") { showCustomerList = true }
                 }
-            }.font(.caption).foregroundColor(.gray).padding().gemGlassBar().padding(.horizontal).padding(.bottom, 8)
+            }.font(.caption).foregroundColor(.gray).padding(.vertical, 6).padding(.horizontal, 8).gemGlassBar().padding(.horizontal, 16).padding(.bottom, 24)
     }
     private var pinnedHeader: some View {
         HStack(spacing: 6) {
@@ -3845,7 +3845,7 @@ private struct ColorStonesMockScreen: View {
     /// Icon-only tab bar button (Figma: no text under the icons).
     private func gemTabButton(_ asset: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(asset).resizable().scaledToFit().frame(width: 24, height: 24).frame(maxWidth: .infinity, minHeight: 44)
+            Image(asset).resizable().scaledToFit().frame(width: 22, height: 22).frame(maxWidth: .infinity, minHeight: 44)
         }.accessibilityLabel(label)
     }
     private func posNavigationButton(_ title: String, symbol: String, active: Bool, action: @escaping () -> Void) -> some View {
