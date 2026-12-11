@@ -3233,7 +3233,7 @@ private enum ColorStoneStatus: String, CaseIterable {
         }
     }
 }
-private let mockColorStones: [MockColorStone] = [
+private let mockColorStonesBase: [MockColorStone] = [
     .init(id: "2211098", stockID: "10010", name: "Blue Sapphire Royal octagon", stone: "Sapphire", size: "11.60 × 9.40 × 7.69 mm", price: "$632.00", status: .stock),
     .init(id: "2211097", stockID: "10009", name: "Neon bluish green Paraiba tourmaline", stone: "Tourmaline", size: "11.97 × 9.91 × 7.17 mm", price: "$780.00", status: .stock),
     .init(id: "2211096", stockID: "10008", name: "Pair of sapphires Golden Yellow", stone: "Sapphire", size: "8.74 × 7.04 × 5.06 mm", price: "$520.00", status: .reserved),
@@ -3247,7 +3247,7 @@ private let mockColorStones: [MockColorStone] = [
     .init(id: "2211088", stockID: "10000", name: "Pink sapphire", stone: "Sapphire", size: "6.0 × 4.0 mm", price: "$420.00", status: .inactive)
 ]
 
-private let mockDiamonds: [MockColorStone] = [
+private let mockDiamondsBase: [MockColorStone] = [
     .init(id: "2311098", stockID: "10010", name: "Pear diamond 2.51 ct", stone: "Diamond", size: "13.09×7.65×4.12 mm", price: "$632.00", status: .stock),
     .init(id: "2311097", stockID: "10009", name: "Pear diamond 1.58 ct", stone: "Diamond", size: "13.09×7.65×4.12 mm", price: "$632.00", status: .reserved),
     .init(id: "2311096", stockID: "10008", name: "Round diamond 1.58 ct", stone: "Diamond", size: "3.00×3.00 mm", price: "$632.00", status: .custom),
@@ -3269,7 +3269,7 @@ private struct ColorStoneMockAttributes {
     var custom: [String] = []
     var weightUnit: String { category == "Pearl" ? "g" : "ct" }
 }
-private let colorStoneBaseAttributes: [String: ColorStoneMockAttributes] = [
+private let colorStoneCoreAttributes: [String: ColorStoneMockAttributes] = [
     "2211098": .init(category: "Loose stone", shape: "Asscher", color: "Blue", clarity: "Eye-clean", cut: "Excellent", lab: "GIA", origin: "Madagascar", treatment: "None", location: "Siam Paragon", weight: 1.58, quantity: 1, aging: 1, extraLabs: ["Bellerophon", "IGI"]),
     "2211097": .init(category: "Loose stone", shape: "Oval", color: "Neon Blue", clarity: "Slightly included", cut: "Very good", lab: "Bellerophon", origin: "Mozambique", treatment: "Heated", location: "Siam Paragon", weight: 5.82, quantity: 1, aging: 1),
     "2211096": .init(category: "Loose stone", shape: "Cushion", color: "Yellow", clarity: "Eye-clean", cut: "Excellent", lab: "", origin: "Sri Lanka", treatment: "Heated", location: "Central World", weight: 6.53, quantity: 2, aging: 1),
@@ -3285,7 +3285,7 @@ private let colorStoneBaseAttributes: [String: ColorStoneMockAttributes] = [
 private func diamondAttributes(_ category: String, _ shape: String, _ lab: String, _ extraLabs: [String], _ weight: Double, _ aging: Int, _ custom: [String], _ quantity: Int, origin: String = "Madagascar", location: String = "Siam Paragon") -> ColorStoneMockAttributes {
     ColorStoneMockAttributes(category: category, shape: shape, color: "D", clarity: "VS1", cut: "Excellent", lab: lab, origin: origin, treatment: "", location: location, weight: weight, quantity: quantity, aging: aging, polish: "Very Good", symmetry: "Excellent", fluorescence: "None", extraLabs: extraLabs, custom: custom)
 }
-private let diamondMockAttributes: [String: ColorStoneMockAttributes] = [
+private let diamondCoreAttributes: [String: ColorStoneMockAttributes] = [
     "2311098": diamondAttributes("Natural diamond", "Pear", "GIA", ["GRS", "IGI"], 2.51, 1, ["Ring", "Earring", "Pendant"], 1),
     "2311097": diamondAttributes("Lab-Grown diamond", "Pear", "GIA", ["GRS", "IGI"], 1.58, 1, ["Ring"], 1),
     "2311096": diamondAttributes("Natural diamond", "Round", "GIA", ["GRS", "IGI"], 1.58, 1, ["Ring"], 1, location: "Central World"),
@@ -3297,6 +3297,24 @@ private let diamondMockAttributes: [String: ColorStoneMockAttributes] = [
     "2311090": diamondAttributes("Natural diamond", "Round", "GIA", [], 1.58, 1, ["Ring"], 1),
     "2311089": diamondAttributes("Natural diamond", "Round", "GIA", [], 1.58, 1, ["Ring"], 1, location: "Central World")
 ]
+/// Sample data only: more rows (copies of the first ones, all Free Stock) so the vertical scrolling of 20-50 rows can be seen.
+private func gemMoreSamples(_ base: [MockColorStone], _ attributes: [String: ColorStoneMockAttributes], extra: Int) -> ([MockColorStone], [String: ColorStoneMockAttributes]) {
+    var items: [MockColorStone] = [], more: [String: ColorStoneMockAttributes] = [:]
+    for k in 0..<extra {
+        let source = base[k % base.count]
+        guard let number = Int(source.id), let stock = Int(source.stockID) else { continue }
+        let id = String(number - 1000 - k), stockID = String(stock + 100 + k)
+        items.append(MockColorStone(id: id, stockID: stockID, name: source.name, stone: source.stone, size: source.size, price: source.price, status: .stock))
+        if let a = attributes[source.id] { more[id] = a }
+    }
+    return (items, more)
+}
+private let colorStoneMore = gemMoreSamples(mockColorStonesBase, colorStoneCoreAttributes, extra: 14)
+private let diamondMore = gemMoreSamples(mockDiamondsBase, diamondCoreAttributes, extra: 14)
+private let mockColorStones: [MockColorStone] = mockColorStonesBase + colorStoneMore.0
+private let mockDiamonds: [MockColorStone] = mockDiamondsBase + diamondMore.0
+private let colorStoneBaseAttributes: [String: ColorStoneMockAttributes] = colorStoneCoreAttributes.merging(colorStoneMore.1) { first, _ in first }
+private let diamondMockAttributes: [String: ColorStoneMockAttributes] = diamondCoreAttributes.merging(diamondMore.1) { first, _ in first }
 private let colorStoneMockAttributes: [String: ColorStoneMockAttributes] = colorStoneBaseAttributes.merging(diamondMockAttributes) { first, _ in first }
 private enum ColorStoneFilterField: String, CaseIterable, Identifiable {
     case category = "Category", shape = "Shape", stone = "Stone", location = "Location", status = "Status", color = "Color", clarity = "Clarity", cut = "Cut", lab = "Lab", origin = "Origin", treatment = "Treatment"
@@ -3530,8 +3548,9 @@ private struct ColorStonesMockScreen: View {
     @State private var comparison = false
     @State private var showingFilters = false
     @State private var filters = ColorStoneFilterState()
-    @State private var page = 0
-    @State private var pageSize = 10
+    /// Vertical scrolling like Jewelry inventory: rows are added in batches of `batch` as the end of the list is reached (Figma note: pages of 20-50).
+    @State private var loaded = 20
+    private let batch = 20
     @State private var showReserveList = false
     @State private var showCustomerList = false
     @State private var showCart = false
@@ -3551,10 +3570,9 @@ private struct ColorStonesMockScreen: View {
         }
     }
     private var visible: [MockColorStone] { comparison ? kind.items.filter { selected.contains($0.id) } : results }
-    private var pageCount: Int { max(1, (visible.count + pageSize - 1) / pageSize) }
-    private var pageItems: [MockColorStone] {
-        let start = min(page * pageSize, visible.count)
-        return Array(visible.dropFirst(start).prefix(pageSize))
+    private var pageItems: [MockColorStone] { Array(visible.prefix(loaded)) }
+    private func loadMoreIfNeeded(_ item: MockColorStone) {
+        if item.id == pageItems.last?.id, loaded < visible.count { loaded += batch }
     }
     var body: some View {
         VStack(spacing: 0) {
@@ -3580,7 +3598,7 @@ private struct ColorStonesMockScreen: View {
                         pinnedHeader
                         HStack { Text("Total").font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.8); Spacer(minLength: 0) }.padding(.horizontal, 6).frame(height: 38).background(Color.white)
                         ForEach(Array(pageItems.enumerated()), id: \.element.id) { index, item in
-                            pinnedRow(item).frame(height: 56).background(index.isMultiple(of: 2) ? Color.white : Color(white: 0.97))
+                            pinnedRow(item).frame(height: 56).background(index.isMultiple(of: 2) ? Color.white : Color(white: 0.97)).onAppear { loadMoreIfNeeded(item) }
                         }
                     }.frame(width: 46).background(Color.white)
                     ScrollView(.horizontal, showsIndicators: true) {
@@ -3598,21 +3616,6 @@ private struct ColorStonesMockScreen: View {
                 Text(comparison ? kind.emptyComparison : "No items found.").font(.system(size: 12)).foregroundColor(.secondary).padding()
             }
             HStack {
-                Menu { ForEach([5, 10, 20], id: \.self) { value in Button("\(value)") { pageSize = value; page = 0 } } } label: { Text("\(pageSize) ▾").padding(8).background(Color.white).cornerRadius(5) }
-                Text("Rows per page").font(.caption).foregroundColor(.secondary)
-                Spacer()
-                Text("Page \(min(page + 1, pageCount)) of \(pageCount)").font(.caption).foregroundColor(.secondary)
-            }.padding(.horizontal).padding(.top, 10)
-            HStack(spacing: 8) {
-                pageButton("chevron.left.2", label: "First page", target: 0, enabled: page > 0)
-                pageButton("chevron.left", label: "Previous page", target: page - 1, enabled: page > 0)
-                ForEach(Array(max(0, min(page - 1, pageCount - 3))..<min(pageCount, max(0, min(page - 1, pageCount - 3)) + 3)), id: \.self) { index in
-                    Button(action: { page = index }) { Text("\(index + 1)").font(.system(size: 12)).frame(width: 28, height: 30).background(index == page ? Color(white: 0.2) : Color.white).foregroundColor(index == page ? .white : .primary).cornerRadius(4) }
-                }
-                pageButton("chevron.right", label: "Next page", target: page + 1, enabled: page + 1 < pageCount)
-                pageButton("chevron.right.2", label: "Last page", target: pageCount - 1, enabled: page + 1 < pageCount)
-            }.padding(.vertical, 8)
-            HStack {
                 if isPOS {
                     posNavigationButton("POS", symbol: "cart", active: false) { showCart = true }
                     posNavigationButton("Catalog", symbol: "book", active: false) { showCatalog = true }
@@ -3620,11 +3623,11 @@ private struct ColorStonesMockScreen: View {
                     posNavigationButton("More", symbol: "square.grid.2x2", active: false) { showMore = true }
                 } else {
                     gemTabButton("GemTabReserveList", label: "Reserve List") { showReserveList = true }
-                    gemTabButton("GemTabInventory", label: "Items") { comparison = false; page = 0 }
+                    gemTabButton("GemTabInventory", label: "Items") { comparison = false; loaded = batch }
                     gemTabButton("GemTabCustomer", label: "Customer") { showCustomerList = true }
                 }
             }.font(.caption).foregroundColor(.gray).padding().background(Color.white).cornerRadius(24).padding(.horizontal).padding(.bottom, 8)
-        }.onChange(of: query) { _ in page = 0 }.onChange(of: comparison) { _ in page = 0 }.onChange(of: selected) { _ in page = min(page, pageCount - 1) }.onChange(of: results.count) { _ in page = min(page, pageCount - 1) }.background(Color(white: 0.97)).navigationBarTitle(kind.title, displayMode: .inline)
+        }.onChange(of: query) { _ in loaded = batch }.onChange(of: comparison) { _ in loaded = batch }.background(Color(white: 0.97)).navigationBarTitle(kind.title, displayMode: .inline)
         .alert(isPresented: $showStatusInfo) { Alert(title: Text(infoTitle), message: Text(statusInfo), dismissButton: .default(Text("OK"))) }
         .sheet(isPresented: $showReserveList) { ColorStoneMockReserveList(store: store) }
         .sheet(isPresented: $showCart) { ColorStoneMockCart(store: store) }
@@ -3633,12 +3636,13 @@ private struct ColorStonesMockScreen: View {
             if openReserveAfterMore { openReserveAfterMore = false; showReserveList = true }
         }) { ColorStoneMockMore(openReserve: { openReserveAfterMore = true; showMore = false }) }
         .sheet(isPresented: $showCustomerList) { ColorStoneMockCustomers(selected: store.customer) { customer in store.customer = customer; showCustomerList = false } }
-        .sheet(isPresented: $showingFilters) {
+        // Figma note: the filter takes the full page and covers the list.
+        .fullScreenCover(isPresented: $showingFilters) {
             ColorStoneMockFilters(initial: filters, kind: kind) { updated in
                 filters = updated
-                page = 0
+                loaded = batch
                 showingFilters = false
-            }.presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+            }
         }
     }
     private var pinnedHeader: some View {
@@ -3828,11 +3832,6 @@ private struct ColorStonesMockScreen: View {
             VStack(spacing: 4) { Image(systemName: symbol).font(.system(size: 17)); Text(title).font(.system(size: 9)).lineLimit(1) }
                 .foregroundColor(active ? accent : .gray).frame(maxWidth: .infinity)
         }.accessibilityLabel(title)
-    }
-    private func pageButton(_ image: String, label: String, target: Int, enabled: Bool) -> some View {
-        Button(action: { page = min(max(0, target), pageCount - 1) }) {
-            Image(systemName: image).font(.system(size: 11)).frame(width: 28, height: 30).background(Color.white).cornerRadius(4)
-        }.disabled(!enabled).accessibilityLabel(label)
     }
     private func tab(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) { VStack(spacing: 10) { Text(title).font(.subheadline).foregroundColor(active ? .primary : .secondary); Rectangle().fill(active ? accent : Color.clear).frame(height: 2) }.frame(maxWidth: .infinity) }.buttonStyle(PlainButtonStyle())
