@@ -3590,9 +3590,10 @@ private struct ColorStonesMockScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             ColorStoneHeader(title: kind.title, goBack: goBack)
+            ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: true) {
                 VStack(spacing: 0) {
-                    Text("Sample data • API not connected").font(.caption).foregroundColor(.secondary).padding(.top, 8)
+                    Text("Sample data • API not connected").font(.caption).foregroundColor(.secondary).padding(.top, 8).id("gemTop")
                     HStack {
                         Image(systemName: "magnifyingglass").foregroundColor(.gray)
                         TextField("Search here...", text: $query).autocapitalization(.none)
@@ -3627,6 +3628,7 @@ private struct ColorStonesMockScreen: View {
                     }
                     pagingFooter
                 }.padding(.bottom, 100)
+            }.onChange(of: page) { _ in withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo("gemTop", anchor: .top) } }
             }
             if visible.isEmpty {
                 Text(comparison ? kind.emptyComparison : "No items found.").font(.system(size: 12)).foregroundColor(.secondary).padding()
