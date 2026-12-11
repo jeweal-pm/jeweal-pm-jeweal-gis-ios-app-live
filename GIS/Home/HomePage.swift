@@ -3578,23 +3578,23 @@ private struct ColorStonesMockScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             ColorStoneHeader(title: kind.title, goBack: goBack)
-            Text("Sample data • API not connected").font(.caption).foregroundColor(.secondary).padding(.top, 8)
-            HStack {
-                Image(systemName: "magnifyingglass").foregroundColor(.gray)
-                TextField("Search here...", text: $query).autocapitalization(.none)
-                if !query.isEmpty { Button(action: { query = "" }) { Image(systemName: "xmark.circle.fill").foregroundColor(.gray) }.accessibilityLabel("Clear search") }
-                Button(action: { showingFilters = true }) { Image(systemName: "line.3.horizontal.decrease").foregroundColor(filters.isActive ? accent : .gray).padding(8) }.accessibilityLabel("Filters")
-                if isPOS {
-                    Button(action: { showCustomerList = true }) { Image(systemName: "person.crop.circle.badge.checkmark").foregroundColor(accent).padding(5) }.accessibilityLabel("Choose sample customer")
-                    Button(action: { showReserveList = true }) { Image(systemName: "calendar").foregroundColor(accent).padding(5) }.accessibilityLabel("Sample reserve list")
-                }
-            }.padding(10).background(Color.white).cornerRadius(8).padding()
-            HStack(spacing: 0) {
-                tab("Results (\(results.count))", active: !comparison) { comparison = false }
-                tab("Comparison (\(selected.count))", active: comparison) { comparison = true }
-            }
             ScrollView(.vertical, showsIndicators: true) {
                 VStack(spacing: 0) {
+                    Text("Sample data • API not connected").font(.caption).foregroundColor(.secondary).padding(.top, 8)
+                    HStack {
+                        Image(systemName: "magnifyingglass").foregroundColor(.gray)
+                        TextField("Search here...", text: $query).autocapitalization(.none)
+                        if !query.isEmpty { Button(action: { query = "" }) { Image(systemName: "xmark.circle.fill").foregroundColor(.gray) }.accessibilityLabel("Clear search") }
+                        Button(action: { showingFilters = true }) { Image(systemName: "line.3.horizontal.decrease").foregroundColor(filters.isActive ? accent : .gray).padding(8) }.accessibilityLabel("Filters")
+                        if isPOS {
+                            Button(action: { showCustomerList = true }) { Image(systemName: "person.crop.circle.badge.checkmark").foregroundColor(accent).padding(5) }.accessibilityLabel("Choose sample customer")
+                            Button(action: { showReserveList = true }) { Image(systemName: "calendar").foregroundColor(accent).padding(5) }.accessibilityLabel("Sample reserve list")
+                        }
+                    }.padding(10).background(Color.white).cornerRadius(8).padding()
+                    HStack(spacing: 0) {
+                        tab("Results (\(results.count))", active: !comparison) { comparison = false }
+                        tab("Comparison (\(selected.count))", active: comparison) { comparison = true }
+                    }
                 HStack(alignment: .top, spacing: 0) {
                     VStack(spacing: 0) {
                         pinnedHeader
