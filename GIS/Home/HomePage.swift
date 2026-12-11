@@ -3625,21 +3625,7 @@ private struct ColorStonesMockScreen: View {
                         }.frame(width: kind == .diamonds ? 1124 : 1090, alignment: .leading)
                     }.frame(height: CGFloat(52 + 38 + pageItems.count * 56))
                     }
-                    HStack {
-                        Menu { ForEach([10, 20, 30, 50], id: \.self) { value in Button("\(value)") { pageSize = value; page = 0 } } } label: { Text("\(visible.count <= 10 ? 10 : pageSize) ▾").padding(8).background(Color.white).cornerRadius(5) }
-                        Text("Rows per page").font(.caption).foregroundColor(.secondary)
-                        Spacer()
-                        Text("Page \(min(page + 1, pageCount)) of \(pageCount)").font(.caption).foregroundColor(.secondary)
-                    }.padding(.horizontal).padding(.top, 10)
-                    HStack(spacing: 8) {
-                        pageButton("chevron.left.2", label: "First page", target: 0, enabled: page > 0)
-                        pageButton("chevron.left", label: "Previous page", target: page - 1, enabled: page > 0)
-                        ForEach(Array(max(0, min(page - 1, pageCount - 3))..<min(pageCount, max(0, min(page - 1, pageCount - 3)) + 3)), id: \.self) { index in
-                            Button(action: { page = index }) { Text("\(index + 1)").font(.system(size: 12)).frame(width: 28, height: 30).background(index == page ? Color(white: 0.2) : Color.white).foregroundColor(index == page ? .white : .primary).cornerRadius(4) }
-                        }
-                        pageButton("chevron.right", label: "Next page", target: page + 1, enabled: page + 1 < pageCount)
-                        pageButton("chevron.right.2", label: "Last page", target: pageCount - 1, enabled: page + 1 < pageCount)
-                    }.padding(.vertical, 8)
+                    pagingFooter
                 }.padding(.bottom, 100)
             }
             if visible.isEmpty {
@@ -3869,10 +3855,63 @@ private struct ColorStonesMockScreen: View {
                 .foregroundColor(active ? accent : .gray).frame(maxWidth: .infinity)
         }.accessibilityLabel(title)
     }
-    private func pageButton(_ image: String, label: String, target: Int, enabled: Bool) -> some View {
+    // MARK: paging footer (Figma "Rows per page")
+    private let footerInk = Color(white: 0.3)
+    private let footerLine = Color(white: 0.9)
+    /// 1, 2, 3, ..., last - the numbers shown in the pager (nil = the "..." box).
+    private var pagerNumbers: [Int?] {
+        if pageCount <= 5 { return Array(0..<pageCount).map { Optional($0) } }
+        if page <= 2 { return [0, 1, 2, nil, pageCount - 1] }
+        if page >= pageCount - 3 { return [0, nil, pageCount - 3, pageCount - 2, pageCount - 1] }
+        return [0, nil, page, nil, pageCount - 1]
+    }
+    private var pagingFooter: some View {
+        VStack(spacing: 0) {
+            Rectangle().fill(footerLine).frame(height: 1)
+            HStack(spacing: 8) {
+                Menu {
+                    ForEach([10, 20, 30, 50], id: \.self) { value in Button("\(value)") { pageSize = value; page = 0 } }
+                } label: {
+                    HStack {
+                        Text("\(visible.count <= 10 ? 10 : pageSize)").font(.system(size: 13)).foregroundColor(footerInk)
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.down").font(.system(size: 10, weight: .light)).foregroundColor(Color(white: 0.65))
+                    }.padding(.horizontal, 14).frame(width: 80, height: 31).background(Color.white).cornerRadius(5)
+                        .overlay(RoundedRectangle(cornerRadius: 5).stroke(footerLine)).shadow(color: Color.black.opacity(0.05), radius: 1.5, y: 1)
+                }.accessibilityLabel("Rows per page")
+                Text("Rows per page").font(.system(size: 13)).foregroundColor(footerInk)
+                Spacer()
+                Text("Page \(min(page + 1, pageCount)) of \(pageCount)").font(.system(size: 13)).foregroundColor(footerInk)
+            }.padding(.horizontal, 16).padding(.top, 18)
+            HStack(spacing: 0) {
+                pageButton(symbol: "chevron.left.2", label: "First page", target: 0)
+                Spacer(minLength: 4)
+                pageButton(symbol: "chevron.left", label: "Previous page", target: page - 1)
+                ForEach(Array(pagerNumbers.enumerated()), id: \.offset) { _, number in
+                    Spacer(minLength: 4)
+                    if let number = number {
+                        Button(action: { page = number }) {
+                            Text("\(number + 1)").font(.system(size: 13, weight: .light)).foregroundColor(number == page ? .white : footerInk)
+                                .frame(width: 32, height: 32).background(number == page ? Color(white: 0.17) : Color.white).cornerRadius(5)
+                                .overlay(RoundedRectangle(cornerRadius: 5).stroke(number == page ? Color.clear : footerLine))
+                        }.buttonStyle(PlainButtonStyle()).accessibilityLabel("Page \(number + 1)")
+                    } else {
+                        Text("···").font(.system(size: 13, weight: .bold)).foregroundColor(footerInk)
+                            .frame(width: 32, height: 32).background(Color.white).cornerRadius(5).overlay(RoundedRectangle(cornerRadius: 5).stroke(footerLine))
+                    }
+                }
+                Spacer(minLength: 4)
+                pageButton(symbol: "chevron.right", label: "Next page", target: page + 1)
+                Spacer(minLength: 4)
+                pageButton(symbol: "chevron.right.2", label: "Last page", target: pageCount - 1)
+            }.padding(.horizontal, 16).padding(.top, 19).padding(.bottom, 8)
+        }.background(Color(white: 0.98))
+    }
+    private func pageButton(symbol: String, label: String, target: Int) -> some View {
         Button(action: { page = min(max(0, target), pageCount - 1) }) {
-            Image(systemName: image).font(.system(size: 11)).frame(width: 28, height: 30).background(Color.white).cornerRadius(4)
-        }.disabled(!enabled).accessibilityLabel(label)
+            Image(systemName: symbol).font(.system(size: 12, weight: .regular)).foregroundColor(footerInk)
+                .frame(width: 32, height: 32).background(Color.white).cornerRadius(5).overlay(RoundedRectangle(cornerRadius: 5).stroke(footerLine))
+        }.buttonStyle(PlainButtonStyle()).accessibilityLabel(label)
     }
     private func tab(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) { VStack(spacing: 10) { Text(title).font(.subheadline).foregroundColor(active ? .primary : .secondary); Rectangle().fill(active ? accent : Color.clear).frame(height: 2) }.frame(maxWidth: .infinity) }.buttonStyle(PlainButtonStyle())
