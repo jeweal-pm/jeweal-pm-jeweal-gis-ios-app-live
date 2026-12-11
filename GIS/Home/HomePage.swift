@@ -3548,9 +3548,9 @@ private struct ColorStonesMockScreen: View {
     @State private var comparison = false
     @State private var showingFilters = false
     @State private var filters = ColorStoneFilterState()
-    /// Vertical scrolling like Jewelry inventory: rows are added in batches of `batch` as the end of the list is reached (Figma note: pages of 20-50).
-    @State private var loaded = 20
-    private let batch = 20
+    /// Rows per page (default 20, up to 50 per the Figma note). A page scrolls vertically like Jewelry inventory.
+    @State private var page = 0
+    @State private var pageSize = 20
     @State private var showReserveList = false
     @State private var showCustomerList = false
     @State private var showCart = false
@@ -3570,9 +3570,10 @@ private struct ColorStonesMockScreen: View {
         }
     }
     private var visible: [MockColorStone] { comparison ? kind.items.filter { selected.contains($0.id) } : results }
-    private var pageItems: [MockColorStone] { Array(visible.prefix(loaded)) }
-    private func loadMoreIfNeeded(_ item: MockColorStone) {
-        if item.id == pageItems.last?.id, loaded < visible.count { loaded += batch }
+    private var pageCount: Int { max(1, (visible.count + pageSize - 1) / pageSize) }
+    private var pageItems: [MockColorStone] {
+        let start = min(page * pageSize, visible.count)
+        return Array(visible.dropFirst(start).prefix(pageSize))
     }
     var body: some View {
         VStack(spacing: 0) {
@@ -3593,12 +3594,13 @@ private struct ColorStonesMockScreen: View {
                 tab("Comparison (\(selected.count))", active: comparison) { comparison = true }
             }
             ScrollView(.vertical, showsIndicators: true) {
+                VStack(spacing: 0) {
                 HStack(alignment: .top, spacing: 0) {
                     VStack(spacing: 0) {
                         pinnedHeader
                         HStack { Text("Total").font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.8); Spacer(minLength: 0) }.padding(.horizontal, 6).frame(height: 38).background(Color.white)
                         ForEach(Array(pageItems.enumerated()), id: \.element.id) { index, item in
-                            pinnedRow(item).frame(height: 56).background(index.isMultiple(of: 2) ? Color.white : Color(white: 0.97)).onAppear { loadMoreIfNeeded(item) }
+                            pinnedRow(item).frame(height: 56).background(index.isMultiple(of: 2) ? Color.white : Color(white: 0.97))
                         }
                     }.frame(width: 46).background(Color.white)
                     ScrollView(.horizontal, showsIndicators: true) {
@@ -3610,12 +3612,28 @@ private struct ColorStonesMockScreen: View {
                             }
                         }.frame(width: kind == .diamonds ? 1110 : 1090, alignment: .leading)
                     }.frame(height: CGFloat(52 + 38 + pageItems.count * 56))
+                    }
+                    HStack {
+                        Menu { ForEach([10, 20, 30, 50], id: \.self) { value in Button("\(value)") { pageSize = value; page = 0 } } } label: { Text("\(pageSize) ▾").padding(8).background(Color.white).cornerRadius(5) }
+                        Text("Rows per page").font(.caption).foregroundColor(.secondary)
+                        Spacer()
+                        Text("Page \(min(page + 1, pageCount)) of \(pageCount)").font(.caption).foregroundColor(.secondary)
+                    }.padding(.horizontal).padding(.top, 10)
+                    HStack(spacing: 8) {
+                        pageButton("chevron.left.2", label: "First page", target: 0, enabled: page > 0)
+                        pageButton("chevron.left", label: "Previous page", target: page - 1, enabled: page > 0)
+                        ForEach(Array(max(0, min(page - 1, pageCount - 3))..<min(pageCount, max(0, min(page - 1, pageCount - 3)) + 3)), id: \.self) { index in
+                            Button(action: { page = index }) { Text("\(index + 1)").font(.system(size: 12)).frame(width: 28, height: 30).background(index == page ? Color(white: 0.2) : Color.white).foregroundColor(index == page ? .white : .primary).cornerRadius(4) }
+                        }
+                        pageButton("chevron.right", label: "Next page", target: page + 1, enabled: page + 1 < pageCount)
+                        pageButton("chevron.right.2", label: "Last page", target: pageCount - 1, enabled: page + 1 < pageCount)
+                    }.padding(.vertical, 8)
                 }.padding(.bottom, 100)
             }
             if visible.isEmpty {
                 Text(comparison ? kind.emptyComparison : "No items found.").font(.system(size: 12)).foregroundColor(.secondary).padding()
             }
-        }.onChange(of: query) { _ in loaded = batch }.onChange(of: comparison) { _ in loaded = batch }.background(Color(white: 0.97)).overlay(bottomBar, alignment: .bottom).navigationBarTitle(kind.title, displayMode: .inline)
+        }.onChange(of: query) { _ in page = 0 }.onChange(of: comparison) { _ in page = 0 }.onChange(of: results.count) { _ in page = min(page, pageCount - 1) }.onChange(of: selected) { _ in page = min(page, pageCount - 1) }.background(Color(white: 0.97)).overlay(bottomBar, alignment: .bottom).navigationBarTitle(kind.title, displayMode: .inline)
         .alert(isPresented: $showStatusInfo) { Alert(title: Text(infoTitle), message: Text(statusInfo), dismissButton: .default(Text("OK"))) }
         .sheet(isPresented: $showReserveList) { ColorStoneMockReserveList(store: store) }
         .sheet(isPresented: $showCart) { ColorStoneMockCart(store: store) }
@@ -3628,7 +3646,7 @@ private struct ColorStonesMockScreen: View {
         .fullScreenCover(isPresented: $showingFilters) {
             ColorStoneMockFilters(initial: filters, kind: kind) { updated in
                 filters = updated
-                loaded = batch
+                page = 0
                 showingFilters = false
             }
         }
@@ -3643,7 +3661,7 @@ private struct ColorStonesMockScreen: View {
                     posNavigationButton("More", symbol: "square.grid.2x2", active: false) { showMore = true }
                 } else {
                     gemTabButton("GemTabReserveList", label: "Reserve List") { showReserveList = true }
-                    gemTabButton("GemTabInventory", label: "Items") { comparison = false; loaded = batch }
+                    gemTabButton("GemTabInventory", label: "Items") { comparison = false; page = 0 }
                     gemTabButton("GemTabCustomer", label: "Customer") { showCustomerList = true }
                 }
             }.font(.caption).foregroundColor(.gray).padding().gemGlassBar().padding(.horizontal).padding(.bottom, 8)
@@ -3835,6 +3853,11 @@ private struct ColorStonesMockScreen: View {
             VStack(spacing: 4) { Image(systemName: symbol).font(.system(size: 17)); Text(title).font(.system(size: 9)).lineLimit(1) }
                 .foregroundColor(active ? accent : .gray).frame(maxWidth: .infinity)
         }.accessibilityLabel(title)
+    }
+    private func pageButton(_ image: String, label: String, target: Int, enabled: Bool) -> some View {
+        Button(action: { page = min(max(0, target), pageCount - 1) }) {
+            Image(systemName: image).font(.system(size: 11)).frame(width: 28, height: 30).background(Color.white).cornerRadius(4)
+        }.disabled(!enabled).accessibilityLabel(label)
     }
     private func tab(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) { VStack(spacing: 10) { Text(title).font(.subheadline).foregroundColor(active ? .primary : .secondary); Rectangle().fill(active ? accent : Color.clear).frame(height: 2) }.frame(maxWidth: .infinity) }.buttonStyle(PlainButtonStyle())
