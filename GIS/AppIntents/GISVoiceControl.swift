@@ -517,6 +517,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         case is WishlistSearch: return .wishlist
         case is Quotations: return .quotations
         case is CustomDesign: return .design
+        case .some(let page) where ["Diamonds", "Color Stones"].contains(page.title ?? "") && String(describing: type(of: page)).contains("Hosting"): return .gemstones
         default: return vc?.navigationController?.tabBarController != nil || vc is POSTabBarController ? .pos : .other
         }
     }

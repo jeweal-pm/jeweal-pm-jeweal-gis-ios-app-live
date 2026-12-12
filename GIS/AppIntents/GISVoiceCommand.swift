@@ -1042,7 +1042,7 @@ enum GISVoiceCommandParser {
 
 /// What to say on each page: the list shown by the "?" button of the microphone panel.
 enum GISVoiceHelp {
-    enum Page { case home, customer, inventory, itemSearch, quickView, pos, catalog, trace, wishlist, quotations, design, other }
+    enum Page { case home, customer, inventory, itemSearch, quickView, pos, catalog, trace, wishlist, quotations, design, gemstones, other }
 
     static func title(locale: String) -> String {
         switch String(locale.prefix(2)) {
@@ -1073,6 +1073,7 @@ enum GISVoiceHelp {
         case .wishlist: here = thai ? ["ค้นหา <SKU>", "กด most wishlist"] : ["search <SKU>", "press most wishlist"]
         case .quotations: here = thai ? ["ค้นหา <เลขที่ใบ / ลูกค้า>", "กด all  ·  กด repair"] : ["search <invoice / customer>", "press all  ·  press repair"]
         case .design: here = thai ? ["ล้างสเก็ตช์  ·  undo  ·  วาดใหม่ sketch a gold ring", "sketch a gold ring with three round blue diamonds", "พิมพ์ concept Platinum solitaire ring", "เปิด concept  ·  เปิด sketch  ·  เปิด picture  ·  เปิด engraving", "กด next  ·  กด back"] : ["clear sketch  ·  undo  ·  new sketch a gold ring", "sketch a gold ring with three round blue diamonds", "enter design text concept Platinum solitaire ring", "open concept  ·  open sketch  ·  open picture  ·  open engraving", "press next  ·  press back"]
+        case .gemstones: here = thai ? ["พูดรหัสสินค้า เช่น 2311098 เพื่อเปิดรายละเอียด", "กด filters  ·  กด comparison  ·  กด results  ·  กด page 2", "ค้นหา sapphire  ·  กด reserve list  ·  กด customer"] : ["say a product code such as 2311098 to open it", "press filters  ·  press comparison  ·  press results  ·  press page 2", "search sapphire  ·  press reserve list  ·  press customer", "a short word (cust, res) is offered against the buttons of this page"]
         case .other: here = []
         }
         let more = thai
