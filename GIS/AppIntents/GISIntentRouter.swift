@@ -860,7 +860,7 @@ enum GISIntentRouter {
         let navigationNames: Set<String> = ["next", "next step", "forward", "concept", "sketch", "picture", "engraving", "summary", "my inventory", "all", "layby",
                                             "installments", "history", "preview", "reserve list", "customer", "catalog", "inventory", "more", "search", "reset",
                                             "most wishlist", "quotations", "create your own", "mix match", "custom order", "repair", "share", "reserve",
-                                            "filters", "filter", "comparison", "results", "close", "page 1", "page 2", "page 3", "page 4", "page 5", "first page", "previous page", "next page", "last page", "rows per page"]
+                                            "filters", "filter", "comparison", "results", "close", "page 1", "page 2", "page 3", "page 4", "page 5", "first page", "previous page", "next page", "last page", "rows per page", "add", "add new", "add customer", "new customer", "like", "favorite", "heart"]
         let movesOnly: Bool
         switch target {
         case .tab, .row, .item, .segment: movesOnly = true

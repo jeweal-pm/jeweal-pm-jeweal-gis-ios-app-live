@@ -24,6 +24,12 @@ final class GISAppIntentsTests: XCTestCase {
     }
 
     // MARK: - Recent items
+    func testAddCustomerPhrasesPressAdd() {
+        XCTAssertEqual(GISVoiceCommandParser.parse("add customer"), .press("add new"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("new customer"), .press("add new"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("customer"), .open(.customer))
+    }
+
 
 
     func testRecordPutsNewestFirst() {
