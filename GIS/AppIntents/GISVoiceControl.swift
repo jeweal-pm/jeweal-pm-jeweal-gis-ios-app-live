@@ -548,8 +548,19 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         // (a page name, or a name that is on the screen). A different spelling of the same sound ("born" for "boon") wins this way.
         var sentence = sentence
         let screenNames = await GISIntentRouter.visibleNameSet()
-        sentence = GISVoiceCommandParser.fixHeard(sentence, visibleNames: screenNames)
-        let alternatives = alternatives.map { GISVoiceCommandParser.fixHeard($0, visibleNames: screenNames) }
+        func prepare(_ candidate: String) -> String {
+            // Keep approximate button and page names intact: the router can
+            // offer a visible match and the person confirms before activation.
+            // This also applies to each part of a multi-step sentence: correcting
+            // the whole sentence here would silently turn a guess into a command.
+            if GISVoiceCommandParser.splitSteps(candidate) != nil { return candidate }
+            switch GISVoiceCommandParser.parse(candidate) {
+            case .press, .suggestOpen: return candidate
+            default: return GISVoiceCommandParser.fixHeard(candidate, visibleNames: screenNames)
+            }
+        }
+        sentence = prepare(sentence)
+        let alternatives = alternatives.map(prepare)
         if !alternatives.isEmpty {
             let names = screenNames
             var best = (score: GISVoiceCommandParser.candidateScore(sentence, visibleNames: names), text: sentence)
@@ -589,7 +600,15 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             return
         }
         do {
-            let message = try await run(GISVoiceCommandParser.parse(sentence), sentence: sentence, locale: spoken)
+            // A short abbreviation ("cust") that fits an action of THIS page is offered against the page first; it is not a misspelled
+            // page name that would open another page ("cust" -> Custom Order).
+            let token = sentence.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            let abbreviatesPageAction = !token.contains(" ") && (3...6).contains(token.count)
+                && token.unicodeScalars.allSatisfy { $0.isASCII && CharacterSet.lowercaseLetters.contains($0) }
+                && GISVoiceCommandParser.findModule(token) == nil
+                && screenNames.contains { GISVoiceCommandParser.abbreviationScore(heard: token, name: $0) > 0 }
+            let action = abbreviatesPageAction ? GISVoiceAction.unknown(sentence) : GISVoiceCommandParser.parse(sentence)
+            let message = try await run(action, sentence: sentence, locale: spoken)
             if !message.isEmpty { show(message) }
         } catch let several as GISAmbiguousTargets {
             // "select born" fits more than one row: ask which one.
@@ -602,8 +621,8 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         } catch let hint as GISVoiceError {
             if !hint.key.isEmpty { show(GISVoiceText.text(hint.key, locale: spoken)) }
         } catch let known as GISIntentError where Self.asksAgain(known) {
-            // Never a "not supported" dead end: ask the user to say it again, with an example that works.
-            show(GISVoiceText.text("again", locale: spoken, "sketch gold ring with three round blue diamonds"))
+            // Explain the actual unsupported detail and supported alternatives.
+            show(Self.message(for: known, locale: spoken))
         } catch {
             show(Self.message(for: error, locale: spoken))
         }
@@ -635,6 +654,8 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
                     if activeAnswer != nil { return }
                     try? await Task.sleep(nanoseconds: 1_300_000_000)
                     break
+                } catch GISVoiceError.cancelled {
+                    return
                 } catch let several as GISAmbiguousTargets {
                     if let choice = await askChoice(GISVoiceText.text("whichOne", locale: spoken, step), names: several.names, locale: spoken) { several.pick(choice) }
                     return
@@ -708,6 +729,31 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         let name = sentence.trimmingCharacters(in: .whitespacesAndNewlines)
         if GISVoiceLexicon.search.contains(name.lowercased()) { return GISVoiceText.text("searchWhat", locale: spoken) }
         let words = name.split(separator: " ")
+        // A short abbreviation that fits an on-screen action is offered for
+        // confirmation before treating it as a search; keep short names such
+        // as "Om" on the existing customer-search path.
+        if words.count == 1, (3...6).contains(name.count) {
+            let names = await GISIntentRouter.visibleNameSet()
+            if names.contains(where: { GISVoiceCommandParser.abbreviationScore(heard: name, name: $0) > 0 }) {
+                do {
+                    if try await GISIntentRouter.confirmVisibleButton(name) { return GISVoiceText.text("pressed", locale: spoken, name) }
+                    return ""
+                } catch let several as GISAmbiguousTargets { throw several } catch {}
+            }
+        }
+        // A product code ("2311098", "CLS-11111112", a Stock ID) on a Gemstone page opens that stone / diamond.
+        if (1...3).contains(words.count), name.rangeOfCharacter(from: .decimalDigits) != nil, name.count <= 24 {
+            let request = GISGemProductRequest(code: name)
+            NotificationCenter.default.post(name: .gisGemOpenProduct, object: request)
+            if request.handled { return GISVoiceText.text("pressed", locale: spoken, name) }
+        }
+        // A short phrase that is exactly the name of a button or tab of this page ("filters", "comparison", "page 2") presses it
+        // instead of being typed into the search box.
+        if (1...3).contains(words.count), name.count <= 40 {
+            do {
+                if try await GISIntentRouter.confirmVisibleButton(name, navigationOnly: true) { return GISVoiceText.text("pressed", locale: spoken, name) }
+            } catch let several as GISAmbiguousTargets { throw several } catch {}
+        }
         // Anything of a few words that fits no command may still name (or sound like) a button, tab or row of this page.
         if words.count > 3, words.count <= 6, name.count <= 60 {
             do {
@@ -917,11 +963,18 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             return GISVoiceText.text("sketchCleared", locale: spoken)
         case .suggestOpen(let target):
             let name = GISVoiceLexicon.pressName(target)
-            guard await askYesNo(GISVoiceText.text("didYouMean", locale: spoken, name.capitalized), locale: spoken) else { return "" }
+            guard await askYesNo(GISVoiceText.text("didYouMean", locale: spoken, name.capitalized), locale: spoken) else { throw GISVoiceError.cancelled }
             try await openPage(target)
             return GISVoiceText.text("opening", locale: spoken, String(describing: target))
         case .answer(let answer):
-            guard let waiting = activeAnswer else { return GISVoiceText.text("nothingToAnswer", locale: spoken) }
+            guard let waiting = activeAnswer else {
+                switch answer {
+                case .yes: if GISIntentRouter.answerButtonConfirmation(true) { return "" }
+                case .no: if GISIntentRouter.answerButtonConfirmation(false) { return "" }
+                case .pick: break
+                }
+                return GISVoiceText.text("nothingToAnswer", locale: spoken)
+            }
             let actions = waiting.alert.actions
             let choice: Int?
             switch answer {
@@ -929,8 +982,10 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             case .no: choice = nil
             case .pick(let n): choice = n >= 1 && n <= actions.count - 1 ? n - 1 : nil
             }
-            waiting.alert.dismiss(animated: true)
-            waiting.resolve(choice)
+            // Resume the pending command only after the alert has finished
+            // dismissing, so it cannot mistake the alert for an obstruction.
+            activeAnswer = nil
+            waiting.alert.dismiss(animated: true) { waiting.resolve(choice) }
             return ""
         case .scroll(let direction):
             try await GISIntentRouter.scrollPage(direction)
@@ -989,8 +1044,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             return GISVoiceText.text("sketchUndone", locale: spoken)
         case .redraw(let description):
             do {
-                try await GISIntentRouter.clearSketch()
-                try await GISIntentRouter.drawJewelryDescription(description)
+                try await GISIntentRouter.drawJewelryDescription(description, replacingExisting: true)
                 return GISVoiceText.text("designDone", locale: spoken)
             } catch GISIntentError.openSketch {
                 return try await guideToAddItem(locale: spoken)
@@ -1000,3 +1054,12 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         }
     }
 }
+
+
+/// "open 2311098" on a Gemstone page: the SwiftUI screen answers by opening the product with that Product ID / Stock ID.
+final class GISGemProductRequest {
+    let code: String
+    var handled = false
+    init(code: String) { self.code = code }
+}
+extension Notification.Name { static let gisGemOpenProduct = Notification.Name("GISGemOpenProduct") }

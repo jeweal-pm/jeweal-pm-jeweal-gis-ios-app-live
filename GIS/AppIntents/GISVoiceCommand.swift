@@ -132,10 +132,10 @@ enum GISVoiceLexicon {
     /// Words after a page name that only say what is searched ("customer mobile no 0812345678").
     static let searchLead = search + ["look up", "lookup", "mobile number", "mobile no", "mobile", "phone number", "phone no", "phone", "telephone", "tel", "cell", "number", "no", "name", "sku", "stock id", "id", "for", "by", "with", "of", "called", "named",
         "เบอร์โทรศัพท์", "เบอร์โทร", "เบอร์", "โทร", "หมายเลข", "ชื่อ", "携帯番号", "電話番号", "携帯", "電話", "名前", "手机号", "电话", "姓名", "名称", "номер", "телефон", "имя", "رقم", "هاتف", "جوال", "اسم"]
-    static let clearSketch = ["clear the sketch", "clear sketch", "clear the drawing", "clear drawing", "clear canvas", "clear page", "clear all", "erase everything", "erase sketch", "erase drawing", "erase all",
-                              "delete sketch", "delete drawing", "remove sketch", "remove drawing", "start over", "clear", "erase",
-                              "ล้างสเก็ตช์", "ล้างภาพ", "ลบสเก็ตช์", "ลบภาพ", "ลบทั้งหมด", "เริ่มใหม่", "ล้าง", "消去", "消す", "清除", "清空", "очистить", "очисти", "امسح"]
-    static let undoSketch = ["undo sketch", "undo drawing", "undo that", "take that back", "undo", "เลิกทำ", "ยกเลิกการวาด", "元に戻す", "撤销", "отменить", "تراجع"]
+    static let clearSketch = ["clear the sketch", "clear my sketch", "clear sketch", "clear the drawing", "clear my drawing", "clear drawing", "clear the canvas", "clear my canvas", "clear canvas", "clear page", "clear all", "erase everything", "erase my sketch", "erase my drawing", "erase the canvas", "erase sketch", "erase drawing", "erase all",
+                              "delete my sketch", "delete my drawing", "delete sketch", "delete drawing", "remove my sketch", "remove my drawing", "remove sketch", "remove drawing", "start over", "clear", "erase",
+                              "ล้างสเก็ตช์", "ล้างภาพ", "ลบสเก็ตช์", "ลบภาพ", "ลบรูปที่วาด", "ลบภาพที่วาด", "ลบทั้งหมด", "เริ่มใหม่", "ล้าง", "消去", "消す", "清除", "清空", "очистить", "очисти", "امسح"]
+    static let undoSketch = ["undo sketch", "undo drawing", "undo that", "undo the last stroke", "undo my last stroke", "take that back", "undo", "เลิกทำ", "ยกเลิกการวาด", "元に戻す", "撤销", "отменить", "تراجع"]
     static let redraw = ["start a new sketch", "start new sketch", "replace the sketch", "replace sketch", "new sketch", "draw again", "sketch again", "redraw", "วาดใหม่", "สเก็ตช์ใหม่"]
     /// Polite words around a command ("please open the customer page").
     static let politeLead = ["please", "kindly", "can you", "could you", "would you", "will you", "can i", "i want to", "i would like to", "i d like to", "i need to", "i wanna", "let me", "let s", "take me to", "bring me to", "show me the", "go to the"]
@@ -283,6 +283,32 @@ enum GISVoiceCommandParser {
             query = query.replacingOccurrences(of: "[ \\-]", with: "", options: .regularExpression)
         }
         return .openSearch(page.target, query)
+    }
+
+    /// Natural search requests are accepted only when the page is explicitly named.
+    /// Keeping the query separate avoids turning customer names or SKUs into commands.
+    private static func naturalPageSearch(_ text: String, raw: String) -> GISVoiceAction? {
+        func captures(_ pattern: String) -> [String]? {
+            guard let regex = try? NSRegularExpression(pattern: pattern),
+                  let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
+            return (1..<match.numberOfRanges).compactMap { Range(match.range(at: $0), in: text).map { String(text[$0]) } }
+        }
+        if let parts = captures("^(?:find|search(?: for)?|look for|look up) (?:a |the )?(?:customer|client) (?:named|called|with (?:the )?name) (.+)$"), parts.count == 1 {
+            return .openSearch(.customer, spokenCode(recase(parts[0], raw)))
+        }
+        if let parts = captures("^(?:ค้นหา|หา)\\s*ลูกค้า\\s*ชื่อ\\s*(.+)$"), parts.count == 1 {
+            return .openSearch(.customer, spokenCode(recase(parts[0], raw)))
+        }
+        if let parts = captures("^(?:find|search(?: for)?|look for|look up) (.+?) (?:in|on|from) (?:the )?(.+?)(?: page| screen)?$"), parts.count == 2 {
+            let pageName = parts[1]
+            guard let page = GISVoiceLexicon.modules.first(where: { target, names in
+                GISVoiceLexicon.searchable.contains(target) && names.contains(pageName)
+            })?.0 else { return nil }
+            let query = parts[0].replacingOccurrences(of: "^(?:the )?(?:product|item|sku|stock id) ", with: "", options: .regularExpression)
+            guard !query.isEmpty else { return nil }
+            return .openSearch(page, spokenCode(recase(query, raw)))
+        }
+        return nil
     }
 
     private static let spokenDigits: [String: String] = [
@@ -558,6 +584,34 @@ enum GISVoiceCommandParser {
         return min(1, heardScore * (0.85 + 0.15 * coverage))
     }
 
+    /// Abbreviations are suggestions only; the caller must still ask the user
+    /// before activating an action. Numbers and short one-letter guesses are
+    /// excluded so stock IDs and incidental words are not treated as buttons.
+    static func abbreviationScore(heard: String, name: String) -> Double {
+        let parts = heard.lowercased().split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        let abbreviation: String
+        if parts.count == 1 { abbreviation = parts[0] }
+        else if parts.allSatisfy({ $0.count == 1 }) { abbreviation = parts.joined() }
+        else { return 0 }
+        guard (2...6).contains(abbreviation.count), abbreviation.unicodeScalars.allSatisfy({ $0.isASCII && CharacterSet.letters.contains($0) }) else { return 0 }
+        let words = name.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init).filter { !$0.isEmpty }
+        let meaningful = words.filter { !["the", "and", "of", "to", "a"].contains($0) }
+        if meaningful.count >= 2 {
+            let initials = String(meaningful.compactMap { $0.first })
+            let allInitials = String(words.compactMap { $0.first })
+            if abbreviation == initials || abbreviation == allInitials { return 0.92 }
+        }
+        guard abbreviation.count >= 3 else { return 0 }
+        for word in meaningful where word.count > abbreviation.count && word.count >= 4 {
+            var remaining = abbreviation[...]
+            for letter in word where !remaining.isEmpty {
+                if remaining.first == letter { remaining = remaining.dropFirst() }
+            }
+            if remaining.isEmpty, Double(abbreviation.count) / Double(word.count) >= 0.3 { return 0.76 }
+        }
+        return 0
+    }
+
     /// Words that are almost always a mis-hearing of a GIS word, fixed before the sentence is read ("bond" -> "band", "inventry" -> "inventory").
     /// A few are only fixed when the page in front has the word they probably mean ("cross" -> "quote" on a page with a Quote button).
     static func fixHeard(_ sentence: String, visibleNames: Set<String>) -> String {
@@ -565,12 +619,27 @@ enum GISVoiceCommandParser {
                                         "costumer": "customer", "catalogue": "catalog", "cataloge": "catalog", "stoke": "stock", "checkup": "checkout", "chekout": "checkout"]
         let contextual: [String: String] = ["cross": "quote", "coat": "quote", "court": "quote", "boat": "quote", "quota": "quote"]
         let hasQuote = visibleNames.contains { $0.contains("quote") || $0.contains("quotation") }
-        return sentence.split(separator: " ", omittingEmptySubsequences: true).map { word -> String in
+        // Corrections belong to the instruction, never to user-provided search,
+        // text, or sketch content (e.g. the customer name "Bond").
+        let lower = sentence.lowercased()
+        let protectedWords = GISVoiceLexicon.search + GISVoiceLexicon.type + GISVoiceLexicon.sketch
+        let boundary = firstOf(lower, protectedWords).map { $0.start + $0.length }
+        let protectedTail: String
+        let command: String
+        if let boundary = boundary, boundary <= (sentence as NSString).length {
+            command = (sentence as NSString).substring(to: boundary)
+            protectedTail = (sentence as NSString).substring(from: boundary)
+        } else {
+            command = sentence
+            protectedTail = ""
+        }
+        let corrected = command.split(separator: " ", omittingEmptySubsequences: true).map { word -> String in
             let key = word.lowercased()
             if let fixed = always[key] { return fixed }
             if hasQuote, let fixed = contextual[key] { return fixed }
             return String(word)
         }.joined(separator: " ")
+        return corrected + protectedTail
     }
 
     /// "cash 42,000", "pay cash 42000 baht", "cash full payment", "full payment": the cash amount to fill in. Only cash; other methods are pressed by name.
@@ -875,14 +944,15 @@ enum GISVoiceCommandParser {
         if let pay = paymentRequest(text) { return .payment(pay) }
         if ["undo all", "undo everything", "undo all changes", "ย้อนกลับทั้งหมด"].contains(text) { return .undoAllSketch }
         // Words the staff say for a button of the sale page: "checkout", "print invoice", "remove" / "delete".
-        if ["checkout", "check out"].contains(text) { return .press("check out") }
-        if ["add to cart", "add to order", "add it", "add to bag"].contains(text) { return .press("add to cart") }
+        if ["checkout", "check out", "go to checkout", "go to check out", "proceed to checkout", "proceed to check out"].contains(text) { return .press("check out") }
+        if ["add to cart", "add to order", "add it", "add to bag", "add this to the cart", "add it to the cart", "add this to cart", "put this in the cart", "put it in the cart"].contains(text) { return .press("add to cart") }
         if ["print", "print invoice", "print it", "print receipt"].contains(text) { return .press("print") }
-        if ["remove", "delete", "remove item", "delete item"].contains(text) { return .press("delete") }
+        if ["remove", "delete", "remove item", "delete item", "remove this item", "delete this item"].contains(text) { return .press("delete") }
         // The names of the choice buttons and tabs, said on their own ("create your own", "mix and match").
         if ["create your own", "mix match", "mix and match", "my inventory", "reserve list", "summary", "history", "preview", "next", "next step"].contains(text) { return .press(text == "mix and match" ? "mix match" : text) }
         // Home before back: "กลับหน้าแรก" contains "กลับ".
         if GISVoiceLexicon.home.contains(where: { text == $0 || (index(of: $0, in: text) != nil && text.count <= $0.count + 8) }) { return .goHome }
+        if ["take me back", "go back one page", "return to the previous page"].contains(text) { return .goBack }
         if GISVoiceLexicon.back.contains(where: { text == $0 || (index(of: $0, in: text) != nil && text.count <= $0.count + 6) }) { return .goBack }
 
         if let editing = sketchEditing(text, raw: raw) { return editing }
@@ -898,14 +968,21 @@ enum GISVoiceCommandParser {
         }
 
         // "customer search born", "customer mobile 0812345678", "inventory RG025": a page name, then what to look for.
-        if let compound = leadingPageSearch(text, raw: raw) { return compound }
+        if let compound = naturalPageSearch(text, raw: raw) ?? leadingPageSearch(text, raw: raw) { return compound }
 
         // "draw / create / make / write / sketch a ring with 3 diamonds": a jewelry piece in the sentence is a drawing, even when it
         // says "diamonds" (a page name) - unless the user said open / press / search or named a design step (concept, engraving).
         // A sentence that starts with write / type / put is text: the page decides (design step: text box; Sketch step or elsewhere: a drawing).
         let startsWithTypeVerb = firstOf(text, GISVoiceLexicon.type)?.start == 0
         if mentionsJewelry(text), !startsWithTypeVerb, firstOf(text, GISVoiceLexicon.open + GISVoiceLexicon.press + GISVoiceLexicon.search) == nil, findSection(text) == nil {
-            return .sketch(canonicalDescription(drawingText(text), requireKind: true) ?? recase(drawingText(text), raw))
+            let description = drawingText(text)
+            // Do not discard a known unsupported detail while rearranging a
+            // natural sentence: the renderer must be able to explain the issue.
+            let unsupported = #"\b(?:kite|hexagon|orange|brown|gypsy|invisible)\b|\b(?:0|1[1-9]|[2-9][0-9]+|zero|eleven|twelve)\s+(?:\w+\s+){0,3}(?:diamonds?|stones?|gems?)\b"#
+            if description.range(of: unsupported, options: .regularExpression) != nil {
+                return .sketch(recase(description, raw))
+            }
+            return .sketch(canonicalDescription(description, requireKind: true) ?? recase(description, raw))
         }
 
         // Sketch / open / press / type / search: the one said first wins.
@@ -937,6 +1014,13 @@ enum GISVoiceCommandParser {
             if let section = findSection(arg), section.section == .concept || section.section == .engraving, section.position <= 14 {
                 let rest = stripDesignWords(section.rest)
                 if !rest.isEmpty { return .designText(section.section, recase(rest, raw)) }
+            }
+            // Notes are user content: preserve articles and prepositions after
+            // the explicit field name instead of removing them as UI fillers.
+            let notePattern = #"^(?:the\s+)?(?:note|notes)\s+"#
+            if let range = arg.range(of: notePattern, options: .regularExpression) {
+                let value = String(arg[range.upperBound...]).trimmingCharacters(in: .whitespaces)
+                if !value.isEmpty { return .typeIn("note " + recase(value, raw)) }
             }
             let field = stripFillers(arg)
             return field.isEmpty ? .unknown(raw) : .typeIn(recase(field, raw))

@@ -6,6 +6,7 @@
 //
 
 import XCTest
+import UIKit
 @testable import GIS
 
 final class GISAppIntentsTests: XCTestCase {
@@ -23,6 +24,7 @@ final class GISAppIntentsTests: XCTestCase {
     }
 
     // MARK: - Recent items
+
 
     func testRecordPutsNewestFirst() {
         GISRecentItems.record("A1")
@@ -228,6 +230,324 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertEqual(parse("item search"), .open(.itemSearch))
         XCTAssertEqual(parse("customer"), .open(.customer))
         XCTAssertEqual(parse("search ring"), .search("ring"))
+    }
+
+    func testVoiceNaturalSearchPreservesNamesAndExistingCommands() {
+        let parse = GISVoiceCommandParser.parse
+        XCTAssertEqual(parse("find customer named Apple"), .openSearch(.customer, "Apple"))
+        XCTAssertEqual(parse("search for customer called Bond"), .openSearch(.customer, "Bond"))
+        XCTAssertEqual(parse("ค้นหาลูกค้าชื่อ Beam"), .openSearch(.customer, "Beam"))
+        XCTAssertEqual(parse("find RG025 in inventory"), .openSearch(.inventory, "RG025"))
+        XCTAssertEqual(parse("search for AVEN-R1 in the catalog"), .openSearch(.catalog, "AVEN-R1"))
+        XCTAssertEqual(parse("look for product CLEO-B1 on inventory"), .openSearch(.inventory, "CLEO-B1"))
+        XCTAssertEqual(parse("customer search born"), .openSearch(.customer, "born"))
+        XCTAssertEqual(parse("search ring"), .search("ring"))
+        XCTAssertEqual(parse("clear sketch"), .clearSketch)
+        XCTAssertEqual(parse("clear my drawing"), .clearSketch)
+        XCTAssertEqual(parse("remove my sketch"), .clearSketch)
+        XCTAssertEqual(parse("ลบรูปที่วาด"), .clearSketch)
+        XCTAssertEqual(parse("undo the last stroke"), .undoSketch)
+        XCTAssertEqual(GISVoiceCommandParser.fixHeard("search Bond", visibleNames: []), "search Bond")
+        XCTAssertEqual(GISVoiceCommandParser.fixHeard("customer search Bond", visibleNames: []), "customer search Bond")
+        XCTAssertEqual(GISVoiceCommandParser.fixHeard("open inventry", visibleNames: []), "open inventory")
+        XCTAssertEqual(GISVoiceCommandParser.fixHeard("press bond", visibleNames: []), "press band")
+    }
+
+    func testVoiceKeepsUnsupportedSketchDetailsForExplanation() {
+        let parse = GISVoiceCommandParser.parse
+        XCTAssertEqual(parse("draw a gold ring with 11 diamonds"), .sketch("a gold ring with 11 diamonds"))
+        XCTAssertEqual(parse("draw a ring with a kite diamond"), .sketch("a ring with a kite diamond"))
+        XCTAssertEqual(parse("draw a ring with an orange diamond"), .sketch("a ring with an orange diamond"))
+        XCTAssertEqual(parse("draw a ring with three diamonds"), .sketch("ring with 3 diamonds"))
+        XCTAssertNil(GISJewelryDescription.parse("a gold ring with 11 diamonds"))
+        if case .stoneCount = GISJewelryDescription.unsupportedReason("a gold ring with 11 diamonds") {} else { XCTFail("Expected an explanation about the stone count") }
+        if case .stoneShape = GISJewelryDescription.unsupportedReason("a ring with a kite diamond") {} else { XCTFail("Expected an explanation about the stone shape") }
+        if case .stoneColor = GISJewelryDescription.unsupportedReason("a ring with an orange diamond") {} else { XCTFail("Expected an explanation about the stone color") }
+    }
+
+    func testVoiceNaturalActionsKeepNoteContent() {
+        let parse = GISVoiceCommandParser.parse
+        XCTAssertEqual(parse("add this to the cart"), .press("add to cart"))
+        XCTAssertEqual(parse("put this in the cart"), .press("add to cart"))
+        XCTAssertEqual(parse("proceed to checkout"), .press("check out"))
+        XCTAssertEqual(parse("remove this item"), .press("delete"))
+        XCTAssertEqual(parse("take me back"), .goBack)
+        XCTAssertEqual(parse("type note Send to a customer"), .typeIn("note Send to a customer"))
+        XCTAssertEqual(parse("type note urgent order"), .typeIn("note urgent order"))
+        XCTAssertEqual(parse("pay now"), .payNowByHand)
+    }
+
+    func testVoiceAbbreviationsOnlyOfferPlausibleMatches() {
+        let score = GISVoiceCommandParser.abbreviationScore
+        XCTAssertGreaterThan(score("po", "purchase order"), 0.8)
+        XCTAssertGreaterThan(score("p o", "purchase order"), 0.8)
+        XCTAssertGreaterThan(score("qty", "quantity"), 0.7)
+        XCTAssertGreaterThan(score("sku", "stock keeping unit"), 0.8)
+        XCTAssertEqual(score("po", "refund"), 0)
+        XCTAssertEqual(score("p", "purchase"), 0)
+        XCTAssertEqual(score("123", "stock id"), 0)
+        XCTAssertEqual(score("john smith", "stock item"), 0)
+    }
+
+    @MainActor
+    func testVoiceAbbreviationRequiresConfirmationOnSimulator() async throws {
+        guard let delegate = UIApplication.shared.connectedScenes.compactMap({ $0.delegate as? SceneDelegate }).first,
+              let window = delegate.window, let previousRoot = window.rootViewController else {
+            throw XCTSkip("The app has no active scene for the voice action test")
+        }
+        let page = UIViewController()
+        page.view.backgroundColor = .white
+        var pressed = false
+        let button = UIButton(type: .system)
+        button.frame = CGRect(x: 40, y: 160, width: 200, height: 60)
+        button.setTitle("Purchase Order", for: .normal)
+        button.addAction(UIAction { _ in pressed = true }, for: .touchUpInside)
+        page.view.addSubview(button)
+        let hiddenButton = UIButton(type: .system)
+        hiddenButton.frame = CGRect(x: 40, y: 240, width: 200, height: 60)
+        hiddenButton.setTitle("Pending Order", for: .normal)
+        hiddenButton.isHidden = true
+        page.view.addSubview(hiddenButton)
+        let navigation = UINavigationController(rootViewController: page)
+        window.rootViewController = navigation
+        window.makeKeyAndVisible()
+        navigation.view.layoutIfNeeded()
+        defer { window.rootViewController = previousRoot; window.makeKeyAndVisible() }
+
+        do {
+            _ = try await GISIntentRouter.confirmVisibleButton("purchase")
+            XCTFail("A partial action name must be confirmed")
+        } catch let suggestion as GISAmbiguousTargets {
+            XCTAssertTrue(suggestion.didYouMean)
+            XCTAssertEqual(suggestion.names.first, "Purchase Order")
+            XCTAssertFalse(pressed)
+        }
+
+        do {
+            _ = try await GISIntentRouter.confirmVisibleButton("po")
+            XCTFail("An abbreviated action must not be activated without confirmation")
+        } catch let suggestion as GISAmbiguousTargets {
+            XCTAssertTrue(suggestion.didYouMean)
+            XCTAssertEqual(suggestion.names.first, "Purchase Order")
+            XCTAssertEqual(suggestion.names.count, 1, "Hidden actions must not be offered")
+            XCTAssertFalse(pressed)
+            suggestion.pick(0)
+            try await Task.sleep(nanoseconds: 900_000_000)
+            XCTAssertTrue(pressed)
+        }
+    }
+
+    @MainActor
+    func testVoiceAbbreviationOffersEachVisibleMatchOnSimulator() async throws {
+        guard let delegate = UIApplication.shared.connectedScenes.compactMap({ $0.delegate as? SceneDelegate }).first,
+              let window = delegate.window, let previousRoot = window.rootViewController else {
+            throw XCTSkip("The app has no active scene for the voice action test")
+        }
+        let page = UIViewController()
+        page.view.backgroundColor = .white
+        var activated: [String] = []
+        for (index, name) in ["Purchase Order", "Product Order"].enumerated() {
+            let button = UIButton(type: .system)
+            button.frame = CGRect(x: 40, y: 160 + index * 80, width: 200, height: 60)
+            button.setTitle(name, for: .normal)
+            button.addAction(UIAction { _ in activated.append(name) }, for: .touchUpInside)
+            page.view.addSubview(button)
+        }
+        let navigation = UINavigationController(rootViewController: page)
+        window.rootViewController = navigation
+        window.makeKeyAndVisible()
+        navigation.view.layoutIfNeeded()
+        defer { window.rootViewController = previousRoot; window.makeKeyAndVisible() }
+
+        do {
+            _ = try await GISIntentRouter.confirmVisibleButton("po")
+            XCTFail("An ambiguous abbreviation must not be activated directly")
+        } catch let suggestion as GISAmbiguousTargets {
+            XCTAssertTrue(suggestion.didYouMean)
+            XCTAssertEqual(Set(suggestion.names), Set(["Purchase Order", "Product Order"]))
+            XCTAssertTrue(activated.isEmpty)
+            guard let choice = suggestion.names.firstIndex(of: "Product Order") else { return }
+            suggestion.pick(choice)
+            try await Task.sleep(nanoseconds: 900_000_000)
+            XCTAssertEqual(activated, ["Product Order"])
+        }
+    }
+
+    @MainActor
+    func testVoiceCanOpenFloatingPOSMoreMenuOnSimulator() async throws {
+        guard let delegate = UIApplication.shared.connectedScenes.compactMap({ $0.delegate as? SceneDelegate }).first,
+              let window = delegate.window, let previousRoot = window.rootViewController else {
+            throw XCTSkip("The app has no active scene for the POS voice test")
+        }
+        let tabs = POSTabBarController()
+        let cart = UIViewController()
+        cart.view.backgroundColor = .white
+        // A plain placeholder keeps this visual-navigation test isolated:
+        // loading the real MoreController can invoke cart/network operations.
+        tabs.viewControllers = [UIViewController(), UIViewController(), cart, UIViewController(), UIViewController()]
+        tabs.mIndex = 2
+        let navigation = UINavigationController(rootViewController: tabs)
+        window.rootViewController = navigation
+        window.makeKeyAndVisible()
+        navigation.view.layoutIfNeeded()
+        defer { window.rootViewController = previousRoot; window.makeKeyAndVisible() }
+
+        let opened = try await GISIntentRouter.confirmVisibleButton("more", navigationOnly: true)
+        XCTAssertTrue(opened)
+        try await Task.sleep(nanoseconds: 400_000_000)
+        XCTAssertTrue(tabs.selectedViewController === cart, "The POS cart must remain behind the menu")
+        let names = await GISIntentRouter.visibleNameSet()
+        XCTAssertTrue(names.contains("refund"), "Voice should discover the visible More actions")
+    }
+
+    @MainActor
+    func testVoiceCommandShowsConfirmationAndAcceptsYesOnSimulator() async throws {
+        guard let delegate = UIApplication.shared.connectedScenes.compactMap({ $0.delegate as? SceneDelegate }).first,
+              let window = delegate.window, let previousRoot = window.rootViewController else {
+            throw XCTSkip("The app has no active scene for the voice confirmation test")
+        }
+        let page = UIViewController()
+        page.view.backgroundColor = .white
+        var pressed = false
+        let button = UIButton(type: .system)
+        button.frame = CGRect(x: 40, y: 160, width: 200, height: 60)
+        button.setTitle("Purchase Order", for: .normal)
+        button.addAction(UIAction { _ in pressed = true }, for: .touchUpInside)
+        page.view.addSubview(button)
+        let navigation = UINavigationController(rootViewController: page)
+        window.rootViewController = navigation
+        window.makeKeyAndVisible()
+        navigation.view.layoutIfNeeded()
+        defer { window.rootViewController = previousRoot; window.makeKeyAndVisible() }
+
+        let command = Task { @MainActor in await GISVoiceControl.shared.execute("press po", locale: "en-US") }
+        for _ in 0..<20 {
+            if navigation.presentedViewController is UIAlertController { break }
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        guard let alert = navigation.presentedViewController as? UIAlertController else {
+            command.cancel()
+            XCTFail("The abbreviated command should show a confirmation")
+            return
+        }
+        XCTAssertTrue((alert.message ?? "").lowercased().contains("purchase order"))
+        XCTAssertFalse(pressed)
+        await GISVoiceControl.shared.execute("yes", locale: "en-US")
+        await command.value
+        try await Task.sleep(nanoseconds: 900_000_000)
+        XCTAssertTrue(pressed)
+    }
+
+    @MainActor
+    func testVoiceCommandCancellationDoesNotPressActionOnSimulator() async throws {
+        guard let delegate = UIApplication.shared.connectedScenes.compactMap({ $0.delegate as? SceneDelegate }).first,
+              let window = delegate.window, let previousRoot = window.rootViewController else {
+            throw XCTSkip("The app has no active scene for the voice confirmation test")
+        }
+        let page = UIViewController()
+        page.view.backgroundColor = .white
+        var pressed = false
+        let button = UIButton(type: .system)
+        button.frame = CGRect(x: 40, y: 160, width: 200, height: 60)
+        button.setTitle("Purchase Order", for: .normal)
+        button.addAction(UIAction { _ in pressed = true }, for: .touchUpInside)
+        page.view.addSubview(button)
+        let navigation = UINavigationController(rootViewController: page)
+        window.rootViewController = navigation
+        window.makeKeyAndVisible()
+        navigation.view.layoutIfNeeded()
+        defer { window.rootViewController = previousRoot; window.makeKeyAndVisible() }
+
+        let command = Task { @MainActor in await GISVoiceControl.shared.execute("press po", locale: "en-US") }
+        for _ in 0..<20 {
+            if navigation.presentedViewController is UIAlertController { break }
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        guard navigation.presentedViewController is UIAlertController else {
+            command.cancel()
+            XCTFail("The abbreviated command should show a confirmation")
+            return
+        }
+        await GISVoiceControl.shared.execute("no", locale: "en-US")
+        await command.value
+        try await Task.sleep(nanoseconds: 900_000_000)
+        XCTAssertFalse(pressed)
+    }
+
+    @MainActor
+    func testVoiceAnswersActionConfirmationOnSimulator() async throws {
+        guard let delegate = UIApplication.shared.connectedScenes.compactMap({ $0.delegate as? SceneDelegate }).first,
+              let window = delegate.window, let previousRoot = window.rootViewController else {
+            throw XCTSkip("The app has no active scene")
+        }
+        let page = UIViewController()
+        page.view.backgroundColor = .white
+        var presses = 0
+        let button = UIButton(type: .system)
+        button.frame = CGRect(x: 40, y: 160, width: 200, height: 60)
+        button.setTitle("Delete", for: .normal)
+        button.addAction(UIAction { _ in presses += 1 }, for: .touchUpInside)
+        page.view.addSubview(button)
+        let navigation = UINavigationController(rootViewController: page)
+        window.rootViewController = navigation
+        window.makeKeyAndVisible()
+        navigation.view.layoutIfNeeded()
+        defer { window.rootViewController = previousRoot; window.makeKeyAndVisible() }
+
+        for (answer, expected) in [("no", 0), ("yes", 1)] {
+            let immediate = try await GISIntentRouter.confirmVisibleButton("Delete")
+            XCTAssertFalse(immediate)
+            for _ in 0..<20 {
+                if navigation.presentedViewController is UIAlertController { break }
+                try await Task.sleep(nanoseconds: 100_000_000)
+            }
+            XCTAssertTrue(navigation.presentedViewController is UIAlertController)
+            XCTAssertEqual(presses, expected == 0 ? 0 : expected - 1)
+            try await Task.sleep(nanoseconds: 500_000_000)
+            await GISVoiceControl.shared.execute(answer, locale: "en-US")
+            try await Task.sleep(nanoseconds: 1_200_000_000)
+            XCTAssertEqual(presses, expected)
+        }
+    }
+
+    @MainActor
+    func testVoiceMultiStepNearMatchStopsAfterRejectionOnSimulator() async throws {
+        guard let delegate = UIApplication.shared.connectedScenes.compactMap({ $0.delegate as? SceneDelegate }).first,
+              let window = delegate.window, let previousRoot = window.rootViewController else {
+            throw XCTSkip("The app has no active scene")
+        }
+        let page = UIViewController()
+        page.view.backgroundColor = .white
+        var presses = 0
+        let button = UIButton(type: .system)
+        button.frame = CGRect(x: 40, y: 160, width: 200, height: 60)
+        button.setTitle("Delete", for: .normal)
+        button.addAction(UIAction { _ in presses += 1 }, for: .touchUpInside)
+        page.view.addSubview(button)
+        let navigation = UINavigationController(rootViewController: page)
+        window.rootViewController = navigation
+        window.makeKeyAndVisible()
+        navigation.view.layoutIfNeeded()
+        defer { window.rootViewController = previousRoot; window.makeKeyAndVisible() }
+
+        let command = Task { @MainActor in
+            await GISVoiceControl.shared.execute("open inventry then press delete", locale: "en-US")
+        }
+        for _ in 0..<30 {
+            if navigation.presentedViewController is UIAlertController { break }
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        guard let alert = navigation.presentedViewController as? UIAlertController else {
+            command.cancel()
+            XCTFail("The near page name must ask for confirmation")
+            return
+        }
+        XCTAssertTrue((alert.message ?? "").lowercased().contains("inventory"))
+        await GISVoiceControl.shared.execute("no", locale: "en-US")
+        await command.value
+        try await Task.sleep(nanoseconds: 1_700_000_000)
+        XCTAssertEqual(presses, 0)
+        XCTAssertNil(navigation.presentedViewController)
     }
 
     /// People do not speak in commands: polite words, near misses and changing a drawing.

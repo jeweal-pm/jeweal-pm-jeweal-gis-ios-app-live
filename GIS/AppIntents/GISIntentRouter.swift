@@ -192,12 +192,40 @@ enum GISIntentRouter {
             guard !view.isHidden, view.alpha > 0.01 else { return }
             if let label = view as? UILabel, let t = label.text, !t.isEmpty { names.insert(norm(t)) }
             if let button = view as? UIButton, let t = button.currentTitle ?? button.accessibilityLabel, !t.isEmpty { names.insert(norm(t)) }
+            // SwiftUI pages (Gemstones): the names of their buttons come from the accessibility tree.
+            if String(describing: type(of: view)).contains("HostingView") {
+                for label in hostedButtonLabels(view) { names.insert(norm(label)) }
+            }
             view.subviews.forEach(visit)
         }
-        visit(host.view)
+        // The POS floating navigation and its pop-up belong to the tab
+        // controller, not to the selected cart/catalog page.
+        let visibleRoot = (host === ((top as? UITabBarController)?.selectedViewController ?? top) && nav.presentedViewController == nil)
+            ? ((top as? POSTabBarController)?.view ?? host.view!) : host.view!
+        visit(visibleRoot)
         if let tabs = (top as? UITabBarController) ?? host.tabBarController { for item in tabs.tabBar.items ?? [] { if let t = item.title { names.insert(norm(t)) } } }
         names.remove("")
         return names
+    }
+
+    /// The labels of the buttons of a SwiftUI page, read through the accessibility tree of its hosting view.
+    static func hostedButtonLabels(_ root: UIView) -> [String] {
+        func subtree(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap { subtree($0) } }
+        func buttons(_ object: NSObject, depth: Int) -> [String] {
+            guard depth < 10 else { return [] }
+            var children: [NSObject] = []
+            let count = object.accessibilityElementCount()
+            if count != NSNotFound, count > 0 { for index in 0..<count { if let element = object.accessibilityElement(at: index) as? NSObject { children.append(element) } } }
+            else if let list = object.accessibilityElements { children = list.compactMap { $0 as? NSObject } }
+            var out: [String] = []
+            for child in children {
+                if child.accessibilityTraits.contains(.button), !child.accessibilityTraits.contains(.notEnabled),
+                   let label = child.accessibilityLabel, !label.isEmpty { out.append(label) }
+                out += buttons(child, depth: depth + 1)
+            }
+            return out
+        }
+        return subtree(root).flatMap { buttons($0, depth: 0) }
     }
 
     /// What typing the cash amount of the POS checkout found: the amount that is typed in (not added yet) and the balance still due.
@@ -508,6 +536,21 @@ enum GISIntentRouter {
     /// Set by a long sentence that stopped at a confirmation: runs the rest of the sentence once that confirmation is accepted.
     nonisolated(unsafe) static var afterConfirmedPress: (() -> Void)?
 
+    private static var pendingButtonConfirmation: (alert: UIAlertController, resolve: (Bool) -> Void)?
+
+    /// Answers only the confirmation created by this router, never an unrelated alert.
+    static func answerButtonConfirmation(_ accepted: Bool) -> Bool {
+        guard let pending = pendingButtonConfirmation else { return false }
+        guard pending.alert.presentingViewController != nil else {
+            pendingButtonConfirmation = nil
+            afterConfirmedPress = nil
+            return false
+        }
+        pendingButtonConfirmation = nil
+        pending.alert.dismiss(animated: true) { pending.resolve(accepted) }
+        return true
+    }
+
     /// Presses at once when it only moves around (returns true) or asks for confirmation first (returns false).
     @discardableResult
     static func confirmVisibleButton(_ name: String, navigationOnly: Bool = false) async throws -> Bool {
@@ -559,7 +602,7 @@ enum GISIntentRouter {
 
         // What can be pressed on the page: buttons (named by their title, accessibility label, connected action, or the label drawn
         // over them, as on the Home / More tiles), tab bar items and list rows (named by their text).
-        enum Target { case button(UIButton), tab(UITabBarController, Int), row(UITableView, IndexPath), item(UICollectionView, IndexPath), toggle(UISwitch), segment(UISegmentedControl, Int) }
+        enum Target { case button(UIButton), tab(UITabBarController, Int), row(UITableView, IndexPath), item(UICollectionView, IndexPath), toggle(UISwitch), segment(UISegmentedControl, Int), accessible(NSObject) }
 
         // Visible labels with their frames in window coordinates.
         var labels: [(text: String, frame: CGRect)] = []
@@ -570,7 +613,11 @@ enum GISIntentRouter {
             }
             view.subviews.forEach(collectLabels)
         }
-        collectLabels(page.view)
+        // The custom POS tab bar and More/Inventory pop-ups are siblings of
+        // the selected page. Include them only when no sheet covers the page.
+        let visibleRoot = (page === base && nav.presentedViewController == nil)
+            ? ((top as? POSTabBarController)?.view ?? page.view!) : page.view!
+        collectLabels(visibleRoot)
         func overlaidNames(_ button: UIButton) -> [String] {
             let frame = button.convert(button.bounds, to: window)
             guard frame.width < window.bounds.width * 0.8, frame.height < window.bounds.height * 0.5 else { return [] }
@@ -583,9 +630,38 @@ enum GISIntentRouter {
             return out
         }
 
+        // A page built with SwiftUI (Gemstones) has no UIButtons: its buttons are found through the accessibility tree and pressed with
+        // the accessibility activation, so the same names, near-sound matching and "Did you mean ...?" work there.
+        func accessibleButtons(_ object: NSObject, depth: Int = 0) -> [NSObject] {
+            guard depth < 10 else { return [] }
+            var out: [NSObject] = []
+            var children: [NSObject] = []
+            let count = object.accessibilityElementCount()
+            if count != NSNotFound, count > 0 { for index in 0..<count { if let element = object.accessibilityElement(at: index) as? NSObject { children.append(element) } } }
+            else if let list = object.accessibilityElements { children = list.compactMap { $0 as? NSObject } }
+            for child in children {
+                if child.accessibilityTraits.contains(.button), !child.accessibilityTraits.contains(.notEnabled),
+                   !(child.accessibilityLabel ?? "").isEmpty { out.append(child) }
+                out += accessibleButtons(child, depth: depth + 1)
+            }
+            return out
+        }
         func matchingTargets(_ view: UIView) -> [Target] {
             guard !view.isHidden, view.alpha > 0.01 else { return [] }
             var matches: [Target] = []
+            if String(describing: type(of: view)).contains("HostingView"), view.window === window {
+                // The elements of a SwiftUI ScrollView hang on a view inside the hosting view, so every view of the subtree is asked.
+                func subtree(_ root: UIView) -> [UIView] { [root] + root.subviews.flatMap { subtree($0) } }
+                var seenElements = Set<ObjectIdentifier>()
+                for element in subtree(view).flatMap({ accessibleButtons($0) }) where seenElements.insert(ObjectIdentifier(element)).inserted {
+                    let frame = window.screen.coordinateSpace.convert(element.accessibilityFrame, to: window)
+                    guard window.bounds.contains(CGPoint(x: frame.midX, y: frame.midY)), frame.width > 4, frame.height > 4,
+                          let label = element.accessibilityLabel.map({ norm($0) }), !label.isEmpty else { continue }
+                    var names = [label]
+                    if label.hasPrefix("select ") || label.hasPrefix("compare ") || label.hasPrefix("open product ") { names.append(label.split(separator: " ").dropFirst().joined(separator: " ")) }
+                    if isMatch(names) { matches.append(.accessible(element)); matchedNames.append(names) }
+                }
+            }
             if let table = view as? UITableView, table.window === window {
                 for indexPath in table.indexPathsForVisibleRows ?? [] {
                     if let cell = table.cellForRow(at: indexPath), isMatch(texts(in: cell.contentView)) { matches.append(.row(table, indexPath)); matchedNames.append(texts(in: cell.contentView)) }
@@ -635,6 +711,27 @@ enum GISIntentRouter {
                 "engrave logo button": ["logo", "engrave logo"]
             ]
             for name in names { names += friendly[name] ?? [] }
+            // Icon buttons carry developer names ("stocktake ic filter", "love", "catcatlog ic"): the words a person says for them are added
+            // ("filter", "like", "favorite"), so that "press filter" finds the button before anything is guessed.
+            let noiseWords: Set<String> = ["ic", "icon", "icons", "btn", "button", "img", "image", "stocktake", "catcatlog"]
+            let keywordAliases: [String: [String]] = [
+                "filter": ["filter", "filters"], "filters": ["filter", "filters"], "mic": ["mic", "microphone", "voice"], "microphone": ["mic", "microphone", "voice"],
+                "scan": ["scan", "scanner", "barcode"], "qr": ["scan", "qr", "barcode"], "barcode": ["scan", "barcode"],
+                "love": ["like", "favorite", "favourite", "heart"], "heart": ["like", "favorite", "favourite", "heart"], "like": ["like", "favorite", "favourite", "heart"],
+                "share": ["share"], "profile": ["profile", "account", "user"], "user": ["profile", "account", "user"], "language": ["language", "flag"], "flag": ["language", "flag"],
+                "logout": ["log out", "logout", "sign out"], "trash": ["delete", "remove", "trash"], "delete": ["delete", "remove"], "edit": ["edit"], "pencil": ["edit"],
+                "plus": ["add", "add new", "plus"], "add": ["add", "add new"], "close": ["close", "cancel"], "cross": ["close"], "calendar": ["calendar", "date"],
+                "camera": ["camera", "photo"], "cart": ["cart", "basket"], "info": ["info", "details"], "sort": ["sort", "sort by"], "refresh": ["refresh", "reload"]
+            ]
+            for name in names {
+                let tokens = name.split(separator: " ").map(String.init)
+                let clean = tokens.filter { !noiseWords.contains($0) }
+                if !clean.isEmpty, clean.count < tokens.count {
+                    names.append(clean.joined(separator: " "))
+                    if clean.count > 1, let last = clean.last, last.count >= 3 { names.append(last) }
+                }
+                for token in tokens { names += keywordAliases[token] ?? [] }
+            }
             let center = button.convert(CGPoint(x: button.bounds.midX, y: button.bounds.midY), to: window)
             guard isMatch(names), window.bounds.contains(center),
                   let hit = window.hitTest(center, with: nil), hit === button || hit.isDescendant(of: button) else { return matches }
@@ -668,6 +765,10 @@ enum GISIntentRouter {
                 case .segment(let segmented, let index):
                     segmented.selectedSegmentIndex = index
                     segmented.sendActions(for: .valueChanged)
+                case .accessible(let element):
+                    guard !element.accessibilityTraits.contains(.notEnabled) else { return }
+                    if (element.accessibilityLabel ?? "").lowercased().contains("pay now") { return }   // PAY NOW is pressed by the person only
+                    _ = element.accessibilityActivate()
                 }
         }
         func title(_ target: Target) -> String {
@@ -678,6 +779,7 @@ enum GISIntentRouter {
             case .tab(let tabs, let index): return tabs.tabBar.items?[index].title ?? ""
             case .toggle(let toggle): return toggle.accessibilityLabel ?? matchedLabelBeside(toggle)
             case .segment(let segmented, let index): return segmented.titleForSegment(at: index) ?? ""
+            case .accessible(let element): return element.accessibilityLabel ?? ""
             }
         }
         func matchedLabelBeside(_ toggle: UISwitch) -> String {
@@ -685,7 +787,7 @@ enum GISIntentRouter {
             return labels.filter { abs($0.frame.midY - frame.midY) < frame.height && $0.frame.maxX <= frame.minX + 4 }.sorted { $0.frame.maxX > $1.frame.maxX }.first?.text ?? "switch"
         }
         func collectMatches() -> [Target] {
-            var found = matchingTargets(page.view)
+            var found = matchingTargets(visibleRoot)
             // The tab bar belongs to the tab bar controller, not to the page inside it.
             if page === base, let tabs = (top as? UITabBarController) ?? base.tabBarController, !tabs.tabBar.isHidden {
                 for (index, item) in (tabs.tabBar.items ?? []).enumerated() where item.isEnabled {
@@ -705,10 +807,15 @@ enum GISIntentRouter {
             let everything = collectMatches()
             let names = matchedNames
             ranking = false
+            let visibleNames = Set(labels.map { $0.text } + names.flatMap { $0 })
+            let corrected = norm(GISVoiceCommandParser.fixHeard(wanted, visibleNames: visibleNames))
             var scored: [(target: Target, label: String, score: Double)] = []
             var seen = Set<String>()
             for (target, targetNames) in zip(everything, names) {
-                let best = targetNames.filter { !$0.isEmpty }.map { (GISVoiceCommandParser.similarity(heard: wanted, name: $0), $0) }.max { $0.0 < $1.0 }
+                let best = targetNames.filter { !$0.isEmpty }.map { name in
+                    let correctionScore = corrected != wanted && name == corrected ? 0.94 : 0
+                    return (max(correctionScore, GISVoiceCommandParser.similarity(heard: wanted, name: name), GISVoiceCommandParser.abbreviationScore(heard: wanted, name: name)), name)
+                }.max { $0.0 < $1.0 }
                 guard let best, best.0 > 0 else { continue }
                 let label = title(target).isEmpty ? best.1 : title(target)
                 if seen.insert(label.lowercased()).inserted { scored.append((target, label, best.0)) }
@@ -735,6 +842,16 @@ enum GISIntentRouter {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { activateTarget(chosen) }
             }) }
         }
+        // A partial name is still a guess even when only one visible action
+        // matches. Do not silently navigate or activate it without asking.
+        if partial, matches.count == 1, let target = matches.first {
+            let label = title(target)
+            guard !label.isEmpty else { throw GISIntentError.buttonNotUnique }
+            throw GISAmbiguousTargets(names: [label.capitalized], pick: { index in
+                guard index == 0 else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { activateTarget(target) }
+            }, didYouMean: true)
+        }
         guard matches.count == 1, let target = matches.first else { throw GISIntentError.buttonNotUnique }
 
         // Moving around (tabs, tiles, steps, list rows) is done at once. Anything that can change data or take money asks first.
@@ -742,12 +859,13 @@ enum GISIntentRouter {
         let onMenuPage = Set(labels.map { $0.text }).intersection(menuNames).count >= 6      // Home, POS More: every button is a page tile
         let navigationNames: Set<String> = ["next", "next step", "forward", "concept", "sketch", "picture", "engraving", "summary", "my inventory", "all", "layby",
                                             "installments", "history", "preview", "reserve list", "customer", "catalog", "inventory", "more", "search", "reset",
-                                            "most wishlist", "quotations", "create your own", "mix match", "custom order", "repair", "share", "reserve"]
+                                            "most wishlist", "quotations", "create your own", "mix match", "custom order", "repair", "share", "reserve",
+                                            "filters", "filter", "comparison", "results", "close", "page 1", "page 2", "page 3", "page 4", "page 5", "first page", "previous page", "next page", "last page", "rows per page"]
         let movesOnly: Bool
         switch target {
         case .tab, .row, .item, .segment: movesOnly = true
         case .toggle: movesOnly = false
-        case .button: movesOnly = onMenuPage || !navigationNames.isDisjoint(with: wantedForms) || navigationNames.contains(norm(title(target)))
+        case .button, .accessible: movesOnly = onMenuPage || !navigationNames.isDisjoint(with: wantedForms) || navigationNames.contains(norm(title(target))) || norm(title(target)).hasPrefix("open product")
         }
 
         // "open catalog" on a page that has its own Catalog tab presses it, but never a button that changes data.
@@ -757,14 +875,18 @@ enum GISIntentRouter {
         if movesOnly { activate(); return true }
 
         let prompt = UIAlertController(title: "Press \(partial ? title(target) : name)?", message: "Confirm this action in GIS.", preferredStyle: .alert)
-        prompt.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in afterConfirmedPress = nil })
-        prompt.addAction(UIAlertAction(title: "Confirm", style: .default) { _ in
+        let resolve: (Bool) -> Void = { accepted in
+            pendingButtonConfirmation = nil
+            guard accepted else { afterConfirmedPress = nil; return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                 activate()
                 // A long sentence that stopped here for this confirmation goes on with its remaining steps.
                 if let next = afterConfirmedPress { afterConfirmedPress = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { next() } }
             }
-        })
+        }
+        prompt.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in resolve(false) })
+        prompt.addAction(UIAlertAction(title: "Confirm", style: .default) { _ in resolve(true) })
+        pendingButtonConfirmation = (prompt, resolve)
         page.present(prompt, animated: true)
         return false
     }
@@ -1289,7 +1411,7 @@ enum GISIntentRouter {
         }
     }
 
-    static func drawJewelryDescription(_ spoken: String) async throws {
+    static func drawJewelryDescription(_ spoken: String, replacingExisting: Bool = false) async throws {
         // A near miss in the description ("gould ring with tree ovel blue diamonds") is repaired before it is read.
         var text = spoken
         if GISJewelryDescription.parse(text) == nil, let fixed = GISVoiceCommandParser.repair(text), GISJewelryDescription.parse(fixed) != nil { text = fixed }
@@ -1312,7 +1434,7 @@ enum GISIntentRouter {
             try? await Task.sleep(nanoseconds: 700_000_000)
         }
         guard design.mPage == 1, design.mCanvasView.window != nil else { throw GISIntentError.openSketch }
-        guard design.drawVoiceJewelrySketch(description) else { throw GISIntentError.canvasNotReady }
+        guard design.drawVoiceJewelrySketch(description, replacingExisting: replacingExisting) else { throw GISIntentError.canvasNotReady }
     }
 
     static func openDesignSection(_ section: String) async throws {

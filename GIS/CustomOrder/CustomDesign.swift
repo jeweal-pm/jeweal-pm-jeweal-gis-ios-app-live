@@ -1007,12 +1007,13 @@ class CustomDesign: UIViewController,
     }
 
     @discardableResult
-    func drawVoiceJewelrySketch(_ description: GISJewelryDescription) -> Bool {
+    func drawVoiceJewelrySketch(_ description: GISJewelryDescription, replacingExisting: Bool = false) -> Bool {
         guard let canvas = mCanvasView else { return false }
         let visible = CGRect(origin: canvas.contentOffset, size: canvas.bounds.size)
         guard let additions = GISJewelrySketchRenderer.strokes(for: description, in: visible) else { return false }
         let previousDrawing = canvas.drawing
-        let updatedDrawing = PKDrawing(strokes: previousDrawing.strokes + additions)
+        let baseDrawing = replacingExisting ? PKDrawing() : previousDrawing
+        let updatedDrawing = PKDrawing(strokes: baseDrawing.strokes + additions)
         canvas.undoManager?.registerUndo(withTarget: canvas) { target in
             let currentDrawing = target.drawing
             target.drawing = previousDrawing
@@ -1020,7 +1021,7 @@ class CustomDesign: UIViewController,
         }
         canvas.undoManager?.setActionName("Draw Jewelry")
         canvas.drawing = updatedDrawing
-        voiceBase = previousDrawing
+        voiceBase = baseDrawing
         voiceDescription = description
         voiceResult = updatedDrawing.dataRepresentation()
         return true
