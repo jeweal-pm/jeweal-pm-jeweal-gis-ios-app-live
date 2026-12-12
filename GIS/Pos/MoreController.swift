@@ -58,7 +58,11 @@ class MoreController: UIViewController, OpenCustomerMixMatchDelegate, UIViewCont
     
     
     
+    var skipCartClearOnNextAppearance = false
+
     override func viewWillAppear(_ animated: Bool) {
+        let skipCartClear = skipCartClearOnNextAppearance
+        skipCartClearOnNextAppearance = false
         let linkedCartId = UserDefaults.standard.string(forKey: "reserve_linked_cart_id") ?? ""
         let linkedOrderType = UserDefaults.standard.string(forKey: "reserve_linked_order_type") ?? ""
         let canCreateNewCart = UserDefaults.standard.object(
@@ -73,7 +77,9 @@ class MoreController: UIViewController, OpenCustomerMixMatchDelegate, UIViewCont
         // Do not clear an existing linked Reserve or Repair cart merely
         // because the More tab becomes visible. That would remove the cart
         // before PosCart can ask the user whether to quit the linked flow.
-        if UserDefaults.standard.bool(forKey: "connected_order_restore_in_progress") {
+        if skipCartClear {
+            print("MoreController: preserve cart when opening a POS menu action")
+        } else if UserDefaults.standard.bool(forKey: "connected_order_restore_in_progress") {
             print("MoreController: defer clear cart while linked cart restore is pending")
         } else if hasActiveLinkedCart {
             print("MoreController: preserve active linked cart")

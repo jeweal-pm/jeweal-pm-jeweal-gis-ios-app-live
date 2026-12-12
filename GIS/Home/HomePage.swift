@@ -546,6 +546,9 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
         mCustomerLABEL.text = "Customer".localizedString
         mQuickViewLABLEL.text = "Quick View".localizedString
         mLanguageLABEL.text = "Language".localizedString
+        // Names for the header icons, so that "press language" / "press store" (voice control, VoiceOver) find them.
+        mChooseLanguage?.accessibilityLabel = "Language".localizedString
+        mSwithcStoreBUTTON?.accessibilityLabel = "Store".localizedString
         mDiamondLABEL.text = "Gemstone".localizedString
         mCatalogLABEL.text = "Catalog".localizedString
         mInventoryLABEL.text = "Inventory".localizedString
@@ -3213,6 +3216,14 @@ private struct MockColorStone: Identifiable {
     let size: String
     let price: String
     let status: ColorStoneStatus
+    var productID: String = ""
+    var liveAttributes: ColorStoneMockAttributes? = nil
+    var imageURLs: [String] = []
+    var description: String = ""
+    var certificates: [(String, String, String)] = []
+    var channels: [String] = []
+    var isLive: Bool = false
+    var attributes: ColorStoneMockAttributes? { liveAttributes ?? (isLive ? nil : colorStoneMockAttributes[id]) }
 }
 /// Which gemstone mock a screen shows. The old live Diamonds page is untouched; set this switch to false to open it again.
 let gemstoneDiamondsUseMockUI = true
@@ -3325,7 +3336,7 @@ private enum ColorStoneFilterField: String, CaseIterable, Identifiable {
             : [.category, .shape, .stone, .location, .status, .color, .clarity, .cut, .lab, .origin, .treatment]
     }
     func value(for item: MockColorStone, status: ColorStoneStatus) -> String {
-        let data = colorStoneMockAttributes[item.id]
+        let data = item.attributes
         switch self {
         case .category: return data?.category ?? ""
         case .stone: return item.stone
@@ -3369,11 +3380,11 @@ private struct ColorStoneFilterState {
     func matches(_ item: MockColorStone, status: ColorStoneStatus, kind: GemKind) -> Bool {
         for field in ColorStoneFilterField.fields(for: kind) {
             guard let selected = selections[field], !selected.isEmpty else { continue }
-            if selected == Set(field.choices(kind)) { continue }
+            if !item.isLive && selected == Set(field.choices(kind)) { continue }
             if !selected.contains(field.value(for: item, status: status)) { return false }
         }
         let price = Double(item.price.filter { "0123456789.".contains($0) })
-        let attributes = colorStoneMockAttributes[item.id]
+        let attributes = item.attributes
         let weight = attributes?.weightUnit == weightUnit ? attributes?.weight : nil
         func inside(_ value: Double?, _ low: String, _ high: String) -> Bool {
             let minimum = Double(low.trimmingCharacters(in: .whitespaces)), maximum = Double(high.trimmingCharacters(in: .whitespaces))
@@ -3548,8 +3559,151 @@ private final class ColorStonesMockStore: ObservableObject {
     }
 }
 
+
+private final class ColorStoneLiveAPI: ObservableObject {
+    @Published var items: [MockColorStone] = []
+    @Published var choices: [ColorStoneFilterField: [String]] = [:]
+    @Published var loading = false
+    @Published var caratBounds: ClosedRange<Double> = 0...20
+    @Published var priceBounds: ClosedRange<Double> = 0...50000
+    @Published var error: String?
+    private var started = false
+    private var requestGeneration = 0
+    private var optionIDs: [ColorStoneFilterField: [String: [String]]] = [:]
+    private var activeFilters = ColorStoneFilterState()
+    private var activeSearch = ""
+    private var pendingSearch: DispatchWorkItem?
+
+    func start() {
+        guard !started else { return }; started = true
+        loading = true; error = nil
+        Self.request("getFilters", [:]) { [weak self] result in
+            guard let self = self else { return }
+            if case .success(let object) = result, let data = object["data"] as? [String: Any] {
+                func bounds(_ key: String) -> ClosedRange<Double>? {
+                    guard let range = data[key] as? [String: Any], let min = (range["min"] as? NSNumber)?.doubleValue, let max = (range["max"] as? NSNumber)?.doubleValue, min.isFinite, max.isFinite, min < max else { return nil }
+                    return min...max
+                }
+                if let value = bounds("Carat") { self.caratBounds = value }
+                if let value = bounds("Price") { self.priceBounds = value }
+                let keys: [(ColorStoneFilterField, String)] = [(.shape,"Shape"),(.cut,"Cut"),(.clarity,"Clarity"),(.color,"StoneColor"),(.lab,"Lbs"),(.location,"Location"),(.stone,"StoneName"),(.treatment,"Treatment")]
+                for (field, key) in keys {
+                    let values = (data[key] as? [Any] ?? []).compactMap { value -> String? in
+                        if let string = value as? String { return string }
+                        return (value as? [String: Any])?["name"] as? String
+                    }
+                    self.choices[field] = values
+                    for value in data[key] as? [[String: Any]] ?? [] {
+                        if let name = value["name"] as? String, let id = value["_id"] as? String {
+                            self.optionIDs[field, default: [:]][name, default: []].append(id)
+                        }
+                    }
+                }
+            }
+        }
+        refresh(filters: activeFilters, search: activeSearch)
+    }
+    func retry() { started = false; start() }
+    func scheduleSearch(_ search: String, filters: ColorStoneFilterState) {
+        pendingSearch?.cancel()
+        activeSearch = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        activeFilters = filters
+        // Ignore in-flight results immediately, including during the debounce interval.
+        requestGeneration += 1
+        loading = true
+        error = nil
+        let work = DispatchWorkItem { [weak self] in
+            guard let self = self else { return }
+            self.refresh(filters: self.activeFilters, search: self.activeSearch)
+        }
+        pendingSearch = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
+    }
+    func refresh(filters: ColorStoneFilterState, search: String) {
+        pendingSearch?.cancel()
+        pendingSearch = nil
+        activeFilters = filters
+        activeSearch = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        requestGeneration += 1
+        loading = true; error = nil
+        let generation = requestGeneration
+        var payload = filterPayload(filters)
+        if !activeSearch.isEmpty { payload["search"] = activeSearch }
+        loadPage(skip: 0, collected: [], payload: payload, generation: generation)
+    }
+    private func filterPayload(_ filters: ColorStoneFilterState) -> [String: Any] {
+        // The full payload of the API: every filter key is always sent (empty = no filter), plus the date range.
+        var payload: [String: Any] = ["CUT": [], "Clarity": [], "Stonecolor": [], "Lbs": [], "Status": [], "Location": [], "Shape": [], "Treatment": [], "StoneName": [], "start_date": "", "end_date": ""]
+        let fields: [(ColorStoneFilterField, String, Bool)] = [(.shape,"Shape",true),(.cut,"CUT",true),(.clarity,"Clarity",true),(.color,"Stonecolor",true),(.location,"Location",true),(.lab,"Lbs",false),(.stone,"StoneName",false),(.treatment,"Treatment",false)]
+        for (field, key, usesIDs) in fields {
+            let selected = (filters.selections[field] ?? []).sorted()
+            let values = usesIDs ? selected.flatMap { optionIDs[field]?[$0] ?? [] } : selected
+            if !values.isEmpty { payload[key] = values }
+        }
+        let statuses = (filters.selections[.status] ?? []).compactMap { name -> Int? in
+            switch name { case "Stock": return 1; case "Reserved": return 2; case "Custom": return 3; case "Inactive": return 4; default: return nil }
+        }.sorted()
+        if !statuses.isEmpty { payload["Status"] = statuses }
+        func range(_ low: String, _ high: String, bounds: ClosedRange<Double>) -> [[String: Double]]? {
+            let minimum = Double(low.trimmingCharacters(in: .whitespaces))
+            let maximum = Double(high.trimmingCharacters(in: .whitespaces))
+            guard minimum != nil || maximum != nil else { return nil }
+            return [["min": minimum ?? bounds.lowerBound, "max": maximum ?? bounds.upperBound]]
+        }
+        if let value = range(filters.minPrice, filters.maxPrice, bounds: priceBounds) { payload["Price"] = value }
+        if let value = range(filters.minWeight, filters.maxWeight, bounds: caratBounds) { payload["Carat"] = value }
+        return payload
+    }
+    private func loadPage(skip: Int, collected: [MockColorStone], payload: [String: Any], generation: Int) {
+        var pagePayload = payload
+        pagePayload["limit"] = 100; pagePayload["skip"] = skip
+        Self.request("getList", pagePayload) { [weak self] result in
+            guard let self = self, self.requestGeneration == generation else { return }
+            switch result {
+            case .failure(let failure): self.loading = false; self.error = failure.localizedDescription
+            case .success(let object):
+                guard let rows = object["data"] as? [[String: Any]] else { self.loading = false; self.error = "Invalid list response"; return }
+                let parsed = rows.compactMap(Self.parse)
+                let combined = collected + parsed.filter { item in !collected.contains(where: { $0.id == item.id }) }
+                if rows.count == 100 && combined.count > collected.count && skip < 9900 { self.loadPage(skip: skip + rows.count, collected: combined, payload: payload, generation: generation) }
+                else { self.items = combined; self.loading = false }
+            }
+        }
+    }
+    static func request(_ endpoint: String, _ payload: [String: Any], completion: @escaping (Result<[String: Any], Error>) -> Void) {
+        guard let url = URL(string: BaseUrl + "Inventory/colorStone/" + endpoint), let body = try? JSONSerialization.data(withJSONObject: payload) else { return }
+        var request = URLRequest(url: url); request.httpMethod = "POST"; request.httpBody = body
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(UserDefaults.standard.string(forKey: "token") ?? "", forHTTPHeaderField: "Authorization")
+        request.setValue(UserDefaults.standard.string(forKey: "token_pos") ?? "", forHTTPHeaderField: "pos-authorization")
+        request.setValue(agent, forHTTPHeaderField: "agent"); request.setValue(mGetDeviceInfo(), forHTTPHeaderField: "platform")
+        URLSession.shared.dataTask(with: request) { data, response, error in
+            let result: Result<[String: Any], Error>
+            if let error = error { result = .failure(error) }
+            else if let response = response as? HTTPURLResponse, !(200..<300).contains(response.statusCode) { result = .failure(NSError(domain: "ColorStones", code: response.statusCode, userInfo: [NSLocalizedDescriptionKey: "Server error (\(response.statusCode))"])) }
+            else if let data = data, let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], (object["code"] as? Int) == 200 { result = .success(object) }
+            else { result = .failure(NSError(domain: "ColorStones", code: 0, userInfo: [NSLocalizedDescriptionKey: "The server could not load Color Stones."])) }
+            DispatchQueue.main.async { completion(result) }
+        }.resume()
+    }
+    static func parse(_ data: [String: Any]) -> MockColorStone? {
+        func str(_ key: String) -> String { guard let value = data[key], !(value is NSNull) else { return "" }; return "\(value)" }
+        guard let id = (data["_id"] ?? data["id"]) as? String, !id.isEmpty else { return nil }
+        let status: ColorStoneStatus
+        switch str("Status") { case "1": status = .stock; case "2": status = .reserved; case "3": status = .custom; default: status = .inactive }
+        let category = (data["Category"] as? [String: Any])?["value"] as? String ?? ""
+        let certs = data["Certificates"] as? [[String: Any]] ?? []
+        let labs = certs.compactMap { $0["GradedBy"] as? String }.filter { !$0.isEmpty }
+        let info = ColorStoneMockAttributes(category: category, shape: !str("Shape_name").isEmpty ? str("Shape_name") : (!str("ShapeGroup_name").isEmpty ? str("ShapeGroup_name") : str("Shape")), color: str("Colour"), clarity: str("Clarity"), cut: str("Cut"), lab: str("GradedBy"), origin: str("Origin"), treatment: str("Treatment"), location: str("Location"), weight: (data["Carat"] as? NSNumber)?.doubleValue ?? 0, quantity: (data["Pcs"] as? NSNumber)?.intValue ?? 0, aging: (data["Aging"] as? NSNumber)?.intValue ?? 0, extraLabs: Array(labs.filter { $0 != str("GradedBy") }))
+        var item = MockColorStone(id: id, stockID: str("StockID"), name: str("ProductName"), stone: str("StoneName"), size: str("Size"), price: str("Price"), status: status)
+        item.productID = str("ProductID"); item.liveAttributes = info; item.imageURLs = data["image"] as? [String] ?? []; item.description = str("Description"); item.certificates = certs.map { ("\($0["GradedBy"] ?? "")", "\($0["Certification"] ?? "")", "\($0["CertificationUrl"] ?? "")") }; item.channels = data["Channel"] as? [String] ?? []; item.isLive = true
+        return item
+    }
+}
+
 private struct ColorStonesMockScreen: View {
     @ObservedObject var store: ColorStonesMockStore
+    @StateObject private var api = ColorStoneLiveAPI()
     let kind: GemKind
     let isPOS: Bool
     let goBack: () -> Void
@@ -3565,24 +3719,36 @@ private struct ColorStonesMockScreen: View {
     @State private var pageSize = 20
     @State private var showReserveList = false
     @State private var showCustomerList = false
-    @State private var showCart = false
-    @State private var showCatalog = false
     @State private var showMore = false
     @State private var openReserveAfterMore = false
     @State private var showStatusInfo = false
     @State private var statusInfo = ""
     @State private var infoTitle = "Sample status"
+    @State private var labTip: String?
+    @State private var showInventoryCard = false
+    @State private var lastPageRows = 0
     private let accent = Color(red: 0.36, green: 0.77, blue: 0.74)
     private func status(for item: MockColorStone) -> ColorStoneStatus {
         store.status(for: item)
     }
     private var results: [MockColorStone] {
-        kind.items.filter { item in
-            (query.isEmpty || (item.name + " " + item.id + " " + item.stockID).localizedCaseInsensitiveContains(query)) && filters.matches(item, status: status(for: item), kind: kind)
+        if kind == .colorStones { return api.items }
+        return kind.items.filter { item in
+            (query.isEmpty || (item.name + " " + item.productID + " " + item.stone + " " + item.stockID).localizedCaseInsensitiveContains(query)) && filters.matches(item, status: status(for: item), kind: kind)
         }
     }
-    private var visible: [MockColorStone] { comparison ? kind.items.filter { selected.contains($0.id) } : results }
+    private var visible: [MockColorStone] { comparison ? (kind == .colorStones ? api.items : kind.items).filter { selected.contains($0.id) } : results }
     private var pageCount: Int { max(1, (visible.count + pageSize - 1) / pageSize) }
+    // Every row has the same height: a long product name is cut with "..." on one line (Figma).
+    private func rowHeight(_ item: MockColorStone) -> CGFloat { 56 }
+    /// Width of the Product ID / Stock ID column: wide enough for the longest ID on the page, so an ID is always on one line.
+    private var idWidth: CGFloat {
+        let font = UIFont.systemFont(ofSize: 12, weight: .medium)
+        let texts = pageItems.flatMap { [($0.productID.isEmpty ? $0.id : $0.productID), $0.stockID] }
+        let width = texts.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+        return max(66, ceil(width) + 4)
+    }
+    private var tableHeight: CGFloat { 90 + pageItems.reduce(CGFloat.zero) { $0 + rowHeight($1) } }
     private var pageItems: [MockColorStone] {
         let start = min(page * pageSize, visible.count)
         return Array(visible.dropFirst(start).prefix(pageSize))
@@ -3590,10 +3756,11 @@ private struct ColorStonesMockScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             ColorStoneHeader(title: kind.title, goBack: goBack)
+            GeometryReader { viewport in
             ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: true) {
                 VStack(spacing: 0) {
-                    Text("Sample data • API not connected").font(.caption).foregroundColor(.secondary).padding(.top, 8).id("gemTop")
+                    Group { if kind == .diamonds { Text("Sample data • API not connected") } else if api.loading { Text("Loading Color Stones…") } else if let error = api.error { Button("\(error) — Retry") { api.retry() } } }.font(.caption).foregroundColor(.secondary).padding(.top, 8).id("gemTop")
                     HStack {
                         Image(systemName: "magnifyingglass").foregroundColor(.gray)
                         TextField("Search here...", text: $query).autocapitalization(.none)
@@ -3613,43 +3780,59 @@ private struct ColorStonesMockScreen: View {
                         pinnedHeader
                         HStack { Text("Total").font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.8); Spacer(minLength: 0) }.padding(.horizontal, 6).frame(height: 38).background(Color.white)
                         ForEach(Array(pageItems.enumerated()), id: \.element.id) { index, item in
-                            pinnedRow(item).frame(height: 56).background(index.isMultiple(of: 2) ? Color.white : Color(white: 0.97))
+                            pinnedRow(item).frame(height: rowHeight(item)).background(index.isMultiple(of: 2) ? Color.white : Color(white: 0.97))
                         }
-                    }.frame(width: 46).background(Color.white)
+                    }.frame(width: 46, height: tableHeight, alignment: .top).background(Color.white)
                     ScrollView(.horizontal, showsIndicators: true) {
                         VStack(alignment: .leading, spacing: 0) {
                             scrollingHeader
                             scrollingTotals
                             ForEach(Array(pageItems.enumerated()), id: \.element.id) { index, item in
-                                scrollingRow(item).frame(height: 56).background(index.isMultiple(of: 2) ? Color.white : Color(white: 0.97))
+                                scrollingRow(item).frame(height: rowHeight(item)).background(index.isMultiple(of: 2) ? Color.white : Color(white: 0.97))
                             }
-                        }.frame(width: kind == .diamonds ? 1124 : 1090, alignment: .leading)
-                    }.frame(height: CGFloat(52 + 38 + pageItems.count * 56))
+                        }.frame(width: (kind == .diamonds ? 1124 : 1090) + (idWidth - 66), alignment: .leading)
+                    }.frame(height: tableHeight, alignment: .top)
                     }
+                    // Figma: the pager scrolls with the page and sits at the very bottom, also when the page has only a few rows.
+                    Spacer(minLength: 0)
                     pagingFooter
                     Color.clear.frame(height: 100).id("gemEnd")
-                }
+                }.frame(minHeight: viewport.size.height).transaction { $0.animation = nil }
             }.onChange(of: page) { _ in
-                // The pager stays where the finger is: the page changes and the view stays at the end of the list, the new last item right above the pager.
-                DispatchQueue.main.async { proxy.scrollTo("gemEnd", anchor: .bottom) }
+                // The pager stays where the finger is. A shorter page needs nothing (the list fits and the pager is at the bottom);
+                // a longer page is scrolled back to its end so the pager is under the finger again.
+                let rows = pageItems.count
+                defer { lastPageRows = rows }
+                guard rows > lastPageRows else { return }
+                DispatchQueue.main.async { var transaction = Transaction(); transaction.disablesAnimations = true; withTransaction(transaction) { proxy.scrollTo("gemEnd", anchor: .bottom) } }
             }
             }
-            if visible.isEmpty {
+            }
+            if visible.isEmpty && !(kind == .colorStones && api.loading) && !(kind == .colorStones && api.error != nil) {
                 Text(comparison ? kind.emptyComparison : "No items found.").font(.system(size: 12)).foregroundColor(.secondary).padding()
             }
-        }.onChange(of: query) { _ in page = 0 }.onChange(of: comparison) { _ in page = 0 }.onChange(of: results.count) { _ in page = min(page, pageCount - 1) }.onChange(of: selected) { _ in page = min(page, pageCount - 1) }.background(Color(white: 0.97)).overlay(bottomBar.ignoresSafeArea(.container, edges: .bottom), alignment: .bottom).navigationBarTitle(kind.title, displayMode: .inline)
+        }.onReceive(NotificationCenter.default.publisher(for: .gisGemOpenProduct)) { note in
+            // Voice: "2311098" / "CLS-11111112" opens that product (Product ID, record ID or Stock ID).
+            guard let request = note.object as? GISGemProductRequest, !request.handled else { return }
+            func compact(_ text: String) -> String { text.lowercased().filter { $0.isLetter || $0.isNumber } }
+            let wanted = compact(request.code)
+            let pool = kind == .colorStones ? api.items : kind.items
+            if !wanted.isEmpty, let item = pool.first(where: { [compact($0.productID.isEmpty ? $0.id : $0.productID), compact($0.stockID), compact($0.id)].contains(wanted) }) {
+                request.handled = true
+                openDetails(item)
+            }
+        }.onAppear { if kind == .colorStones { api.start() } }.onChange(of: query) { value in page = 0; if kind == .colorStones { api.scheduleSearch(value, filters: filters) } }.onChange(of: comparison) { _ in page = 0 }.onChange(of: results.count) { _ in page = min(page, pageCount - 1) }.onChange(of: selected) { _ in page = min(page, pageCount - 1) }.background(Color(white: 0.97)).overlay(bottomBar.ignoresSafeArea(.container, edges: .bottom), alignment: .bottom).navigationBarTitle(kind.title, displayMode: .inline)
         .alert(isPresented: $showStatusInfo) { Alert(title: Text(infoTitle), message: Text(statusInfo), dismissButton: .default(Text("OK"))) }
         .fullScreenCover(isPresented: $showReserveList) { ColorStoneMockReserveList(store: store) }
-        .sheet(isPresented: $showCart) { ColorStoneMockCart(store: store) }
-        .sheet(isPresented: $showCatalog) { ColorStoneMockCatalog(store: store) }
         .sheet(isPresented: $showMore, onDismiss: {
             if openReserveAfterMore { openReserveAfterMore = false; showReserveList = true }
         }) { ColorStoneMockMore(openReserve: { openReserveAfterMore = true; showMore = false }) }
         .sheet(isPresented: $showCustomerList) { ColorStoneMockCustomers(selected: store.customer) { customer in store.customer = customer; showCustomerList = false } }
         // Figma note: the filter takes the full page and covers the list.
         .fullScreenCover(isPresented: $showingFilters) {
-            ColorStoneMockFilters(initial: filters, kind: kind) { updated in
+            ColorStoneMockFilters(initial: filters, kind: kind, liveChoices: api.choices, liveCaratBounds: api.caratBounds, livePriceBounds: api.priceBounds) { updated in
                 filters = updated
+                if kind == .colorStones { api.refresh(filters: updated, search: query) }
                 page = 0
                 showingFilters = false
             }
@@ -3657,16 +3840,25 @@ private struct ColorStonesMockScreen: View {
     }
     /// Floating bar at the bottom in Liquid Glass (iOS 26+; a blurred material on older systems). The list scrolls underneath it.
     private var bottomBar: some View {
+        ZStack(alignment: .bottom) {
+            if showInventoryCard { Color.black.opacity(0.001).ignoresSafeArea().onTapGesture { showInventoryCard = false } }
+            VStack(spacing: 8) {
+                if showInventoryCard && !isPOS { GemInventoryCard { gemOpenInventory($0) } }
+                barRow
+            }
+        }
+    }
+    private var barRow: some View {
         HStack {
                 if isPOS {
-                    posNavigationButton("POS", symbol: "cart", active: false) { showCart = true }
-                    posNavigationButton("Catalog", symbol: "book", active: false) { showCatalog = true }
+                    posNavigationButton("POS", symbol: "cart", active: false) { openPOSTab(2) }
+                    posNavigationButton("Catalog", symbol: "book", active: false) { openPOSTab(0) }
                     posNavigationButton("Inventory", symbol: "shippingbox", active: true) { openPOSTab(1) }
                     posNavigationButton("More", symbol: "square.grid.2x2", active: false) { showMore = true }
                 } else {
-                    gemTabButton("GemTabReserveList", label: "Reserve List") { showReserveList = true }
-                    gemTabButton("GemTabInventory", label: "Items") { comparison = false; page = 0 }
-                    gemTabButton("GemTabCustomer", label: "Customer") { showCustomerList = true }
+                    gemTabButton("GemTabReserveList", label: "Reserve List") { showInventoryCard = false; showReserveList = true }
+                    gemTabButton("GemTabInventory", label: "Inventory", active: showInventoryCard) { showInventoryCard.toggle() }
+                    gemTabButton("GemTabCustomer", label: "Customer") { showInventoryCard = false; showCustomerList = true }
                 }
             }.font(.caption).foregroundColor(.gray).padding(.vertical, 6).padding(.horizontal, 8).gemGlassBar().padding(.horizontal, 16).padding(.bottom, 24)
     }
@@ -3693,7 +3885,7 @@ private struct ColorStonesMockScreen: View {
     private var diamondHeader: some View {
         HStack(alignment: .top, spacing: 8) {
             Color.clear.frame(width: 10, height: 1)
-            headerColumn("Product ID\nStock ID", width: 66); headerColumn("Shape", width: 54)
+            headerColumn("Product ID\nStock ID", width: idWidth); headerColumn("Shape", width: 54)
             headerColumn("Weight\nDimension", width: 104); headerColumn("Color · Clarity · Cut\nCategory", width: 150)
             headerColumn("Polish", width: 75); headerColumn("Symmetry", width: 75)
             headerColumn("Lab", width: 75); headerColumn("Aging\nDay", width: 50)
@@ -3704,7 +3896,7 @@ private struct ColorStonesMockScreen: View {
     private var colorStoneHeader: some View {
         HStack(alignment: .top, spacing: 8) {
             Color.clear.frame(width: 10, height: 1)
-            headerColumn("Product ID\nStock ID", width: 66)
+            headerColumn("Product ID\nStock ID", width: idWidth)
             headerColumn("Product name\nSize", width: 158)
             headerColumn("Stone\nColor", width: 90); headerColumn("Shape", width: 54)
             headerColumn("Clarity", width: 90); headerColumn("Cut", width: 70)
@@ -3714,10 +3906,11 @@ private struct ColorStonesMockScreen: View {
         }.padding(.horizontal, 8).padding(.top, 14).frame(height: 52, alignment: .top).background(Color(white: 0.97))
     }
     private var totalQuantityLabel: String {
-        let quantities = visible.compactMap { colorStoneMockAttributes[$0.id]?.quantity }
+        let quantities = visible.compactMap { $0.attributes?.quantity }
         return quantities.count == visible.count ? "\(quantities.reduce(0, +))" : "-"
     }
     private var totalPriceLabel: String {
+        if kind == .colorStones { return "-" } // Different locations may use different currencies.
         let prices = visible.compactMap { item -> Double? in
             let digits = item.price.filter { "0123456789.".contains($0) }
             return digits.isEmpty ? nil : Double(digits)
@@ -3728,7 +3921,7 @@ private struct ColorStonesMockScreen: View {
         let isDiamond = kind == .diamonds
         return HStack(spacing: 8) {
             Color.clear.frame(width: 10, height: 1)
-            Text("\(visible.count)").font(.system(size: 11)).frame(width: isDiamond ? 66 : 66 + 8 + 158, alignment: .leading)
+            Text("\(visible.count)").font(.system(size: 11)).frame(width: isDiamond ? idWidth : idWidth + 8 + 158, alignment: .leading)
             ForEach(Array((isDiamond ? [54, 104, 150, 75, 75, 75, 50, 90, 110] : [90, 54, 90, 70, 75, 75, 55, 90]).enumerated()), id: \.offset) { _, width in
                 Color.clear.frame(width: CGFloat(width), height: 1)
             }
@@ -3755,15 +3948,15 @@ private struct ColorStonesMockScreen: View {
         return AnyView(colorStoneRow(item))
     }
     private func diamondRow(_ item: MockColorStone) -> some View {
-        let info = colorStoneMockAttributes[item.id]
+        let info = item.attributes
         return HStack(spacing: 8) {
-            Button(action: { infoTitle = "Sample status"; statusInfo = status(for: item).rawValue; showStatusInfo = true }) {
+            Button(action: { infoTitle = item.isLive ? "Status" : "Sample status"; statusInfo = status(for: item).rawValue; showStatusInfo = true }) {
                 Circle().fill(status(for: item).color).frame(width: 9, height: 9).frame(width: 16, height: 32).contentShape(Rectangle())
             }.buttonStyle(BorderlessButtonStyle()).frame(width: 10).accessibilityLabel("Status: \(status(for: item).rawValue)")
             VStack(alignment: .leading, spacing: 3) {
-                Button(action: { openDetails(item) }) { Text(displayValue(item.id)).foregroundColor(accent).font(.system(size: 12)) }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("Open product \(item.id)")
+                Button(action: { openDetails(item) }) { Text(displayValue(item.isLive ? item.productID : item.id)).foregroundColor(accent).font(.system(size: 12)) }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("Open product \(item.id)")
                 Text(displayValue(item.stockID)).foregroundColor(Color(white: 0.4)).font(.system(size: 11))
-            }.frame(width: 66, alignment: .leading)
+            }.frame(width: idWidth, alignment: .leading)
             ColorStoneShapeIcon(shape: info?.shape).frame(width: 54)
             VStack(alignment: .leading, spacing: 3) {
                 if let info = info {
@@ -3777,7 +3970,7 @@ private struct ColorStonesMockScreen: View {
                 Text(displayValue(info?.category)).font(.system(size: 9)).foregroundColor(Color(white: 0.4)).lineLimit(1)
             }.frame(width: 150, alignment: .leading)
             column(info?.polish, width: 75); column(info?.symmetry, width: 75)
-            diamondLab(info).frame(width: 75, alignment: .leading)
+            diamondLab(info, id: item.id).frame(width: 75, alignment: .leading)
             column(info.map { "\($0.aging)" }, width: 50)
             column(info?.origin, width: 90)
             VStack(alignment: .leading, spacing: 3) {
@@ -3786,38 +3979,50 @@ private struct ColorStonesMockScreen: View {
             }.frame(width: 110, alignment: .leading)
             column(info.map { "\($0.quantity)" }, width: 40, trailing: true)
             VStack(alignment: .trailing, spacing: 3) {
-                Text(gemPriceLabel(item.price)).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15))
+                Text(item.isLive ? displayValue(item.price) : gemPriceLabel(item.price)).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15))
                 if let info = info { Text(String(format: "$%.0f / cts", mockPrice(item.price) / max(info.weight, 0.01))).font(.system(size: 10)).foregroundColor(Color(white: 0.4)).lineLimit(1) }
             }.frame(width: 80, alignment: .trailing)
         }.padding(.horizontal, 8)
     }
-    @ViewBuilder private func diamondLab(_ info: ColorStoneMockAttributes?) -> some View {
+    /// "GIA +2": the number opens a small bubble above it with every lab ("GIA, GRS, IGI"), like the Figma field/cer mobile.
+    @ViewBuilder private func diamondLab(_ info: ColorStoneMockAttributes?, id: String) -> some View {
         if let info = info, !info.lab.isEmpty {
-            HStack(spacing: 3) {
+            HStack(spacing: 5) {
                 Text(info.lab).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.2))
                 if !info.extraLabs.isEmpty {
-                    Button(action: { infoTitle = "Labs"; statusInfo = ([info.lab] + info.extraLabs).joined(separator: ", "); showStatusInfo = true }) {
-                        Text("+\(info.extraLabs.count)").underline().font(.system(size: 10)).foregroundColor(Color(white: 0.45))
+                    Button(action: {
+                        labTip = labTip == id ? nil : id
+                        if labTip == id { DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if labTip == id { labTip = nil } } }
+                    }) {
+                        Text("+\(info.extraLabs.count)").underline().font(.system(size: 12)).foregroundColor(Color(white: 0.45))
                     }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("More labs")
+                }
+            }.overlay(alignment: .top) {
+                if labTip == id {
+                    VStack(spacing: 0) {
+                        Text(([info.lab] + info.extraLabs).joined(separator: ", ")).font(.system(size: 13)).foregroundColor(Color(white: 0.4)).lineLimit(1).fixedSize()
+                            .padding(.horizontal, 14).padding(.vertical, 10).background(Color.white).cornerRadius(8)
+                        Triangle().fill(Color.white).frame(width: 14, height: 7).rotationEffect(.degrees(180))
+                    }.shadow(color: Color.black.opacity(0.18), radius: 5, y: 2).offset(x: 20, y: -52).zIndex(10)
                 }
             }
         } else { Text("-").font(.system(size: 11)).foregroundColor(Color(white: 0.3)) }
     }
     private func colorStoneRow(_ item: MockColorStone) -> some View {
-        let info = colorStoneMockAttributes[item.id]
+        let info = item.attributes
         return HStack(spacing: 8) {
-            Button(action: { infoTitle = "Sample status"; statusInfo = status(for: item).rawValue; showStatusInfo = true }) {
+            Button(action: { infoTitle = item.isLive ? "Status" : "Sample status"; statusInfo = status(for: item).rawValue; showStatusInfo = true }) {
                 Circle().fill(status(for: item).color).frame(width: 9, height: 9).frame(width: 16, height: 32).contentShape(Rectangle())
             }.buttonStyle(BorderlessButtonStyle()).frame(width: 10).accessibilityLabel("Status: \(status(for: item).rawValue)")
             VStack(alignment: .leading, spacing: 3) {
-                Button(action: { openDetails(item) }) { Text(displayValue(item.id)).foregroundColor(accent).font(.system(size: 12)) }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("Open product \(item.id)")
+                Button(action: { openDetails(item) }) { Text(displayValue(item.isLive ? item.productID : item.id)).foregroundColor(accent).font(.system(size: 12)) }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("Open product \(item.id)")
                 Text(displayValue(item.stockID)).foregroundColor(Color(white: 0.4)).font(.system(size: 11))
-            }.frame(width: 66, alignment: .leading)
+            }.frame(width: idWidth, alignment: .leading)
             Button(action: { openDetails(item) }) {
                 HStack(spacing: 7) {
                     ColorStoneThumbnail(item: item).frame(width: 30, height: 30).cornerRadius(4)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(displayValue(item.name)).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                        Text(displayValue(item.name)).font(.system(size: 12, weight: .semibold)).lineLimit(1).truncationMode(.tail).frame(width: 121, alignment: .leading)
                         Text(displayValue(item.size)).font(.system(size: 10)).foregroundColor(Color(white: 0.4)).lineLimit(1)
                     }
                 }.foregroundColor(Color(white: 0.2))
@@ -3836,12 +4041,12 @@ private struct ColorStonesMockScreen: View {
                     }
                 } else { Text("-").font(.system(size: 12)) }
             }.frame(width: 75, alignment: .leading)
-            diamondLab(info).frame(width: 75, alignment: .leading)
+            diamondLab(info, id: item.id).frame(width: 75, alignment: .leading)
             column(info.map { "\($0.aging)" }, width: 55)
             column(info?.origin, width: 90); column(info.map { "\($0.quantity)" }, width: 40, trailing: true)
             VStack(alignment: .trailing, spacing: 3) {
-                Text(gemPriceLabel(item.price)).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15))
-                if let info = info {
+                Text(item.isLive ? displayValue(item.price) : gemPriceLabel(item.price)).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15))
+                if let info = info, !item.isLive {
                     let isPearl = info.category == "Pearl"
                     let unitPrice = mockPrice(item.price) / Double(isPearl ? max(info.quantity, 1) : 1) / (isPearl ? 1 : max(info.weight, 0.01))
                     Text("$" + String(format: unitPrice.truncatingRemainder(dividingBy: 1) == 0 ? "%.0f" : "%.1f", unitPrice) + (isPearl ? " / pcs" : " / cts")).font(.system(size: 10)).foregroundColor(Color(white: 0.4)).lineLimit(1)
@@ -3850,15 +4055,22 @@ private struct ColorStonesMockScreen: View {
         }.padding(.horizontal, 8)
     }
     /// Icon-only tab bar button (Figma: no text under the icons).
-    private func gemTabButton(_ asset: String, label: String, action: @escaping () -> Void) -> some View {
+    private func gemTabButton(_ asset: String, label: String, active: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(asset).resizable().scaledToFit().frame(width: 22, height: 22).frame(maxWidth: .infinity, minHeight: 44)
+            Image(asset).renderingMode(active ? .template : .original).resizable().scaledToFit().frame(width: 22, height: 22)
+                .foregroundColor(Color(red: 0.36, green: 0.78, blue: 0.76))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(Capsule().fill(active ? Color(white: 0.5).opacity(0.12) : Color.clear))
         }.accessibilityLabel(label)
     }
+    /// The POS bar of the Figma design inside the Color Stones page: icons only, the current tab teal on a faint pill.
     private func posNavigationButton(_ title: String, symbol: String, active: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 4) { Image(systemName: symbol).font(.system(size: 17)); Text(title).font(.system(size: 9)).lineLimit(1) }
-                .foregroundColor(active ? accent : .gray).frame(maxWidth: .infinity)
+        let asset = ["POS": "PosTabPOS", "Catalog": "PosTabCatalog", "Inventory": "PosTabInventory", "More": "PosTabMore"][title] ?? "PosTabMore"
+        return Button(action: action) {
+            Image(asset).renderingMode(.template).resizable().scaledToFit().frame(width: 22, height: 22)
+                .foregroundColor(active ? Color(red: 0.36, green: 0.78, blue: 0.76) : Color(white: 0.62))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(Capsule().fill(active ? Color(red: 0.36, green: 0.78, blue: 0.76).opacity(0.12) : Color.clear))
         }.accessibilityLabel(title)
     }
     // MARK: paging footer (Figma "Rows per page")
@@ -3893,14 +4105,16 @@ private struct ColorStonesMockScreen: View {
                 pageButton(symbol: "chevron.left.2", label: "First page", target: 0)
                 Spacer(minLength: 4)
                 pageButton(symbol: "chevron.left", label: "Previous page", target: page - 1)
-                ForEach(Array(pagerNumbers.enumerated()), id: \.offset) { _, number in
+                ForEach(Array(pagerNumbers.enumerated()).map { PagerSlot(id: $0.element.map { "n\($0)" } ?? "dots\($0.offset)", number: $0.element) }) { slot in
+                    let number = slot.number
                     Spacer(minLength: 4)
                     if let number = number {
                         Button(action: { page = number }) {
                             Text("\(number + 1)").font(.system(size: 13, weight: .light)).foregroundColor(number == page ? .white : footerInk)
-                                .frame(width: 32, height: 32).background(number == page ? Color(white: 0.17) : Color.white).cornerRadius(5)
-                                .overlay(RoundedRectangle(cornerRadius: 5).stroke(number == page ? Color.clear : footerLine))
-                        }.buttonStyle(PlainButtonStyle()).accessibilityLabel("Page \(number + 1)")
+                                .frame(width: 32, height: 32)
+                                .background(ZStack { RoundedRectangle(cornerRadius: 5).fill(Color.white); RoundedRectangle(cornerRadius: 5).fill(Color(white: 0.17)).opacity(number == page ? 1 : 0) })
+                                .overlay(RoundedRectangle(cornerRadius: 5).stroke(footerLine).opacity(number == page ? 0 : 1))
+                        }.buttonStyle(PlainButtonStyle()).fixedSize().accessibilityLabel("Page \(number + 1)")
                     } else {
                         Text("···").font(.system(size: 13, weight: .bold)).foregroundColor(footerInk)
                             .frame(width: 32, height: 32).background(Color.white).cornerRadius(5).overlay(RoundedRectangle(cornerRadius: 5).stroke(footerLine))
@@ -3911,6 +4125,8 @@ private struct ColorStonesMockScreen: View {
                 Spacer(minLength: 4)
                 pageButton(symbol: "chevron.right.2", label: "Last page", target: pageCount - 1)
             }.padding(.horizontal, 16).padding(.top, 19).padding(.bottom, 8)
+                .drawingGroup()          // one flat layer: the current-page box can not animate in from another place
+                .transaction { $0.animation = nil }
         }.background(Color(white: 0.98))
     }
     private func pageButton(symbol: String, label: String, target: Int) -> some View {
@@ -3932,6 +4148,48 @@ private extension View {
         } else {
             self.background(.ultraThinMaterial).cornerRadius(28)
         }
+    }
+}
+/// Middle button of the Gemstone bar (Figma "Reserve Menubar"): a card above the bar with the three inventories.
+private struct GemInventoryCard: View {
+    let select: (String) -> Void
+    private let tiles = [("greencrown", "Jewelry"), ("GemstonesDiamond", "Diamonds"), ("GemstonesColor", "Color Stones")]
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Inventory").font(.system(size: 15, weight: .semibold)).foregroundColor(Color(white: 0.15))
+            HStack(spacing: 0) {
+                ForEach(tiles, id: \.1) { tile in
+                    Button(action: { select(tile.1) }) {
+                        VStack(spacing: 6) {
+                            Image(tile.0).renderingMode(tile.1 == "Jewelry" ? .template : .original).resizable().scaledToFit().foregroundColor(Color(white: 0.4)).padding(12).frame(width: 56, height: 56).background(Color(white: 0.965)).cornerRadius(14)
+                            Text(tile.1).font(.system(size: 12)).foregroundColor(Color(white: 0.45))
+                        }.frame(maxWidth: .infinity)
+                    }.buttonStyle(PlainButtonStyle()).accessibilityLabel(tile.1)
+                }
+            }
+        }.padding(20).frame(maxWidth: .infinity, alignment: .leading).background(Color.white).cornerRadius(28)
+            .shadow(color: Color.black.opacity(0.14), radius: 14, y: 4).padding(.horizontal, 16)
+    }
+}
+/// Opens Jewelry / Diamonds / Color Stones from the Home page (the Gemstone screens are pushed on top of it).
+private func gemOpenInventory(_ target: String) {
+    let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+    guard let nav = (windows.first { $0.isKeyWindow } ?? windows.first)?.rootViewController as? UINavigationController,
+          let home = nav.viewControllers.first(where: { $0 is HomePage }) as? HomePage else { return }
+    nav.presentedViewController?.dismiss(animated: false)
+    nav.popToViewController(home, animated: false)
+    switch target {
+    case "Diamonds": openDiamondsPreview(from: home, isPOS: false)
+    case "Color Stones": openColorStonesPreview(from: home, isPOS: false)
+    default: home.openFromSiri(buttonName: "Inventory")
+    }
+}
+private struct PagerSlot: Identifiable { let id: String; let number: Int? }
+private struct Triangle: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.midX, y: rect.minY)); path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY)); path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY)); path.closeSubpath()
+        return path
     }
 }
 private func gemShapeAsset(_ shape: String?) -> String? {
@@ -4011,20 +4269,25 @@ private struct ColorStoneMockFilters: View {
     @State private var validationMessage = ""
     @State private var showError = false
     let kind: GemKind
+    let liveChoices: [ColorStoneFilterField: [String]]
     let apply: (ColorStoneFilterState) -> Void
     private let accent = Color(red: 0.31, green: 0.80, blue: 0.75)
-    private let caratBounds = 0.10...20.0
-    private let priceBounds = 0.0...50000.0
+    private let caratBounds: ClosedRange<Double>
+    private let priceBounds: ClosedRange<Double>
 
-    init(initial: ColorStoneFilterState, kind: GemKind, apply: @escaping (ColorStoneFilterState) -> Void) {
+    init(initial: ColorStoneFilterState, kind: GemKind, liveChoices: [ColorStoneFilterField: [String]] = [:], liveCaratBounds: ClosedRange<Double> = 0.10...20.0, livePriceBounds: ClosedRange<Double> = 0...50000, apply: @escaping (ColorStoneFilterState) -> Void) {
         self.kind = kind
+        self.liveChoices = liveChoices
+        self.caratBounds = kind == .colorStones ? liveCaratBounds : 0.10...20.0
+        self.priceBounds = kind == .colorStones ? livePriceBounds : 0...50000
         _draft = State(initialValue: initial)
         self.apply = apply
     }
+    private func choices(_ field: ColorStoneFilterField) -> [String] { kind == .colorStones ? (liveChoices[field] ?? (field == .status ? ColorStoneStatus.allCases.map { $0.rawValue } : [])) : field.choices(kind) }
     /// Field order of the Figma filter dialog: Shape, Carat, Price, then the chip groups.
     private var chipFields: [ColorStoneFilterField] {
         kind == .diamonds ? [.category, .location, .status, .color, .cut, .clarity, .lab, .origin, .fluorescence, .polish, .symmetry]
-            : [.location, .status, .stone, .color, .cut, .clarity, .origin, .lab]
+            : [.location, .status, .stone, .color, .cut, .clarity, .lab, .treatment].filter { $0 == .status || !choices($0).isEmpty }   // the Color Stones API has no Origin filter; empty groups are hidden
     }
     var body: some View {
         VStack(spacing: 0) {
@@ -4040,7 +4303,7 @@ private struct ColorStoneMockFilters: View {
                     shapeSection
                     VStack(alignment: .leading, spacing: 14) {
                         rangeBlock("Carat", unit: "Ct", bounds: caratBounds, minimum: $draft.minWeight, maximum: $draft.maxWeight, decimals: 2)
-                        rangeBlock("Price", unit: "$", bounds: priceBounds, minimum: $draft.minPrice, maximum: $draft.maxPrice, decimals: 0)
+                        rangeBlock("Price", unit: kind == .colorStones ? (UserDefaults.standard.string(forKey: "currencySymbol") ?? "$") : "$", bounds: priceBounds, minimum: $draft.minPrice, maximum: $draft.maxPrice, decimals: 0)
                     }.padding(.top, -8)
                     ForEach(chipFields.filter { !($0 == .category && kind == .diamonds) }) { field in chipSection(field) }
                 }.padding(.horizontal, 24).padding(.bottom, 20)
@@ -4061,7 +4324,7 @@ private struct ColorStoneMockFilters: View {
             Text(title).font(.system(size: 13, weight: .medium)).foregroundColor(Color(white: 0.3))
             Spacer()
             if let field = field {
-                Button("select all") { draft.selections[field] = Set(field.choices(kind)) }.font(.system(size: 13)).foregroundColor(accent)
+                Button("select all") { draft.selections[field] = Set(choices(field)) }.font(.system(size: 13)).foregroundColor(accent)
             }
             Button(action: { if collapsed.contains(title) { collapsed.remove(title) } else { collapsed.insert(title) } }) {
                 Image(systemName: collapsed.contains(title) ? "chevron.down" : "chevron.up").font(.system(size: 11)).foregroundColor(Color(white: 0.4)).padding(.leading, 6)
@@ -4071,7 +4334,7 @@ private struct ColorStoneMockFilters: View {
     private var shapeSection: some View {
         let field = ColorStoneFilterField.shape
         let order = ["Round", "Oval", "Pear", "Emerald", "Heart"]
-        let choices = field.choices(kind).filter { gemShapeAsset($0) != nil }.sorted { (order.firstIndex(of: $0) ?? 9) < (order.firstIndex(of: $1) ?? 9) }
+        let choices = choices(field).sorted { (order.firstIndex(of: $0) ?? 9) < (order.firstIndex(of: $1) ?? 9) }
         return VStack(alignment: .leading, spacing: 11) {
             header("Shape", field: field)
             if !collapsed.contains("Shape") {
@@ -4097,7 +4360,7 @@ private struct ColorStoneMockFilters: View {
             header(field.rawValue, field: field)
             if !collapsed.contains(field.rawValue) {
                 VStack(alignment: .leading, spacing: 6) {
-                    ForEach(Array(chipRows(field.choices(kind), field: field).enumerated()), id: \.offset) { _, row in
+                    ForEach(Array(chipRows(choices(field), field: field).enumerated()), id: \.offset) { _, row in
                         HStack(spacing: 6) {
                             ForEach(row, id: \.self) { value in
                                 let isOn = draft.selections[field]?.contains(value) == true
@@ -4162,7 +4425,9 @@ private struct ColorStoneThumbnail: View {
     let item: MockColorStone
     var body: some View {
         Group {
-            if item.id.hasPrefix("catalog-") {
+            if item.isLive, let url = item.imageURLs.first.flatMap(URL.init(string:)) {
+                AsyncImage(url: url) { image in image.resizable().scaledToFill() } placeholder: { Color.gray.opacity(0.12) }
+            } else if item.id.hasPrefix("catalog-") {
                 Image("ReserveSampleJewelry").resizable().scaledToFit().background(Color.white)
             } else if let thumbnail = UIImage(named: "ColorStoneThumb" + item.id) {
                 Image(uiImage: thumbnail).resizable().scaledToFill()
@@ -4193,9 +4458,10 @@ private struct ColorStoneMockCertificate: Identifiable {
 private struct ColorStoneMockDetail: View {
     @ObservedObject var store: ColorStonesMockStore
     let kind: GemKind
-    let item: MockColorStone
+    @State var item: MockColorStone
     let isPOS: Bool
     let goBack: () -> Void
+    @State private var detailError: String?
     @State private var showReserve = false
     @State private var showCart = false
     @State private var selectedMedia = 0
@@ -4208,43 +4474,44 @@ private struct ColorStoneMockDetail: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     Group {
-                        if item.id == "2211098" && selectedMedia == 0 { Image("ColorStoneSample").resizable().scaledToFill() }
+                        if item.isLive, item.imageURLs.indices.contains(selectedMedia), let url = URL(string: item.imageURLs[selectedMedia]) { AsyncImage(url: url) { image in image.resizable().scaledToFit() } placeholder: { Color.gray.opacity(0.12) } }
+                        else if item.id == "2211098" && selectedMedia == 0 { Image("ColorStoneSample").resizable().scaledToFill() }
                         else if item.id == "2211098" { Image("ColorStoneGallery\(selectedMedia)").resizable().scaledToFit() }
                         else { ColorStoneThumbnail(item: item) }
                     }.frame(maxWidth: .infinity).frame(height: 250).clipped()
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            ForEach(0..<(item.id == "2211098" ? 4 : 1), id: \.self) { index in
+                            ForEach(0..<(item.isLive ? item.imageURLs.count : (item.id == "2211098" ? 4 : 1)), id: \.self) { index in
                                 Button(action: { selectedMedia = index }) {
-                                    Group { if item.id == "2211098" { Image("ColorStoneGallery\(index)").resizable().scaledToFill() } else { ColorStoneThumbnail(item: item) } }
+                                    Group { if item.isLive, let url = URL(string: item.imageURLs[index]) { AsyncImage(url: url) { image in image.resizable().scaledToFill() } placeholder: { Color.gray.opacity(0.12) } } else if item.id == "2211098" { Image("ColorStoneGallery\(index)").resizable().scaledToFill() } else { ColorStoneThumbnail(item: item) } }
                                         .frame(width: 58, height: 58).clipped().overlay(Rectangle().stroke(selectedMedia == index ? accent : Color.clear))
                                 }.buttonStyle(PlainButtonStyle())
                             }
                         }
                     }
                     Text(item.name).font(.headline)
-                    field("Product ID", item.id)
+                    field("Product ID", item.isLive ? item.productID : item.id)
                     HStack {
                         Text("Stock ID").foregroundColor(.secondary).frame(width: 110, alignment: .leading)
                         Text(item.stockID)
                         Circle().fill(store.status(for: item).color).frame(width: 9, height: 9).accessibilityLabel(store.status(for: item).rawValue)
                         Spacer()
                     }.font(.subheadline)
-                    field("Price", item.price)
-                    if let attributes = colorStoneMockAttributes[item.id] {
+                    field("Price", item.price.isEmpty ? "-" : item.price)
+                    if let attributes = item.attributes {
                         field("Quantity", "\(attributes.quantity) pcs")
                         optionalField("Location", attributes.location)
                     }
-                    field("Channel", "POS, eCommerce")
+                    if item.isLive { optionalField("Channel", item.channels.joined(separator: ", ")) } else { field("Channel", "POS, eCommerce") }
                     if kind == .diamonds, let aging = colorStoneMockAttributes[item.id]?.aging { field("Aging", "\(aging) days") }
                     field("Status", store.status(for: item).rawValue)
                     Text(kind == .diamonds ? "Diamond Details" : "Stone Details").font(.headline).padding(.top, 8)
-                    if let attributes = colorStoneMockAttributes[item.id] {
+                    if let attributes = item.attributes {
                         optionalField("Category", attributes.category)
                         field("Stone", item.stone)
                         optionalField("Shape", attributes.shape)
                         field("Weight", "\(attributes.weight) \(attributes.weightUnit)")
-                        field("Size", item.size)
+                        if item.isLive { optionalField("Size", item.size) } else { field("Size", item.size) }
                         optionalField("Colour", attributes.color)
                         optionalField("Clarity", attributes.clarity)
                         optionalField("Cut", attributes.cut)
@@ -4263,27 +4530,45 @@ private struct ColorStoneMockDetail: View {
                                 }
                                 Spacer()
                             }.font(.subheadline)
+                        } else if item.isLive && !item.certificates.isEmpty {
+                            ForEach(Array(item.certificates.enumerated()), id: \.offset) { _, cert in
+                                if let url = URL(string: cert.2), ["https", "http"].contains(url.scheme?.lowercased() ?? "") { Link(cert.0 + " " + cert.1, destination: url) }
+                                else { optionalField("Lab", [cert.0, cert.1].filter { !$0.isEmpty }.joined(separator: " ")) }
+                            }
                         } else { optionalField("Lab", attributes.lab) }
                         field("Aging", "\(attributes.aging) days")
                     } else {
                         field("Stone", item.stone); field("Size", item.size)
                     }
+                    if item.isLive && !item.description.isEmpty { Text("Description").font(.headline); Text(item.description).font(.subheadline) }
                     if item.id == "2211098" {
                         Text("Description").font(.headline).padding(.top, 8)
                         Text("A sample blue sapphire for preview purposes.").font(.subheadline).foregroundColor(.secondary)
                     }
-                    Text("Sample data • details will be supplied by the API.").font(.caption).foregroundColor(.secondary)
+                    if !item.isLive { Text("Sample data • details will be supplied by the API.").font(.caption).foregroundColor(.secondary) }
+                    if let error = detailError { Text(error).font(.caption).foregroundColor(.red) }
                 }.padding()
             }
             VStack { HStack { Spacer(); Text(item.price).bold() }; HStack {
-                Button(action: { if store.status(for: item) == .stock { showReserve = true } else { showUnavailable = true } }) { Text("Reserve").bold().foregroundColor(.white).frame(maxWidth: .infinity).padding(12).background(accent).cornerRadius(6) }
-                if isPOS { Button(action: { if store.status(for: item) == .stock { store.addToCart(item); showCart = true } else { showUnavailable = true } }) { Text("Add to cart").bold().frame(maxWidth: .infinity).padding(12).overlay(RoundedRectangle(cornerRadius: 6).stroke(accent)).foregroundColor(accent) } }
+                Button(action: { if item.isLive { showUnavailable = true } else if store.status(for: item) == .stock { showReserve = true } else { showUnavailable = true } }) { Text("Reserve").bold().foregroundColor(.white).frame(maxWidth: .infinity).padding(12).background(accent).cornerRadius(6) }
+                if isPOS { Button(action: { if item.isLive { showUnavailable = true } else if store.status(for: item) == .stock { store.addToCart(item); showCart = true } else { showUnavailable = true } }) { Text("Add to cart").bold().frame(maxWidth: .infinity).padding(12).overlay(RoundedRectangle(cornerRadius: 6).stroke(accent)).foregroundColor(accent) } }
             } }.padding().background(Color.white)
         }.navigationBarTitle(kind.title, displayMode: .inline)
+        .onAppear {
+            guard item.isLive else { return }
+            ColorStoneLiveAPI.request("getDetails", ["id": item.id]) { result in
+                switch result {
+                case .success(let response):
+                    if let data = response["data"] as? [String: Any], let loaded = ColorStoneLiveAPI.parse(data) { item = loaded }
+                    else { detailError = "Unable to read Color Stone details." }
+                case .failure(let error): detailError = error.localizedDescription
+                }
+            }
+        }
         .sheet(isPresented: $showReserve) { ColorStoneMockReserve(store: store, item: item, isPOS: isPOS) }
         .sheet(isPresented: $showCart) { ColorStoneMockCart(store: store) }
         .sheet(item: $certificate) { value in ColorStoneMockCertificateView(certificate: value) }
-        .alert(isPresented: $showUnavailable) { Alert(title: Text("Sample item unavailable"), message: Text("Only sample items with Stock status can be reserved or added to the preview cart."), dismissButton: .default(Text("OK"))) }
+        .alert(isPresented: $showUnavailable) { Alert(title: Text(item.isLive ? "Reservation unavailable" : "Sample item unavailable"), message: Text(item.isLive ? "Reservation and cart APIs are not available yet." : "Only sample items with Stock status can be reserved or added to the preview cart."), dismissButton: .default(Text("OK"))) }
     }
     private func certificateButton(issuer: String, number: String) -> some View {
         Button(action: { certificate = ColorStoneMockCertificate(issuer: issuer, number: number) }) {
@@ -4751,6 +5036,7 @@ private struct ColorStoneMockCheckout: View {
 
 private struct ColorStoneMockReserveList: View {
     @ObservedObject var store: ColorStonesMockStore
+    @State private var showInventoryCard = false
     @Environment(\.presentationMode) private var presentation
     @State private var query = ""
     @State private var selectedItem: MockColorStone?
@@ -4816,6 +5102,15 @@ private struct ColorStoneMockReserveList: View {
     }
     /// Glass bar of the Reserve List: the first icon is the active one.
     private var reserveBottom: some View {
+        ZStack(alignment: .bottom) {
+            if showInventoryCard { Color.black.opacity(0.001).ignoresSafeArea().onTapGesture { showInventoryCard = false } }
+            VStack(spacing: 8) {
+                if showInventoryCard { GemInventoryCard { gemOpenInventory($0) } }
+                reserveBarRow
+            }
+        }
+    }
+    private var reserveBarRow: some View {
         VStack(spacing: 10) {
             if !selectedIDs.isEmpty {
                 Button("Remove selected (\(selectedIDs.count))") { confirmRemove = true }.font(.system(size: 14)).foregroundColor(.white).frame(maxWidth: .infinity).frame(height: 38).background(teal).cornerRadius(6).padding(.horizontal, 16)
@@ -4823,7 +5118,11 @@ private struct ColorStoneMockReserveList: View {
             HStack(spacing: 0) {
                 Image("GemTabReserveList").renderingMode(.template).resizable().scaledToFit().frame(width: 22, height: 22).foregroundColor(teal)
                     .frame(maxWidth: .infinity, minHeight: 44)
-                Button(action: { presentation.wrappedValue.dismiss() }) { Image("GemTabInventory").resizable().scaledToFit().frame(width: 22, height: 22).frame(maxWidth: .infinity, minHeight: 44) }.accessibilityLabel("Items")
+                Button(action: { showInventoryCard.toggle() }) {
+                    Image("GemTabInventory").renderingMode(showInventoryCard ? .template : .original).resizable().scaledToFit().frame(width: 22, height: 22)
+                        .foregroundColor(teal).frame(maxWidth: .infinity, minHeight: 44)
+                        .background(Capsule().fill(showInventoryCard ? Color(white: 0.5).opacity(0.12) : Color.clear))
+                }.accessibilityLabel("Inventory")
                 Image("GemTabCustomer").resizable().scaledToFit().frame(width: 22, height: 22).frame(maxWidth: .infinity, minHeight: 44)
             }.padding(.vertical, 6).padding(.horizontal, 8).gemGlassBar().padding(.horizontal, 16).padding(.bottom, 24)
         }

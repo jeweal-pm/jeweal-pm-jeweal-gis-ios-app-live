@@ -59,7 +59,7 @@ class InventoryDiamondPicker: UIViewController, UIViewControllerTransitioningDel
         colorStonesTile = button
     }
 
-    @objc private func openColorStones() {
+    @objc func openColorStones() {
         if mCustomerId.isEmpty {
             CommonClass.showSnackBar(message: "Please choose customer first!")
             mOpenCustomerSheet()

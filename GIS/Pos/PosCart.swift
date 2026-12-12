@@ -1289,6 +1289,12 @@ class PosCart:UIViewController, UIViewControllerTransitioningDelegate ,GetCustom
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        // Item count sits at the leading edge of the summary, above Grand Total.
+        if let summaryRow = mTotalItems.superview as? UIStackView {
+            summaryRow.removeArrangedSubview(mTotalItems)
+            summaryRow.insertArrangedSubview(mTotalItems, at: 0)
+            mTotalItems.textAlignment = .left
+        }
         if #available(iOS 26.0, *) {
             GlassFloatingSearch.install(in: self, scroll: mCartTable, titleLabel: mHeadingLABEL, field: mSearchField,
                                         mic: nil, extractTrailingButton: false)
