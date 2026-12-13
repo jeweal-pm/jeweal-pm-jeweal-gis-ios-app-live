@@ -31,11 +31,8 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
     private let glassBarHeight: CGFloat = 56
     private var glassBarInstalled = false
     private var glassWantsBar: Bool {
-        #if iPhone_Duo
-        return !(DuoLayout.isDuo && !DuoLayout.usesTabletLayout)
-        #else
+        // The closed Duo uses the same floating glass bar as every other iPhone (its old five-tab bar is not used any more).
         return true
-        #endif
     }
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -85,7 +82,7 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
     private var duoBarShown = false
     private let duoBarHeight: CGFloat = 64
 
-    private var duoWantsOwnBar: Bool { DuoLayout.isDuo && !DuoLayout.usesTabletLayout }
+    private var duoWantsOwnBar: Bool { false }
 
     private func duoUpdateBar() {
         let want = duoWantsOwnBar
@@ -216,6 +213,10 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
         guard glassWantsBar, !glassBarInstalled else { return }
         glassBarInstalled = true
         tabBar.isHidden = true
+        #if iPhone_Duo
+        // On the closed Duo the system draws its tab bar as a strip on the right of the page; keep it hidden.
+        if #available(iOS 18.0, *), DuoLayout.isDuo, !DuoLayout.usesTabletLayout, !isTabBarHidden { setTabBarHidden(true, animated: false) }
+        #endif
         let background: UIVisualEffectView
         if #available(iOS 26.0, *) {
             background = UIVisualEffectView(effect: UIGlassEffect())
