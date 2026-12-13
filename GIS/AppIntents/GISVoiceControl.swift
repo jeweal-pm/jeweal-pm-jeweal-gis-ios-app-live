@@ -209,7 +209,9 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         Task { @MainActor in
             let started = CFAbsoluteTimeGetCurrent()
             await self.execute(sentence, locale: thai ? "th-TH" : "en-US")
-            self.show(String(format: "TIME=%.0fms", (CFAbsoluteTimeGetCurrent() - started) * 1000))
+            // The time goes to the log only (a toast would cover the reply).
+            let log = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("gis_voice_out.txt")
+            if let data = String(format: "TIME=%.0fms\n", (CFAbsoluteTimeGetCurrent() - started) * 1000).data(using: .utf8), let handle = try? FileHandle(forWritingTo: log) { handle.seekToEndOfFile(); handle.write(data); try? handle.close() }
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
             let nav = scene?.windows.first { $0.rootViewController is UINavigationController }?.rootViewController as? UINavigationController
