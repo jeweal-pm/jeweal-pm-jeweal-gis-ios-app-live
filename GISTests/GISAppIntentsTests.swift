@@ -64,6 +64,12 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertEqual(GISVoiceCommandParser.parse("เพิ่มลูกค้า"), .press("add new"))
     }
 
+    func testVoiceOpenMoreIsTheMoreCard() {
+        XCTAssertEqual(GISVoiceCommandParser.parse("open more"), .press("more"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("open the more menu"), .press("more"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("press more"), .press("more"))
+    }
+
     func testVoiceBareProductCodes() {
         for code in ["RG025", "AVEN-R1", "2311098", "RG025RGDD-51", "CLS-11111112"] {
             XCTAssertTrue(GISVoiceCommandParser.looksLikeProductCode(code), code)

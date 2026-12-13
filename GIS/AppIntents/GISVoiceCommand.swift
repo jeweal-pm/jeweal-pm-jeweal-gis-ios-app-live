@@ -994,6 +994,8 @@ enum GISVoiceCommandParser {
         if ["undo all", "undo everything", "undo all changes", "ย้อนกลับทั้งหมด"].contains(text) { return .undoAllSketch }
         // "add customer" / "new customer" press the add button of the customer page (they are not "open customer").
         if ["add customer", "add a customer", "add new customer", "new customer", "create customer", "create a customer", "create new customer", "เพิ่มลูกค้า", "ลูกค้าใหม่"].contains(text) { return .press("add new") }
+        // "open more" on the POS bar: the More card (there is no page called More, so it is a button).
+        if ["open more", "open more menu", "show more menu", "more menu", "open the more menu", "เปิด more", "เปิดเมนู more"].contains(text) { return .press("more") }
         // Words the staff say for a button of the sale page: "checkout", "print invoice", "remove" / "delete".
         if ["checkout", "check out", "go to checkout", "go to check out", "proceed to checkout", "proceed to check out"].contains(text) { return .press("check out") }
         if ["add to cart", "add to order", "add it", "add to bag", "add this to the cart", "add it to the cart", "add this to cart", "put this in the cart", "put it in the cart"].contains(text) { return .press("add to cart") }
