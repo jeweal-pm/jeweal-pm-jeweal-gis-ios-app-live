@@ -375,6 +375,78 @@ enum GISIntentRouter {
         scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: min(max(y, minY), maxY)), animated: true)
     }
 
+    /// The page (or the sheet over it) that voice commands act on.
+    private static func activeHost() async throws -> (host: UIViewController, window: UIWindow) {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController, let top = nav.topViewController,
+              let window = scene.window else { throw GISIntentError.wrongPage }
+        var host: UIViewController = (top as? UITabBarController)?.selectedViewController ?? top
+        while let next = host.presentedViewController, !(next is UIAlertController) { host = next }
+        guard host.isViewLoaded else { throw GISIntentError.wrongPage }
+        return (host, window)
+    }
+
+    /// "refresh" / "reload": pulls the biggest scroll view down when it has a refresh control, otherwise presses a Refresh / Reload button.
+    static func refreshPage() async throws -> Bool {
+        let (host, window) = try await activeHost()
+        var best: (view: UIScrollView, area: CGFloat)?
+        func visit(_ view: UIView) {
+            guard !view.isHidden, view.alpha > 0.01 else { return }
+            if let scroll = view as? UIScrollView, scroll.window === window, scroll.refreshControl != nil {
+                let area = scroll.bounds.width * scroll.bounds.height
+                if best == nil || area > best!.area { best = (scroll, area) }
+            }
+            view.subviews.forEach(visit)
+        }
+        visit(host.view)
+        if let scroll = best?.view, let control = scroll.refreshControl {
+            scroll.setContentOffset(CGPoint(x: 0, y: -scroll.adjustedContentInset.top - 60), animated: true)
+            control.beginRefreshing()
+            control.sendActions(for: .valueChanged)
+            return true
+        }
+        for name in ["refresh", "reload"] {
+            if let pressed = try? await confirmVisibleButton(name, navigationOnly: true), pressed { return true }
+        }
+        return false
+    }
+
+    /// "press the first one" / "open second" / "เลือกอันแรก": the n-th visible row of the list on the page (-1 = the last one).
+    static func openVisibleRow(_ n: Int) async throws {
+        let (host, window) = try await activeHost()
+        var lists: [UIScrollView] = []
+        func visit(_ view: UIView) {
+            guard !view.isHidden, view.alpha > 0.01 else { return }
+            if (view is UITableView || view is UICollectionView), view.window === window { lists.append(view as! UIScrollView) }
+            view.subviews.forEach(visit)
+        }
+        visit(host.view)
+        struct Row { let frame: CGRect; let open: () -> Void }
+        var best: [Row] = []
+        for list in lists {
+            var rows: [Row] = []
+            if let table = list as? UITableView {
+                for path in table.indexPathsForVisibleRows ?? [] {
+                    let frame = table.convert(table.rectForRow(at: path), to: window)
+                    guard frame.height > 8, window.bounds.intersects(frame) else { continue }
+                    rows.append(Row(frame: frame) { table.delegate?.tableView?(table, didSelectRowAt: path) })
+                }
+            } else if let collection = list as? UICollectionView {
+                for cell in collection.visibleCells {
+                    guard let path = collection.indexPath(for: cell) else { continue }
+                    let frame = cell.convert(cell.bounds, to: window)
+                    guard frame.height > 8, window.bounds.intersects(frame) else { continue }
+                    rows.append(Row(frame: frame) { collection.delegate?.collectionView?(collection, didSelectItemAt: path) })
+                }
+            }
+            if rows.count > best.count { best = rows }
+        }
+        let sorted = best.sorted { abs($0.frame.minY - $1.frame.minY) > 4 ? $0.frame.minY < $1.frame.minY : $0.frame.minX < $1.frame.minX }
+        guard !sorted.isEmpty else { throw GISIntentError.wrongPage }
+        guard n == -1 || n <= sorted.count else { throw GISVoiceError.whichRow }
+        sorted[n == -1 ? sorted.count - 1 : n - 1].open()
+    }
+
     /// Ticks (or unticks) a row of the Inventory list: the one row, the n-th row, or the row with that stock id / SKU.
     static func selectInventoryRow(_ ref: GISItemRef, selected: Bool) async throws {
         let scene = try await readySceneDelegate()
@@ -670,7 +742,7 @@ enum GISIntentRouter {
             guard text.count >= 4, !text.hasSuffix("ss") else { return [] }
             return text.hasSuffix("s") ? [String(text.dropLast())] : [text + "s"]
         }
-        let wantedForms = Set(([wanted] + (aliasTable[wanted] ?? [])).flatMap { [$0] + numberForms($0) })
+        let wantedForms = Set(([wanted] + (aliasTable[wanted] ?? []) + (GISVoiceCommandParser.buttonSynonyms[wanted] ?? [])).flatMap { [$0] + numberForms($0) })
         // First pass: the name as it is on screen. Second pass (when nothing matched): the spoken words are part of the name, so
         // "create" finds "Create your own", "mix" finds "Mix & Match" and "born" finds "Born Sha".
         var partial = false
@@ -1133,6 +1205,29 @@ enum GISIntentRouter {
     }
 
     /// Go back one page (or close an open dialog), or return to Home. Never leaves the signed-in area.
+    /// "close" / "skip" with a sheet over the page (the Choose Customer sheet, a filter sheet ...): slides it away. False when there is none.
+    @MainActor
+    static func closeTopSheet() -> Bool {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
+              let nav = scene.windows.compactMap({ $0.rootViewController as? UINavigationController }).first else { return false }
+        var sheet: UIViewController? = nav.presentedViewController
+        while let next = sheet?.presentedViewController, !(next is UIAlertController) { sheet = next }
+        guard let sheet, !(sheet is UIAlertController), !sheet.isBeingDismissed else { return false }
+        sheet.dismiss(animated: true)
+        return true
+    }
+
+    /// The Home page's own language / store lists are views, not sheets: "back" / "close" slides them away. False when none is open.
+    @discardableResult
+    static func closeHomePanel() -> Bool {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
+              let nav = scene.windows.compactMap({ $0.rootViewController as? UINavigationController }).first,
+              nav.presentedViewController == nil, let home = nav.topViewController as? HomePage, home.isViewLoaded, home.view.window != nil else { return false }
+        if !home.mLanguageView.isHidden { home.mMinimize(UIButton()); return true }
+        if !home.mStoreContentView.isHidden { home.mHide(UIButton()); return true }
+        return false
+    }
+
     static func navigate(_ destination: String) async throws {
         let scene = try await readySceneDelegate()
         guard let nav = scene.window?.rootViewController as? UINavigationController else { throw GISIntentError.wrongPage }
@@ -1146,6 +1241,7 @@ enum GISIntentRouter {
             nav.popToViewController(home, animated: true)
             return
         }
+        if closeHomePanel() { return }
         let top0 = nav.topViewController
         let hosts = [nav, top0, (top0 as? UITabBarController)?.selectedViewController].compactMap { $0 }
         if let host = hosts.first(where: { $0.presentedViewController != nil }), let presented = host.presentedViewController {
@@ -1173,6 +1269,20 @@ enum GISIntentRouter {
             var sheet = nav.presentedViewController
             while let next = sheet?.presentedViewController, !(next is UIAlertController) { sheet = next }
             if let picker = sheet as? CustomerPicker, picker.isViewLoaded, picker.view.window != nil, picker.presentedViewController == nil {
+                // On the POS Catalog this sheet shows first; a bare product code is meant for the Catalog search, not for the customers.
+                let onCatalog = (nav.topViewController as? POSCatalog) ?? ((nav.topViewController as? UITabBarController)?.selectedViewController as? POSCatalog)
+                if onCatalog != nil, GISVoiceCommandParser.looksLikeProductCode(GISVoiceCommandParser.spokenCode(value)) {
+                    let chosen = !(UserDefaults.standard.string(forKey: "DEFAULTCUSTOMER") ?? "").isEmpty
+                    guard chosen else { throw GISVoiceError.chooseCustomerFirst }
+                    // A customer is already chosen: close the sheet and search the Catalog.
+                    picker.dismiss(animated: true)
+                    for _ in 0..<15 {
+                        try await Task.sleep(nanoseconds: 200_000_000)
+                        if nav.presentedViewController == nil { break }
+                    }
+                    try await enterSearchText(value)
+                    return
+                }
                 picker.mSearchField.text = value
                 picker.mSearchCustomer(picker.mSearchField)
                 return
@@ -1483,6 +1593,20 @@ enum GISIntentRouter {
         guard let nav = scene.window?.rootViewController as? UINavigationController, nav.presentedViewController == nil,
               let home = nav.topViewController as? HomePage, home.isViewLoaded, home.view.window != nil else { throw GISIntentError.returnHome }
         return home
+    }
+
+    /// Home tiles / header icons that have no label a press could find: "graph" opens the Graph sheet; "profile" / "settings" open the
+    /// profile panel (stores, Siri access, Log out). Nil when the name is neither.
+    static func homeShortcut(_ name: String) -> String? {
+        let n = name.lowercased().trimmingCharacters(in: .whitespaces)
+        if ["graph", "graphs", "chart", "กราฟ"].contains(n) { return "graph" }
+        if ["profile", "my profile", "settings", "setting", "account", "my account", "โปรไฟล์", "ตั้งค่า", "การตั้งค่า", "บัญชี"].contains(n) { return "profile" }
+        return nil
+    }
+
+    static func openHomeShortcut(_ kind: String) async throws {
+        let home = try await homePage()
+        if kind == "graph" { home.mGraph(UIButton()) } else { home.mLogOut(UIButton()) }
     }
 
     static func logOut() async throws { try await homePage().mLogoutAccount(UIButton()) }

@@ -21,8 +21,8 @@ private final class GISVoicePassthroughWindow: UIWindow {
 
 /// Things the voice control explains in its own words (six languages), not through an App Intents error.
 enum GISVoiceError: Error {
-    case addItemFirst, nothingToUndo, noVoiceSketch, cancelled, noRowToSelect, whichRow, nothingToScroll, payByHand, notOnCheckout, nothingToPay
-    var key: String { switch self { case .addItemFirst: return "addItemFirst"; case .nothingToUndo: return "nothingToUndo"; case .noVoiceSketch: return "noVoiceSketch"; case .cancelled: return ""; case .noRowToSelect: return "noRowToSelect"; case .whichRow: return "whichRow"; case .nothingToScroll: return "nothingToScroll"; case .payByHand: return "payByHand"; case .notOnCheckout: return "notOnCheckout"; case .nothingToPay: return "nothingToPay" } }
+    case addItemFirst, nothingToUndo, noVoiceSketch, cancelled, noRowToSelect, whichRow, nothingToScroll, payByHand, notOnCheckout, nothingToPay, chooseCustomerFirst
+    var key: String { switch self { case .chooseCustomerFirst: return "chooseCustomerFirst"; case .addItemFirst: return "addItemFirst"; case .nothingToUndo: return "nothingToUndo"; case .noVoiceSketch: return "noVoiceSketch"; case .cancelled: return ""; case .noRowToSelect: return "noRowToSelect"; case .whichRow: return "whichRow"; case .nothingToScroll: return "nothingToScroll"; case .payByHand: return "payByHand"; case .notOnCheckout: return "notOnCheckout"; case .nothingToPay: return "nothingToPay" } }
 }
 
 @MainActor
@@ -785,6 +785,13 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     private func searchByName(_ sentence: String, locale spoken: String) async throws -> String {
         let name = sentence.trimmingCharacters(in: .whitespacesAndNewlines)
         if GISVoiceLexicon.search.contains(name.lowercased()) { return GISVoiceText.text("searchWhat", locale: spoken) }
+        // A Thai word for a button that is on the screen in English ("เริ่ม" = Start, "เพิ่ม" = Add, "สแกน" = Scan): that button, not a search.
+        if let english = GISVoiceCommandParser.buttonSynonyms[name], GISIntentRouter.topAlert() == nil {
+            for candidate in [name] + english {
+                do { if try await GISIntentRouter.confirmVisibleButton(candidate) { return GISVoiceText.text("pressed", locale: spoken, name) }; return "" }
+                catch let several as GISAmbiguousTargets { throw several } catch {}
+            }
+        }
         // A pop-up in front: only its own buttons can be meant.
         if GISIntentRouter.topAlert() != nil {
             if try await GISIntentRouter.confirmVisibleButton(name) { return GISVoiceText.text("pressed", locale: spoken, name) }
@@ -927,10 +934,20 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     }
 
     private func run(_ action: GISVoiceAction, sentence: String, locale spoken: String) async throws -> String {
+        // A pop-up is waiting: commands that would move or type behind it are not run (they used to be dropped without a word).
+        if let alert = GISIntentRouter.topAlert() {
+            switch action {
+            case .open, .openSection, .openSearch, .goHome, .goBack, .suggestOpen, .search, .typeIn, .designText, .sketch, .clearSketch, .undoSketch,
+                 .undoAllSketch, .redraw, .editSketch, .logout, .changeStore, .changeLanguage, .payment:
+                let buttons = alert.actions.compactMap { $0.title }.filter { !$0.isEmpty }.joined(separator: ", ")
+                return GISVoiceText.text("answerPopupFirst", locale: spoken, buttons.isEmpty ? "OK" : buttons)
+            default: break
+            }
+        }
         switch action {
         case .open(let target):
             try await openPage(target)
-            return GISVoiceText.text("opening", locale: spoken, String(describing: target))
+            return GISVoiceText.text("opening", locale: spoken, GISVoiceLexicon.pressName(target).capitalized)
         case .openSearch(let target, let query):
             try await openPage(target)
             // The page needs a moment to appear and load its search box.
@@ -951,6 +968,11 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             try await GISIntentRouter.navigate("goBack")
             return GISVoiceText.text("back", locale: spoken)
         case .press(let name):
+            if let shortcut = GISIntentRouter.homeShortcut(name) {
+                try await goHomeForHeader(locale: spoken)
+                try await GISIntentRouter.openHomeShortcut(shortcut)
+                return GISVoiceText.text("pressed", locale: spoken, name)
+            }
             // "press / pass RG025": on the Inventory list a stock id or SKU ticks that item.
             let code = GISVoiceCommandParser.spokenCode(name)
             if code.rangeOfCharacter(from: .decimalDigits) != nil, !code.contains(" ") {
@@ -1019,6 +1041,13 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
                 try await GISIntentRouter.drawJewelryDescription(description)
                 return GISVoiceText.text("designDone", locale: spoken)
             } catch GISIntentError.openSketch {
+                // A lone word ("ring") on a page with a search box is something to look for, not a drawing to start.
+                if !description.contains(" ") {
+                    do {
+                        try await GISIntentRouter.enterSearchText(description)
+                        return GISVoiceText.text("searching", locale: spoken, description)
+                    } catch GISIntentError.wrongPage {}
+                }
                 return try await guideToAddItem(locale: spoken)
             }
         case .clearSketch:
@@ -1028,7 +1057,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             let name = GISVoiceLexicon.pressName(target)
             guard await askYesNo(GISVoiceText.text("didYouMean", locale: spoken, name.capitalized), locale: spoken) else { throw GISVoiceError.cancelled }
             try await openPage(target)
-            return GISVoiceText.text("opening", locale: spoken, String(describing: target))
+            return GISVoiceText.text("opening", locale: spoken, GISVoiceLexicon.pressName(target).capitalized)
         case .answer(let answer):
             guard let waiting = activeAnswer else {
                 switch answer {
@@ -1053,16 +1082,21 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         case .scroll(let direction):
             try await GISIntentRouter.scrollPage(direction)
             return ""
+        case .refresh:
+            guard try await GISIntentRouter.refreshPage() else { return GISVoiceText.text("nothingToRefresh", locale: spoken) }
+            return GISVoiceText.text("refreshed", locale: spoken)
         case .help:
             showHelp()
             return ""
         case .closeTop:
             // A pop-up (the help list, an alert) is closed by its own button; otherwise a Close / Done button of the page is pressed.
-            if GISIntentRouter.closeTopAlert() { return "" }
+            if GISIntentRouter.closeTopAlert() || GISIntentRouter.closeHomePanel() { return "" }
+            // A button of the page named Close / Done comes first; a sheet with no such button is slid away.
             for name in ["close", "done"] {
                 do { if try await GISIntentRouter.confirmVisibleButton(name, navigationOnly: true) { return GISVoiceText.text("pressed", locale: spoken, name) } }
                 catch let several as GISAmbiguousTargets { throw several } catch {}
             }
+            if GISIntentRouter.closeTopSheet() { return "" }
             return GISVoiceText.text("nothingToClose", locale: spoken)
         case .page(let move):
             return try await pressPager(move, locale: spoken)
@@ -1071,6 +1105,17 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
                 try await GISIntentRouter.selectInventoryRow(ref, selected: selected)
                 return GISVoiceText.text(selected ? "itemSelected" : "itemDeselected", locale: spoken)
             } catch let error where selected {
+                // Any other list ("press the first one"): that row of the page is opened.
+                if case .ordinal(let n) = ref, (error as? GISIntentError) == .wrongPage {
+                    // Search results may still be loading: give the list a few seconds to show its rows.
+                    var rowError: Error?
+                    for attempt in 0..<8 {
+                        do { try await GISIntentRouter.openVisibleRow(n); rowError = nil; break }
+                        catch GISIntentError.wrongPage { rowError = GISIntentError.wrongPage; if attempt < 7 { try await Task.sleep(nanoseconds: 500_000_000) } }
+                    }
+                    if let rowError { throw rowError }
+                    return GISVoiceText.text("opening", locale: spoken, "#\(n)")
+                }
                 // Not the Inventory list (or no such row): "select RG025" presses a visible button / tile / list row of that name.
                 guard case .code(let code) = ref, error is GISIntentError || (error as? GISVoiceError) == .noRowToSelect else { throw error }
                 if try await GISIntentRouter.confirmVisibleButton(code) { return GISVoiceText.text("pressed", locale: spoken, code) }

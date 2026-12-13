@@ -917,4 +917,101 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertGreaterThan(englishOK, thaiGuess)
         XCTAssertEqual(VoiceDictation.fit(text: "", locale: "en-US", confidence: 0.9, preferred: true), -1)
     }
+    // MARK: - Round 3: natural phrasing, Thai script, pop-up first, refresh
+
+    func testNaturalPhrasingVariants() {
+        let P = GISVoiceCommandParser.parse
+        XCTAssertEqual(P("take me to inventory"), .open(.inventory))
+        XCTAssertEqual(P("go to the catalog"), .open(.catalog))
+        XCTAssertEqual(P("I want to see customers"), .open(.customer))
+        XCTAssertEqual(P("show me diamonds"), .open(.diamond))
+        XCTAssertEqual(P("can you open pos"), .open(.pos))
+        XCTAssertEqual(P("back please"), .goBack)
+        XCTAssertEqual(P("scroll down"), .scroll(.down))
+        XCTAssertEqual(P("scroll up"), .scroll(.up))
+        XCTAssertEqual(P("refresh"), .refresh)
+        XCTAssertEqual(P("pull to refresh"), .refresh)
+        XCTAssertEqual(P("search for ring"), .search("ring"))
+        XCTAssertEqual(P("look up RG025"), .search("RG025"))
+        XCTAssertEqual(P("tap add"), .press("add"))
+        XCTAssertEqual(P("press the first one"), .selectItem(.ordinal(1), true))
+        XCTAssertEqual(P("select second"), .selectItem(.ordinal(2), true))
+        XCTAssertEqual(P("select the second one"), .selectItem(.ordinal(2), true))
+        XCTAssertEqual(P("open the first one"), .selectItem(.ordinal(1), true))
+        XCTAssertEqual(P("tap last"), .selectItem(.ordinal(-1), true))
+        XCTAssertEqual(P("switch to thai"), .changeLanguage("thai"))
+        XCTAssertEqual(P("open graph"), .press("graph"))
+        XCTAssertEqual(P("open settings"), .press("settings"))
+        XCTAssertEqual(P("log out"), .logout)
+        XCTAssertEqual(P("skip"), .closeTop)
+        XCTAssertEqual(P("scan"), .press("scan"))
+        XCTAssertEqual(P("start scan"), .press("start scan"))
+        XCTAssertEqual(P("สแกน"), .press("scan"))
+        XCTAssertEqual(P("ข้าม"), .closeTop)
+        // Real pages still win over the "open <button>" fallback.
+        XCTAssertEqual(P("open stock take"), .open(.stockTake))
+        XCTAssertEqual(P("open item search"), .open(.itemSearch))
+    }
+
+    @MainActor
+    func testHomeShortcutNames() {
+        XCTAssertNil(GISIntentRouter.homeShortcut("catalog"))
+        XCTAssertEqual(GISIntentRouter.homeShortcut("graph"), "graph")
+        XCTAssertEqual(GISIntentRouter.homeShortcut("ตั้งค่า"), "profile")
+    }
+
+    func testThaiDemoScript() {
+        let P = GISVoiceCommandParser.parse
+        XCTAssertEqual(P("เปิดควิกวิว"), .open(.quickView))
+        XCTAssertEqual(P("ค้นหาสินค้า"), .open(.itemSearch))
+        XCTAssertEqual(P("เปิดค้นหารายการ"), .open(.itemSearch))
+        XCTAssertEqual(P("เปิดสต็อกเทค"), .open(.stockTake))
+        XCTAssertEqual(P("ลูกค้า"), .open(.customer))
+        XCTAssertEqual(P("กลับ"), .goBack)
+        XCTAssertEqual(P("หน้าแรก"), .goHome)
+        XCTAssertEqual(P("ยกเลิก"), .answer(.no))
+        XCTAssertEqual(P("ตกลง"), .answer(.yes))
+        XCTAssertEqual(P("ช่วยเหลือ"), .help)
+        XCTAssertEqual(P("หน้าถัดไป"), .page(.next))
+        XCTAssertEqual(P("หน้าก่อนหน้า"), .page(.previous))
+        XCTAssertEqual(P("หน้า 2"), .page(.number(2)))
+        XCTAssertEqual(P("กดเพิ่ม"), .press("เพิ่ม"))
+        XCTAssertEqual(P("เลือกอันแรก"), .selectItem(.ordinal(1), true))
+        XCTAssertEqual(P("เลือกอันที่สอง"), .selectItem(.ordinal(2), true))
+        XCTAssertEqual(P("รายการสุดท้าย"), .selectItem(.ordinal(-1), true))
+        XCTAssertEqual(P("โหลดใหม่"), .refresh)
+        XCTAssertEqual(P("รีเฟรช"), .refresh)
+        XCTAssertEqual(P("เปิดตั้งค่า"), .press("ตั้งค่า"))
+        XCTAssertEqual(P("เปิดกราฟ"), .press("กราฟ"))
+        XCTAssertEqual(P("เปลี่ยนเป็นภาษาอังกฤษ"), .changeLanguage("english"))
+        XCTAssertEqual(P("ออกจากระบบ"), .logout)
+        XCTAssertEqual(GISVoiceCommandParser.buttonSynonyms["เพิ่ม"]?.first, "add")
+    }
+
+    @MainActor
+    func testVoiceCommandsWhileAlertOpenAskToAnswerFirst() async throws {
+        guard let delegate = UIApplication.shared.connectedScenes.compactMap({ $0.delegate as? SceneDelegate }).first,
+              let window = delegate.window, let previousRoot = window.rootViewController else {
+            throw XCTSkip("The app has no active scene")
+        }
+        let page = UIViewController()
+        let navigation = UINavigationController(rootViewController: page)
+        window.rootViewController = navigation
+        window.makeKeyAndVisible()
+        defer { window.rootViewController = previousRoot; window.makeKeyAndVisible() }
+        let alert = UIAlertController(title: "Delete?", message: nil, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Delete", style: .destructive))
+        navigation.present(alert, animated: false)
+        try await Task.sleep(nanoseconds: 400_000_000)
+        let log = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("gis_voice_out.txt")
+        for (sentence, locale, expected) in [("open diamond", "en-US", "Answer the pop-up first: say Cancel, Delete"), ("go home", "en-US", "Answer the pop-up first"), ("เปิดสต็อกเทค", "th-TH", "ตอบหน้าต่างที่เปิดอยู่ก่อน")] {
+            try? FileManager.default.removeItem(at: log)
+            await GISVoiceControl.shared.execute(sentence, locale: locale)
+            let said = (try? String(contentsOf: log, encoding: .utf8)) ?? ""
+            XCTAssertTrue(said.contains(expected), "\(sentence) -> \(said)")
+            XCTAssertNotNil(GISIntentRouter.topAlert(), "the pop-up stays")
+        }
+        XCTAssertEqual(GISVoiceText.text("answerPopupFirst", locale: "en-US", "OK"), "Answer the pop-up first: say OK")
+    }
 }
