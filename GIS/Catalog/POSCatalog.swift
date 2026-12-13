@@ -275,6 +275,22 @@ class POSCatalog: UIViewController, UICollectionViewDelegate, UICollectionViewDa
     override func viewDidLoad() {
         super.viewDidLoad()
         print("POSCatalog.swift viewDidLoad")
+        // The customer button is an icon only: name it for VoiceOver and voice control ("choose customer").
+        if let tile = mCheckUncheckCustomer.superview {
+            tile.subviews.compactMap { $0 as? UIButton }.forEach { $0.accessibilityLabel = "Choose Customer" }
+            if !tile.subviews.contains(where: { $0 is UIButton && $0.accessibilityLabel == "Choose Customer" }) {
+                // The tile is a picture with a tap gesture: a see-through button over it gives voice control (and VoiceOver) a real, named button to press.
+                let overlay = UIButton(type: .custom)
+                overlay.translatesAutoresizingMaskIntoConstraints = false
+                overlay.accessibilityLabel = "Choose Customer"
+                overlay.addTarget(self, action: #selector(openCustomer), for: .touchUpInside)
+                tile.addSubview(overlay)
+                NSLayoutConstraint.activate([
+                    overlay.leadingAnchor.constraint(equalTo: tile.leadingAnchor), overlay.trailingAnchor.constraint(equalTo: tile.trailingAnchor),
+                    overlay.topAnchor.constraint(equalTo: tile.topAnchor), overlay.bottomAnchor.constraint(equalTo: tile.bottomAnchor)
+                ])
+            }
+        }
         
         mUserLoginToken = UserDefaults.standard.string(forKey: "token")
         mUserLoginTokenPos = UserDefaults.standard.string(forKey: "token_pos")
@@ -391,6 +407,11 @@ class POSCatalog: UIViewController, UICollectionViewDelegate, UICollectionViewDa
     
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        // The Choose Customer button stays on top of the tile's glass layers, so it is what a touch (or a spoken "choose customer") reaches.
+        if let tile = mCheckUncheckCustomer.superview,
+           let overlay = tile.subviews.last(where: { ($0 as? UIButton)?.accessibilityLabel == "Choose Customer" }), tile.subviews.last !== overlay {
+            tile.bringSubviewToFront(overlay)
+        }
         #if iPhone_Duo
         // The cells are sized from the collection's width: lay them out again when the Duo is folded / unfolded / rotated.
         if duoCatalogWidth != mCatalogCollectionView.bounds.width {

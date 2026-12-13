@@ -640,6 +640,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             let action = abbreviatesPageAction ? GISVoiceAction.unknown(sentence) : GISVoiceCommandParser.parse(sentence)
             let message = try await run(action, sentence: sentence, locale: spoken)
             if !message.isEmpty { show(message) }
+            else if case .closeTop = action { show(GISVoiceText.text("closed", locale: spoken)) }    // a sheet that slid away on its own button says so too
         } catch let several as GISAmbiguousTargets {
             // "select born" fits more than one row: ask which one.
             if several.didYouMean {
@@ -946,6 +947,12 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         }
         switch action {
         case .open(let target):
+            // A bare "customer" on a page that has a Choose Customer button means that button, not the Customer page ("open customer" still opens the page).
+            if target == .customer, !GISVoiceCommandParser.hasOpenVerb(sentence) {
+                let pressed = (try? await GISIntentRouter.confirmVisibleButton("choose customer", navigationOnly: true)) == true
+                if pressed { return GISVoiceText.text("chooseCustomer", locale: spoken) }
+                if await GISIntentRouter.chooseCustomerOnPage() { return GISVoiceText.text("chooseCustomer", locale: spoken) }
+            }
             try await openPage(target)
             return GISVoiceText.text("opening", locale: spoken, GISVoiceLexicon.pressName(target).capitalized)
         case .openSearch(let target, let query):
@@ -1061,8 +1068,8 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         case .answer(let answer):
             guard let waiting = activeAnswer else {
                 switch answer {
-                case .yes: if GISIntentRouter.answerButtonConfirmation(true) || GISIntentRouter.answerTopAlert(agree: true) { return "" }
-                case .no: if GISIntentRouter.answerButtonConfirmation(false) || GISIntentRouter.answerTopAlert(agree: false) { return "" }
+                case .yes: if GISIntentRouter.answerButtonConfirmation(true) || GISIntentRouter.answerTopAlert(agree: true) { return GISVoiceText.text("answered", locale: spoken) }
+                case .no: if GISIntentRouter.answerButtonConfirmation(false) || GISIntentRouter.answerTopAlert(agree: false) { return GISVoiceText.text("answered", locale: spoken) }
                 case .pick: break
                 }
                 return GISVoiceText.text("nothingToAnswer", locale: spoken)
@@ -1078,10 +1085,10 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             // dismissing, so it cannot mistake the alert for an obstruction.
             activeAnswer = nil
             waiting.alert.dismiss(animated: true) { waiting.resolve(choice) }
-            return ""
+            return GISVoiceText.text("answered", locale: spoken)
         case .scroll(let direction):
             try await GISIntentRouter.scrollPage(direction)
-            return ""
+            return GISVoiceText.text("scrolled", locale: spoken)
         case .refresh:
             guard try await GISIntentRouter.refreshPage() else { return GISVoiceText.text("nothingToRefresh", locale: spoken) }
             return GISVoiceText.text("refreshed", locale: spoken)
@@ -1090,13 +1097,13 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             return ""
         case .closeTop:
             // A pop-up (the help list, an alert) is closed by its own button; otherwise a Close / Done button of the page is pressed.
-            if GISIntentRouter.closeTopAlert() || GISIntentRouter.closeHomePanel() { return "" }
+            if GISIntentRouter.closeTopAlert() || GISIntentRouter.closeHomePanel() { return GISVoiceText.text("closed", locale: spoken) }
             // A button of the page named Close / Done comes first; a sheet with no such button is slid away.
             for name in ["close", "done"] {
                 do { if try await GISIntentRouter.confirmVisibleButton(name, navigationOnly: true) { return GISVoiceText.text("pressed", locale: spoken, name) } }
                 catch let several as GISAmbiguousTargets { throw several } catch {}
             }
-            if GISIntentRouter.closeTopSheet() { return "" }
+            if GISIntentRouter.closeTopSheet() { return GISVoiceText.text("closed", locale: spoken) }
             return GISVoiceText.text("nothingToClose", locale: spoken)
         case .page(let move):
             return try await pressPager(move, locale: spoken)
@@ -1125,7 +1132,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             guard await askYesNo(GISVoiceText.text("askLogout", locale: spoken), locale: spoken) else { return "" }
             try await goHomeForHeader(locale: spoken)
             try await GISIntentRouter.logOut()
-            return ""
+            return GISVoiceText.text("loggedOut", locale: spoken)
         case .changeStore:
             try await goHomeForHeader(locale: spoken)
             try await GISIntentRouter.openStoreList()

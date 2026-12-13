@@ -361,7 +361,16 @@ enum GISIntentRouter {
             view.subviews.forEach(visit)
         }
         visit(host.view)
-        guard let scroll = best?.view else { throw GISVoiceError.nothingToScroll }
+        guard let scroll = best?.view else {
+            // A SwiftUI ScrollView may not expose a UIScrollView that is taller than itself yet: ask its views to scroll the accessible way.
+            func every(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap { every($0) } }
+            let step: UIAccessibilityScrollDirection = (direction == .down || direction == .bottom) ? .up : .down
+            let candidates = every(host.view).filter { !$0.isHidden && $0.window === window }
+            for _ in 0..<((direction == .top || direction == .bottom) ? 30 : 1) {
+                guard candidates.contains(where: { $0.accessibilityScroll(step) }) else { throw GISVoiceError.nothingToScroll }
+            }
+            return
+        }
         let page = scroll.bounds.height * 0.8
         let minY = -scroll.adjustedContentInset.top
         let maxY = max(minY, scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom)
@@ -408,7 +417,17 @@ enum GISIntentRouter {
         for name in ["refresh", "reload"] {
             if let pressed = try? await confirmVisibleButton(name, navigationOnly: true), pressed { return true }
         }
-        return false
+        // These pages have no pull-to-refresh and no Reload button: load the page again the way it does when it comes back on screen,
+        // and redraw its lists.
+        guard !String(describing: type(of: host)).contains("UIHostingController"),
+              host.viewIfLoaded?.window != nil else { return false }
+        host.viewWillAppear(false)
+        func reloadLists(_ view: UIView) {
+            if let table = view as? UITableView { table.reloadData() } else if let collection = view as? UICollectionView { collection.reloadData() }
+            view.subviews.forEach(reloadLists)
+        }
+        reloadLists(host.view)
+        return true
     }
 
     /// "press the first one" / "open second" / "เลือกอันแรก": the n-th visible row of the list on the page (-1 = the last one).
@@ -501,6 +520,18 @@ enum GISIntentRouter {
         let path = IndexPath(row: index, section: 0)
         guard inventory.mSelectedInventoryIndex.contains(path) != selected else { return }
         inventory.tableView(inventory.mMyInventoryTableView, didSelectRowAt: path)
+    }
+
+    /// "customer" / "change customer" on the POS cart or the POS Catalog: opens that page's Choose Customer sheet. False on any other page.
+    static func chooseCustomerOnPage() async -> Bool {
+        guard let scene = try? await readySceneDelegate(), let nav = scene.window?.rootViewController as? UINavigationController,
+              let top = nav.topViewController else { return false }
+        if nav.presentedViewController is CustomerPicker { return true }       // already open
+        guard nav.presentedViewController == nil else { return false }
+        let page = (top as? UITabBarController)?.selectedViewController ?? top
+        if let cart = page as? PosCart { cart.mOpenCustomer(UIButton()); return true }
+        if let catalog = page as? POSCatalog { catalog.openCustomer(); return true }
+        return false
     }
 
     static func performPOSAction(_ action: String) async throws {
@@ -874,7 +905,10 @@ enum GISIntentRouter {
                 "right": ["next", "next step", "forward"],
                 "clear canvas button": ["clear", "clear canvas", "clear sketch", "eraser"],
                 "engrave text button": ["text", "engrave text"],
-                "engrave logo button": ["logo", "engrave logo"]
+                "engrave logo button": ["logo", "engrave logo"],
+                "start scan": ["start", "continue", "play", "resume", "start scanning", "begin", "เริ่มสแกน", "เริ่ม"],
+                "open scanner": ["scan", "scanner", "scan barcode", "scan a barcode", "barcode scan", "สแกน", "สแกนบาร์โค้ด", "เปิดสแกน"],
+                "choose customer": ["customer", "change customer", "select customer", "pick customer", "ลูกค้า", "เลือกลูกค้า", "เปลี่ยนลูกค้า"]
             ]
             for name in names { names += friendly[name] ?? [] }
             // Icon buttons carry developer names ("stocktake ic filter", "love", "catcatlog ic"): the words a person says for them are added
@@ -1026,7 +1060,7 @@ enum GISIntentRouter {
         let navigationNames: Set<String> = ["next", "next step", "forward", "concept", "sketch", "picture", "engraving", "summary", "my inventory", "all", "layby",
                                             "installments", "history", "preview", "reserve list", "customer", "catalog", "inventory", "more", "search", "reset",
                                             "most wishlist", "quotations", "create your own", "mix match", "custom order", "repair", "share", "reserve",
-                                            "filters", "filter", "comparison", "results", "close", "page 1", "page 2", "page 3", "page 4", "page 5", "first page", "previous page", "next page", "last page", "rows per page", "add", "add new", "add customer", "new customer", "like", "favorite", "heart"]
+                                            "filters", "filter", "choose customer", "open scanner", "start scan", "scan", "scanner", "comparison", "results", "close", "page 1", "page 2", "page 3", "page 4", "page 5", "first page", "previous page", "next page", "last page", "rows per page", "add", "add new", "add customer", "new customer", "like", "favorite", "heart"]
         let movesOnly: Bool
         switch target {
         case .tab, .row, .item, .segment: movesOnly = true

@@ -451,10 +451,10 @@ enum GISVoiceCommandParser {
         "ลูกค้า": ["customer", "customers"], "ตะกร้า": ["cart"], "ชำระเงิน": ["check out", "checkout"], "ล้างตัวกรอง": ["clear filters", "clear"], "รายละเอียด": ["details", "detail"]
     ]
     static let scrollWords: [(GISScrollDirection, [String])] = [
-        (.top, ["scroll to top", "go to top", "back to top", "to the top", "top of page", "เลื่อนขึ้นบนสุด", "บนสุด"]),
-        (.bottom, ["scroll to bottom", "go to bottom", "to the bottom", "bottom of page", "เลื่อนลงล่างสุด", "ล่างสุด"]),
-        (.down, ["scroll down", "page down", "scroll", "more results", "เลื่อนลง", "ลงล่าง", "下にスクロール", "向下滚动", "прокрутить вниз", "مرر لأسفل"]),
-        (.up, ["scroll up", "page up", "เลื่อนขึ้น", "ขึ้นบน", "上にスクロール", "向上滚动", "прокрутить вверх", "مرر لأعلى"])
+        (.top, ["scroll to top", "go to top", "back to top", "to the top", "top of page", "top", "the top", "scroll top", "scroll to the top", "jump to top", "เลื่อนขึ้นบนสุด", "บนสุด", "ไปบนสุด"]),
+        (.bottom, ["scroll to bottom", "go to bottom", "to the bottom", "bottom of page", "bottom", "the bottom", "scroll bottom", "scroll to the bottom", "jump to bottom", "end of page", "เลื่อนลงล่างสุด", "ล่างสุด", "ไปล่างสุด"]),
+        (.down, ["scroll down", "scrolldown", "scroll dawn", "page down", "go down", "move down", "scroll", "more results", "เลื่อนลง", "ลงล่าง", "下にスクロール", "向下滚动", "прокрутить вниз", "مرر لأسفل"]),
+        (.up, ["scroll up", "scrollup", "page up", "go up", "move up", "เลื่อนขึ้น", "ขึ้นบน", "上にスクロール", "向上滚动", "прокрутить вверх", "مرر لأعلى"])
     ]
 
     /// How well a sentence fits as a command here: 3 = a clear command (page, search, drawing ...), 2 = presses / selects a name that is on the
@@ -627,9 +627,41 @@ enum GISVoiceCommandParser {
         return 0
     }
 
+    /// Spellings that only ever come from mis-hearing a GIS command ("cat a log", "go bake", "quick you", "poss"). They are fixed before the sentence is read,
+    /// in the instruction only: whatever comes after search / type / sketch words is the user's own text and is left as it was said.
+    private static let phraseFixes: [(pattern: String, with: String)] = [
+        ("\\bcat a log(?:ue)?\\b", "catalog"), ("\\b(?:ketalog|catalug|catalogg|catalog ue|catalogs)\\b", "catalog"),
+        ("\\bgo (?:bake|beck|bach)\\b", "go back"), ("\\bgo ?back\\b", "go back"), ("\\bgo ?home\\b", "go home"), ("\\bgo (?:hom|hone|hum)\\b", "go home"),
+        ("\\bquick (?:you|u|few|vue|vu|vew|view)\\b", "quick view"), ("\\bquickview\\b", "quick view"),
+        ("\\bcustom er\\b", "customer"), ("\\bcus tomer\\b", "customer"), ("\\bcust omer\\b", "customer"),
+        ("\\bp\\.? ?o\\.? ?s\\b", "pos"), ("\\bpoz\\b", "pos"), ("\\bpoint of sale\\b", "pos"), ("\\bposs?\\b", "pos"),
+        ("\\b(?:cooler|culler|culor|collar|colour) stones?\\b", "color stones"), ("\\bcolou?r stone\\b", "color stones"),
+        ("\\bstock (?:tape|tack|tay|take?s)\\b", "stock take"), ("\\bstoke take\\b", "stock take"), ("\\bstocktake\\b", "stock take"),
+        ("\\b(?:item|items) (?:serch|surch)\\b", "item search"), ("\\bitemsearch\\b", "item search"),
+        ("\\b(?:open|go to) trays\\b", "open trace"), ("\\btrase\\b", "trace"),
+        ("\\bscroll (?:app|op|ap)\\b", "scroll up"), ("\\bscroll (?:dawn|doun|dowm)\\b", "scroll down"),
+        ("\\b(?:refrash|refreash|rifresh|refrech|refresh it)\\b", "refresh"), ("\\bre ?load\\b", "reload")
+    ]
+
+    static func fixPhrases(_ sentence: String) -> String {
+        let lower = sentence.lowercased()
+        let protectedWords = GISVoiceLexicon.search + GISVoiceLexicon.type + GISVoiceLexicon.sketch
+        var command = sentence, tail = ""
+        if let boundary = firstOf(lower, protectedWords).map({ $0.start + $0.length }), boundary <= (sentence as NSString).length {
+            command = (sentence as NSString).substring(to: boundary)
+            tail = (sentence as NSString).substring(from: boundary)
+        }
+        var out = command
+        for (pattern, replacement) in phraseFixes {
+            out = out.replacingOccurrences(of: pattern, with: replacement, options: [.regularExpression, .caseInsensitive])
+        }
+        return out + tail
+    }
+
     /// Words that are almost always a mis-hearing of a GIS word, fixed before the sentence is read ("bond" -> "band", "inventry" -> "inventory").
     /// A few are only fixed when the page in front has the word they probably mean ("cross" -> "quote" on a page with a Quote button).
     static func fixHeard(_ sentence: String, visibleNames: Set<String>) -> String {
+        let sentence = fixPhrases(sentence)
         let always: [String: String] = ["bond": "band", "inventry": "inventory", "inventori": "inventory", "inventary": "inventory", "custumer": "customer",
                                         "costumer": "customer", "catalogue": "catalog", "cataloge": "catalog", "stoke": "stock", "checkup": "checkout", "chekout": "checkout"]
         let contextual: [String: String] = ["cross": "quote", "coat": "quote", "court": "quote", "boat": "quote", "quota": "quote"]
@@ -1006,7 +1038,7 @@ enum GISVoiceCommandParser {
     /// Sentences that fit nothing are tried again with the words repaired.
     static func parse(_ rawInput: String) -> GISVoiceAction {
         // "G, checkout ..." / "Hey G open ...": the name of the voice control is not part of the command.
-        let raw = rawInput.replacingOccurrences(of: "^(?i)(?:hey|ok|okay)?\\s*g\\s*[,.]?\\s+", with: "", options: .regularExpression)
+        let raw = fixPhrases(rawInput.replacingOccurrences(of: "^(?i)(?:hey|ok|okay)?\\s*g\\s*[,.]?\\s+", with: "", options: .regularExpression))
         let first = parseCore(raw)
         if case .unknown = first, let fixed = repair(raw) {
             let second = parseCore(fixed)
@@ -1249,6 +1281,10 @@ enum GISVoiceText {
         "askLogout": ["Log out of GIS?", "ออกจากระบบ GIS ใช่ไหม?", "GIS からログアウトしますか?", "退出 GIS 登录吗?", "Выйти из GIS?", "تسجيل الخروج من GIS؟"],
         "storeOpened": ["Choose a store: say “press” and its name", "เลือกสาขา: พูด “press” แล้วตามด้วยชื่อสาขา", "店舗を選んでください(「press 店舗名」)", "请选择门店:说“press”加门店名", "Выберите магазин: скажите «press» и название", "اختر المتجر: قل «press» ثم اسمه"],
         "languageOpened": ["Choose a language, e.g. “change language to Thai”", "เลือกภาษา เช่น “change language to Thai”", "言語を選んでください(例:「change language to Thai」)", "请选择语言,例如“change language to Thai”", "Выберите язык, например «change language to Thai»", "اختر اللغة، مثل «change language to Thai»"],
+        "chooseCustomer": ["Choose a customer", "เลือกลูกค้า", "お客様を選んでください", "请选择客户", "Выберите клиента", "اختر عميلاً"],
+        "closed": ["Closed", "ปิดแล้ว", "閉じました", "已关闭", "Закрыто", "تم الإغلاق"],
+        "answered": ["Done", "เรียบร้อย", "完了しました", "已完成", "Готово", "تم"],
+        "loggedOut": ["Logging out", "กำลังออกจากระบบ", "ログアウトします", "正在退出登录", "Выход из системы", "جارٍ تسجيل الخروج"],
         "languageChanged": ["Language changed", "เปลี่ยนภาษาแล้ว", "言語を変更しました", "已切换语言", "Язык изменён", "تم تغيير اللغة"],
         "heardNothing": ["I did not hear anything.", "ไม่ได้ยินเสียง", "音声が聞こえませんでした。", "没有听到声音。", "Я ничего не услышал.", "لم أسمع شيئًا."],
         "noField": ["I could not find that field. Say its name first, for example: type note urgent order.", "ไม่พบช่องนั้น พูดชื่อช่องก่อน เช่น พิมพ์ หมายเหตุ ด่วน", "そのフィールドが見つかりません。先に名前を言ってください(例:入力 メモ 至急)。", "找不到该字段。请先说字段名称,例如:输入 备注 加急。", "Поле не найдено. Сначала назовите поле, например: ввести заметка срочно.", "لم أجد هذا الحقل. قل اسمه أولاً، مثل: اكتب ملاحظة عاجل."],

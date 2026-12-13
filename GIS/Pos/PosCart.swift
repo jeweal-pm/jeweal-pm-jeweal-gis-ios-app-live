@@ -1289,6 +1289,8 @@ class PosCart:UIViewController, UIViewControllerTransitioningDelegate ,GetCustom
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        // The customer button is an icon only: name it for VoiceOver and voice control ("choose customer").
+        mSelectedCustomerIcon.superview?.subviews.compactMap { $0 as? UIButton }.forEach { $0.accessibilityLabel = "Choose Customer" }
         // Item count sits at the leading edge of the summary, above Grand Total.
         if let summaryRow = mTotalItems.superview as? UIStackView {
             summaryRow.removeArrangedSubview(mTotalItems)

@@ -1014,4 +1014,42 @@ final class GISAppIntentsTests: XCTestCase {
         }
         XCTAssertEqual(GISVoiceText.text("answerPopupFirst", locale: "en-US", "OK"), "Answer the pop-up first: say OK")
     }
+
+    // MARK: - Mis-heard variants (round 4)
+    /// 48 noisy / mis-heard spellings of the main commands must still reach the right command (a page is opened, or suggested with "did you mean").
+    func testMisheardVariantsReachTheRightCommand() {
+        enum Want { case page(GISVoiceTarget), back, home, scrollDown, scrollUp, top, bottom, refresh }
+        let cases: [(String, Want)] = [
+            ("open the catalogue", .page(.catalog)), ("open cat a log", .page(.catalog)), ("open ketalog", .page(.catalog)), ("open catalug", .page(.catalog)),
+            ("catalogue", .page(.catalog)), ("go to the catalog", .page(.catalog)),
+            ("go bake", .back), ("go bak", .back), ("go back", .back), ("back", .back), ("goback", .back),
+            ("home page", .home), ("go home", .home), ("gohome", .home), ("go hom", .home), ("go to home page", .home),
+            ("inventry", .page(.inventory)), ("open invantory", .page(.inventory)), ("open inventary", .page(.inventory)), ("in ventory", .page(.inventory)),
+            ("quick you", .page(.quickView)), ("open quick you", .page(.quickView)), ("quickview", .page(.quickView)), ("open quick view", .page(.quickView)),
+            ("stock tape", .page(.stockTake)), ("open stock tape", .page(.stockTake)), ("open stoke take", .page(.stockTake)), ("open stock tack", .page(.stockTake)), ("stocktake", .page(.stockTake)),
+            ("custom er", .page(.customer)), ("open custom er", .page(.customer)), ("open costumer", .page(.customer)), ("open custumer", .page(.customer)),
+            ("item serch", .page(.itemSearch)), ("open item surch", .page(.itemSearch)), ("open itemsearch", .page(.itemSearch)),
+            ("open diemond", .page(.diamond)), ("open diamons", .page(.diamond)),
+            ("open culler stones", .page(.colorStones)), ("open colour stones", .page(.colorStones)),
+            ("open poss", .page(.pos)), ("open p o s", .page(.pos)), ("open trays", .page(.trace)),
+            ("scroll dawn", .scrollDown), ("scroll app", .scrollUp), ("top", .top), ("bottom", .bottom),
+            ("refrash", .refresh), ("reload", .refresh), ("refresh", .refresh)
+        ]
+        var failures: [String] = []
+        for (phrase, want) in cases {
+            let action = GISVoiceCommandParser.parse(GISVoiceCommandParser.fixHeard(phrase, visibleNames: []))
+            let ok: Bool
+            switch (want, action) {
+            case (.page(let t), .open(let u)), (.page(let t), .suggestOpen(let u)): ok = t == u
+            case (.back, .goBack), (.home, .goHome), (.refresh, .refresh): ok = true
+            case (.scrollDown, .scroll(let d)): ok = d == .down
+            case (.scrollUp, .scroll(let d)): ok = d == .up
+            case (.top, .scroll(let d)): ok = d == .top
+            case (.bottom, .scroll(let d)): ok = d == .bottom
+            default: ok = false
+            }
+            if !ok { failures.append("\(phrase) -> \(action)") }
+        }
+        XCTAssertTrue(failures.isEmpty, "Not understood: " + failures.joined(separator: " | "))
+    }
 }
