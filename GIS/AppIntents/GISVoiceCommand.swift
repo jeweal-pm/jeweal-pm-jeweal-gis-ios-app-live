@@ -912,7 +912,10 @@ enum GISVoiceCommandParser {
         guard w.count >= 3, let first = w.first else { return nil }
         var best: (word: String, score: Double)?
         var second = 0.0
-        for v in vocabulary where v.first == first && abs(v.count - w.count) <= 3 {
+        // A cut-off word that begins several words ('cust': custom, customer) is an abbreviation, not a misspelling: it is offered
+        // against the page, never turned into one of the pages.
+        let cutOff = vocabulary.filter { $0.count > w.count && $0.hasPrefix(w) }.count > 1
+        for v in vocabulary where v.first == first && abs(v.count - w.count) <= 3 && !(cutOff && v.count > w.count && v.hasPrefix(w)) {
             let score = similarity(heard: w, name: v)
             guard score >= 0.78 else { continue }
             if best == nil || score > best!.score { second = best?.score ?? 0; best = (v, score) } else if score > second { second = score }

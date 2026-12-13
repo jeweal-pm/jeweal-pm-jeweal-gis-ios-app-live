@@ -576,7 +576,12 @@ enum GISIntentRouter {
         if ["pay now", "paynow", "pay", "confirm payment", "submit payment"].contains(wanted) { throw GISVoiceError.payByHand }
         // Words people say differently from the screen ("checkout" for "CHECK OUT").
         let aliasTable: [String: [String]] = ["checkout": ["check out"], "check out": ["checkout"], "add to cart": ["add to order"], "add to order": ["add to cart"], "print": ["print invoice", "preview"], "print invoice": ["print", "preview"], "delete": ["remove", "trash"], "quote": ["quotation", "quotations"]]
-        let wantedForms = Set([wanted] + (aliasTable[wanted] ?? []))
+        // Singular / plural of the last word is the same name ("filter" for "Filters", "filters" for "Filter").
+        func numberForms(_ text: String) -> [String] {
+            guard text.count >= 4, !text.hasSuffix("ss") else { return [] }
+            return text.hasSuffix("s") ? [String(text.dropLast())] : [text + "s"]
+        }
+        let wantedForms = Set(([wanted] + (aliasTable[wanted] ?? [])).flatMap { [$0] + numberForms($0) })
         // First pass: the name as it is on screen. Second pass (when nothing matched): the spoken words are part of the name, so
         // "create" finds "Create your own", "mix" finds "Mix & Match" and "born" finds "Born Sha".
         var partial = false
@@ -1074,6 +1079,16 @@ enum GISIntentRouter {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty else { throw GISIntentError.emptyText }
         let scene = try await readySceneDelegate()
+        // The customer chooser (opened by Catalog, Inventory ...) is a sheet over the page: "search born" fills its own search box.
+        if let nav = scene.window?.rootViewController as? UINavigationController {
+            var sheet = nav.presentedViewController
+            while let next = sheet?.presentedViewController, !(next is UIAlertController) { sheet = next }
+            if let picker = sheet as? CustomerPicker, picker.isViewLoaded, picker.view.window != nil, picker.presentedViewController == nil {
+                picker.mSearchField.text = value
+                picker.mSearchCustomer(picker.mSearchField)
+                return
+            }
+        }
         guard let nav = scene.window?.rootViewController as? UINavigationController,
               nav.presentedViewController == nil, let top = nav.topViewController,
               top.isViewLoaded, top.view.window != nil, top.presentedViewController == nil else { throw GISIntentError.wrongPage }
@@ -1083,6 +1098,9 @@ enum GISIntentRouter {
             page.mSearchField.text = value; page.mSearchCustomer(page.mSearchField)
         } else if let page = top as? WishlistSearch {
             page.mSearchField.text = value; page.mGetCustomers()
+        } else if let page = (top as? POSCatalog) ?? ((top as? UITabBarController)?.selectedViewController as? POSCatalog) {
+            // Catalog draws its own search bar (not a text field): fill it and submit.
+            page.searchFromVoice(value)
         } else if let page = top as? Quotations {
             page.mSearchField.text = value; page.mEditSearch(page.mSearchField)
         } else if top is InventoryPage {

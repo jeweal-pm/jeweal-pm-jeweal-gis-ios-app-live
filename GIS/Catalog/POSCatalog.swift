@@ -2648,6 +2648,13 @@ class POSCatalog: UIViewController, UICollectionViewDelegate, UICollectionViewDa
 
 // MARK: - ExpandableSearchBarDelegate
 extension POSCatalog: ExpandableSearchBarDelegate {
+    /// Voice control: fills the page's search bar and runs the search, as if the text had been typed and submitted.
+    func searchFromVoice(_ text: String) {
+        guard let bar = expandableSearchBar else { return }
+        bar.setText(text)
+        searchBarDidSubmit(bar, text: text)
+    }
+
     func searchBarDidSubmit(_ searchBar: ExpandableSearchBar, text: String) {
         mSkipCount = 0
         mSearchField.text = text

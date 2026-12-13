@@ -193,9 +193,32 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
 
         // The button shows only when somebody is signed in (Home or any page after it), never on the login screens.
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refreshVisibility() }
+            MainActor.assumeIsolated { self?.refreshVisibility(); self?.pollDebugCommand() }
         }
     }
+
+    #if DEBUG
+    /// Debug builds only: text written to tmp/gis_voice_cmd.txt is run as a spoken sentence (the answer is appended to tmp/gis_voice_out.txt).
+    private func pollDebugCommand() {
+        let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("gis_voice_cmd.txt")
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return }
+        try? FileManager.default.removeItem(at: url)
+        let sentence = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !sentence.isEmpty else { return }
+        let thai = sentence.unicodeScalars.contains { (0x0E00...0x0E7F).contains($0.value) }
+        Task { @MainActor in
+            await self.execute(sentence, locale: thai ? "th-TH" : "en-US")
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+            let nav = scene?.windows.first { $0.rootViewController is UINavigationController }?.rootViewController as? UINavigationController
+            var page = nav?.topViewController
+            while let presented = page?.presentedViewController { page = presented }
+            self.show("PAGE=\(page.map { String(describing: type(of: $0)) } ?? "?")")
+        }
+    }
+    #else
+    private func pollDebugCommand() {}
+    #endif
 
     private func signedIn() -> Bool {
         guard let nav = window?.windowScene?.windows.compactMap({ $0.rootViewController as? UINavigationController }).first else { return false }
@@ -535,6 +558,12 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     // MARK: running a command
 
     func show(_ message: String) {
+        #if DEBUG
+        let log = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("gis_voice_out.txt")
+        if let data = (message + "\n").data(using: .utf8) {
+            if let handle = try? FileHandle(forWritingTo: log) { handle.seekToEndOfFile(); handle.write(data); try? handle.close() } else { try? data.write(to: log) }
+        }
+        #endif
         toast.text = "  \(message)  "
         toast.isHidden = false
         toastWork?.cancel()
@@ -835,17 +864,10 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         let choices: [(key: String, target: GISVoiceTarget)] = isCode
             ? [("pageCatalog", .catalog), ("pageInventory", .inventory), ("pageItemSearch", .itemSearch), ("pageQuickView", .quickView)]
             : [("pageCustomer", .customer), ("pageCatalog", .catalog), ("pageQuickView", .quickView)]
-        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
-              var host = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController else { throw GISIntentError.wrongPage }
-        while let next = host.presentedViewController { host = next }
-        let target: GISVoiceTarget? = await withCheckedContinuation { continuation in
-            let alert = UIAlertController(title: GISVoiceText.text("searchWhere", locale: spoken, query), message: nil, preferredStyle: .alert)
-            for choice in choices {
-                alert.addAction(UIAlertAction(title: GISVoiceText.text(choice.key, locale: spoken), style: .default) { _ in continuation.resume(returning: choice.target) })
-            }
-            alert.addAction(UIAlertAction(title: GISVoiceText.text("cancel", locale: spoken), style: .cancel) { _ in continuation.resume(returning: nil) })
-            host.present(alert, animated: true)
-        }
+        // The same pop-up the other questions use, so "first", "second", "cancel" and "no" answer it by voice.
+        let titles = choices.map { GISVoiceText.text($0.key, locale: spoken) }
+        guard let picked = await presentChoice(GISVoiceText.text("searchWhere", locale: spoken, query), titles: titles, locale: spoken) else { return "" }
+        let target: GISVoiceTarget? = choices[picked].target
         guard let target else { return "" }
         return try await run(.openSearch(target, query), sentence: query, locale: spoken)
     }

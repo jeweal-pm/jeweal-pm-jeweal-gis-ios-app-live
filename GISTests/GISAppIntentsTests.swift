@@ -24,6 +24,15 @@ final class GISAppIntentsTests: XCTestCase {
     }
 
     // MARK: - Recent items
+    func testCutOffWordIsNotTurnedIntoAPage() {
+        // "cust" fits Customer and Custom Order alike: it must not silently open one of them.
+        XCTAssertNotEqual(GISVoiceCommandParser.parse("cust"), .open(.customOrder))
+        XCTAssertNotEqual(GISVoiceCommandParser.parse("open cust"), .open(.customOrder))
+        // Misheard page names are still repaired.
+        XCTAssertEqual(GISVoiceCommandParser.parse("open catalogue"), .open(.catalog))
+        XCTAssertEqual(GISVoiceCommandParser.parse("open invetory"), .suggestOpen(.inventory))
+    }
+
     func testAddCustomerPhrasesPressAdd() {
         XCTAssertEqual(GISVoiceCommandParser.parse("add customer"), .press("add new"))
         XCTAssertEqual(GISVoiceCommandParser.parse("new customer"), .press("add new"))
