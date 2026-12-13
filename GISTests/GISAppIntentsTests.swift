@@ -1122,6 +1122,8 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertEqual(GISVoiceCommandParser.parse("select round"), .press("round"))
         XCTAssertEqual(GISVoiceCommandParser.parse("select first item"), .selectItem(.ordinal(1), true))
         XCTAssertEqual(GISVoiceCommandParser.parse("tick first"), .selectItem(.ordinal(1), true))
+        XCTAssertEqual(GISVoiceCommandParser.parse("untick second"), .selectItem(.ordinal(2), false))
+        XCTAssertEqual(GISVoiceCommandParser.parse("ติ๊กอันแรก"), .selectItem(.ordinal(1), true))
     }
 
     func testRangeCommands() {

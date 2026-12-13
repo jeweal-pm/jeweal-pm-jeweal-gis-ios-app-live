@@ -3853,12 +3853,12 @@ private struct ColorStonesMockScreen: View {
             command.handled = true
             guard items.indices.contains(index) else { command.reply = "There is no row \(n) on this page"; return }
             if command.flag { selected.insert(items[index].id) } else { selected.remove(items[index].id) }
-            command.reply = (command.flag ? "Ticked " : "Unticked ") + items[index].name + " (comparison \(selected.count))"
+            command.choices = [items[index].name, "\(selected.count)"]
         case "tickAll":
             let ids = Set(pageItems.map { $0.id })
             if command.flag { selected.formUnion(ids) } else { selected.subtract(ids) }
             command.handled = true
-            command.reply = (command.flag ? "Ticked " : "Unticked ") + "\(ids.count) rows on this page (comparison \(selected.count))"
+            command.choices = ["\(ids.count)", "\(selected.count)"]
         default: break
         }
     }

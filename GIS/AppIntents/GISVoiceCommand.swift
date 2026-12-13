@@ -769,8 +769,8 @@ enum GISVoiceCommandParser {
         return hasLetter || digits >= 4
     }
 
-    static let selectWords = ["select", "choose", "pick", "tick", "เลือก", "選択", "选择", "выбрать", "выбери", "اختر"]
-    static let deselectWords = ["deselect", "unselect", "untick", "un select", "ยกเลิกเลือก", "ไม่เลือก", "選択解除", "取消选择", "снять выбор", "إلغاء تحديد"]
+    static let selectWords = ["select", "choose", "pick", "tick", "ติ๊ก", "เลือก", "選択", "选择", "выбрать", "выбери", "اختر"]
+    static let deselectWords = ["deselect", "unselect", "untick", "un select", "ยกเลิกติ๊ก", "เอาติ๊กออก", "ยกเลิกเลือก", "ไม่เลือก", "選択解除", "取消选择", "снять выбор", "إلغاء تحديد"]
     static let ordinals: [String: Int] = ["first": 1, "1st": 1, "one": 1, "second": 2, "2nd": 2, "two": 2, "third": 3, "3rd": 3, "three": 3,
         "fourth": 4, "4th": 4, "four": 4, "fifth": 5, "5th": 5, "five": 5, "sixth": 6, "seventh": 7, "eighth": 8, "ninth": 9, "tenth": 10, "last": -1]
 
@@ -787,7 +787,7 @@ enum GISVoiceCommandParser {
     static func thaiOrdinal(_ text: String) -> GISVoiceAction? {
         guard text.unicodeScalars.contains(where: { (0x0E00...0x0E7F).contains($0.value) }) else { return nil }
         var t = text.trimmingCharacters(in: .whitespaces)
-        t = t.replacingOccurrences(of: "^(?:เลือก|กด|เปิด|แตะ)\\s*", with: "", options: .regularExpression)
+        t = t.replacingOccurrences(of: "^(?:เลือก|ติ๊ก|กด|เปิด|แตะ)\\s*", with: "", options: .regularExpression)
         guard let r = t.range(of: "^(?:อัน|รายการ|ตัว|แถว|ผลลัพธ์|ชิ้น)\\s*(?:ที่\\s*)?(แรก|สุดท้าย|หนึ่ง|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า|สิบ|\\d{1,2})$", options: .regularExpression) else { return nil }
         let word = String(t[r]).replacingOccurrences(of: "^(?:อัน|รายการ|ตัว|แถว|ผลลัพธ์|ชิ้น)\\s*(?:ที่\\s*)?", with: "", options: .regularExpression)
         guard let n = thaiOrdinalWords[word] ?? Int(word), n == -1 || (1...50).contains(n) else { return nil }

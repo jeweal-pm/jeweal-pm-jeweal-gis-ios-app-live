@@ -1142,9 +1142,12 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         case .selectItem(let ref, let selected):
             // Diamonds / Color Stones lists: "tick first", "untick third" tick the row's comparison box (opening a row stays "open first").
             if GISWorkState.gemListOpen, !GISWorkState.gemFilterOpen, case .ordinal(let n) = ref,
-               ["tick", "untick", "select", "deselect", "unselect", "check", "uncheck", "choose", "เลือก", "ยกเลิกเลือก"].contains(where: { sentence.lowercased().hasPrefix($0) }) {
+               ["tick", "untick", "select", "deselect", "unselect", "check", "uncheck", "choose", "เลือก", "ยกเลิกเลือก", "ติ๊ก", "ยกเลิกติ๊ก", "เอาติ๊กออก"].contains(where: { sentence.lowercased().hasPrefix($0) }) {
                 let request = GISIntentRouter.postGem(GISGemCommand("tick", number: n, flag: selected))
-                if request.handled { return request.reply ?? GISWorkText.text(selected ? "ticked" : "unticked", locale: spoken) }
+                if request.handled {
+                    if let reply = request.reply { return reply }
+                    return GISWorkText.text(selected ? "ticked" : "unticked", locale: spoken, request.choices.first ?? "") + " (" + GISWorkText.text("comparison", locale: spoken, request.choices.last ?? "") + ")"
+                }
             }
             do {
                 try await GISIntentRouter.selectInventoryRow(ref, selected: selected)
@@ -1264,8 +1267,11 @@ enum GISWorkText {
         "askDiscount": ["Apply a %@ discount to this order?", "ใส่ส่วนลด %@ ให้ออเดอร์นี้ใช่ไหม?"],
         "discountSet": ["Discount %@ applied. Check the total", "ใส่ส่วนลด %@ แล้ว กรุณาตรวจสอบยอดรวม"],
         "cartOpened": ["Opening the cart", "กำลังเปิดตะกร้า"],
-        "ticked": ["Ticked", "ติ๊กแล้ว"],
-        "unticked": ["Unticked", "ยกเลิกติ๊กแล้ว"],
+        "ticked": ["Ticked %@", "ติ๊ก %@ แล้ว"],
+        "unticked": ["Unticked %@", "ยกเลิกติ๊ก %@ แล้ว"],
+        "tickedRows": ["Ticked %@ rows on this page", "ติ๊ก %@ แถวในหน้านี้แล้ว"],
+        "untickedRows": ["Unticked %@ rows on this page", "ยกเลิกติ๊ก %@ แถวในหน้านี้แล้ว"],
+        "comparison": ["comparison %@", "เปรียบเทียบ %@"],
         "gemRefreshed": ["Reloading the list", "กำลังโหลดรายการใหม่"],
         "notHere": ["That command does not work on this page", "คำสั่งนี้ใช้ไม่ได้ในหน้านี้"]
     ]
@@ -1276,8 +1282,10 @@ enum GISWorkText {
 }
 
 extension GISVoiceControl {
-    private func fieldTitle(_ field: String) -> String {
-        ["firstName": "First name", "lastName": "Last name", "name": "Name", "phone": "Phone", "email": "Email", "note": "Note", "city": "City", "province": "Province", "postalCode": "Postal code"][field] ?? field.capitalized
+    private func fieldTitle(_ field: String, locale: String) -> String {
+        GISVoiceText.language(for: locale) == "th"
+            ? ["firstName": "ชื่อ", "lastName": "นามสกุล", "name": "ชื่อ", "phone": "เบอร์โทร", "email": "อีเมล", "note": "หมายเหตุ", "city": "เมือง", "province": "จังหวัด", "postalCode": "รหัสไปรษณีย์"][field] ?? field
+            : ["firstName": "First name", "lastName": "Last name", "name": "Name", "phone": "Phone", "email": "Email", "note": "Note", "city": "City", "province": "Province", "postalCode": "Postal code"][field] ?? field.capitalized
     }
 
     private func rangeText(_ field: String, _ low: Double?, _ high: Double?) -> String {
@@ -1310,7 +1318,7 @@ extension GISVoiceControl {
                 if field == "phone" { return try await run(.openSearch(.customer, value), sentence: sentence, locale: spoken) }
                 return T("noField2")
             }
-            return "\(fieldTitle(field)): \(value)"
+            return "\(fieldTitle(field, locale: spoken)): \(value)"
 
         case .clearField(let label):
             if label == nil, GISIntentRouter.focusedInput() == nil {
@@ -1367,7 +1375,9 @@ extension GISVoiceControl {
             }
             if GISWorkState.gemListOpen {
                 let request = GISIntentRouter.postGem(GISGemCommand("tickAll", flag: select))
-                if request.handled { return request.reply ?? T(select ? "ticked" : "unticked") }
+                if request.handled {
+                    return request.reply ?? T(select ? "tickedRows" : "untickedRows", request.choices.first ?? "") + " (" + T("comparison", request.choices.last ?? "") + ")"
+                }
             }
             return T("notHere")
 
