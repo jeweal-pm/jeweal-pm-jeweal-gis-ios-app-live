@@ -67,6 +67,8 @@ enum GISVoiceAction: Equatable {
     case changeStore
     case changeLanguage(String?)
     case unknown(String)
+    /// Round 5: forms, filters, cart and list commands (see GISVoiceWork.swift).
+    case work(GISWorkCommand)
 }
 
 struct GISPaymentRequest: Equatable {
@@ -1054,6 +1056,11 @@ enum GISVoiceCommandParser {
         let text = stripPoliteness(normalize(raw))
         if text.isEmpty { return .unknown(raw) }
         if let reply = shortReply(text) { return reply }
+        if let work = GISWorkParser.parse(raw) { return .work(work) }
+        if ["park", "park sale", "park this sale", "park the sale", "park order", "park it", "park cart", "park this", "พักบิล", "พักรายการ", "พักออเดอร์"].contains(text) { return .press("park") }
+        if ["เช็คเอาท์", "เช็กเอาต์", "เช็คเอาต์"].contains(text) { return .press("check out") }
+        if ["compare", "compare selected", "compare them", "show comparison", "open comparison", "go to comparison", "comparison", "เปรียบเทียบ", "เปิดเปรียบเทียบ"].contains(text) { return .press("comparison") }
+        if ["results", "show results", "open results", "go to results", "back to results", "ผลลัพธ์", "เปิดผลลัพธ์"].contains(text) { return .press("results") }
         if ["create an invoice", "create invoice", "make an invoice", "make invoice", "issue an invoice", "issue invoice", "create the invoice", "invoice"].contains(text) { return .invoiceInfo }
         if ["pay now", "pay it", "pay", "confirm payment", "submit payment", "take payment"].contains(text) { return .payNowByHand }
         if let pay = paymentRequest(text) { return .payment(pay) }
@@ -1295,5 +1302,319 @@ enum GISVoiceText {
         let index = order.firstIndex(of: language(for: locale)) ?? 0
         let value = table[key]?[index] ?? key
         return value.replacingOccurrences(of: "%@", with: arg)
+    }
+}
+
+// MARK: - Round 5: working commands (forms, filters, cart, safety)
+
+// Round 5 of the in-app voice control: the working actions of a salesperson.
+// Filters (chips, select all, ranges, clear, apply), forms (fill a field by its label, type, clear, next field, done),
+// cart (remove / quantity / discount / open cart), list ticks on the Diamonds / Color Stones pages, and the safety rule
+// (anything destructive asks "Are you sure?" and accepts only yes / no).
+
+/// A working command that is not a page, a button name or a search.
+enum GISWorkCommand: Equatable {
+    case fill(field: String, value: String)          // "name John Smith", "phone 0812345678", "note urgent order"
+    case clearField(String?)                         // "clear" (the field being edited) / "clear name"
+    case nextField(Bool)                             // true = next, false = previous
+    case dismissKeyboard
+    case selectMany([String], Bool)                  // "select oval and pear" (chips by name)
+    case selectAll(String?, Bool)                    // "select all", "select all shape", "deselect all"
+    case openFilter
+    case clearFilters
+    case applyFilters
+    case range(field: String, min: Double?, max: Double?)
+    case removeItem(Int)                             // 1-based, -1 = the last one
+    case quantity(delta: Int, set: Int?)             // "increase quantity" = (+1, nil), "set quantity 2" = (0, 2)
+    case openCart
+    case discount(Double, percent: Bool)
+}
+
+/// What must never happen without an explicit yes: delete, remove, submit, pay, log out, confirm an order.
+enum GISVoiceSafety {
+    private static func words(_ text: String) -> [String] {
+        text.lowercased().replacingOccurrences(of: "[\\p{P}\\p{S}]", with: " ", options: .regularExpression)
+            .split(whereSeparator: { $0.isWhitespace }).map(String.init)
+    }
+
+    /// True for the name of a button (or a spoken button name) that deletes, removes, submits, pays, logs out or confirms an order.
+    static func isDestructive(_ name: String) -> Bool {
+        let tokens = words(name)
+        guard !tokens.isEmpty else { return false }
+        let joined = " " + tokens.joined(separator: " ") + " "
+        let phrases = [" log out ", " logout ", " sign out ", " signout ", " confirm order ", " place order ", " cancel order ", " complete order ", " complete sale ",
+                       " finish sale ", " clear cart ", " empty cart ", " pay now ", " paynow ", " confirm payment ", " submit payment ", " make payment ",
+                       " ลบ", "ชำระเงิน", "ออกจากระบบ", "ยืนยันคำสั่งซื้อ", "ส่งคำสั่งซื้อ", "ยกเลิกคำสั่งซื้อ", "ลบรายการ"]
+        if phrases.contains(where: { joined.contains($0) }) { return true }
+        for token in tokens {
+            if token.hasPrefix("delet") || token.hasPrefix("remov") || token.hasPrefix("submit") || token.hasPrefix("discard") || token == "void" || token == "pay" { return true }
+        }
+        return false
+    }
+
+    /// "Pay now" is never pressed by voice at all.
+    static func isPayNow(_ name: String) -> Bool {
+        let joined = " " + words(name).joined(separator: " ") + " "
+        return joined.contains(" pay now ") || joined.contains(" paynow ") || joined.contains("ชำระเงินเลย")
+    }
+
+    private static let strictYes: Set<String> = ["yes", "yeah", "yep", "yup", "yes please", "yes i am", "yes i do", "yes sure", "ใช่", "ใช่ครับ", "ใช่ค่ะ", "ครับใช่", "ยืนยัน"]
+    private static let strictNo: Set<String> = ["no", "nope", "no thanks", "no thank you", "never mind", "nevermind", "cancel", "stop", "ไม่", "ไม่ใช่", "ไม่เอา", "ยกเลิก", "ไม่ครับ", "ไม่ค่ะ"]
+
+    /// The only answers an "Are you sure?" question accepts: true = yes, false = no, nil = anything else (ok, sure, confirm, a command ...).
+    static func strictAnswer(_ sentence: String) -> Bool? {
+        let text = words(sentence).joined(separator: " ")
+        if strictYes.contains(text) { return true }
+        if strictNo.contains(text) { return false }
+        return nil
+    }
+}
+
+/// Parsing of the working commands (English and Thai).
+enum GISWorkParser {
+    // MARK: numbers and spoken text
+
+    private static let unitWords: [String: Double] = ["zero": 0, "oh": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+                                                      "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19]
+    private static let tensWords: [String: Double] = ["twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90]
+    private static let thaiDigitWords: [String: Character] = ["ศูนย์": "0", "หนึ่ง": "1", "สอง": "2", "สาม": "3", "สี่": "4", "ห้า": "5", "หก": "6", "เจ็ด": "7", "แปด": "8", "เก้า": "9"]
+
+    /// "zero eight one two three" / "081 234 5678" / "๐๘๑" -> "08123". Words that are not digits are dropped.
+    static func digitsFromSpoken(_ text: String) -> String {
+        var out = ""
+        let lowered = text.lowercased()
+        var pending = 1
+        for token in lowered.split(whereSeparator: { $0.isWhitespace || $0 == "-" || $0 == "." || $0 == "," }).map(String.init) {
+            if token == "double" { pending = 2; continue }
+            if token == "triple" { pending = 3; continue }
+            if let value = unitWords[token], value < 10 { out += String(repeating: String(Int(value)), count: pending); pending = 1; continue }
+            if let digit = thaiDigitWords[token] { out += String(repeating: String(digit), count: pending); pending = 1; continue }
+            if token.allSatisfy({ $0.isNumber }) {
+                let ascii = token.unicodeScalars.map { scalar -> String in
+                    if (0x0E50...0x0E59).contains(scalar.value) { return String(scalar.value - 0x0E50) }
+                    return String(scalar)
+                }.joined()
+                out += ascii; pending = 1; continue
+            }
+            // Thai digit words run together: "ศูนย์แปดหนึ่ง"
+            var rest = token, found = ""
+            while !rest.isEmpty, let hit = thaiDigitWords.keys.sorted(by: { $0.count > $1.count }).first(where: { rest.hasPrefix($0) }) {
+                found.append(thaiDigitWords[hit]!); rest.removeFirst(hit.count)
+            }
+            if rest.isEmpty, !found.isEmpty { out += found }
+            pending = 1
+        }
+        return out
+    }
+
+    /// "john at example dot com" -> "john@example.com".
+    static func emailFromSpoken(_ text: String) -> String {
+        var t = " " + text.lowercased().trimmingCharacters(in: .whitespaces) + " "
+        for (word, mark) in [(" at ", "@"), (" แอท ", "@"), (" dot ", "."), (" จุด ", "."), (" underscore ", "_"), (" under score ", "_"), (" dash ", "-"), (" hyphen ", "-")] {
+            t = t.replacingOccurrences(of: word, with: mark)
+        }
+        return t.replacingOccurrences(of: " ", with: "")
+    }
+
+    /// Replaces spoken numbers by digits: "five thousand" -> "5000", "one point five" -> "1.5", "5k" -> "5000", "5,000" -> "5000".
+    static func numbersToDigits(_ text: String) -> String {
+        var t = text.lowercased()
+        while let m = t.range(of: "(?<=[0-9]),(?=[0-9]{3}(?![0-9]))", options: .regularExpression) { t.replaceSubrange(m, with: "") }
+        t = t.replacingOccurrences(of: "(?<=[0-9])\\s?k\\b", with: "000", options: .regularExpression)
+        let tokens = t.split(separator: " ").map(String.init)
+        var out: [String] = []
+        var i = 0
+        func isNumberWord(_ w: String) -> Bool { unitWords[w] != nil || tensWords[w] != nil || ["hundred", "thousand", "million", "point"].contains(w) }
+        while i < tokens.count {
+            let w = tokens[i]
+            guard isNumberWord(w), !(w == "point") else { out.append(w); i += 1; continue }
+            var total = 0.0, current = 0.0, decimals = ""
+            var j = i
+            while j < tokens.count {
+                let x = tokens[j]
+                if let v = unitWords[x] { current += v }
+                else if let v = tensWords[x] { current += v }
+                else if x == "hundred" { current = (current == 0 ? 1 : current) * 100 }
+                else if x == "thousand" { total += (current == 0 ? 1 : current) * 1000; current = 0 }
+                else if x == "million" { total += (current == 0 ? 1 : current) * 1_000_000; current = 0 }
+                else if x == "and", j + 1 < tokens.count, isNumberWord(tokens[j + 1]), total > 0 || current >= 100 { }
+                else if x == "point" {
+                    var k = j + 1
+                    while k < tokens.count, let d = unitWords[tokens[k]], d < 10 { decimals += String(Int(d)); k += 1 }
+                    j = k; break
+                } else { break }
+                j += 1
+            }
+            let value = total + current
+            out.append(decimals.isEmpty ? String(Int(value)) : "\(Int(value)).\(decimals)")
+            i = max(j, i + 1)
+        }
+        return out.joined(separator: " ")
+    }
+
+    private static func capitalised(_ text: String) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed == trimmed.lowercased() else { return trimmed }
+        return trimmed.split(separator: " ").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ")
+    }
+
+    // MARK: matching
+
+    private static func captures(_ pattern: String, in text: String) -> [String]? {
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
+              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
+        return (0..<match.numberOfRanges).map { index in
+            guard let range = Range(match.range(at: index), in: text) else { return "" }
+            return String(text[range])
+        }
+    }
+
+    /// The sentence as plain lower case words: punctuation (other than the marks of numbers) is gone.
+    private static func clean(_ raw: String) -> String {
+        var t = raw.lowercased().replacingOccurrences(of: "[^\\p{L}\\p{N}\\p{M}.,%@_' -]", with: " ", options: .regularExpression)
+        t = t.replacingOccurrences(of: "[.,!?]+(?=\\s|$)", with: "", options: .regularExpression)
+        t = t.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+        for lead in ["please ", "kindly ", "can you ", "could you ", "ครับ ", "ค่ะ "] where t.hasPrefix(lead) { t.removeFirst(lead.count) }
+        for tail in [" please", " ครับ", " ค่ะ", " นะครับ", " นะคะ", " หน่อย", " for me"] where t.hasSuffix(tail) { t.removeLast(tail.count) }
+        return t
+    }
+
+    private static let ordinalWords: [String: Int] = ["first": 1, "1st": 1, "second": 2, "2nd": 2, "third": 3, "3rd": 3, "fourth": 4, "4th": 4, "fifth": 5, "5th": 5, "last": -1,
+                                                      "แรก": 1, "ที่หนึ่ง": 1, "ที่สอง": 2, "ที่สาม": 3, "สุดท้าย": -1]
+
+    static func parse(_ raw: String) -> GISWorkCommand? {
+        let t = clean(raw)
+        guard !t.isEmpty else { return nil }
+
+        // MARK: keyboard and fields
+        if ["dismiss keyboard", "hide keyboard", "close keyboard", "put away keyboard", "keyboard down", "dismiss the keyboard", "hide the keyboard", "close the keyboard",
+            "ซ่อนคีย์บอร์ด", "ปิดคีย์บอร์ด", "เก็บคีย์บอร์ด"].contains(t) { return .dismissKeyboard }
+        if ["next field", "next box", "next input", "next text field", "go to next field", "next text box", "tab", "ช่องถัดไป", "ช่องต่อไป", "ไปช่องถัดไป"].contains(t) { return .nextField(true) }
+        if ["previous field", "previous box", "previous input", "last field", "go to previous field", "ช่องก่อนหน้า", "ช่องที่แล้ว"].contains(t) { return .nextField(false) }
+
+        // MARK: filters
+        if ["open filter", "open filters", "show filters", "show filter", "filters", "filter", "open the filters", "open the filter", "show the filters", "go to filters", "เปิดตัวกรอง", "ตัวกรอง", "เปิดฟิลเตอร์", "ฟิลเตอร์", "แสดงตัวกรอง"].contains(t) { return .openFilter }
+        if ["clear filters", "clear filter", "clear all filters", "reset filters", "reset filter", "reset all filters", "clear the filters", "reset the filters",
+            "clear all", "reset all", "ล้างตัวกรอง", "ล้างฟิลเตอร์", "รีเซ็ตตัวกรอง", "ล้างตัวกรองทั้งหมด", "ล้างทั้งหมด"].contains(t) { return .clearFilters }
+        if ["apply", "apply filters", "apply filter", "apply the filters", "apply now", "use filters", "apply these filters", "ใช้ตัวกรอง", "นำไปใช้", "ใช้ฟิลเตอร์", "ใช้ตัวกรองเลย"].contains(t) { return .applyFilters }
+        if let c = captures("^(?:select|choose|tick|check|mark|เลือก)(?:\\s+all|ทั้งหมด)(?:\\s+(?:of |in |on |for )?(?:the )?(.+))?$", in: t) {
+            return .selectAll(sectionName(c[1]), true)
+        }
+        if let c = captures("^(?:deselect|unselect|untick|uncheck|clear|ยกเลิกเลือก|ไม่เลือก)(?:\\s+all|ทั้งหมด)(?:\\s+(?:of |in |on |for )?(?:the )?(.+))?$", in: t) {
+            return .selectAll(sectionName(c[1]), false)
+        }
+        if let c = captures("^(?:select|choose|pick|tick|เลือก)\\s+(.+)$", in: t) {
+            let rest = c[1]
+            if rest.range(of: "[0-9]", options: .regularExpression) == nil,
+               rest.range(of: "\\s(?:and|และ)\\s|,", options: .regularExpression) != nil {
+                let parts = rest.replacingOccurrences(of: "\\s(?:and|และ)\\s", with: ",", options: .regularExpression).split(separator: ",")
+                    .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+                if parts.count >= 2, parts.count <= 6, parts.allSatisfy({ $0.split(separator: " ").count <= 3 }),
+                   !parts.contains(where: { ["all", "item", "items", "first", "second", "third", "last", "ทั้งหมด"].contains($0) }) {
+                    return .selectMany(parts, true)
+                }
+            }
+        }
+        if let range = rangeCommand(t) { return range }
+
+        // MARK: cart
+        if ["open cart", "open the cart", "show cart", "show the cart", "go to cart", "go to the cart", "view cart", "view the cart", "my cart", "shopping cart",
+            "เปิดตะกร้า", "ดูตะกร้า", "ไปที่ตะกร้า", "ตะกร้า", "เปิดรถเข็น"].contains(t) { return .openCart }
+        if ["increase quantity", "increase the quantity", "increase qty", "add one more", "one more", "plus one", "quantity up", "more quantity", "raise quantity", "add quantity",
+            "เพิ่มจำนวน", "เพิ่มอีกหนึ่ง", "เพิ่มหนึ่ง"].contains(t) { return .quantity(delta: 1, set: nil) }
+        if ["decrease quantity", "decrease the quantity", "reduce quantity", "reduce the quantity", "decrease qty", "one less", "minus one", "quantity down", "less quantity",
+            "ลดจำนวน", "ลดหนึ่ง", "ลดอีกหนึ่ง"].contains(t) { return .quantity(delta: -1, set: nil) }
+        let digits = numbersToDigits(t)
+        if let c = captures("^(?:set |change |make )?(?:the )?(?:quantity|qty|จำนวน|ตั้งจำนวน)(?: to| เป็น)? (\\d{1,3})$", in: digits)
+            ?? captures("^(?:set |change )?(?:ตั้งจำนวน|จำนวน) (\\d{1,3})$", in: digits) ?? captures("^make it (\\d{1,3})$", in: digits),
+           let n = Int(c[1]), n >= 1 { return .quantity(delta: 0, set: n) }
+        if let c = captures("^(?:remove|delete|ลบ)(?: the)?(?: item)? (first|second|third|fourth|fifth|last|1st|2nd|3rd|4th|5th|\\d{1,2})(?: one)?(?: item| line| product| row)?$", in: digits)
+            ?? captures("^(?:remove|delete)(?: the)? (item|line|product|row) (\\d{1,2})$", in: digits) {
+            let word = c.count > 2 && !c[2].isEmpty ? c[2] : c[1]
+            if let n = ordinalWords[word] ?? Int(word), n == -1 || (1...50).contains(n) { return .removeItem(n) }
+        }
+        if let c = captures("^(?:ลบ)(?:รายการ|สินค้า)(?:ที่ )?(แรก|สุดท้าย|\\d{1,2})$", in: digits), let n = ordinalWords[c[1]] ?? Int(c[1]) { return .removeItem(n) }
+        if let c = captures("^(?:apply |give |set |add |put |ใส่|ตั้ง)?(?:a |the )?(?:discount|ส่วนลด|ลด) ?(?:of |เป็น |อีก )?(\\d+(?:\\.\\d+)?) ?(percent|per cent|%|baht|dollars?|bucks|thb|usd|บาท|เปอร์เซ็นต์|เปอร์เซ็น|%)?(?: discount)?$", in: digits)
+            ?? captures("^(?:apply |give |set |add |put )?(?:a )?(\\d+(?:\\.\\d+)?) ?(percent|per cent|%|baht|dollars?|bucks|thb|usd|บาท)?(?: discount)$", in: digits) {
+            if let value = Double(c[1]), value > 0 {
+                let unit = c.count > 2 ? c[2].lowercased() : ""
+                let amount = ["baht", "dollar", "dollars", "buck", "bucks", "thb", "usd", "บาท"].contains(unit)
+                return .discount(value, percent: !amount)
+            }
+        }
+
+        // MARK: forms: "name John Smith", "phone zero eight ...", "email john at example dot com", "note urgent order"
+        let r = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let formRules: [(String, String)] = [
+            ("^(?:set |enter |fill in |fill )?(?:the )?(first name|given name|ชื่อจริง)\\s+(.+)$", "firstName"),
+            ("^(?:set |enter |fill in |fill )?(?:the )?(last name|surname|family name|นามสกุล)\\s+(.+)$", "lastName"),
+            ("^(?:set |enter |fill in |fill )?(?:the )?(?:name|ชื่อ)\\s+(.+)$", "name"),
+            ("^(?:set |enter |fill in |fill )?(?:the )?(?:phone number|phone no|phone|mobile number|mobile no|mobile|telephone|tel|cell|เบอร์โทรศัพท์|เบอร์โทร|เบอร์มือถือ|เบอร์|โทรศัพท์|โทร)\\s+(.+)$", "phone"),
+            ("^(?:set |enter |fill in |fill )?(?:the )?(?:email address|email|e-mail|อีเมล์|อีเมล)\\s+(.+)$", "email"),
+            ("^(?:set |enter |fill in |fill |add )?(?:the |an? )?(?:notes?|remarks?|หมายเหตุ|โน้ต)\\s+(.+)$", "note"),
+            ("^(?:set |enter |fill in |fill )?(?:the )?(?:city|เมือง|อำเภอ)\\s+(.+)$", "city"),
+            ("^(?:set |enter |fill in |fill )?(?:the )?(?:province|state|จังหวัด)\\s+(.+)$", "province"),
+            ("^(?:set |enter |fill in |fill )?(?:the )?(?:zip code|zip|postal code|postcode|post code|รหัสไปรษณีย์)\\s+(.+)$", "postalCode")
+        ]
+        for (pattern, field) in formRules {
+            guard let c = captures(pattern, in: r), let value = c.last, !value.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
+            let cleaned: String
+            switch field {
+            case "phone", "postalCode":
+                cleaned = digitsFromSpoken(value)
+                if cleaned.isEmpty { continue }
+            case "email": cleaned = emailFromSpoken(value)
+            case "note": cleaned = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            default: cleaned = capitalised(value)
+            }
+            return .fill(field: field, value: cleaned)
+        }
+
+        // "clear" alone: the field being edited (it is the sketch on the design page, the filters on a filter page - decided when it runs)
+        if ["clear", "clear field", "clear text", "clear the field", "clear this field", "clear the text", "clear it", "erase text", "erase field", "clear this", "ล้างช่อง", "ล้างข้อความ", "ล้าง", "ลบข้อความ"].contains(t) { return .clearField(nil) }
+        if let c = captures("^clear (?:the )?(first name|last name|name|phone|mobile|email|note|notes|search|city|province|zip code|postal code)(?: field| box)?$", in: t) {
+            return .clearField(c[1])
+        }
+        return nil
+    }
+
+    /// "shape" / "the metal group" -> "shape" / "metal"; nil when nothing is named.
+    private static func sectionName(_ text: String) -> String? {
+        var t = text.trimmingCharacters(in: .whitespaces).lowercased()
+        for drop in ["on page", "on this page", "on the page", "here", "group", "section", "filters", "filter", "options", "chips"] {
+            t = t.replacingOccurrences(of: "\\b\(drop)\\b", with: "", options: .regularExpression)
+        }
+        t = t.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+        return t.isEmpty ? nil : t
+    }
+
+    // MARK: ranges
+
+    private static let rangeFields: [(String, String)] = [("carat", "carat"), ("carats", "carat"), ("ct", "carat"), ("weight", "carat"), ("กะรัต", "carat"), ("น้ำหนัก", "carat"),
+                                                          ("price", "price"), ("cost", "price"), ("ราคา", "price"), ("depth", "depth"), ("table", "table")]
+    private static let upperWords = "under|below|less than|lower than|up to|upto|at most|max|maximum|no more than|not more than|within|cheaper than|ไม่เกิน|ต่ำกว่า|น้อยกว่า|สูงสุด"
+    private static let lowerWords = "over|above|more than|at least|min|minimum|greater than|higher than|starting at|from|ตั้งแต่|มากกว่า|สูงกว่า|ไม่ต่ำกว่า|ขั้นต่ำ"
+
+    private static func rangeCommand(_ text: String) -> GISWorkCommand? {
+        let t = numbersToDigits(text)
+        let fieldNames = rangeFields.map { $0.0 }.joined(separator: "|")
+        let unit = "(?: ?(?:baht|dollars?|usd|thb|ct|carats?|บาท|กะรัต))?"
+        let number = "(\\d+(?:\\.\\d+)?)"
+        func field(_ word: String) -> String? { rangeFields.first { $0.0 == word }?.1 }
+        let lead = "^(?:set |change |filter |filter by |limit |show |apply |ตั้ง |กำหนด )?(?:the )?(?:a )?"
+        // "set carat from 1 to 2", "price between 1000 and 5000", "ราคา 1000 ถึง 5000"
+        if let c = captures("\(lead)(\(fieldNames))(?: range)?(?: is)?(?: from| between| ตั้งแต่)? ?\(number)\(unit) ?(?:to|and|until|through|-|ถึง|ไปจนถึง) ?\(number)\(unit)$", in: t),
+           let f = field(c[1]), let low = Double(c[2]), let high = Double(c[3]) {
+            return .range(field: f, min: Swift.min(low, high), max: Swift.max(low, high))
+        }
+        // "price under 5000", "carat at least 1"
+        if let c = captures("\(lead)(\(fieldNames)) ?(?:is |to be |should be )?(\(upperWords)) ?\(number)\(unit)$", in: t), let f = field(c[1]), let v = Double(c[3]) { return .range(field: f, min: nil, max: v) }
+        if let c = captures("\(lead)(\(fieldNames)) ?(?:is |to be |should be )?(\(lowerWords)) ?\(number)\(unit)$", in: t), let f = field(c[1]), let v = Double(c[3]) { return .range(field: f, min: v, max: nil) }
+        // "minimum price 1000", "max carat 3"
+        if let c = captures("^(?:set |change )?(?:the )?(minimum|min|lowest|ขั้นต่ำ) (\(fieldNames)) (?:to )?\(number)\(unit)$", in: t), let f = field(c[2]), let v = Double(c[3]) { return .range(field: f, min: v, max: nil) }
+        if let c = captures("^(?:set |change )?(?:the )?(maximum|max|highest|สูงสุด) (\(fieldNames)) (?:to )?\(number)\(unit)$", in: t), let f = field(c[2]), let v = Double(c[3]) { return .range(field: f, min: nil, max: v) }
+        // "under 5000 baht": only with a price word
+        if let c = captures("^(?:items |stones |diamonds )?(\(upperWords)) \(number) ?(?:baht|dollars?|usd|thb|บาท)$", in: t), let v = Double(c[2]) { return .range(field: "price", min: nil, max: v) }
+        return nil
     }
 }

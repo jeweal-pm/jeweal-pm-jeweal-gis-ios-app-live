@@ -3821,7 +3821,8 @@ private struct ColorStonesMockScreen: View {
                 request.handled = true
                 openDetails(item)
             }
-        }.onAppear { if kind == .colorStones { api.start() } }.onChange(of: query) { value in page = 0; if kind == .colorStones { api.scheduleSearch(value, filters: filters) } }.onChange(of: comparison) { _ in page = 0 }.onChange(of: results.count) { _ in page = min(page, pageCount - 1) }.onChange(of: selected) { _ in page = min(page, pageCount - 1) }.background(Color(white: 0.97)).overlay(bottomBar.ignoresSafeArea(.container, edges: .bottom), alignment: .bottom).navigationBarTitle(kind.title, displayMode: .inline)
+        }.onReceive(NotificationCenter.default.publisher(for: .gisGemCommand)) { handleVoice($0) }
+        .onAppear { GISWorkState.gemListOpen = true; if kind == .colorStones { api.start() } }.onDisappear { GISWorkState.gemListOpen = false }.onChange(of: query) { value in page = 0; if kind == .colorStones { api.scheduleSearch(value, filters: filters) } }.onChange(of: comparison) { _ in page = 0 }.onChange(of: results.count) { _ in page = min(page, pageCount - 1) }.onChange(of: selected) { _ in page = min(page, pageCount - 1) }.background(Color(white: 0.97)).overlay(bottomBar.ignoresSafeArea(.container, edges: .bottom), alignment: .bottom).navigationBarTitle(kind.title, displayMode: .inline)
         .alert(isPresented: $showStatusInfo) { Alert(title: Text(infoTitle), message: Text(statusInfo), dismissButton: .default(Text("OK"))) }
         .fullScreenCover(isPresented: $showReserveList) { ColorStoneMockReserveList(store: store) }
         .sheet(isPresented: $showMore, onDismiss: {
@@ -3836,6 +3837,29 @@ private struct ColorStonesMockScreen: View {
                 page = 0
                 showingFilters = false
             }
+        }
+    }
+    /// Voice: "refresh", "tick first", "tick all" on the list (the filter page answers its own commands).
+    private func handleVoice(_ note: Notification) {
+        guard let command = note.object as? GISGemCommand, !command.handled, !showingFilters, !command.name.hasPrefix("filter.") else { return }
+        switch command.name {
+        case "refresh":
+            if kind == .colorStones { api.refresh(filters: filters, search: query) } else { page = 0 }
+            command.handled = true
+        case "tick":
+            let items = pageItems
+            let n = command.number ?? 1
+            let index = n == -1 ? items.count - 1 : n - 1
+            command.handled = true
+            guard items.indices.contains(index) else { command.reply = "There is no row \(n) on this page"; return }
+            if command.flag { selected.insert(items[index].id) } else { selected.remove(items[index].id) }
+            command.reply = (command.flag ? "Ticked " : "Unticked ") + items[index].name + " (comparison \(selected.count))"
+        case "tickAll":
+            let ids = Set(pageItems.map { $0.id })
+            if command.flag { selected.formUnion(ids) } else { selected.subtract(ids) }
+            command.handled = true
+            command.reply = (command.flag ? "Ticked " : "Unticked ") + "\(ids.count) rows on this page (comparison \(selected.count))"
+        default: break
         }
     }
     /// Floating bar at the bottom in Liquid Glass (iOS 26+; a blurred material on older systems). The list scrolls underneath it.
@@ -4315,9 +4339,41 @@ private struct ColorStoneMockFilters: View {
                 .padding(.horizontal, 16).padding(.vertical, 10)
         }.background(Color.white)
             // The Carat / Price thumbs are dragged near the right edge: the voice pull must not start from there while this sheet is open.
-            .onAppear { GISVoiceControl.edgePullBlocked = true }
-            .onDisappear { GISVoiceControl.edgePullBlocked = false }
+            .onAppear { GISVoiceControl.edgePullBlocked = true; GISWorkState.gemFilterOpen = true }
+            .onDisappear { GISVoiceControl.edgePullBlocked = false; GISWorkState.gemFilterOpen = false }
+            .onReceive(NotificationCenter.default.publisher(for: .gisGemCommand)) { handleVoice($0) }
             .alert(isPresented: $showError) { Alert(title: Text("Invalid range"), message: Text(validationMessage), dismissButton: .default(Text("OK"))) }
+    }
+    /// Voice: "set carat from 1 to 2", "price under 5000", "select all shape", "clear filters", "apply".
+    private func handleVoice(_ note: Notification) {
+        guard let command = note.object as? GISGemCommand, !command.handled, command.name.hasPrefix("filter.") else { return }
+        func text(_ value: Double, _ decimals: Int) -> String { String(format: "%.\(decimals)f", locale: Locale(identifier: "en_US_POSIX"), value) }
+        switch command.name {
+        case "filter.clear":
+            draft = ColorStoneFilterState(); command.handled = true
+        case "filter.apply":
+            command.handled = true
+            if let error = draft.validationError { validationMessage = error; showError = true; command.reply = "Not applied: \(error)" } else { apply(draft) }
+        case "filter.range":
+            switch command.field ?? "" {
+            case "carat":
+                if let low = command.low { draft.minWeight = text(low, 2) }
+                if let high = command.high { draft.maxWeight = text(high, 2) }
+                command.handled = true
+            case "price":
+                if let low = command.low { draft.minPrice = text(low, 0) }
+                if let high = command.high { draft.maxPrice = text(high, 0) }
+                command.handled = true
+            default: break
+            }
+        case "filter.selectAll":
+            let sections: [(String, ColorStoneFilterField)] = [("Shape", .shape)] + chipFields.filter { !($0 == .category && kind == .diamonds) || true }.map { ($0.rawValue, $0) }
+            guard let wanted = command.field?.lowercased() else { command.choices = sections.map { $0.0 }; command.handled = true; return }
+            guard let match = sections.first(where: { $0.0.lowercased().contains(wanted) || wanted.contains($0.0.lowercased()) }) else { return }
+            draft.selections[match.1] = command.flag ? Set(choices(match.1)) : []
+            command.handled = true; command.reply = match.0
+        default: break
+        }
     }
     private func header(_ title: String, field: ColorStoneFilterField?) -> some View {
         HStack {

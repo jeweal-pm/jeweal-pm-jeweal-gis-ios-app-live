@@ -699,7 +699,8 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertEqual(parse("clear sketch"), .clearSketch)
         XCTAssertEqual(parse("Clear the drawing"), .clearSketch)
         XCTAssertEqual(parse("start over"), .clearSketch)
-        XCTAssertEqual(parse("clear"), .clearSketch)
+        // "clear" is the field being edited; with nothing selected it still clears the sketch (decided when it runs).
+        XCTAssertEqual(parse("clear"), .work(.clearField(nil)))
         XCTAssertEqual(parse("press clear"), .press("clear"))
         XCTAssertEqual(parse("undo"), .undoSketch)
         XCTAssertEqual(parse("new sketch a gold ring with three round blue diamonds"), .redraw("a gold ring with three round blue diamonds"))
@@ -1051,5 +1052,277 @@ final class GISAppIntentsTests: XCTestCase {
             if !ok { failures.append("\(phrase) -> \(action)") }
         }
         XCTAssertTrue(failures.isEmpty, "Not understood: " + failures.joined(separator: " | "))
+    }
+
+    // MARK: - Round 5: forms, filters, cart, list ticks, safety
+
+    func testSpokenDigitsAndEmail() {
+        XCTAssertEqual(GISWorkParser.digitsFromSpoken("zero eight one two three four five six seven eight"), "0812345678")
+        XCTAssertEqual(GISWorkParser.digitsFromSpoken("081 234 5678"), "0812345678")
+        XCTAssertEqual(GISWorkParser.digitsFromSpoken("oh eight double five"), "0855")
+        XCTAssertEqual(GISWorkParser.digitsFromSpoken("ศูนย์ แปด หนึ่ง สอง"), "0812")
+        XCTAssertEqual(GISWorkParser.emailFromSpoken("john at example dot com"), "john@example.com")
+        XCTAssertEqual(GISWorkParser.emailFromSpoken("a underscore b at mail dot co dot th"), "a_b@mail.co.th")
+        XCTAssertEqual(GISWorkParser.numbersToDigits("five thousand"), "5000")
+        XCTAssertEqual(GISWorkParser.numbersToDigits("one point five"), "1.5")
+        XCTAssertEqual(GISWorkParser.numbersToDigits("twenty five"), "25")
+        XCTAssertEqual(GISWorkParser.numbersToDigits("5,000"), "5000")
+    }
+
+    func testFormCommandsFillByLabel() {
+        XCTAssertEqual(GISVoiceCommandParser.parse("name John Smith"), .work(.fill(field: "name", value: "John Smith")))
+        XCTAssertEqual(GISVoiceCommandParser.parse("name john smith"), .work(.fill(field: "name", value: "John Smith")))
+        XCTAssertEqual(GISVoiceCommandParser.parse("first name Anna"), .work(.fill(field: "firstName", value: "Anna")))
+        XCTAssertEqual(GISVoiceCommandParser.parse("last name Lee"), .work(.fill(field: "lastName", value: "Lee")))
+        XCTAssertEqual(GISVoiceCommandParser.parse("phone zero eight one two three four five six seven eight"), .work(.fill(field: "phone", value: "0812345678")))
+        XCTAssertEqual(GISVoiceCommandParser.parse("mobile 081 234 5678"), .work(.fill(field: "phone", value: "0812345678")))
+        XCTAssertEqual(GISVoiceCommandParser.parse("email john at example dot com"), .work(.fill(field: "email", value: "john@example.com")))
+        XCTAssertEqual(GISVoiceCommandParser.parse("note urgent order for John"), .work(.fill(field: "note", value: "urgent order for John")))
+        XCTAssertEqual(GISVoiceCommandParser.parse("city Bangkok"), .work(.fill(field: "city", value: "Bangkok")))
+        XCTAssertEqual(GISVoiceCommandParser.parse("zip code one zero five zero zero"), .work(.fill(field: "postalCode", value: "10500")))
+        // Thai
+        XCTAssertEqual(GISVoiceCommandParser.parse("ชื่อ สมชาย ใจดี"), .work(.fill(field: "name", value: "สมชาย ใจดี")))
+        XCTAssertEqual(GISVoiceCommandParser.parse("เบอร์โทร ศูนย์ แปด หนึ่ง สอง สาม สี่ ห้า หก เจ็ด แปด"), .work(.fill(field: "phone", value: "0812345678")))
+        XCTAssertEqual(GISVoiceCommandParser.parse("อีเมล john at example dot com"), .work(.fill(field: "email", value: "john@example.com")))
+        XCTAssertEqual(GISVoiceCommandParser.parse("หมายเหตุ ด่วนมาก"), .work(.fill(field: "note", value: "ด่วนมาก")))
+        // Commands that start with a verb are not forms.
+        XCTAssertEqual(GISVoiceCommandParser.parse("search phone 0812345678"), .search("phone 0812345678"))
+    }
+
+    func testKeyboardCommands() {
+        XCTAssertEqual(GISVoiceCommandParser.parse("next field"), .work(.nextField(true)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("previous field"), .work(.nextField(false)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("dismiss keyboard"), .work(.dismissKeyboard))
+        XCTAssertEqual(GISVoiceCommandParser.parse("hide the keyboard"), .work(.dismissKeyboard))
+        XCTAssertEqual(GISVoiceCommandParser.parse("clear"), .work(.clearField(nil)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("clear phone"), .work(.clearField("phone")))
+        XCTAssertEqual(GISVoiceCommandParser.parse("ช่องถัดไป"), .work(.nextField(true)))
+        // "done" is still the Done / close command (it also closes the keyboard when one is up).
+        XCTAssertEqual(GISVoiceCommandParser.parse("done"), .closeTop)
+    }
+
+    func testFilterCommands() {
+        XCTAssertEqual(GISVoiceCommandParser.parse("open filter"), .work(.openFilter))
+        XCTAssertEqual(GISVoiceCommandParser.parse("open filters"), .work(.openFilter))
+        XCTAssertEqual(GISVoiceCommandParser.parse("เปิดตัวกรอง"), .work(.openFilter))
+        XCTAssertEqual(GISVoiceCommandParser.parse("clear filters"), .work(.clearFilters))
+        XCTAssertEqual(GISVoiceCommandParser.parse("reset filters"), .work(.clearFilters))
+        XCTAssertEqual(GISVoiceCommandParser.parse("ล้างตัวกรอง"), .work(.clearFilters))
+        XCTAssertEqual(GISVoiceCommandParser.parse("apply"), .work(.applyFilters))
+        XCTAssertEqual(GISVoiceCommandParser.parse("apply filters"), .work(.applyFilters))
+        XCTAssertEqual(GISVoiceCommandParser.parse("select all"), .work(.selectAll(nil, true)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("select all shape"), .work(.selectAll("shape", true)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("select all on the metal group"), .work(.selectAll("metal", true)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("deselect all"), .work(.selectAll(nil, false)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("tick all"), .work(.selectAll(nil, true)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("เลือกทั้งหมด"), .work(.selectAll(nil, true)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("select oval and pear"), .work(.selectMany(["oval", "pear"], true)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("select rose gold and white gold"), .work(.selectMany(["rose gold", "white gold"], true)))
+        // One chip, a row and a code stay what they were.
+        XCTAssertEqual(GISVoiceCommandParser.parse("select round"), .press("round"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("select first item"), .selectItem(.ordinal(1), true))
+        XCTAssertEqual(GISVoiceCommandParser.parse("tick first"), .selectItem(.ordinal(1), true))
+    }
+
+    func testRangeCommands() {
+        XCTAssertEqual(GISVoiceCommandParser.parse("set carat from 1 to 2"), .work(.range(field: "carat", min: 1, max: 2)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("carat between one and two"), .work(.range(field: "carat", min: 1, max: 2)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("price under 5000"), .work(.range(field: "price", min: nil, max: 5000)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("price under five thousand"), .work(.range(field: "price", min: nil, max: 5000)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("price over 1,000"), .work(.range(field: "price", min: 1000, max: nil)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("carat at least 1.5"), .work(.range(field: "carat", min: 1.5, max: nil)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("minimum price 2000"), .work(.range(field: "price", min: 2000, max: nil)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("max carat 3"), .work(.range(field: "carat", min: nil, max: 3)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("price from 1000 to 5000"), .work(.range(field: "price", min: 1000, max: 5000)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("under 5000 baht"), .work(.range(field: "price", min: nil, max: 5000)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("ราคาไม่เกิน 5000"), .work(.range(field: "price", min: nil, max: 5000)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("ราคา 1000 ถึง 5000"), .work(.range(field: "price", min: 1000, max: 5000)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("กะรัต 1 ถึง 2"), .work(.range(field: "carat", min: 1, max: 2)))
+    }
+
+    func testCartCommands() {
+        XCTAssertEqual(GISVoiceCommandParser.parse("remove first item"), .work(.removeItem(1)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("remove the last item"), .work(.removeItem(-1)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("remove item 2"), .work(.removeItem(2)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("delete the second item"), .work(.removeItem(2)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("ลบรายการแรก"), .work(.removeItem(1)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("increase quantity"), .work(.quantity(delta: 1, set: nil)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("decrease quantity"), .work(.quantity(delta: -1, set: nil)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("set quantity 2"), .work(.quantity(delta: 0, set: 2)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("set quantity two"), .work(.quantity(delta: 0, set: 2)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("ตั้งจำนวน 3"), .work(.quantity(delta: 0, set: 3)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("open cart"), .work(.openCart))
+        XCTAssertEqual(GISVoiceCommandParser.parse("เปิดตะกร้า"), .work(.openCart))
+        XCTAssertEqual(GISVoiceCommandParser.parse("apply discount 10 percent"), .work(.discount(10, percent: true)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("discount ten percent"), .work(.discount(10, percent: true)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("5 percent discount"), .work(.discount(5, percent: true)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("discount 500 baht"), .work(.discount(500, percent: false)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("ส่วนลด 10 เปอร์เซ็นต์"), .work(.discount(10, percent: true)))
+        // Park and check out only press their buttons (which ask first); adding to the cart too.
+        XCTAssertEqual(GISVoiceCommandParser.parse("park"), .press("park"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("park this sale"), .press("park"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("check out"), .press("check out"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("add to cart"), .press("add to cart"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("compare"), .press("comparison"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("results"), .press("results"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("refresh"), .refresh)
+    }
+
+    func testDestructiveNamesAlwaysAsk() {
+        for name in ["Delete", "delete item", "Remove", "Remove selected", "remove all", "Submit", "SUBMIT ORDER", "Pay", "Pay Now", "Log out", "logout", "Sign out",
+                     "Confirm order", "Place order", "Cancel order", "Complete sale", "Void", "Clear cart", "ลบ", "ลบรายการ", "ออกจากระบบ", "ชำระเงิน", "ยืนยันคำสั่งซื้อ"] {
+            XCTAssertTrue(GISVoiceSafety.isDestructive(name), name)
+        }
+        for name in ["Apply Filters", "Clear All", "Select All", "Next", "Search", "Customer", "Add to cart", "Park", "Check out", "Payment history", "Cancel", "Confirm", "Reserve", "ตกลง", "ถัดไป"] {
+            XCTAssertFalse(GISVoiceSafety.isDestructive(name), name)
+        }
+        XCTAssertTrue(GISVoiceSafety.isPayNow("PAY NOW"))
+        XCTAssertTrue(GISVoiceSafety.isPayNow("pay now"))
+        XCTAssertFalse(GISVoiceSafety.isPayNow("Pay"))
+    }
+
+    func testAreYouSureAcceptsOnlyYesOrNo() {
+        for yes in ["yes", "Yes.", "yeah", "yep", "yes please", "ใช่", "ใช่ครับ", "ยืนยัน"] { XCTAssertEqual(GISVoiceSafety.strictAnswer(yes), true, yes) }
+        for no in ["no", "No.", "nope", "cancel", "never mind", "ไม่", "ไม่ใช่", "ยกเลิก"] { XCTAssertEqual(GISVoiceSafety.strictAnswer(no), false, no) }
+        for other in ["ok", "okay", "sure", "confirm", "go ahead", "first one", "press confirm", "open catalog", "remove", "delete", "pay now", "yes delete everything", "", "ตกลง"] {
+            XCTAssertNil(GISVoiceSafety.strictAnswer(other), other)
+        }
+    }
+
+    @MainActor
+    private func runStrictPromptCheck(button title: String, sentence: String) async throws {
+        guard let delegate = UIApplication.shared.connectedScenes.compactMap({ $0.delegate as? SceneDelegate }).first,
+              let window = delegate.window, let previousRoot = window.rootViewController else {
+            throw XCTSkip("The app has no active scene")
+        }
+        let page = UIViewController()
+        page.view.backgroundColor = .white
+        var pressed = 0
+        let button = UIButton(type: .system)
+        button.frame = CGRect(x: 40, y: 180, width: 240, height: 60)
+        button.setTitle(title, for: .normal)
+        button.addAction(UIAction { _ in pressed += 1 }, for: .touchUpInside)
+        page.view.addSubview(button)
+        let navigation = UINavigationController(rootViewController: page)
+        window.rootViewController = navigation
+        window.makeKeyAndVisible()
+        navigation.view.layoutIfNeeded()
+        defer { window.rootViewController = previousRoot; window.makeKeyAndVisible() }
+
+        let command = Task { @MainActor in await GISVoiceControl.shared.execute(sentence, locale: "en-US") }
+        for _ in 0..<30 {
+            if navigation.presentedViewController is UIAlertController { break }
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        guard let alert = navigation.presentedViewController as? UIAlertController else {
+            command.cancel()
+            XCTFail("\(title) must ask Are you sure?")
+            return
+        }
+        XCTAssertEqual(alert.title, "Are you sure?")
+        XCTAssertEqual(alert.actions.map { $0.title }, ["No", "Yes"])
+        XCTAssertEqual(pressed, 0)
+        // Nothing but yes / no is accepted: not ok, not confirm, not a button name, not another command.
+        for other in ["ok", "confirm", "press yes", "press confirm", "open catalog", "go home", "first one"] {
+            await GISVoiceControl.shared.execute(other, locale: "en-US")
+            XCTAssertTrue(navigation.presentedViewController === alert, "\(other) must not answer Are you sure?")
+            XCTAssertEqual(pressed, 0, other)
+        }
+        // "no" backs out without pressing.
+        await GISVoiceControl.shared.execute("no", locale: "en-US")
+        for _ in 0..<40 {
+            if !(navigation.presentedViewController is UIAlertController) { break }
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        XCTAssertEqual(pressed, 0)
+        XCTAssertFalse(navigation.presentedViewController is UIAlertController)
+        await command.value
+        XCTAssertEqual(pressed, 0)
+    }
+
+    @MainActor
+    func testDeleteButtonAsksAreYouSureOnSimulator() async throws {
+        try await runStrictPromptCheck(button: "Delete", sentence: "press delete")
+    }
+
+    @MainActor
+    func testSubmitButtonAsksAreYouSureOnSimulator() async throws {
+        try await runStrictPromptCheck(button: "Submit", sentence: "press submit")
+    }
+
+    @MainActor
+    func testLogOutButtonAsksAreYouSureOnSimulator() async throws {
+        try await runStrictPromptCheck(button: "Log out", sentence: "press log out")
+    }
+
+    @MainActor
+    func testPayNowIsNeverPressedByVoiceOnSimulator() async throws {
+        guard let delegate = UIApplication.shared.connectedScenes.compactMap({ $0.delegate as? SceneDelegate }).first,
+              let window = delegate.window, let previousRoot = window.rootViewController else {
+            throw XCTSkip("The app has no active scene")
+        }
+        let page = UIViewController()
+        var pressed = 0
+        let button = UIButton(type: .system)
+        button.frame = CGRect(x: 40, y: 180, width: 240, height: 60)
+        button.setTitle("PAY NOW", for: .normal)
+        button.addAction(UIAction { _ in pressed += 1 }, for: .touchUpInside)
+        page.view.addSubview(button)
+        let navigation = UINavigationController(rootViewController: page)
+        window.rootViewController = navigation
+        window.makeKeyAndVisible()
+        navigation.view.layoutIfNeeded()
+        defer { window.rootViewController = previousRoot; window.makeKeyAndVisible() }
+        await GISVoiceControl.shared.execute("press pay now", locale: "en-US")
+        try await Task.sleep(nanoseconds: 500_000_000)
+        XCTAssertEqual(pressed, 0)
+        XCTAssertFalse(navigation.presentedViewController is UIAlertController)
+    }
+
+    @MainActor
+    func testFormFieldFillsFocusesAndClears() async throws {
+        guard let delegate = UIApplication.shared.connectedScenes.compactMap({ $0.delegate as? SceneDelegate }).first,
+              let window = delegate.window, let previousRoot = window.rootViewController else {
+            throw XCTSkip("The app has no active scene")
+        }
+        let page = UIViewController()
+        page.view.backgroundColor = .white
+        func box(_ placeholder: String, y: CGFloat) -> UITextField {
+            let field = UITextField(frame: CGRect(x: 20, y: y, width: 260, height: 40))
+            field.placeholder = placeholder
+            page.view.addSubview(field)
+            return field
+        }
+        let phone = box("Phone number", y: 100)
+        let email = box("Email", y: 160)
+        let navigation = UINavigationController(rootViewController: page)
+        window.rootViewController = navigation
+        window.makeKeyAndVisible()
+        navigation.view.layoutIfNeeded()
+        defer { window.rootViewController = previousRoot; window.makeKeyAndVisible() }
+
+        await GISVoiceControl.shared.execute("phone zero eight one two three four five six seven eight", locale: "en-US")
+        XCTAssertEqual(phone.text, "0812345678")
+        await GISVoiceControl.shared.execute("email john at example dot com", locale: "en-US")
+        XCTAssertEqual(email.text, "john@example.com")
+        // A filled box is never overwritten; clear it first.
+        await GISVoiceControl.shared.execute("phone 0999999999", locale: "en-US")
+        XCTAssertEqual(phone.text, "0812345678")
+        await GISVoiceControl.shared.execute("clear phone", locale: "en-US")
+        XCTAssertEqual(phone.text, "")
+        await GISVoiceControl.shared.execute("phone 0999999999", locale: "en-US")
+        XCTAssertEqual(phone.text, "0999999999")
+        // next field / type / clear / dismiss keyboard
+        await GISVoiceControl.shared.execute("next field", locale: "en-US")
+        XCTAssertTrue(phone.isFirstResponder || email.isFirstResponder)
+        phone.becomeFirstResponder()
+        await GISVoiceControl.shared.execute("next field", locale: "en-US")
+        XCTAssertTrue(email.isFirstResponder)
+        await GISVoiceControl.shared.execute("clear", locale: "en-US")
+        XCTAssertEqual(email.text, "")
+        await GISVoiceControl.shared.execute("type anna at mail dot com", locale: "en-US")
+        XCTAssertFalse((email.text ?? "").isEmpty)
+        await GISVoiceControl.shared.execute("dismiss keyboard", locale: "en-US")
+        XCTAssertFalse(email.isFirstResponder)
     }
 }

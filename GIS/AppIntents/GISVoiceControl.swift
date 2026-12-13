@@ -207,7 +207,9 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         guard !sentence.isEmpty else { return }
         let thai = sentence.unicodeScalars.contains { (0x0E00...0x0E7F).contains($0.value) }
         Task { @MainActor in
+            let started = CFAbsoluteTimeGetCurrent()
             await self.execute(sentence, locale: thai ? "th-TH" : "en-US")
+            self.show(String(format: "TIME=%.0fms", (CFAbsoluteTimeGetCurrent() - started) * 1000))
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
             let nav = scene?.windows.first { $0.rootViewController is UINavigationController }?.rootViewController as? UINavigationController
@@ -869,13 +871,13 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     private var activeAnswer: (alert: UIAlertController, resolve: (Int?) -> Void)?
 
     /// A pop-up with one button per title (plus Cancel); returns the index chosen, nil for Cancel.
-    private func presentChoice(_ question: String, titles: [String], locale spoken: String) async -> Int? {
+    private func presentChoice(_ question: String, titles: [String], locale spoken: String, strict: Bool = false) async -> Int? {
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
               var host = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController else { return nil }
         while let next = host.presentedViewController { host = next }
         return await withCheckedContinuation { continuation in
             var finished = false
-            let alert = UIAlertController(title: nil, message: question, preferredStyle: .alert)
+            let alert = UIAlertController(title: strict ? GISWorkText.text("areYouSure", locale: spoken) : nil, message: question, preferredStyle: .alert)
             let finish: (Int?) -> Void = { [weak self] index in
                 guard !finished else { return }
                 finished = true
@@ -885,7 +887,8 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             for (index, title) in titles.enumerated() {
                 alert.addAction(UIAlertAction(title: title, style: .default) { _ in finish(index) })
             }
-            alert.addAction(UIAlertAction(title: GISVoiceText.text("cancel", locale: spoken), style: .cancel) { _ in finish(nil) })
+            alert.addAction(UIAlertAction(title: strict ? GISWorkText.text("no", locale: spoken) : GISVoiceText.text("cancel", locale: spoken), style: .cancel) { _ in finish(nil) })
+            if strict { GISIntentRouter.strictAlert = alert }
             activeAnswer = (alert, finish)
             host.present(alert, animated: true)
         }
@@ -898,6 +901,11 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     /// A yes / no question as an alert on the page in front.
     private func askYesNo(_ question: String, locale spoken: String) async -> Bool {
         await presentChoice(question, titles: [GISVoiceText.text("yes", locale: spoken)], locale: spoken) != nil
+    }
+
+    /// "Are you sure?": for anything that deletes, removes, submits, pays or logs out. Only yes / no answer it.
+    func askStrict(_ question: String, locale spoken: String) async -> Bool {
+        await presentChoice(question, titles: [GISVoiceText.text("yes", locale: spoken)], locale: spoken, strict: true) != nil
     }
 
     /// Sketch / concept commands need an item in "Create your own": take the user there and say what to do.
@@ -935,11 +943,24 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     }
 
     private func run(_ action: GISVoiceAction, sentence: String, locale spoken: String) async throws -> String {
+        // "Are you sure?" is on screen (delete, remove, submit, pay, log out): only yes or no is accepted, nothing else is run.
+        if let alert = GISIntentRouter.topAlert(), alert === GISIntentRouter.strictAlert {
+            var accepted = false
+            if case .answer(let answer) = action, answer == .yes || answer == .no, GISVoiceSafety.strictAnswer(sentence) != nil { accepted = true }
+            if !accepted { return GISWorkText.text("sayYesNo", locale: spoken) }
+        }
+        // The name of one of the pop-up's own buttons is that button ("stone" in a list of groups), even when it is also the name of a page.
+        if let alert = GISIntentRouter.topAlert(), alert !== GISIntentRouter.strictAlert, GISIntentRouter.sayingButtonOf(alert, sentence) {
+            if case .answer = action {} else {
+                try GISIntentRouter.pressAlertButton(sentence, in: alert)
+                return GISVoiceText.text("answered", locale: spoken)
+            }
+        }
         // A pop-up is waiting: commands that would move or type behind it are not run (they used to be dropped without a word).
         if let alert = GISIntentRouter.topAlert() {
             switch action {
             case .open, .openSection, .openSearch, .goHome, .goBack, .suggestOpen, .search, .typeIn, .designText, .sketch, .clearSketch, .undoSketch,
-                 .undoAllSketch, .redraw, .editSketch, .logout, .changeStore, .changeLanguage, .payment:
+                 .undoAllSketch, .redraw, .editSketch, .logout, .changeStore, .changeLanguage, .payment, .work:
                 let buttons = alert.actions.compactMap { $0.title }.filter { !$0.isEmpty }.joined(separator: ", ")
                 return GISVoiceText.text("answerPopupFirst", locale: spoken, buttons.isEmpty ? "OK" : buttons)
             default: break
@@ -1009,7 +1030,10 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             }
             // "note urgent order": try the first word, then the first two or three, as the field's name.
             let words = spokenText.split(separator: " ").map(String.init)
-            guard words.count >= 2 else { throw GISIntentError.emptyText }
+            guard words.count >= 2 else {
+                if GISIntentRouter.typeIntoFocused(spokenText) { return GISVoiceText.text("typed", locale: spoken) }
+                throw GISIntentError.emptyText
+            }
             var lastError: Error = GISIntentError.wrongPage
             for count in 1...min(3, words.count - 1) {
                 do {
@@ -1019,6 +1043,8 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
                     throw GISIntentError.fieldNotEmpty   // the field was found: never overwrite it
                 } catch { lastError = error }
             }
+            // Not the name of a box: whatever was said goes into the box that has the keyboard.
+            if GISIntentRouter.typeIntoFocused(spokenText) { return GISVoiceText.text("typed", locale: spoken) }
             if lastError is GISIntentError { throw lastError }
             return GISVoiceText.text("noField", locale: spoken)
         case .search(let text):
@@ -1090,12 +1116,18 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             try await GISIntentRouter.scrollPage(direction)
             return GISVoiceText.text("scrolled", locale: spoken)
         case .refresh:
+            if GISWorkState.gemListOpen, !GISWorkState.gemFilterOpen {
+                let request = GISIntentRouter.postGem(GISGemCommand("refresh"))
+                if request.handled { return GISWorkText.text("gemRefreshed", locale: spoken) }
+            }
             guard try await GISIntentRouter.refreshPage() else { return GISVoiceText.text("nothingToRefresh", locale: spoken) }
             return GISVoiceText.text("refreshed", locale: spoken)
         case .help:
             showHelp()
             return ""
         case .closeTop:
+            // "done" with the keyboard up puts the keyboard away.
+            if GISIntentRouter.topAlert() == nil, GISIntentRouter.dismissKeyboard() { return GISWorkText.text("keyboardDown", locale: spoken) }
             // A pop-up (the help list, an alert) is closed by its own button; otherwise a Close / Done button of the page is pressed.
             if GISIntentRouter.closeTopAlert() || GISIntentRouter.closeHomePanel() { return GISVoiceText.text("closed", locale: spoken) }
             // A button of the page named Close / Done comes first; a sheet with no such button is slid away.
@@ -1108,6 +1140,12 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         case .page(let move):
             return try await pressPager(move, locale: spoken)
         case .selectItem(let ref, let selected):
+            // Diamonds / Color Stones lists: "tick first", "untick third" tick the row's comparison box (opening a row stays "open first").
+            if GISWorkState.gemListOpen, !GISWorkState.gemFilterOpen, case .ordinal(let n) = ref,
+               ["tick", "untick", "select", "deselect", "unselect", "check", "uncheck", "choose", "เลือก", "ยกเลิกเลือก"].contains(where: { sentence.lowercased().hasPrefix($0) }) {
+                let request = GISIntentRouter.postGem(GISGemCommand("tick", number: n, flag: selected))
+                if request.handled { return request.reply ?? GISWorkText.text(selected ? "ticked" : "unticked", locale: spoken) }
+            }
             do {
                 try await GISIntentRouter.selectInventoryRow(ref, selected: selected)
                 return GISVoiceText.text(selected ? "itemSelected" : "itemDeselected", locale: spoken)
@@ -1129,7 +1167,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
                 throw error
             }
         case .logout:
-            guard await askYesNo(GISVoiceText.text("askLogout", locale: spoken), locale: spoken) else { return "" }
+            guard await askStrict(GISVoiceText.text("askLogout", locale: spoken), locale: spoken) else { return "" }
             try await goHomeForHeader(locale: spoken)
             try await GISIntentRouter.logOut()
             return GISVoiceText.text("loggedOut", locale: spoken)
@@ -1174,6 +1212,8 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             } catch GISIntentError.openSketch {
                 return try await guideToAddItem(locale: spoken)
             }
+        case .work(let command):
+            return try await runWork(command, sentence: sentence, locale: spoken)
         case .unknown:
             return try await searchByName(sentence, locale: spoken)
         }
@@ -1188,3 +1228,216 @@ final class GISGemProductRequest {
     init(code: String) { self.code = code }
 }
 extension Notification.Name { static let gisGemOpenProduct = Notification.Name("GISGemOpenProduct") }
+
+
+// MARK: - Round 5: forms, filters, cart, list ticks
+
+/// Replies of the working commands (English and Thai; other languages answer in English).
+enum GISWorkText {
+    private static let table: [String: [String]] = [
+        "areYouSure": ["Are you sure?", "แน่ใจไหม?"],
+        "no": ["No", "ไม่"],
+        "sayYesNo": ["Are you sure? Say yes or no.", "แน่ใจไหม? พูดว่า ใช่ หรือ ไม่"],
+        "filled": ["%@", "%@"],
+        "noField2": ["I could not find that box on this page. Say its label, for example “name John Smith”.", "ไม่พบช่องนั้นในหน้านี้ พูดชื่อช่อง เช่น “name John Smith”"],
+        "noFocus": ["No box is selected. Say “next field” or the name of a box, for example “phone zero eight one …”.", "ยังไม่ได้เลือกช่องใด พูด “next field” หรือชื่อช่อง เช่น “phone zero eight one …”"],
+        "cleared": ["Cleared", "ล้างแล้ว"],
+        "nextField": ["Next field", "ช่องถัดไป"],
+        "prevField": ["Previous field", "ช่องก่อนหน้า"],
+        "keyboardDown": ["Keyboard closed", "ปิดแป้นพิมพ์แล้ว"],
+        "noKeyboard": ["No keyboard is open", "ไม่มีแป้นพิมพ์ที่เปิดอยู่"],
+        "selected": ["Selected %@", "เลือก %@ แล้ว"],
+        "selectedAll": ["Selected all: %@", "เลือกทั้งหมด: %@"],
+        "deselectedAll": ["Cleared the selection: %@", "ยกเลิกการเลือก: %@"],
+        "whichGroup": ["For which group?", "กลุ่มไหน?"],
+        "filtersCleared": ["Filters cleared", "ล้างตัวกรองแล้ว"],
+        "filtersApplied": ["Filters applied", "ใช้ตัวกรองแล้ว"],
+        "rangeSet": ["Set %@", "ตั้งค่า %@ แล้ว"],
+        "noRange": ["This page has no %@ filter", "หน้านี้ไม่มีตัวกรอง %@"],
+        "noCartItems": ["The cart has no items", "ตะกร้าไม่มีสินค้า"],
+        "noSuchItem": ["There is no such item in the cart", "ไม่มีรายการนั้นในตะกร้า"],
+        "askRemove": ["Remove “%@” from the cart?", "ลบ “%@” ออกจากตะกร้าใช่ไหม?"],
+        "removed": ["Removed “%@”", "ลบ “%@” แล้ว"],
+        "whichItem": ["Which item?", "รายการไหน?"],
+        "qtyNow": ["Quantity is now %@", "จำนวนตอนนี้ %@"],
+        "qtyLimit": ["Quantity limit reached: %@", "ถึงขีดจำกัดจำนวนแล้ว: %@"],
+        "askDiscount": ["Apply a %@ discount to this order?", "ใส่ส่วนลด %@ ให้ออเดอร์นี้ใช่ไหม?"],
+        "discountSet": ["Discount %@ applied. Check the total", "ใส่ส่วนลด %@ แล้ว กรุณาตรวจสอบยอดรวม"],
+        "cartOpened": ["Opening the cart", "กำลังเปิดตะกร้า"],
+        "ticked": ["Ticked", "ติ๊กแล้ว"],
+        "unticked": ["Unticked", "ยกเลิกติ๊กแล้ว"],
+        "gemRefreshed": ["Reloading the list", "กำลังโหลดรายการใหม่"],
+        "notHere": ["That command does not work on this page", "คำสั่งนี้ใช้ไม่ได้ในหน้านี้"]
+    ]
+    static func text(_ key: String, locale: String, _ arg: String = "") -> String {
+        let index = GISVoiceText.language(for: locale) == "th" ? 1 : 0
+        return (table[key]?[index] ?? key).replacingOccurrences(of: "%@", with: arg)
+    }
+}
+
+extension GISVoiceControl {
+    private func fieldTitle(_ field: String) -> String {
+        ["firstName": "First name", "lastName": "Last name", "name": "Name", "phone": "Phone", "email": "Email", "note": "Note", "city": "City", "province": "Province", "postalCode": "Postal code"][field] ?? field.capitalized
+    }
+
+    private func rangeText(_ field: String, _ low: Double?, _ high: Double?) -> String {
+        func n(_ v: Double) -> String { v == v.rounded() ? String(Int(v)) : String(v) }
+        switch (low, high) {
+        case (let l?, let h?): return "\(field) \(n(l)) – \(n(h))"
+        case (let l?, nil): return "\(field) ≥ \(n(l))"
+        case (nil, let h?): return "\(field) ≤ \(n(h))"
+        default: return field
+        }
+    }
+
+    /// Presses the first button of the page that carries one of these names (exact names only), for Clear all / Apply on a filter page.
+    private func pressOneOf(_ names: [String]) async throws {
+        for name in names {
+            do { if try await GISIntentRouter.confirmVisibleButton(name, navigationOnly: true) { return } }
+            catch GISIntentError.buttonNotUnique { continue }
+            catch GISIntentError.wrongPage { continue }
+        }
+        throw GISIntentError.buttonNotUnique
+    }
+
+    func runWork(_ command: GISWorkCommand, sentence: String, locale spoken: String) async throws -> String {
+        func T(_ key: String, _ arg: String = "") -> String { GISWorkText.text(key, locale: spoken, arg) }
+        switch command {
+        case .fill(let field, let value):
+            do { try await GISIntentRouter.fillForm(field: field, value: value) }
+            catch GISIntentError.buttonNotUnique {
+                // No phone box here: "phone 0812345678" is what it always was, a customer search.
+                if field == "phone" { return try await run(.openSearch(.customer, value), sentence: sentence, locale: spoken) }
+                return T("noField2")
+            }
+            return "\(fieldTitle(field)): \(value)"
+
+        case .clearField(let label):
+            if label == nil, GISIntentRouter.focusedInput() == nil {
+                // Nothing is being edited: "clear" is the sketch of the design page, or the filters of a filter page.
+                if await GISIntentRouter.currentDesignStep() != nil { try await GISIntentRouter.clearSketch(); return GISVoiceText.text("sketchCleared", locale: spoken) }
+                let onFilterPage = GISWorkState.gemFilterOpen
+                let hasFilterButtons = ((try? await GISIntentRouter.selectAllButtons())?.isEmpty ?? true) == false
+                if onFilterPage || hasFilterButtons { return try await runWork(.clearFilters, sentence: sentence, locale: spoken) }
+                return T("noFocus")
+            }
+            do { try await GISIntentRouter.clearInput(label) } catch GISIntentError.buttonNotUnique { return T("noField2") }
+            return T("cleared")
+
+        case .nextField(let forward):
+            do { try await GISIntentRouter.moveField(forward: forward) } catch GISIntentError.wrongPage { return T("noField2") }
+            return T(forward ? "nextField" : "prevField")
+
+        case .dismissKeyboard:
+            return GISIntentRouter.dismissKeyboard() ? T("keyboardDown") : T("noKeyboard")
+
+        case .selectMany(let names, let select):
+            var done: [String] = []
+            for name in names {
+                _ = try await GISIntentRouter.confirmVisibleButton(name)
+                done.append(name.capitalized)
+                try? await Task.sleep(nanoseconds: 150_000_000)
+            }
+            return T("selected", done.joined(separator: ", "))
+
+        case .selectAll(let section, let select):
+            if GISWorkState.gemFilterOpen {
+                var request = GISIntentRouter.postGem(GISGemCommand("filter.selectAll", field: section, flag: select))
+                if request.handled, section == nil, !request.choices.isEmpty {
+                    guard let index = await askChoice(T("whichGroup"), names: request.choices, locale: spoken) else { return "" }
+                    request = GISIntentRouter.postGem(GISGemCommand("filter.selectAll", field: request.choices[index], flag: select))
+                }
+                guard request.handled else { throw GISIntentError.buttonNotUnique }
+                return request.reply.map { T(select ? "selectedAll" : "deselectedAll", $0) } ?? T("selectedAll", "")
+            }
+            let buttons = (try? await GISIntentRouter.selectAllButtons()) ?? []
+            if !buttons.isEmpty {
+                var chosen = buttons
+                if let section {
+                    chosen = buttons.filter { $0.section.lowercased().contains(section) }
+                    guard !chosen.isEmpty else { throw GISIntentError.buttonNotUnique }
+                }
+                if chosen.count > 1 {
+                    let names = chosen.map { $0.section.isEmpty ? "Select all" : $0.section }
+                    guard let index = await askChoice(T("whichGroup"), names: names, locale: spoken) else { return "" }
+                    chosen = [chosen[index]]
+                }
+                GISIntentRouter.setSelectAll(chosen[0].button, select: select)
+                return T(select ? "selectedAll" : "deselectedAll", chosen[0].section)
+            }
+            if GISWorkState.gemListOpen {
+                let request = GISIntentRouter.postGem(GISGemCommand("tickAll", flag: select))
+                if request.handled { return request.reply ?? T(select ? "ticked" : "unticked") }
+            }
+            return T("notHere")
+
+        case .openFilter:
+            // A button called Filter / Filters when the page has one, otherwise the page's own filter action.
+            for name in ["filters", "filter"] {
+                do { if try await GISIntentRouter.confirmVisibleButton(name, navigationOnly: true) { return GISVoiceText.text("pressed", locale: spoken, name) } }
+                catch GISIntentError.buttonNotUnique { continue } catch GISIntentError.wrongPage { continue }
+            }
+            try await GISIntentRouter.openFilterPage()
+            return GISVoiceText.text("pressed", locale: spoken, "filter")
+
+        case .clearFilters:
+            if GISWorkState.gemFilterOpen {
+                if GISIntentRouter.postGem(GISGemCommand("filter.clear")).handled { return T("filtersCleared") }
+            }
+            await GISIntentRouter.resetCommonFilterPrice()
+            try await pressOneOf(["clear all", "clear filters", "reset filters", "reset all", "clear", "reset"])
+            return T("filtersCleared")
+
+        case .applyFilters:
+            if GISWorkState.gemFilterOpen {
+                let request = GISIntentRouter.postGem(GISGemCommand("filter.apply"))
+                if request.handled { return request.reply ?? T("filtersApplied") }
+            }
+            try await pressOneOf(["apply filters", "apply", "show results", "search now"])
+            return T("filtersApplied")
+
+        case .range(let field, let low, let high):
+            if GISWorkState.gemFilterOpen {
+                let request = GISIntentRouter.postGem(GISGemCommand("filter.range", field: field, low: low, high: high))
+                if request.handled { return request.reply ?? T("rangeSet", rangeText(field, low, high)) }
+                return T("noRange", field)
+            }
+            do {
+                guard try await GISIntentRouter.setRangeUIKit(field: field, low: low, high: high) else { return T("noRange", field) }
+            } catch GISIntentError.wrongPage { return T("noRange", field) }
+            return T("rangeSet", rangeText(field, low, high))
+
+        case .removeItem(let n):
+            let lines = try await GISIntentRouter.cartLines()
+            guard !lines.isEmpty else { return T("noCartItems") }
+            let index = n == -1 ? lines.count - 1 : n - 1
+            guard lines.indices.contains(index) else { return T("noSuchItem") }
+            let name = lines[index].name.isEmpty ? lines[index].stockID : lines[index].name
+            guard await askStrict(T("askRemove", name), locale: spoken) else { return "" }
+            try await GISIntentRouter.removeCartLine(index)
+            return T("removed", name)
+
+        case .quantity(let delta, let set):
+            let lines = try await GISIntentRouter.cartLines()
+            guard !lines.isEmpty else { return T("noCartItems") }
+            var index = 0
+            if lines.count > 1 {
+                guard let picked = await askChoice(T("whichItem"), names: lines.map { $0.name.isEmpty ? $0.stockID : $0.name }, locale: spoken) else { return "" }
+                index = picked
+            }
+            let result = try await GISIntentRouter.changeQuantity(line: index, delta: delta, set: set)
+            return T(result.hitLimit ? "qtyLimit" : "qtyNow", "\(result.now)")
+
+        case .openCart:
+            if !(try await GISIntentRouter.openCartTab()) { try await openPage(.pos) }
+            return T("cartOpened")
+
+        case .discount(let value, let percent):
+            _ = try await GISIntentRouter.cartLines()      // only on the POS cart
+            let shown = percent ? "\(value == value.rounded() ? String(Int(value)) : String(value))%" : Self.money(value)
+            guard await askYesNo(T("askDiscount", shown), locale: spoken) else { return "" }
+            try await GISIntentRouter.applyOrderDiscount(value, percent: percent)
+            return T("discountSet", shown)
+        }
+    }
+}

@@ -98,7 +98,7 @@ enum GISIntentRouter {
     /// The scene delegate, once the app shows its navigation stack (signed in).
     /// When Siri launches the app from cold, the scene is not ready yet, so wait briefly.
     /// The SceneDelegate helpers assume a UINavigationController root, so refuse otherwise.
-    private static func readySceneDelegate() async throws -> SceneDelegate {
+    static func readySceneDelegate() async throws -> SceneDelegate {
         for attempt in 0..<20 {
             if let delegate = currentSceneDelegate() { return delegate }
             print("GIS Siri: waiting for the app to be ready (\(attempt))")
@@ -385,7 +385,7 @@ enum GISIntentRouter {
     }
 
     /// The page (or the sheet over it) that voice commands act on.
-    private static func activeHost() async throws -> (host: UIViewController, window: UIWindow) {
+    static func activeHost() async throws -> (host: UIViewController, window: UIWindow) {
         let scene = try await readySceneDelegate()
         guard let nav = scene.window?.rootViewController as? UINavigationController, let top = nav.topViewController,
               let window = scene.window else { throw GISIntentError.wrongPage }
@@ -982,6 +982,13 @@ enum GISIntentRouter {
             case .accessible(let element): return element.accessibilityLabel ?? ""
             }
         }
+        /// Anything that deletes, removes, submits, pays or logs out asks "Are you sure?" (yes / no only) before it is pressed, wherever it was matched.
+        func activateGuarded(_ target: Target) {
+            let label = title(target)
+            if GISVoiceSafety.isPayNow(label) { return }
+            guard GISVoiceSafety.isDestructive(label) else { activateTarget(target); return }
+            presentStrictPrompt(on: page, message: "\(label)?") { activateTarget(target) }
+        }
         func matchedLabelBeside(_ toggle: UISwitch) -> String {
             let frame = toggle.convert(toggle.bounds, to: window)
             return labels.filter { abs($0.frame.midY - frame.midY) < frame.height && $0.frame.maxX <= frame.minX + 4 }.sorted { $0.frame.maxX > $1.frame.maxX }.first?.text ?? "switch"
@@ -1029,7 +1036,7 @@ enum GISIntentRouter {
                 let picks = Array(offer.prefix(4))
                 throw GISAmbiguousTargets(names: picks.map { $0.label.capitalized }, pick: { index in
                     guard picks.indices.contains(index) else { return }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { activateTarget(picks[index].target) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { activateGuarded(picks[index].target) }
                 }, didYouMean: true)
             }
         }
@@ -1039,7 +1046,7 @@ enum GISIntentRouter {
             if Set(names).count > 1 || matches.count > 1 { throw GISAmbiguousTargets(names: Array(names.prefix(6)), pick: { index in
                 guard matches.indices.contains(index) else { return }
                 let chosen = matches[index]
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { activateTarget(chosen) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { activateGuarded(chosen) }
             }) }
         }
         // A partial name is still a guess even when only one visible action
@@ -1049,32 +1056,38 @@ enum GISIntentRouter {
             guard !label.isEmpty else { throw GISIntentError.buttonNotUnique }
             throw GISAmbiguousTargets(names: [label.capitalized], pick: { index in
                 guard index == 0 else { return }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { activateTarget(target) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { activateGuarded(target) }
             }, didYouMean: true)
         }
         guard matches.count == 1, let target = matches.first else { throw GISIntentError.buttonNotUnique }
 
         // Moving around (tabs, tiles, steps, list rows) is done at once. Anything that can change data or take money asks first.
+        // A filter page (chips, Select all, Clear, Apply) only changes what is shown: every control there is pressed at once.
+        let filterContext = GISWorkState.gemFilterOpen || String(describing: type(of: page)).contains("Filter")
+        let riskyLabel = title(target)
+        if GISVoiceSafety.isPayNow(riskyLabel) || GISVoiceSafety.isPayNow(name) { throw GISVoiceError.payByHand }
+        let risky = GISVoiceSafety.isDestructive(riskyLabel) || GISVoiceSafety.isDestructive(name)
         let menuNames = Set(GISVoiceLexicon.modules.flatMap { $0.1 }.filter { $0.unicodeScalars.allSatisfy { $0.isASCII } }.map { norm($0) })
         let onMenuPage = Set(labels.map { $0.text }).intersection(menuNames).count >= 6      // Home, POS More: every button is a page tile
         let navigationNames: Set<String> = ["next", "next step", "forward", "concept", "sketch", "picture", "engraving", "summary", "my inventory", "all", "layby",
                                             "installments", "history", "preview", "reserve list", "customer", "catalog", "inventory", "more", "search", "reset",
                                             "most wishlist", "quotations", "create your own", "mix match", "custom order", "repair", "share", "reserve",
                                             "filters", "filter", "choose customer", "open scanner", "start scan", "scan", "scanner", "comparison", "results", "close", "page 1", "page 2", "page 3", "page 4", "page 5", "first page", "previous page", "next page", "last page", "rows per page", "add", "add new", "add customer", "new customer", "like", "favorite", "heart"]
-        let movesOnly: Bool
+        var movesOnly: Bool
         switch target {
         case .tab, .row, .item, .segment: movesOnly = true
         case .toggle: movesOnly = false
-        case .button, .accessible: movesOnly = onMenuPage || !navigationNames.isDisjoint(with: wantedForms) || navigationNames.contains(norm(title(target))) || norm(title(target)).hasPrefix("open product")
+        case .button, .accessible: movesOnly = onMenuPage || filterContext || !navigationNames.isDisjoint(with: wantedForms) || navigationNames.contains(norm(title(target))) || norm(title(target)).hasPrefix("open product")
         }
 
         // "open catalog" on a page that has its own Catalog tab presses it, but never a button that changes data.
+        if risky { movesOnly = false }
         if navigationOnly && !movesOnly { throw GISIntentError.buttonNotUnique }
 
         let activate: () -> Void = { activateTarget(target) }
         if movesOnly { activate(); return true }
 
-        let prompt = UIAlertController(title: "Press \(partial ? title(target) : name)?", message: "Confirm this action in GIS.", preferredStyle: .alert)
+        let prompt = UIAlertController(title: risky ? "Are you sure?" : "Press \(partial ? title(target) : name)?", message: risky ? "\(riskyLabel.isEmpty ? name : riskyLabel)?" : "Confirm this action in GIS.", preferredStyle: .alert)
         let resolve: (Bool) -> Void = { accepted in
             pendingButtonConfirmation = nil
             guard accepted else { afterConfirmedPress = nil; return }
@@ -1084,8 +1097,9 @@ enum GISIntentRouter {
                 if let next = afterConfirmedPress { afterConfirmedPress = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { next() } }
             }
         }
-        prompt.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in resolve(false) })
-        prompt.addAction(UIAlertAction(title: "Confirm", style: .default) { _ in resolve(true) })
+        prompt.addAction(UIAlertAction(title: risky ? "No" : "Cancel", style: .cancel) { _ in resolve(false) })
+        prompt.addAction(UIAlertAction(title: risky ? "Yes" : "Confirm", style: .default) { _ in resolve(true) })
+        if risky { strictAlert = prompt }
         pendingButtonConfirmation = (prompt, resolve)
         page.present(prompt, animated: true)
         return false
@@ -1812,5 +1826,376 @@ enum GISIntentRouter {
         guard let page = storyboard.instantiateViewController(withIdentifier: "ItemSearchPageNew") as? ItemSearchPage else { return }
         page.siriStockID = value
         nav.pushViewController(page, animated: true)
+    }
+}
+
+// MARK: - Round 5: forms, filters, cart and the "Are you sure?" rule
+
+/// A command for the SwiftUI Diamonds / Color Stones screens (and their filter page): the screen that understands it sets `handled`.
+final class GISGemCommand {
+    let name: String
+    var number: Int?            // "tick second": 2, -1 = last
+    var field: String?          // a filter group ("shape") or a range ("carat")
+    var low: Double?
+    var high: Double?
+    var flag = true             // tick / select (true) or untick / deselect (false)
+    var handled = false
+    var reply: String?          // what to say (English); the screen only reports facts
+    var choices: [String] = []  // the groups a "select all" may mean
+    init(_ name: String, number: Int? = nil, field: String? = nil, low: Double? = nil, high: Double? = nil, flag: Bool = true) {
+        self.name = name; self.number = number; self.field = field; self.low = low; self.high = high; self.flag = flag
+    }
+}
+extension Notification.Name { static let gisGemCommand = Notification.Name("GISGemCommand") }
+
+/// State that the SwiftUI pages report, so a command can tell where it is.
+@MainActor
+enum GISWorkState {
+    static var gemFilterOpen = false
+    static var gemListOpen = false
+}
+
+extension GISIntentRouter {
+    /// The "Are you sure?" question that is waiting for a yes / no (nothing else is accepted while it is on screen).
+    static weak var strictAlert: UIAlertController?
+
+    static func postGem(_ command: GISGemCommand) -> GISGemCommand {
+        NotificationCenter.default.post(name: .gisGemCommand, object: command)
+        return command
+    }
+
+    /// "Are you sure?" with No / Yes on the page in front. Yes runs `onYes`; nothing else does.
+    static func presentStrictPrompt(on page: UIViewController, message: String, onYes: @escaping () -> Void) {
+        var host: UIViewController = page
+        while let next = host.presentedViewController { host = next }
+        let prompt = UIAlertController(title: "Are you sure?", message: message, preferredStyle: .alert)
+        let resolve: (Bool) -> Void = { accepted in
+            pendingButtonConfirmation = nil
+            if accepted { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onYes() } }
+        }
+        prompt.addAction(UIAlertAction(title: "No", style: .cancel) { _ in resolve(false) })
+        prompt.addAction(UIAlertAction(title: "Yes", style: .default) { _ in resolve(true) })
+        strictAlert = prompt
+        pendingButtonConfirmation = (prompt, resolve)
+        host.present(prompt, animated: true)
+    }
+
+    // MARK: text fields
+
+    private static func visibleInputs(in root: UIView, window: UIWindow) -> [UIView] {
+        var found: [UIView] = []
+        func visit(_ view: UIView) {
+            guard !view.isHidden, view.alpha > 0.01 else { return }
+            if let field = view as? UITextField, field.isEnabled, !field.isSecureTextEntry, field.window === window { found.append(field) }
+            else if let text = view as? UITextView, text.isEditable, text.window === window, text.bounds.height > 20 { found.append(text) }
+            view.subviews.forEach(visit)
+        }
+        visit(root)
+        return found.sorted {
+            let a = $0.convert($0.bounds, to: window), b = $1.convert($1.bounds, to: window)
+            return abs(a.minY - b.minY) > 8 ? a.minY < b.minY : a.minX < b.minX
+        }
+    }
+
+    /// The text box that has the keyboard, if any.
+    static func focusedInput() -> UIView? {
+        for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+            for window in scene.windows {
+                var result: UIView?
+                func visit(_ view: UIView) {
+                    if result != nil { return }
+                    if (view is UITextField || view is UITextView), view.isFirstResponder { result = view; return }
+                    view.subviews.forEach(visit)
+                }
+                visit(window)
+                if let result { return result }
+            }
+        }
+        return nil
+    }
+
+    /// "type <text>" with a box selected: typed there, as the keyboard would.
+    static func typeIntoFocused(_ text: String) -> Bool {
+        guard let input = focusedInput() as? UIKeyInput else { return false }
+        // Words are separated, as when typing on after a space.
+        if let existing = (input as? UITextField)?.text ?? (input as? UITextView)?.text, !existing.isEmpty, !existing.hasSuffix(" ") { input.insertText(" ") }
+        input.insertText(text)
+        return true
+    }
+
+    /// "dismiss keyboard" / "done": false when no keyboard was up.
+    static func dismissKeyboard() -> Bool {
+        guard let input = focusedInput() else { return false }
+        input.resignFirstResponder()
+        return true
+    }
+
+    /// "clear" (the box being edited) / "clear phone" (a box by its label).
+    static func clearInput(_ label: String?) async throws {
+        if let label {
+            let (host, window) = try await activeHost()
+            // Create Customer: its boxes are named by the labels above them, not by a placeholder.
+            if let customer = host as? CreateCustomer {
+                let boxes: [String: UITextField?] = ["first name": customer.mFirstName, "name": customer.mFirstName, "middle name": customer.mMiddleName, "last name": customer.mLastName,
+                                                     "phone": customer.mPhoneNumber, "mobile": customer.mPhoneNumber, "email": customer.mEmail, "city": customer.mCity,
+                                                     "province": customer.mProvince, "zip code": customer.mZipCode, "postal code": customer.mZipCode]
+                if let box = boxes[label.lowercased()] ?? nil {
+                    box.text = ""
+                    box.sendActions(for: .editingChanged)
+                    if label.lowercased() == "name" { customer.mLastName?.text = ""; customer.mLastName?.sendActions(for: .editingChanged) }
+                    return
+                }
+            }
+            var wanted = label.lowercased() == "name" ? "first name" : label.lowercased()
+            if wanted == "note" || wanted == "notes" { wanted = "urgent order" }   // the Note boxes show "Ex. Urgent Order" 
+            let matches = visibleInputs(in: host.view, window: window).compactMap { $0 as? UITextField }.filter { field in
+                [field.placeholder, field.accessibilityLabel, field.accessibilityIdentifier].compactMap { $0?.lowercased() }.contains { $0.contains(wanted) || $0.contains(label.lowercased()) }
+            }
+            guard matches.count == 1, let field = matches.first else { throw GISIntentError.buttonNotUnique }
+            field.text = ""
+            field.sendActions(for: .editingChanged)
+            return
+        }
+        guard let input = focusedInput() else { throw GISIntentError.wrongPage }
+        if let field = input as? UITextField { field.selectAll(nil); field.deleteBackward(); if !(field.text ?? "").isEmpty { field.text = ""; field.sendActions(for: .editingChanged) } }
+        else if let text = input as? UITextView { text.selectAll(nil); text.deleteBackward() }
+    }
+
+    /// "next field" / "previous field": the keyboard moves to the next box of the page (the first one when none has it).
+    static func moveField(forward: Bool) async throws {
+        let (host, window) = try await activeHost()
+        let inputs = visibleInputs(in: host.view, window: window)
+        guard !inputs.isEmpty else { throw GISIntentError.wrongPage }
+        let current = inputs.firstIndex { $0.isFirstResponder }
+        var index = current.map { forward ? $0 + 1 : $0 - 1 } ?? (forward ? 0 : inputs.count - 1)
+        // Boxes that do not take the keyboard (pickers, disabled ones) are skipped.
+        while inputs.indices.contains(index) {
+            if inputs[index].becomeFirstResponder() { return }
+            index += forward ? 1 : -1
+        }
+        throw GISIntentError.wrongPage
+    }
+
+    /// "name John Smith", "phone 0812345678", "email ...", "note ...": the box with that label (placeholder / accessibility label).
+    static func fillForm(field: String, value: String) async throws {
+        func firstAndRest(_ text: String) -> (String, String) {
+            let parts = text.split(separator: " ").map(String.init)
+            return (parts.first ?? text, parts.dropFirst().joined(separator: " "))
+        }
+        // The Create Customer page has fixed boxes.
+        if field == "name" {
+            let (first, rest) = firstAndRest(value)
+            do {
+                try await enterCustomerText(first, field: "firstName")
+                if !rest.isEmpty { try await enterCustomerText(rest, field: "lastName") }
+                return
+            } catch GISIntentError.wrongPage {}
+        } else if ["firstName", "lastName", "phone", "email", "city", "province", "postalCode"].contains(field) {
+            do { try await enterCustomerText(value, field: field); return } catch GISIntentError.wrongPage {}
+        }
+        let labels: [String]
+        switch field {
+        case "name": labels = ["name"]
+        case "firstName": labels = ["first name"]
+        case "lastName": labels = ["last name", "surname"]
+        case "phone": labels = ["phone", "mobile", "tel"]
+        case "email": labels = ["email", "e-mail"]
+        case "note": labels = ["note", "remark"]
+        case "city": labels = ["city"]
+        case "province": labels = ["province", "state"]
+        case "postalCode": labels = ["zip", "postal", "post code"]
+        default: labels = [field]
+        }
+        var last: Error = GISIntentError.buttonNotUnique
+        for label in labels {
+            do { try await enterFieldText(label, text: value); return }
+            catch GISIntentError.buttonNotUnique { last = GISIntentError.buttonNotUnique }
+        }
+        throw last
+    }
+
+    // MARK: filters
+
+    /// The "Select all" buttons of the page in front, each with the name of the group on its row.
+    static func selectAllButtons() async throws -> [(section: String, button: UIButton)] {
+        let (host, window) = try await activeHost()
+        var out: [(String, UIButton)] = []
+        var labels: [UILabel] = []
+        func visit(_ view: UIView) {
+            guard !view.isHidden, view.alpha > 0.01 else { return }
+            if let label = view as? UILabel, label.window === window, !(label.text ?? "").isEmpty { labels.append(label) }
+            if let button = view as? UIButton, button.window === window, button.isEnabled {
+                let title = (button.currentTitle ?? button.titleLabel?.text ?? button.accessibilityLabel ?? "").lowercased()
+                if title.contains("select all") || title.contains("deselect all") || title.contains("unselect all") || title == "deselect" { out.append((title, button)) }
+            }
+            view.subviews.forEach(visit)
+        }
+        visit(host.view)
+        return out.map { _, button in
+            let frame = button.convert(button.bounds, to: window)
+            let section = labels.filter { label in
+                let f = label.convert(label.bounds, to: window)
+                return abs(f.midY - frame.midY) < 22 && f.maxX <= frame.minX + 4 && !label.isDescendant(of: button)
+            }.sorted { $0.convert($0.bounds, to: window).maxX > $1.convert($1.bounds, to: window).maxX }.first?.text ?? ""
+            return (section.trimmingCharacters(in: .whitespacesAndNewlines), button)
+        }
+    }
+
+    /// Presses the Select all of a group (when its state is not already the wanted one). Returns the group name.
+    static func setSelectAll(_ button: UIButton, select: Bool) {
+        if button.isSelected == select { return }
+        button.sendActions(for: .touchUpInside)
+    }
+
+    /// "price under 5000", "set carat from 1 to 2" on a UIKit filter page. Returns false when the page has no such range.
+    static func setRangeUIKit(field: String, low: Double?, high: Double?) async throws -> Bool {
+        let (host, _) = try await activeHost()
+        func put(_ box: UITextField, _ value: Double, edit: (UITextField) -> Void, decimals: Int) {
+            box.text = String(format: "%.\(decimals)f", locale: Locale(identifier: "en_US_POSIX"), value)
+            box.sendActions(for: .editingChanged)
+            edit(box)
+        }
+        if let diamond = host as? DiamondFilters {
+            switch field {
+            case "price":
+                if let low { put(diamond.mMinPrice, low, edit: diamond.mMinPriceEdit, decimals: 0); diamond.mPriceRange.selectedMinValue = max(diamond.mPriceRange.minValue, min(CGFloat(low), diamond.mPriceRange.maxValue)) }
+                if let high { put(diamond.mMaxPrice, high, edit: diamond.mMaxPriceEdit, decimals: 0); diamond.mPriceRange.selectedMaxValue = max(diamond.mPriceRange.minValue, min(CGFloat(high), diamond.mPriceRange.maxValue)) }
+            case "carat":
+                if let low { put(diamond.mMinCarat, low, edit: diamond.mMinCaratEdit, decimals: 2); diamond.mCaratRange.selectedMinValue = max(diamond.mCaratRange.minValue, min(CGFloat(low), diamond.mCaratRange.maxValue)) }
+                if let high { put(diamond.mMaxCarat, high, edit: diamond.mMaxCaratEdit, decimals: 2); diamond.mCaratRange.selectedMaxValue = max(diamond.mCaratRange.minValue, min(CGFloat(high), diamond.mCaratRange.maxValue)) }
+            case "depth":
+                if let low { put(diamond.mMinDepth, low, edit: diamond.mMinDepthEdit, decimals: 1) }
+                if let high { put(diamond.mMaxDepth, high, edit: diamond.mMaxDepthEdit, decimals: 1) }
+            case "table":
+                if let low { put(diamond.mMinTable, low, edit: diamond.mMinTableEdit, decimals: 1) }
+                if let high { put(diamond.mMaxTable, high, edit: diamond.mMaxTableEdit, decimals: 1) }
+            default: return false
+            }
+            return true
+        }
+        guard field == "price" else { return false }
+        if let low { try await setFilterPrice(low, limit: "minimum") }
+        if let high { try await setFilterPrice(high, limit: "maximum") }
+        return true
+    }
+
+    // MARK: cart
+
+    private static func posCart() async throws -> PosCart {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController,
+              nav.presentedViewController == nil,
+              let tabs = nav.topViewController as? POSTabBarController,
+              let cart = tabs.selectedViewController as? PosCart,
+              cart.isViewLoaded, cart.view.window != nil, cart.presentedViewController == nil else { throw GISIntentError.openPOS }
+        return cart
+    }
+
+    /// The lines of the POS cart (name and stock id), in the order they are shown.
+    static func cartLines() async throws -> [(name: String, stockID: String)] {
+        let cart = try await posCart()
+        return cart.mCartData.compactMap { item in
+            guard let row = item as? NSDictionary else { return nil }
+            return ("\(row["name"] ?? "")", "\(row["stock_id"] ?? "")")
+        }
+    }
+
+    /// "open cart": the cart tab of the POS bar. False when the POS bar is not the page in front.
+    static func openCartTab() async throws -> Bool {
+        let scene = try await readySceneDelegate()
+        guard let nav = scene.window?.rootViewController as? UINavigationController, nav.presentedViewController == nil,
+              let tabs = nav.topViewController as? POSTabBarController,
+              let index = tabs.viewControllers?.firstIndex(where: { $0 is PosCart || ($0 as? UINavigationController)?.viewControllers.first is PosCart }) else { return false }
+        if tabs.selectedIndex != index { tabs.selectedIndex = index }
+        return true
+    }
+
+    /// Removes a cart line after the person said yes: the app's own CANCEL / CONFIRM card is confirmed as well.
+    static func removeCartLine(_ index: Int) async throws {
+        let cart = try await posCart()
+        guard cart.mCartData.count > index, let cell = cart.mCartTable.cellForRow(at: IndexPath(row: index, section: 0)) as? CustomCartItems,
+              cell.mRemoveButton.window != nil else { throw GISIntentError.buttonNotUnique }
+        cart.mRemoveCartItems(cell.mRemoveButton)
+        try? await Task.sleep(nanoseconds: 350_000_000)
+        func confirm(_ view: UIView) -> UIButton? {
+            if let button = view as? UIButton, button.window != nil, !button.isHidden, (button.currentTitle ?? "").uppercased() == "CONFIRM" { return button }
+            for sub in view.subviews { if let hit = confirm(sub) { return hit } }
+            return nil
+        }
+        confirm(cart.view)?.sendActions(for: .touchUpInside)
+    }
+
+    /// "increase quantity" / "set quantity 2" for a cart line. Returns the quantity shown afterwards.
+    static func changeQuantity(line index: Int, delta: Int, set: Int?) async throws -> (now: Int, hitLimit: Bool) {
+        let cart = try await posCart()
+        func cell() -> CustomCartItems? { cart.mCartTable.cellForRow(at: IndexPath(row: index, section: 0)) as? CustomCartItems }
+        func quantity() -> Int? { Int(cell()?.mQuantityUnit.text ?? "") }
+        guard var now = quantity() else { throw GISIntentError.buttonNotUnique }
+        let target = set ?? max(1, now + delta)
+        var hitLimit = false
+        var guardCount = 0
+        while now != target, guardCount < 60 {
+            guardCount += 1
+            guard let current = cell() else { break }
+            if target > now { cart.mPlusButton(current.mPlusButton) } else { cart.mMinusButton(current.mMinusButton) }
+            guard let after = quantity(), after != now else { hitLimit = true; break }
+            now = after
+        }
+        return (now, hitLimit)
+    }
+
+    /// "apply discount 10 percent": types the order discount (the percent or the amount box of the cart totals).
+    static func applyOrderDiscount(_ value: Double, percent: Bool) async throws {
+        let cart = try await posCart()
+        if percent {
+            guard value > 0, value <= 100, let box = cart.mTaxDiscountPercents else { throw GISIntentError.invalidFilterPrice }
+            box.text = String(format: "%.0f", locale: Locale(identifier: "en_US_POSIX"), value)
+            cart.mEditTaxDiscount(box)
+        } else {
+            guard value > 0, let box = cart.mTaxDiscountAmounts else { throw GISIntentError.invalidFilterPrice }
+            box.text = String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), value)
+            cart.mEditTaxDiscountAmount(box)
+        }
+    }
+}
+
+extension GISIntentRouter {
+    /// "open filter": the filter of the page in front, whichever way that page opens it (a button, or its own filter action).
+    static func openFilterPage() async throws {
+        let (host, _) = try await activeHost()
+        let base = (host as? UITabBarController)?.selectedViewController ?? host
+        let tool: String?
+        switch base {
+        case is InventoryPage: tool = "inventoryFilter"
+        case is POSCatalog: tool = "catalogFilter"
+        case is StockTakePage: tool = "stockTakeFilter"
+        case is PosCustomerSearch: tool = "customerFilter"
+        case is WishlistSearch: tool = "wishlistFilter"
+        default: tool = nil
+        }
+        guard let tool else { throw GISIntentError.buttonNotUnique }
+        try await openPageTool(tool)
+    }
+}
+
+extension GISIntentRouter {
+    /// True when what was said is exactly the title of one of the pop-up's buttons ("stone" for a list of groups): it is pressed even
+    /// if the word is also a page name.
+    static func sayingButtonOf(_ alert: UIAlertController, _ sentence: String) -> Bool {
+        let wanted = alertNorm(sentence)
+        return !wanted.isEmpty && alert.actions.contains { alertNorm($0.title ?? "") == wanted }
+    }
+}
+
+extension GISIntentRouter {
+    /// "clear filters" on the Inventory / Catalog filter: the app's Clear All empties the chips but keeps the price limits, so they are reset too.
+    static func resetCommonFilterPrice() async {
+        guard let (host, _) = try? await activeHost(), let filter = host as? CommonFilters, filter.isViewLoaded else { return }
+        filter.mPriceRange.selectedMinValue = filter.mPriceRange.minValue
+        filter.mPriceRange.selectedMaxValue = filter.mPriceRange.maxValue
+        filter.mMinPrices = ""
+        filter.mMaxPrices = ""
+        filter.mMinPriceText.text = ""
+        filter.mMaxPriceText.text = ""
     }
 }
