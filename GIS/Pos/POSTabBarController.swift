@@ -342,10 +342,15 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
             card.removeFromSuperview()
             return
         }
+        // While More was open the bar's own glass was hidden (the card carried the navigation row). Showing it at once left the icons
+        // floating without a capsule while the card slid away, so the capsule fades in with the card's slide instead.
+        let barGlass = glassBar.subviews.first
+        barGlass?.alpha = 0
         UIView.animate(withDuration: 0.20, delay: 0, options: [.curveEaseIn, .beginFromCurrentState, .allowUserInteraction], animations: {
             card.transform = CGAffineTransform(translationX: 0, y: card.bounds.height)
             card.alpha = 0
-        }, completion: { _ in card.removeFromSuperview() })
+            barGlass?.alpha = 1
+        }, completion: { _ in card.removeFromSuperview(); barGlass?.alpha = 1 })
     }
 
     private func openGlassPopup(_ kind: String) {
