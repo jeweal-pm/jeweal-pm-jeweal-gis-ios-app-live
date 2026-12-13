@@ -56,6 +56,10 @@ enum GISVoiceAction: Equatable {
     /// "create an invoice": the invoice is made by the app when the payment is completed; GIS says so and points to "print".
     case invoiceInfo
     case scroll(GISScrollDirection)
+    /// "next page", "previous page", "page 2": the pager buttons of a list or Gemstone page.
+    case page(GISPageMove)
+    /// "close", "done", "ปิด": closes the pop-up in front (help, an alert), or presses a visible Close / Done button.
+    case closeTop
     case help
     case logout
     case changeStore
@@ -71,6 +75,7 @@ struct GISPaymentRequest: Equatable {
 
 enum GISVoiceAnswer: Equatable { case yes, no, pick(Int) }
 enum GISScrollDirection: Equatable { case down, up, top, bottom }
+enum GISPageMove: Equatable { case next, previous, first, last, number(Int) }
 
 enum GISItemRef: Equatable {
     case only            // "select item": the one row there is
@@ -672,12 +677,51 @@ enum GISVoiceCommandParser {
         if yesWords.contains(text) { return .answer(.yes) }
         if noWords.contains(text) { return .answer(.no) }
         if helpWords.contains(text) { return .help }
+        if closeWords.contains(text) { return .closeTop }
         for (direction, words) in scrollWords where words.contains(where: { text == $0 }) { return .scroll(direction) }
         // "the second one", "number two", "first": a choice in a pop-up.
         let fillers: Set<String> = ["the", "one", "number", "no", "option", "choice", "please"]
         let core = text.split(separator: " ").map(String.init).filter { !fillers.contains($0) }
         if core.count == 1, let n = ordinals[core[0]], n > 0 { return .answer(.pick(n)) }
         return nil
+    }
+
+
+    // MARK: pager words and closing
+
+    static let closeWords = ["close", "done", "dismiss", "close it", "close this", "close that", "close help", "close the help", "close pop up", "close popup", "close window", "close the window", "close alert", "got it",
+                             "ปิด", "ปิดหน้าต่าง", "ปิดช่วยเหลือ", "ปิดอันนี้", "เสร็จ", "เสร็จแล้ว", "เรียบร้อย", "เรียบร้อยแล้ว"]
+    private static let pageNumberWords: [String: Int] = ["one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+                                                         "หนึ่ง": 1, "สอง": 2, "สาม": 3, "สี่": 4, "ห้า": 5, "หก": 6, "เจ็ด": 7, "แปด": 8, "เก้า": 9, "สิบ": 10]
+
+    /// "next page", "previous page", "go to page 2", "page two", "หน้าถัดไป", "หน้า 2": the pager of the page. Nil when it is not a page word.
+    /// "first page" in Thai (หน้าแรก) is Home, so it is not here.
+    static func pageMove(_ text: String) -> GISPageMove? {
+        var t = text.trimmingCharacters(in: .whitespaces)
+        t = t.replacingOccurrences(of: "^(?:(?:please|go to|go|open|show|press|tap|click|take me to|turn to|เปิด|ไปที่|ไป|กด)\\s*)+", with: "", options: .regularExpression)
+        t = t.replacingOccurrences(of: "^the\\s+", with: "", options: .regularExpression)
+        t = t.replacingOccurrences(of: "\\s+(?:please|now|for me)$", with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+        if ["next page", "following page", "page forward", "หน้าถัดไป", "หน้าต่อไป", "หน้าถัด"].contains(t) { return .next }
+        if ["previous page", "prev page", "page before", "page back", "หน้าก่อนหน้า", "หน้าก่อน", "หน้าที่แล้ว", "หน้าย้อนหลัง"].contains(t) { return .previous }
+        if ["first page", "page first", "หน้าแรกสุด"].contains(t) { return .first }
+        if ["last page", "final page", "หน้าสุดท้าย", "หน้าท้ายสุด"].contains(t) { return .last }
+        if let r = t.range(of: "^(?:page|หน้า)\\s*(?:number |no |ที่ )?(\\S+)$", options: .regularExpression) {
+            let word = String(t[r]).replacingOccurrences(of: "^(?:page|หน้า)\\s*(?:number |no |ที่ )?", with: "", options: .regularExpression)
+            if let n = Int(word) ?? pageNumberWords[word], (1...999).contains(n) { return .number(n) }
+        }
+        return nil
+    }
+
+    /// A single token that is a product / stock code ("RG025", "AVEN-R1", "2311098", "RG025RGDD-51"): letters and digits, at least one digit.
+    static func looksLikeProductCode(_ text: String) -> Bool {
+        guard !text.contains(" "), (3...30).contains(text.count),
+              text.range(of: "^[A-Za-z0-9][A-Za-z0-9\\-_./]*$", options: .regularExpression) != nil,
+              let _ = text.rangeOfCharacter(from: .decimalDigits) else { return false }
+        let hasLetter = text.rangeOfCharacter(from: .letters) != nil
+        let digits = text.filter { $0.isNumber }.count
+        // "1st" / "2nd" / "3rd" are not codes
+        if text.range(of: "^[0-9]+(?:st|nd|rd|th)$", options: .regularExpression) != nil { return false }
+        return hasLetter || digits >= 4
     }
 
     static let selectWords = ["select", "choose", "pick", "tick", "เลือก", "選択", "选择", "выбрать", "выбери", "اختر"]
@@ -939,6 +983,8 @@ enum GISVoiceCommandParser {
     }
 
     private static func parseCore(_ raw: String) -> GISVoiceAction {
+        // Before the politeness words are removed: "page" is one of them ("next page" must not become "next").
+        if let move = pageMove(normalize(raw)) { return .page(move) }
         let text = stripPoliteness(normalize(raw))
         if text.isEmpty { return .unknown(raw) }
         if let reply = shortReply(text) { return reply }
@@ -1073,7 +1119,7 @@ enum GISVoiceHelp {
         case .itemSearch: here = thai ? ["ค้นหา RG02518KRDM-51 (Stock ID)", "กด reserve list  ·  กด customer"] : ["search RG02518KRDM-51 (a stock ID)", "press reserve list  ·  press customer"]
         case .quickView: here = thai ? ["ค้นหา AVEN-R1 (SKU หรือ Stock ID)"] : ["search AVEN-R1 (a SKU or stock ID)"]
         case .pos: here = thai ? ["พิมพ์ note urgent order", "กด park  ·  กด check out", "กด catalog  ·  กด inventory  ·  กด customer  ·  กด more", "ค้นหา AVEN-R1"] : ["type note urgent order", "press park  ·  press check out", "press catalog  ·  press inventory  ·  press customer  ·  press more", "search AVEN-R1"]
-        case .catalog: here = thai ? ["กด walk-in-customer (เลือกลูกค้าก่อน)", "ค้นหา ring"] : ["press walk-in-customer (choose the customer first)", "search ring"]
+        case .catalog: here = thai ? ["กด walk-in-customer (เลือกลูกค้าก่อน)", "ค้นหา ring  ·  พูดรหัสสินค้า เช่น RG025"] : ["press walk-in-customer (choose the customer first)", "search ring  ·  or just a code: RG025"]
         case .trace: here = thai ? ["ค้นหา <Stock ID>", "กด scan now"] : ["search <stock ID>", "press scan now"]
         case .wishlist: here = thai ? ["ค้นหา <SKU>", "กด most wishlist"] : ["search <SKU>", "press most wishlist"]
         case .quotations: here = thai ? ["ค้นหา <เลขที่ใบ / ลูกค้า>", "กด all  ·  กด repair"] : ["search <invoice / customer>", "press all  ·  press repair"]
@@ -1082,8 +1128,8 @@ enum GISVoiceHelp {
         case .other: here = []
         }
         let more = thai
-            ? ["พูดหลายคำสั่งต่อกันได้: go to custom order create your own open inventory", "select first item  ·  select RG025  ·  pass RG025  ·  press share  ·  press reserve", "scroll down  ·  scroll to top  ·  help", "log out  ·  change store  ·  change language to thai", "ตอบ popup ด้วยเสียง: yes  ·  cancel  ·  the second one", "พูดไม่ชัดก็ได้ GIS จะถามว่า “หมายถึง … ใช่ไหม?”", "พูดแล้วกด Send (เครื่องบินกระดาษ) ถึงจะทำงาน"]
-            : ["Several commands in a row: go to custom order create your own open inventory", "select first item  ·  select RG025  ·  pass RG025  ·  press share  ·  press reserve", "scroll down  ·  scroll to top  ·  help", "log out  ·  change store  ·  change language to thai", "answer a pop-up by voice: yes  ·  cancel  ·  the second one", "Not clear? GIS asks “Did you mean …?”", "Speak, then press Send (the paper plane): nothing runs before"]
+            ? ["พูดหลายคำสั่งต่อกันได้: go to custom order create your own open inventory", "select first item  ·  select RG025  ·  pass RG025  ·  press share  ·  press reserve", "scroll down  ·  scroll to top  ·  next page  ·  page 2  ·  close  ·  help", "log out  ·  change store  ·  change language to thai", "ตอบ popup ด้วยเสียง: yes  ·  cancel  ·  the second one", "พูดไม่ชัดก็ได้ GIS จะถามว่า “หมายถึง … ใช่ไหม?”", "พูดแล้วกด Send (เครื่องบินกระดาษ) ถึงจะทำงาน"]
+            : ["Several commands in a row: go to custom order create your own open inventory", "select first item  ·  select RG025  ·  pass RG025  ·  press share  ·  press reserve", "scroll down  ·  scroll to top  ·  next page  ·  page 2  ·  close  ·  help", "log out  ·  change store  ·  change language to thai", "answer a pop-up by voice: yes  ·  cancel  ·  the second one", "Not clear? GIS asks “Did you mean …?”", "Speak, then press Send (the paper plane): nothing runs before"]
         // This page first: the list scrolls, and the first lines are what is read.
         var lines: [String] = []
         if !here.isEmpty { lines += [thai ? "หน้านี้:" : "On this page:"] + here.map { "• " + $0 } + [""] }
@@ -1119,6 +1165,9 @@ enum GISVoiceText {
         "didYouMean": ["Did you mean “%@”?", "หมายถึง “%@” ใช่ไหม?", "「%@」のことですか?", "您是想说“%@”吗?", "Вы имели в виду «%@»?", "هل تقصد «%@»؟"],
         "didYouMeanOne": ["Did you mean one of these?", "หมายถึงอันไหนใช่ไหม?", "どれのことですか?", "您是想说其中哪一个?", "Вы имели в виду что-то из этого?", "هل تقصد أحد هذه؟"],
         "nothingToAnswer": ["Nothing is waiting for an answer", "ไม่มีคำถามที่รอคำตอบ", "回答待ちの質問はありません", "没有等待回答的问题", "Нет вопроса, ожидающего ответа", "لا يوجد سؤال ينتظر إجابة"],
+        "noPager": ["There is no page selector on this page", "หน้านี้ไม่มีตัวเลือกหน้า", "このページにはページ送りがありません", "此页面没有分页", "На этой странице нет переключения страниц", "لا يوجد تنقل بين الصفحات هنا"],
+        "nothingToClose": ["There is nothing to close here", "ไม่มีอะไรให้ปิด", "閉じるものがありません", "没有可关闭的内容", "Нечего закрывать", "لا يوجد ما يمكن إغلاقه"],
+        "notInPopup": ["That is not a button of this pop-up. Say one of: %@", "ไม่มีปุ่มนั้นในหน้าต่างนี้ พูดอย่างใดอย่างหนึ่ง: %@", "このポップアップにそのボタンはありません。次のいずれかを言ってください: %@", "此弹窗没有该按钮。请说: %@", "В этом окне нет такой кнопки. Скажите: %@", "هذا ليس زرًا في هذه النافذة. قل: %@"],
         "scrolled": ["Scrolled", "เลื่อนแล้ว", "スクロールしました", "已滚动", "Прокручено", "تم التمرير"],
         "nothingToScroll": ["Nothing to scroll here", "หน้านี้ไม่มีอะไรให้เลื่อน", "スクロールできるものがありません", "此处没有可滚动内容", "Здесь нечего прокручивать", "لا يوجد ما يُمرَّر هنا"],
         "stoppedAt": ["Stopped at step %d: “%@”", "หยุดที่ขั้นที่ %d: “%@”", "ステップ %d で停止: 「%@」", "在第 %d 步停止:“%@”", "Остановлено на шаге %d: «%@»", "توقف عند الخطوة %d: «%@»"],

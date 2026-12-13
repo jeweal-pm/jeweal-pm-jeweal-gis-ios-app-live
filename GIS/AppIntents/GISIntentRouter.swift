@@ -15,6 +15,9 @@ struct GISAmbiguousTargets: Error {
     var didYouMean = false   // nothing fit, but these names sound close: ask "did you mean …?"
 }
 
+/// A pop-up (alert) is in front and none of its buttons fits what was said.
+struct GISPopupMismatch: Error { let names: [String] }
+
 enum GISIntentError: Error, CustomLocalizedStringResourceConvertible {
     case notSignedIn
     case returnHome
@@ -180,8 +183,89 @@ enum GISIntentRouter {
         guard inventory.mSelectedInventoryIndex.contains(path) == selected else { throw GISIntentError.wrongPage }
     }
 
+    // MARK: pop-ups (UIAlertController) in front
+
+    /// The alert that is on top of everything (in any window, the voice help panel included), or nil.
+    static func topAlert() -> UIAlertController? {
+        for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+            for window in scene.windows.sorted(by: { $0.windowLevel > $1.windowLevel }) where !window.isHidden {
+                var top = window.rootViewController
+                while let next = top?.presentedViewController { top = next }
+                if let alert = top as? UIAlertController, !alert.isBeingDismissed, alert.viewIfLoaded?.window != nil { return alert }
+            }
+        }
+        return nil
+    }
+
+    private static func alertNorm(_ text: String) -> String {
+        text.lowercased().replacingOccurrences(of: "[\\p{P}\\p{S}]", with: " ", options: .regularExpression)
+            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Words people say for the two kinds of alert buttons: agreeing and backing out ("ok", "ตกลง" / "cancel", "ยกเลิก", "close").
+    private static let agreeWords: Set<String> = ["ok", "okay", "yes", "confirm", "agree", "continue", "accept", "ตกลง", "ยืนยัน", "ใช่", "ได้", "โอเค"]
+    private static let declineWords: Set<String> = ["cancel", "no", "close", "done", "dismiss", "back", "ยกเลิก", "ไม่", "ไม่ใช่", "ปิด", "เสร็จ", "เสร็จแล้ว", "เรียบร้อย"]
+
+    /// Runs the handler of an alert button after the alert has gone (the handler of a UIAlertAction is only reachable this way).
+    private static func fire(_ action: UIAlertAction, of alert: UIAlertController) {
+        typealias Handler = @convention(block) (UIAlertAction) -> Void
+        let block = action.value(forKey: "handler")
+        alert.dismiss(animated: true) {
+            if let block { unsafeBitCast(block as AnyObject, to: Handler.self)(action) }
+        }
+    }
+
+    /// The button of `alert` that `wanted` names: exact title, the agree / decline words, or the one button there is. Nil when none fits.
+    static func alertAction(for wanted: String, in alert: UIAlertController) -> UIAlertAction? {
+        let w = alertNorm(wanted)
+        let actions = alert.actions.filter { $0.isEnabled }
+        guard !w.isEmpty else { return nil }
+        if let exact = actions.first(where: { alertNorm($0.title ?? "") == w }) { return exact }
+        let agrees = agreeWords.contains(w), declines = declineWords.contains(w)
+        if agrees || declines {
+            if let byWord = actions.first(where: { let t = alertNorm($0.title ?? ""); return agrees ? agreeWords.contains(t) : declineWords.contains(t) }) { return byWord }
+            if agrees, let preferred = alert.preferredAction, actions.contains(preferred) { return preferred }
+            if agrees, let first = actions.first(where: { $0.style != .cancel }) { return first }
+            if declines, let cancel = actions.first(where: { $0.style == .cancel }) { return cancel }
+            if actions.count == 1 { return actions[0] }
+        }
+        // A word of the title ("confirm" for "Confirm action"), or one that sounds like it ("cancle").
+        let words = Set(w.split(separator: " ").map(String.init))
+        let scored = actions.map { action -> (UIAlertAction, Double) in
+            let t = alertNorm(action.title ?? "")
+            if !t.isEmpty, words.isSubset(of: Set(t.split(separator: " ").map(String.init))) { return (action, 0.9) }
+            return (action, GISVoiceCommandParser.similarity(heard: w, name: t))
+        }.sorted { $0.1 > $1.1 }
+        if let best = scored.first, best.1 >= 0.8, scored.count < 2 || best.1 - scored[1].1 >= 0.1 { return best.0 }
+        return nil
+    }
+
+    /// "press cancel" with a pop-up in front: only the buttons of that pop-up are candidates. Throws `GISPopupMismatch` when none fits.
+    static func pressAlertButton(_ name: String, in alert: UIAlertController) throws {
+        guard let action = alertAction(for: name, in: alert) else {
+            throw GISPopupMismatch(names: alert.actions.compactMap { $0.title })
+        }
+        fire(action, of: alert)
+    }
+
+    /// "ok" / "yes" (agree) or "cancel" / "no" (decline) said to a pop-up in front. False when no pop-up, or no button fits.
+    static func answerTopAlert(agree: Bool) -> Bool {
+        guard let alert = topAlert(), let action = alertAction(for: agree ? "ok" : "cancel", in: alert) else { return false }
+        fire(action, of: alert)
+        return true
+    }
+
+    /// "close" / "done": backs out of the pop-up in front. False when there is none.
+    static func closeTopAlert() -> Bool {
+        guard let alert = topAlert(), let action = alertAction(for: "close", in: alert) ?? alertAction(for: "ok", in: alert) else { return false }
+        fire(action, of: alert)
+        return true
+    }
+
     /// The names on the page in front (buttons, tab items, list rows, labels), lower case without punctuation.
     static func visibleNameSet() async -> Set<String> {
+        // A pop-up in front: its own buttons are the only names.
+        if let alert = topAlert() { return Set(alert.actions.compactMap { $0.title.map { alertNorm($0) } }.filter { !$0.isEmpty }) }
         guard let scene = try? await readySceneDelegate(), let nav = scene.window?.rootViewController as? UINavigationController, let top = nav.topViewController else { return [] }
         var host: UIViewController = (top as? UITabBarController)?.selectedViewController ?? top
         while let next = host.presentedViewController, !(next is UIAlertController) { host = next }
@@ -554,6 +638,11 @@ enum GISIntentRouter {
     /// Presses at once when it only moves around (returns true) or asks for confirmation first (returns false).
     @discardableResult
     static func confirmVisibleButton(_ name: String, navigationOnly: Bool = false) async throws -> Bool {
+        // A pop-up (alert, help) in front: only its own buttons are candidates, never the labels behind it.
+        if let alert = topAlert() {
+            try pressAlertButton(name, in: alert)
+            return true
+        }
         let scene = try await readySceneDelegate()
         guard let nav = scene.window?.rootViewController as? UINavigationController,
               let top = nav.topViewController else { throw GISIntentError.wrongPage }

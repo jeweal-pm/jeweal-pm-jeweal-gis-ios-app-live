@@ -33,6 +33,115 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertEqual(GISVoiceCommandParser.parse("open invetory"), .suggestOpen(.inventory))
     }
 
+    func testVoicePageWordsPressThePager() {
+        XCTAssertEqual(GISVoiceCommandParser.parse("next page"), .page(.next))
+        XCTAssertEqual(GISVoiceCommandParser.parse("Next page."), .page(.next))
+        XCTAssertEqual(GISVoiceCommandParser.parse("please go to the next page"), .page(.next))
+        XCTAssertEqual(GISVoiceCommandParser.parse("previous page"), .page(.previous))
+        XCTAssertEqual(GISVoiceCommandParser.parse("first page"), .page(.first))
+        XCTAssertEqual(GISVoiceCommandParser.parse("last page"), .page(.last))
+        XCTAssertEqual(GISVoiceCommandParser.parse("page 2"), .page(.number(2)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("go to page three"), .page(.number(3)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("หน้าถัดไป"), .page(.next))
+        XCTAssertEqual(GISVoiceCommandParser.parse("หน้าก่อนหน้า"), .page(.previous))
+        XCTAssertEqual(GISVoiceCommandParser.parse("หน้า 2"), .page(.number(2)))
+        // Neighbours stay what they were.
+        XCTAssertEqual(GISVoiceCommandParser.parse("next"), .press("next"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("page down"), .scroll(.down))
+        XCTAssertEqual(GISVoiceCommandParser.parse("หน้าแรก"), .goHome)
+    }
+
+    func testVoiceCloseAndThaiEquivalents() {
+        for word in ["close", "done", "Close.", "close help", "ปิด", "เสร็จแล้ว"] {
+            XCTAssertEqual(GISVoiceCommandParser.parse(word), .closeTop, word)
+        }
+        XCTAssertEqual(GISVoiceCommandParser.parse("ok"), .answer(.yes))
+        XCTAssertEqual(GISVoiceCommandParser.parse("ตกลง"), .answer(.yes))
+        XCTAssertEqual(GISVoiceCommandParser.parse("ยกเลิก"), .answer(.no))
+        XCTAssertEqual(GISVoiceCommandParser.parse("ย้อนกลับ"), .goBack)
+        XCTAssertEqual(GISVoiceCommandParser.parse("เปิดลูกค้า"), .open(.customer))
+        XCTAssertEqual(GISVoiceCommandParser.parse("เปิดคลังสินค้า"), .open(.inventory))
+        XCTAssertEqual(GISVoiceCommandParser.parse("เพิ่มลูกค้า"), .press("add new"))
+    }
+
+    func testVoiceBareProductCodes() {
+        for code in ["RG025", "AVEN-R1", "2311098", "RG025RGDD-51", "CLS-11111112"] {
+            XCTAssertTrue(GISVoiceCommandParser.looksLikeProductCode(code), code)
+        }
+        for word in ["ring", "filters", "1st", "42", "two words", "a1"] {
+            XCTAssertFalse(GISVoiceCommandParser.looksLikeProductCode(word), word)
+        }
+        // Said letter by letter, a code is joined first.
+        XCTAssertTrue(GISVoiceCommandParser.looksLikeProductCode(GISVoiceCommandParser.spokenCode("r g zero two five")))
+        // The parser leaves a bare code to the page (search box) to take.
+        XCTAssertEqual(GISVoiceCommandParser.parse("RG025"), .unknown("RG025"))
+    }
+
+    @MainActor
+    func testVoiceAlertOnTopOffersOnlyItsOwnButtons() async throws {
+        guard let delegate = UIApplication.shared.connectedScenes.compactMap({ $0.delegate as? SceneDelegate }).first,
+              let window = delegate.window, let previousRoot = window.rootViewController else {
+            throw XCTSkip("The app has no active scene")
+        }
+        let page = UIViewController()
+        page.view.backgroundColor = .white
+        var behind = false
+        let button = UIButton(type: .system)
+        button.frame = CGRect(x: 40, y: 160, width: 200, height: 60)
+        button.setTitle("Catalog Location", for: .normal)
+        button.addAction(UIAction { _ in behind = true }, for: .touchUpInside)
+        page.view.addSubview(button)
+        let navigation = UINavigationController(rootViewController: page)
+        window.rootViewController = navigation
+        window.makeKeyAndVisible()
+        navigation.view.layoutIfNeeded()
+        defer { window.rootViewController = previousRoot; window.makeKeyAndVisible() }
+
+        var cancelled = false, confirmed = false
+        let alert = UIAlertController(title: "Delete?", message: nil, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in cancelled = true })
+        alert.addAction(UIAlertAction(title: "Delete", style: .destructive) { _ in confirmed = true })
+        navigation.present(alert, animated: false)
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertNotNil(GISIntentRouter.topAlert())
+        let names = await GISIntentRouter.visibleNameSet()
+        XCTAssertEqual(names, ["cancel", "delete"])
+
+        // A name that is only behind the alert is never taken; the pop-up's buttons are listed.
+        do { _ = try await GISIntentRouter.confirmVisibleButton("catalog location"); XCTFail("must not press behind an alert") }
+        catch let mismatch as GISPopupMismatch { XCTAssertEqual(mismatch.names, ["Cancel", "Delete"]) }
+        XCTAssertFalse(behind)
+
+        // Thai "ยกเลิก" is Cancel; the handler runs after the alert is gone.
+        XCTAssertTrue(GISIntentRouter.answerTopAlert(agree: false))
+        try await Task.sleep(nanoseconds: 600_000_000)
+        XCTAssertTrue(cancelled)
+        XCTAssertFalse(confirmed)
+        XCTAssertFalse(behind)
+        XCTAssertNil(GISIntentRouter.topAlert())
+    }
+
+    @MainActor
+    func testVoiceOkAndCloseDismissAOneButtonPopup() async throws {
+        guard let delegate = UIApplication.shared.connectedScenes.compactMap({ $0.delegate as? SceneDelegate }).first,
+              let window = delegate.window, let previousRoot = window.rootViewController else {
+            throw XCTSkip("The app has no active scene")
+        }
+        let navigation = UINavigationController(rootViewController: UIViewController())
+        window.rootViewController = navigation
+        window.makeKeyAndVisible()
+        defer { window.rootViewController = previousRoot; window.makeKeyAndVisible() }
+        for word in ["ok", "close"] {
+            let alert = UIAlertController(title: "What can I say?", message: "help", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            navigation.present(alert, animated: false)
+            try await Task.sleep(nanoseconds: 300_000_000)
+            await GISVoiceControl.shared.execute(word, locale: "en-US")
+            try await Task.sleep(nanoseconds: 600_000_000)
+            XCTAssertNil(GISIntentRouter.topAlert(), word)
+        }
+    }
+
     func testAddCustomerPhrasesPressAdd() {
         XCTAssertEqual(GISVoiceCommandParser.parse("add customer"), .press("add new"))
         XCTAssertEqual(GISVoiceCommandParser.parse("new customer"), .press("add new"))
