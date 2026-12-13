@@ -214,8 +214,8 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
         glassBarInstalled = true
         tabBar.isHidden = true
         #if iPhone_Duo
-        // On the closed Duo the system draws its tab bar as a strip on the right of the page; keep it hidden.
-        if #available(iOS 18.0, *), DuoLayout.isDuo, !DuoLayout.usesTabletLayout, !isTabBarHidden { setTabBarHidden(true, animated: false) }
+        // On the Duo (closed or open) the system tab bar is not hidden by isHidden alone and stayed on top of the glass bar.
+        if #available(iOS 18.0, *), DuoLayout.isDuo, !isTabBarHidden { setTabBarHidden(true, animated: false) }
         #endif
         let background: UIVisualEffectView
         if #available(iOS 26.0, *) {
@@ -269,6 +269,10 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
         duoUpdateBar()
         #endif
         guard glassBarInstalled else { return }
+        #if iPhone_Duo
+        // Folding / unfolding can bring the system bar back: keep it hidden.
+        if #available(iOS 18.0, *), DuoLayout.isDuo, !isTabBarHidden { setTabBarHidden(true, animated: false) }
+        #endif
         let margin: CGFloat = 16, gap: CGFloat = 8
         let bottom = max(view.window?.safeAreaInsets.bottom ?? 0, 8)
         let y = view.bounds.height - bottom - glassBarHeight - 4
