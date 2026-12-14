@@ -12,6 +12,7 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
     var mIndex = 2
     override var selectedIndex: Int {
         didSet {
+            if selectedIndex != 1 { inventoryCoverView?.removeFromSuperview(); inventoryCoverView = nil }
             glassRefresh()
             #if iPhone_Duo
             duoRefreshBar()
@@ -28,6 +29,7 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
     private var returnToCartFromMore = false
     /// Set when an Inventory card action (Jewelry / Diamonds / Color Stones) has opened its page from the Inventory tab.
     var inventoryReturnsToCart = false
+    private var inventoryCoverView: UIView?
     private var glassBackdrop: UIButton?
     private let glassTabs = [("PosTabPOS", 2, "POS"), ("PosTabCatalog", 0, "Catalog"), ("PosTabInventory", 1, "Inventory"), ("PosTabMore", 4, "More")]
     private let glassBarHeight: CGFloat = 56
@@ -452,6 +454,15 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
                     self.returnToCartFromMore = true
                     self.watchReturnFromMore()
                 } else {
+                    // The Inventory tab is only a carrier for the action: a picture of the cart covers it so the old picker never shows.
+                    if kind == "Inventory", let carrier = self.viewControllers?[1].view,
+                       let cart = self.selectedViewController?.view.snapshotView(afterScreenUpdates: false) {
+                        self.inventoryCoverView?.removeFromSuperview()
+                        cart.frame = carrier.bounds
+                        cart.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                        carrier.addSubview(cart)
+                        self.inventoryCoverView = cart
+                    }
                     self.selectedIndex = 1
                 }
                 DispatchQueue.main.async {
