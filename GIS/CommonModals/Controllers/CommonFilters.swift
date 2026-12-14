@@ -229,6 +229,7 @@ class CommonFilters: UIViewController,  UICollectionViewDelegate, UICollectionVi
         self.mMaxPriceText.text = mMaxPrices
         
         mPriceRange.delegate = self
+        applyFilterPageLook()
         mGetFilterData()
         // Do any additional setup after loading the view.
     }
@@ -295,8 +296,7 @@ class CommonFilters: UIViewController,  UICollectionViewDelegate, UICollectionVi
                let id = mData.value(forKey: "_id") as? String {
                 
                 cells.mItemName.text = "\(name)"
-                cells.mItemName.backgroundColor = mItemsId.contains(id) ? #colorLiteral(red: 0.3607843137, green: 0.7803921569, blue: 0.7568627451, alpha: 1) : #colorLiteral(red: 0.8078431373, green: 0.9333333333, blue: 0.9254901961, alpha: 1)
-                cells.backgroundColor = mItemsId.contains(id) ? #colorLiteral(red: 0.3607843137, green: 0.7803921569, blue: 0.7568627451, alpha: 1) : #colorLiteral(red: 0.8078431373, green: 0.9333333333, blue: 0.9254901961, alpha: 1)
+                styleChip(cells, label: cells.mItemName, selected: mItemsId.contains(id))
                 
                 cells.layoutSubviews()
                 cell = cells
@@ -309,8 +309,7 @@ class CommonFilters: UIViewController,  UICollectionViewDelegate, UICollectionVi
                    let id = mData.value(forKey: "_id") as? String {
                     
                     cells.mCollectionName.text = "\(name)"
-                    cells.mCollectionName.backgroundColor = mCollectionId.contains(id) ? #colorLiteral(red: 0.3607843137, green: 0.7803921569, blue: 0.7568627451, alpha: 1) : #colorLiteral(red: 0.8078431373, green: 0.9333333333, blue: 0.9254901961, alpha: 1)
-                    cells.backgroundColor = mCollectionId.contains(id) ? #colorLiteral(red: 0.3607843137, green: 0.7803921569, blue: 0.7568627451, alpha: 1) : #colorLiteral(red: 0.8078431373, green: 0.9333333333, blue: 0.9254901961, alpha: 1)
+                    styleChip(cells, label: cells.mCollectionName, selected: mCollectionId.contains(id))
                 }
                 cells.layoutSubviews()
                 cell = cells
@@ -323,8 +322,7 @@ class CommonFilters: UIViewController,  UICollectionViewDelegate, UICollectionVi
                let id = mData.value(forKey: "_id") as? String {
                 cells.mMetalName.text = "\(name)"
                 
-                cells.mMetalName.backgroundColor = mMetalsId.contains(id) ? #colorLiteral(red: 0.3607843137, green: 0.7803921569, blue: 0.7568627451, alpha: 1) : #colorLiteral(red: 0.8078431373, green: 0.9333333333, blue: 0.9254901961, alpha: 1)
-                cells.backgroundColor = mMetalsId.contains(id) ? #colorLiteral(red: 0.3607843137, green: 0.7803921569, blue: 0.7568627451, alpha: 1) : #colorLiteral(red: 0.8078431373, green: 0.9333333333, blue: 0.9254901961, alpha: 1)
+                styleChip(cells, label: cells.mMetalName, selected: mMetalsId.contains(id))
                 
                 cells.layoutSubviews()
                 cell = cells
@@ -335,14 +333,7 @@ class CommonFilters: UIViewController,  UICollectionViewDelegate, UICollectionVi
                 let mData = mStatusData[indexPath.row]
                 cells.mMetalName.text = mData.capitalizingFirstLetter()
                 
-                if mStatusId.contains(mData) {
-                    cells.mMetalName.backgroundColor =  #colorLiteral(red: 0.3607843137, green: 0.7803921569, blue: 0.7568627451, alpha: 1)
-                    cells.backgroundColor =  #colorLiteral(red: 0.3607843137, green: 0.7803921569, blue: 0.7568627451, alpha: 1)
-                }else{
-                    cells.mMetalName.backgroundColor =  #colorLiteral(red: 0.8078431373, green: 0.9333333333, blue: 0.9254901961, alpha: 1)
-                    cells.backgroundColor =  #colorLiteral(red: 0.8078431373, green: 0.9333333333, blue: 0.9254901961, alpha: 1)
-                }
-                
+                styleChip(cells, label: cells.mMetalName, selected: mStatusId.contains(mData))
                 cells.layoutSubviews()
                 cell = cells
             }
@@ -355,8 +346,7 @@ class CommonFilters: UIViewController,  UICollectionViewDelegate, UICollectionVi
                 
                 cells.mSizeName.text = "\(name)"
                 
-                cells.mSizeName.backgroundColor = mSizeId.contains(id) ? #colorLiteral(red: 0.3607843137, green: 0.7803921569, blue: 0.7568627451, alpha: 1) : #colorLiteral(red: 0.8078431373, green: 0.9333333333, blue: 0.9254901961, alpha: 1)
-                cells.backgroundColor = mSizeId.contains(id) ? #colorLiteral(red: 0.3607843137, green: 0.7803921569, blue: 0.7568627451, alpha: 1) : #colorLiteral(red: 0.8078431373, green: 0.9333333333, blue: 0.9254901961, alpha: 1)
+                styleChip(cells, label: cells.mSizeName, selected: mSizeId.contains(id))
                 
                 cells.layoutSubviews()
                 cell = cells
@@ -370,8 +360,7 @@ class CommonFilters: UIViewController,  UICollectionViewDelegate, UICollectionVi
                 
                 cells.mLocationName.text = "\(name)"
                 
-                cells.mLocationName.backgroundColor = mLocationsId.contains(id) ? #colorLiteral(red: 0.3607843137, green: 0.7803921569, blue: 0.7568627451, alpha: 1) : #colorLiteral(red: 0.8078431373, green: 0.9333333333, blue: 0.9254901961, alpha: 1)
-                cells.backgroundColor = mLocationsId.contains(id) ? #colorLiteral(red: 0.3607843137, green: 0.7803921569, blue: 0.7568627451, alpha: 1) : #colorLiteral(red: 0.8078431373, green: 0.9333333333, blue: 0.9254901961, alpha: 1)
+                styleChip(cells, label: cells.mLocationName, selected: mLocationsId.contains(id))
                 
                 cells.layoutSubviews()
                 cell = cells
@@ -385,8 +374,7 @@ class CommonFilters: UIViewController,  UICollectionViewDelegate, UICollectionVi
                 
                 cells.mCStone.text = "\(name)"
                 
-                cells.mCStone.backgroundColor = mStonesId.contains(id) ? #colorLiteral(red: 0.3607843137, green: 0.7803921569, blue: 0.7568627451, alpha: 1) : #colorLiteral(red: 0.8078431373, green: 0.9333333333, blue: 0.9254901961, alpha: 1)
-                cells.backgroundColor = mStonesId.contains(id) ? #colorLiteral(red: 0.3607843137, green: 0.7803921569, blue: 0.7568627451, alpha: 1) : #colorLiteral(red: 0.8078431373, green: 0.9333333333, blue: 0.9254901961, alpha: 1)
+                styleChip(cells, label: cells.mCStone, selected: mStonesId.contains(id))
                 
                 cells.layoutSubviews()
                 cell = cells
@@ -402,13 +390,175 @@ class CommonFilters: UIViewController,  UICollectionViewDelegate, UICollectionVi
     
     
     func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> CGSize {
-        
-        
-        return CGSize(width: view.frame.size.width/2 - 30 , height:50)
-        
-        
+        // Chips are as wide as their text and wrap onto as many lines as needed (like the Color Stones filter page).
+        let text = chipTitle(collectionView, indexPath.row) as NSString
+        let width = ceil(text.size(withAttributes: [.font: CommonFilters.chipFont]).width) + 20
+        let available = max(collectionView.bounds.width, 60)
+        return CGSize(width: min(width, available), height: 32)
     }
-    
+
+    // MARK: - Look of the Color Stones filter page (only the look, the data and callbacks above are unchanged)
+
+    private static let chipLabelTag = 7001
+    private static let chipFont = UIFont.systemFont(ofSize: 13)
+    private static let accent = UIColor(red: 0.31, green: 0.80, blue: 0.75, alpha: 1)
+    private static let sectionTitleColor = UIColor(white: 0.3, alpha: 1)
+    private var chipObservers = [NSKeyValueObservation]()
+
+    private var chipSections: [(section: UIView, list: UICollectionView)] {
+        [(mItemView, mItemCollectionView), (mCollectionView, mCollectCollectionView), (mMetalView, mMetalCollectionView),
+         (mStoneView, mStoneCollectionView), (mSizeView, mSizeCollectionView), (mLocationView, mLocationCollectionView),
+         (mStatusView, mStatusCollectionView)]
+    }
+
+    private func chipTitle(_ collectionView: UICollectionView, _ index: Int) -> String {
+        func name(_ array: NSArray) -> String {
+            guard index < array.count, let value = (array[index] as? NSDictionary)?["name"] else { return "" }
+            return "\(value)"
+        }
+        switch collectionView {
+        case mItemCollectionView: return name(mItemsData)
+        case mCollectCollectionView: return name(mCollectionData)
+        case mMetalCollectionView: return name(mMetalsData)
+        case mStoneCollectionView: return name(mStonesData)
+        case mSizeCollectionView: return name(mSizeData)
+        case mLocationCollectionView: return name(mLocationsData)
+        case mStatusCollectionView: return index < mStatusData.count ? mStatusData[index].capitalizingFirstLetter() : ""
+        default: return ""
+        }
+    }
+
+    /// White pill with a light-grey 1 pt border and 3 pt radius; selected: light teal fill, teal border and teal text.
+    private func styleChip(_ cell: UICollectionViewCell, label: UILabel, selected: Bool) {
+        let accent = CommonFilters.accent
+        cell.backgroundColor = .clear
+        cell.layer.cornerRadius = 0
+        cell.contentView.backgroundColor = selected ? accent.withAlphaComponent(0.10) : .white
+        cell.contentView.layer.cornerRadius = 3
+        cell.contentView.layer.borderWidth = 1
+        cell.contentView.layer.borderColor = (selected ? accent : UIColor(white: 0.85, alpha: 1)).cgColor
+        cell.contentView.clipsToBounds = true
+        if label.tag != CommonFilters.chipLabelTag {
+            // The storyboard label has a fixed width / height: pin it to the chip instead (once per cell).
+            label.tag = CommonFilters.chipLabelTag
+            label.constraints.forEach { $0.isActive = false }
+            cell.contentView.constraints.filter { $0.firstItem === label || $0.secondItem === label }.forEach { $0.isActive = false }
+            label.translatesAutoresizingMaskIntoConstraints = false
+            NSLayoutConstraint.activate([
+                label.leadingAnchor.constraint(equalTo: cell.contentView.leadingAnchor, constant: 6),
+                label.trailingAnchor.constraint(equalTo: cell.contentView.trailingAnchor, constant: -6),
+                label.centerYAnchor.constraint(equalTo: cell.contentView.centerYAnchor)])
+        }
+        label.backgroundColor = .clear
+        label.layer.cornerRadius = 0
+        label.font = CommonFilters.chipFont
+        label.textAlignment = .center
+        label.lineBreakMode = .byTruncatingTail
+        label.textColor = selected ? accent : UIColor(white: 0.55, alpha: 1)
+        cell.contentView.subviews.compactMap { $0 as? UIButton }.forEach { $0.isHidden = true }
+    }
+
+    private func applyFilterPageLook() {
+        view.backgroundColor = .white
+        let titleHolder = mFilterLABEL.superview
+        let header = titleHolder?.superview
+        header?.superview?.backgroundColor = .white
+        (mItemView.superview?.superview as? UIScrollView)?.backgroundColor = .white
+        (mItemView.superview as? UIStackView)?.spacing = 18
+        mApplyFiltersButton.superview?.backgroundColor = .white
+
+        // Header: "Filter" at the top left, "Clear All" and the close icon at the top right.
+        if let header = header {
+            header.backgroundColor = .white
+            let closeHolder = titleHolder?.subviews.first { $0 !== mFilterLABEL }
+            let clearHolder = mClearAllButton.superview
+            header.subviews.forEach { $0.isHidden = true }
+            mFilterLABEL.removeFromSuperview()
+            mClearAllButton.removeFromSuperview()
+            closeHolder?.removeFromSuperview()
+            mFilterLABEL.constraints.forEach { $0.isActive = false }
+            mClearAllButton.constraints.forEach { $0.isActive = false }
+            _ = clearHolder
+            [mFilterLABEL, mClearAllButton].forEach { $0.translatesAutoresizingMaskIntoConstraints = false; header.addSubview($0) }
+            mFilterLABEL.font = .systemFont(ofSize: 18, weight: .semibold)
+            mFilterLABEL.textColor = .black
+            mFilterLABEL.textAlignment = .left
+            mClearAllButton.titleLabel?.font = .systemFont(ofSize: 13)
+            mClearAllButton.setTitleColor(.black, for: .normal)
+            mClearAllButton.contentHorizontalAlignment = .trailing
+            var trailingAnchor = header.trailingAnchor
+            if let closeHolder = closeHolder {
+                closeHolder.translatesAutoresizingMaskIntoConstraints = false
+                header.addSubview(closeHolder)
+                closeHolder.subviews.compactMap { $0 as? UIImageView }.forEach {
+                    $0.image = UIImage(systemName: "xmark")
+                    $0.tintColor = .black
+                    $0.contentMode = .center
+                    $0.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 13)
+                }
+                closeHolder.backgroundColor = .clear
+                NSLayoutConstraint.activate([closeHolder.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: -24),
+                                             closeHolder.centerYAnchor.constraint(equalTo: header.centerYAnchor)])
+                trailingAnchor = closeHolder.leadingAnchor
+            }
+            NSLayoutConstraint.activate([
+                mFilterLABEL.leadingAnchor.constraint(equalTo: header.leadingAnchor, constant: 24),
+                mFilterLABEL.centerYAnchor.constraint(equalTo: header.centerYAnchor),
+                mClearAllButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: closeHolder == nil ? -24 : -14),
+                mClearAllButton.centerYAnchor.constraint(equalTo: header.centerYAnchor)])
+        }
+
+        let titles: [UILabel] = [mItemLABEL, mCollectionLABEL, mMetalLABEL, mStoneLABEL, mSizeLABEL, mLocationLABEL, mStatusLABEL, mShapeLABEL, mPointersLABEL, mPriceLABEL]
+        titles.forEach { $0.font = .systemFont(ofSize: 13, weight: .medium); $0.textColor = CommonFilters.sectionTitleColor }
+        let selectAll: [UIButton] = [mSelectAllItemVutton, mSelectAllCollectionButton, mSelectAllMetalButton, mSelectAllStoneButton, mSelectAllSizeButton,
+                                     mSelectAllLocationButton, mSelectAllStatusButton, mSelectAllShapeButton, mSelectAllPointersButton]
+        selectAll.forEach {
+            $0.titleLabel?.font = .systemFont(ofSize: 13)
+            $0.setTitleColor(CommonFilters.accent, for: .normal)
+            $0.setTitleColor(CommonFilters.accent, for: .selected)
+            $0.setTitleColor(CommonFilters.accent, for: [.selected, .highlighted])
+        }
+        // The chevron beside "Select All" becomes a quiet grey.
+        for button in selectAll {
+            for sibling in button.superview?.subviews ?? [] where sibling !== button {
+                sibling.tintColor = UIColor(white: 0.4, alpha: 1)
+                sibling.subviews.forEach { $0.tintColor = UIColor(white: 0.4, alpha: 1) }
+            }
+        }
+
+        for (section, list) in chipSections {
+            section.backgroundColor = .white
+            section.layer.cornerRadius = 0
+            section.constraints.filter { $0.firstItem === section && $0.firstAttribute == .height && $0.secondItem == nil }.forEach { $0.isActive = false }
+            section.subviews.filter { !($0 is UILabel) && !($0 is UICollectionView) && $0.bounds.height <= 1.5 && $0.bounds.width > 100 }.forEach { $0.isHidden = true }
+            let layout = UICollectionViewFlowLayout()
+            layout.scrollDirection = .vertical
+            layout.minimumInteritemSpacing = 6
+            layout.minimumLineSpacing = 6
+            list.collectionViewLayout = layout
+            list.isScrollEnabled = false
+            list.backgroundColor = .clear
+            let height = list.heightAnchor.constraint(equalToConstant: 32)
+            height.isActive = true
+            chipObservers.append(list.observe(\.contentSize, options: [.new]) { [weak self, weak list] _, _ in
+                guard let list = list else { return }
+                let wanted = max(list.collectionViewLayout.collectionViewContentSize.height, 0)
+                if abs(height.constant - wanted) > 0.5 {
+                    height.constant = wanted
+                    self?.view.setNeedsLayout()
+                }
+            })
+        }
+        mPriceRange.superview?.backgroundColor = .white
+        mPriceRange.superview?.layer.cornerRadius = 0
+
+        mApplyFiltersButton.backgroundColor = UIColor(red: 0.44, green: 0.79, blue: 0.75, alpha: 1)
+        mApplyFiltersButton.layer.cornerRadius = 6
+        mApplyFiltersButton.titleLabel?.font = .systemFont(ofSize: 15)
+        mApplyFiltersButton.setTitleColor(.white, for: .normal)
+        mApplyFiltersButton.constraints.filter { $0.firstAttribute == .height }.forEach { $0.constant = 38 }
+    }
+
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         switch collectionView {
         case self.mStoneCollectionView:

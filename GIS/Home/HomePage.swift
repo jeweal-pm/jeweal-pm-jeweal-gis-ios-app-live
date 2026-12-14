@@ -3154,6 +3154,11 @@ private func openGemstonePreview(_ kind: GemKind, from controller: UIViewControl
             else { navigation.popViewController(animated: false) }
         }
         tabs.selectedIndex = index
+    }, openCustomers: { [weak controller] in
+        let board = UIStoryboard(name: "posBoard", bundle: nil)
+        if let page = board.instantiateViewController(withIdentifier: "PosCustomerSearch") as? PosCustomerSearch {
+            controller?.navigationController?.pushViewController(page, animated: true)
+        }
     }))
     screen.title = kind.title
     screen.hidesBottomBarWhenPushed = isPOS
@@ -3765,6 +3770,8 @@ private struct ColorStonesMockScreen: View {
     let goBack: () -> Void
     let openDetails: (MockColorStone) -> Void
     let openPOSTab: (Int) -> Void
+    /// The Customer icon of the glass bar opens the Customer page (the one behind the Home Customer tile).
+    let openCustomers: () -> Void
     @State private var query = ""
     @State private var selected = Set<String>()
     @State private var comparison = false
@@ -3964,7 +3971,7 @@ private struct ColorStonesMockScreen: View {
                 } else {
                     gemTabButton("GemTabReserveList", label: "Reserve List") { showInventoryCard = false; showReserveList = true }
                     gemTabButton("GemTabInventory", label: "Inventory", active: showInventoryCard) { showInventoryCard.toggle() }
-                    gemTabButton("GemTabCustomer", label: "Customer") { showInventoryCard = false; showCustomerList = true }
+                    gemTabButton("GemTabCustomer", label: "Customer") { showInventoryCard = false; openCustomers() }
                 }
             }.font(.caption).foregroundColor(.gray).padding(.vertical, 6).padding(.horizontal, 8).gemGlassBar().padding(.horizontal, 16).padding(.bottom, 24)
     }
