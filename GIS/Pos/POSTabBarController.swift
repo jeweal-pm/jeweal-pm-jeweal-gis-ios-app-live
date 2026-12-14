@@ -288,12 +288,16 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
         glassRefresh()
         view.bringSubviewToFront(glassBar)
         view.bringSubviewToFront(glassSearch)
-        // The pages must end 8 pt above the glass bar. The space the system already keeps below a page (home indicator, and on some
-        // iOS versions the hidden system tab bar) differs between systems, so it is measured instead of assumed.
-        let wanted = view.bounds.height - glassBar.frame.minY + 8
-        let systemInset = max((selectedViewController?.view.safeAreaInsets.bottom ?? 0) - additionalSafeAreaInsets.bottom, 0)
-        let inset = max(wanted - systemInset, 0)
-        if abs(additionalSafeAreaInsets.bottom - inset) > 0.5 { additionalSafeAreaInsets.bottom = inset }
+        // The pages must end 8 pt above the glass bar. What the system keeps free below a page (home indicator, and on a real device
+        // the hidden system tab bar) differs between systems, so the inset is corrected from where the page content really ends.
+        let target = glassBar.frame.minY - 8
+        var inset = glassBarHeight + 12
+        if let page = selectedViewController?.view, page.window != nil {
+            let contentBottom = page.convert(page.safeAreaLayoutGuide.layoutFrame, to: view).maxY
+            inset = max(additionalSafeAreaInsets.bottom + (contentBottom - target), 0)
+            if abs(contentBottom - target) <= 1 { inset = additionalSafeAreaInsets.bottom }
+        }
+        if abs(additionalSafeAreaInsets.bottom - inset) > 0.5 { additionalSafeAreaInsets.bottom = min(inset, 300) }
     }
 
     private func glassRefresh() {
