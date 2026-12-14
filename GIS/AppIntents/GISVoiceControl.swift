@@ -237,8 +237,18 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     /// A pan that starts within the right edge zone, on the app window itself (taps and scrolling elsewhere are untouched).
     private final class EdgePan: UIPanGestureRecognizer {
         var startX: CGFloat = 0
+        /// True when the touch started on a slider (a range slider thumb is dragged sideways near the edge: that must not pull the mic).
+        var startedOnSlider = false
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
             startX = touches.first.map { $0.location(in: view).x } ?? 0
+            startedOnSlider = false
+            if let touch = touches.first, var hit = touch.view {
+                while true {
+                    if hit is UISlider || hit is RangeSeekSlider { startedOnSlider = true; break }
+                    guard let parent = hit.superview else { break }
+                    hit = parent
+                }
+            }
             super.touchesBegan(touches, with: event)
         }
     }
@@ -342,7 +352,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard let pan = gestureRecognizer as? EdgePan, let view = pan.view, panel.isHidden, signedIn(), !Self.edgePullBlocked else { return false }
+        guard let pan = gestureRecognizer as? EdgePan, let view = pan.view, panel.isHidden, signedIn(), !Self.edgePullBlocked, !pan.startedOnSlider else { return false }
         let velocity = pan.velocity(in: view)
         return view.bounds.width - pan.startX <= Self.edgeZone && velocity.x < 0 && abs(velocity.x) > abs(velocity.y)
     }
