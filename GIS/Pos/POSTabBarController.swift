@@ -30,6 +30,8 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
     /// Set when an Inventory card action (Jewelry / Diamonds / Color Stones) has opened its page from the Inventory tab.
     var inventoryReturnsToCart = false
     private var inventoryCoverView: UIView?
+    /// While a card slides in or out the page content must not move: the bottom inset is left alone until this time.
+    private var glassInsetFrozenUntil = Date.distantPast
     private var glassBackdrop: UIButton?
     private let glassTabs = [("PosTabPOS", 2, "POS"), ("PosTabCatalog", 0, "Catalog"), ("PosTabInventory", 1, "Inventory"), ("PosTabMore", 4, "More")]
     private let glassBarHeight: CGFloat = 56
@@ -292,7 +294,8 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
         // the hidden system tab bar) differs between systems, so the inset is corrected from where the page content really ends.
         let target = glassBar.frame.minY - 8
         var inset = glassBarHeight + 12
-        if let page = selectedViewController?.view, page.window != nil {
+        if glassPopup != nil || Date() < glassInsetFrozenUntil { inset = additionalSafeAreaInsets.bottom }
+        else if let page = selectedViewController?.view, page.window != nil {
             let contentBottom = page.convert(page.safeAreaLayoutGuide.layoutFrame, to: view).maxY
             inset = max(additionalSafeAreaInsets.bottom + (contentBottom - target), 0)
             if abs(contentBottom - target) <= 1 { inset = additionalSafeAreaInsets.bottom }
@@ -353,6 +356,7 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
     }
 
     private func closeGlassPopup() {
+        glassInsetFrozenUntil = Date().addingTimeInterval(0.6)
         let closingCard = glassPopup
         glassPopup = nil
         glassBackdrop?.removeFromSuperview(); glassBackdrop = nil
@@ -375,6 +379,7 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
     }
 
     private func openGlassPopup(_ kind: String) {
+        glassInsetFrozenUntil = Date().addingTimeInterval(0.6)
         let backdrop = UIButton(type: .custom)
         backdrop.frame = view.bounds
         backdrop.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -433,7 +438,7 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
             button.backgroundColor = UIColor(red: 250/255, green: 250/255, blue: 251/255, alpha: 1)
             button.layer.cornerRadius = 14
             button.setImage(UIImage(named: item.image)?.withRenderingMode(kind == "More" || item.image == "greencrown" ? .alwaysTemplate : .alwaysOriginal), for: .normal)
-            if kind == "More" { button.tintColor = glassTeal } else if item.image == "greencrown" { button.tintColor = UIColor(white: 0.33, alpha: 1) }
+            if kind == "More" { button.tintColor = glassTeal } else if item.image == "greencrown" { button.tintColor = UIColor(red: 0x6A/255, green: 0x6A/255, blue: 0x6A/255, alpha: 1) }
             button.imageView?.contentMode = .scaleAspectFit
             button.imageEdgeInsets = UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
             button.accessibilityLabel = item.title
