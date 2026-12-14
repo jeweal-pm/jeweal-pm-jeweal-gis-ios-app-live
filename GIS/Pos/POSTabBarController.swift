@@ -302,9 +302,10 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
 
     private func glassRefresh() {
         guard glassBarInstalled else { return }
-        let isMoreOpen = glassPopup?.accessibilityLabel == "More"
-        glassBar.subviews.first?.isHidden = isMoreOpen
-        glassSelection.backgroundColor = UIColor(red: 250/255, green: 250/255, blue: 250/255, alpha: 1)
+        // An open More / Inventory card carries the navigation row itself, so the bar's own glass is hidden.
+        let isCardOpen = glassPopup != nil
+        glassBar.subviews.first?.isHidden = isCardOpen
+        glassSelection.backgroundColor = glassPopup?.accessibilityLabel == "Inventory" ? UIColor(white: 0.95, alpha: 1) : UIColor(red: 250/255, green: 250/255, blue: 250/255, alpha: 1)
         let selected = glassPopup.flatMap { popup in glassTabs.firstIndex { $0.2 == popup.accessibilityLabel } } ?? glassTabs.firstIndex { $0.1 == selectedIndex }
         for (index, button) in glassButtons.enumerated() {
             let on = index == selected
@@ -358,7 +359,7 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
         glassRefresh()
         guard let card = closingCard else { return }
         card.isUserInteractionEnabled = false
-        guard card.accessibilityLabel == "More", !UIAccessibility.isReduceMotionEnabled else {
+        guard !UIAccessibility.isReduceMotionEnabled else {
             card.removeFromSuperview()
             return
         }
@@ -405,7 +406,7 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
             tiles.append(Tile(image: "PosTabInventory", title: "Order list".localizedString) {})
         }
         let card = UIView()
-        card.backgroundColor = kind == "More" ? .clear : .white
+        card.backgroundColor = kind == "More" ? .clear : UIColor.white
         card.layer.cornerRadius = 28
         card.layer.shadowColor = UIColor.black.cgColor
         card.layer.shadowOpacity = kind == "More" ? 0.06 : 0.14
@@ -431,8 +432,8 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
             button.frame = CGRect(x: x, y: y, width: tile, height: tile)
             button.backgroundColor = UIColor(red: 250/255, green: 250/255, blue: 251/255, alpha: 1)
             button.layer.cornerRadius = 14
-            button.setImage(UIImage(named: item.image)?.withRenderingMode(kind == "More" ? .alwaysTemplate : .alwaysOriginal), for: .normal)
-            if kind == "More" { button.tintColor = glassTeal }
+            button.setImage(UIImage(named: item.image)?.withRenderingMode(kind == "More" || item.image == "greencrown" ? .alwaysTemplate : .alwaysOriginal), for: .normal)
+            if kind == "More" { button.tintColor = glassTeal } else if item.image == "greencrown" { button.tintColor = UIColor(white: 0.33, alpha: 1) }
             button.imageView?.contentMode = .scaleAspectFit
             button.imageEdgeInsets = UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
             button.accessibilityLabel = item.title
@@ -489,7 +490,7 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
             card.addSubview(label)
         }
         // More is one card with the navigation row at its bottom, as in the design.
-        let extraBarHeight = kind == "More" ? glassBarHeight + 8 : 0
+        let extraBarHeight = glassBarHeight + 8
         card.frame = CGRect(x: glassBar.frame.minX, y: glassBar.frame.minY - 8 - cardHeight, width: cardWidth, height: cardHeight + extraBarHeight)
         if kind == "More" {
             let glassBackground: UIVisualEffectView
@@ -508,7 +509,7 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
         view.insertSubview(card, belowSubview: glassBar)
         glassPopup = card
         glassRefresh()
-        if kind == "More" && !UIAccessibility.isReduceMotionEnabled {
+        if !UIAccessibility.isReduceMotionEnabled {
             card.transform = CGAffineTransform(translationX: 0, y: card.bounds.height)
             card.alpha = 0
             UIView.animate(withDuration: 0.24, delay: 0, options: [.curveEaseOut, .beginFromCurrentState, .allowUserInteraction], animations: {

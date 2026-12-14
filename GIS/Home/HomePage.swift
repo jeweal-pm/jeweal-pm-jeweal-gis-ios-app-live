@@ -5276,6 +5276,11 @@ private struct GemReserveRow: Identifiable {
         guard let value = value, !(value is NSNull) else { return "" }
         return "\(value)".trimmingCharacters(in: .whitespacesAndNewlines)
     }
+    /// The 2x2 summary grid shows one stone only: the first (main) stone of a comma separated list, without "...".
+    static func firstStone(_ value: String) -> String {
+        let first = value.split(separator: ",", omittingEmptySubsequences: true).first.map(String.init) ?? value
+        return first.replacingOccurrences(of: "...", with: "").replacingOccurrences(of: "\u{2026}", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
     static func make(_ r: [String: Any], category: Int) -> GemReserveRow? {
         func t(_ key: String) -> String { text(r[key]) }
         func first(_ keys: String...) -> String { for key in keys { let value = t(key); if !value.isEmpty { return value } }; return "" }
@@ -5289,7 +5294,7 @@ private struct GemReserveRow: Identifiable {
             }
             return GemReserveRow(id: id, category: 0, customer: first("customer_name"), sku: first("SKU"), stockID: first("stock_id"), name: first("Matatag"), location: first("location_name"), dueText: first("dueDate"),
                                  quantity: (r["reserve_qty"] as? NSNumber)?.intValue ?? 1, price: first("price", "total_price"), imageURL: t("main_image"), status: status(),
-                                 pairs: [("Metal", first("metal_name", "Metal_name")), ("Stone", first("stone_name")), ("Size", first("size_name", "Size_name")), ("Collection", first("Collection_name"))],
+                                 pairs: [("Metal", first("metal_name", "Metal_name")), ("Stone", firstStone(first("stone_name"))), ("Size", first("size_name", "Size_name")), ("Collection", first("Collection_name"))],
                                  details: [("Collection", first("Collection_name")), ("Metal", first("metal_name", "Metal_name")), ("Size", first("size_name", "Size_name")), ("Stone weight", t("CountCTS").isEmpty ? "" : t("CountCTS") + " ct"), ("Delivery date", first("delivery_date"))] + stones, raw: r)
         }
         let id = first("id", "_id")
@@ -5304,7 +5309,7 @@ private struct GemReserveRow: Identifiable {
         let shapeName = shape.hasPrefix("http") ? "" : shape
         let pairs: [(String, String)] = category == 1
             ? [("Shape", shapeName), ("Colour", first("Colour")), ("Carat", carat), ("Clarity", first("Clarity"))]
-            : [("Stone", first("StoneName")), ("Colour", first("Colour")), ("Weight", carat.isEmpty ? "" : carat + " ct"), ("Shape", shapeName)]
+            : [("Stone", firstStone(first("StoneName"))), ("Colour", first("Colour")), ("Weight", carat.isEmpty ? "" : carat + " ct"), ("Shape", shapeName)]
         return GemReserveRow(id: id, category: category, customer: first("customer"), sku: productID.isEmpty ? stock : productID, stockID: productID.isEmpty ? "" : stock, name: name, location: first("Location", "Location_name"),
                              dueText: first("DueDate", "reserveDueDate"), quantity: (r["Pcs"] as? NSNumber)?.intValue ?? 1, price: first("Price"), imageURL: (r["image"] as? [String])?.first ?? "", status: status(),
                              pairs: pairs, details: [("Stock ID", stock), ("Price", first("Price")), ("Size", first("Size", "Measurement")), ("Cut", first("Cut")), ("Lab", first("GradedBy")), ("Location", first("Location", "Location_name"))], raw: r)
@@ -5557,7 +5562,7 @@ private struct GemReserveJewelryDetail: View {
     }
     private func fromRow(_ label: String) -> String { row.pairs.first { $0.0 == label }?.1 ?? "" }
     private var metal: String { let v = pick("metal_name", "Metal_name"); return v.isEmpty ? fromRow("Metal") : v }
-    private var stoneName: String { let v = pick("stone_name"); return v.isEmpty ? fromRow("Stone") : v }
+    private var stoneName: String { let v = pick("stone_name"); return GemReserveRow.firstStone(v.isEmpty ? fromRow("Stone") : v) }
     private var size: String { let v = pick("size_name", "Size_name"); return v.isEmpty ? fromRow("Size") : v }
     private var collection: String { let v = pick("Collection_name"); return v.isEmpty ? fromRow("Collection") : v }
     var body: some View {
