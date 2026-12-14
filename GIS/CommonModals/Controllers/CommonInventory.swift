@@ -17,6 +17,11 @@ protocol GetInventoryDataItemsDelegate {
 }
 
 class CommonInventory:UIViewController , UITableViewDelegate , UITableViewDataSource  , RangeSeekSliderDelegate, UIGestureRecognizerDelegate,UIViewControllerTransitioningDelegate, GetInventoryFiltersDelegate {
+    /// The POS Inventory card opens this page from the Inventory tab: when it closes, the POS cart is shown again.
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if isBeingDismissed { posTabBarInstance?.returnToCartFromInventory() }
+    }
       
         
       

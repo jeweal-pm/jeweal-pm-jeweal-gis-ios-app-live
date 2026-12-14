@@ -69,6 +69,8 @@ class InventoryDiamondPicker: UIViewController, UIViewControllerTransitioningDel
     }
     
     override func viewWillAppear(_ animated: Bool) {
+        // Back from a page opened with the Inventory card: show the POS cart instead of this picker.
+        (tabBarController as? POSTabBarController)?.returnToCartFromInventory()
         mJewelryLABEL.text = "Jewelry".localizedString
         mDiamondLABEL.text = "Diamond".localizedString
         
@@ -117,7 +119,10 @@ class InventoryDiamondPicker: UIViewController, UIViewControllerTransitioningDel
             home.delegate = self
             home.modalPresentationStyle = .automatic
             home.transitioningDelegate = self
-            self.present(home,animated: true)
+            // Opened from the Inventory card: the picker page is not shown, the POS cart stays behind the sheet.
+            let tabBar = tabBarController as? POSTabBarController
+            tabBar?.returnToCartFromInventory()
+            (tabBar ?? self).present(home,animated: true)
         }
     }
     

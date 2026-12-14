@@ -26,6 +26,8 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
     private var glassPopup: UIView?
     private var moreCoverView: UIView?
     private var returnToCartFromMore = false
+    /// Set when an Inventory card action (Jewelry / Diamonds / Color Stones) has opened its page from the Inventory tab.
+    var inventoryReturnsToCart = false
     private var glassBackdrop: UIButton?
     private let glassTabs = [("PosTabPOS", 2, "POS"), ("PosTabCatalog", 0, "Catalog"), ("PosTabInventory", 1, "Inventory"), ("PosTabMore", 4, "More")]
     private let glassBarHeight: CGFloat = 56
@@ -331,6 +333,14 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
         present(nav, animated: true)
     }
 
+    /// Called when the Inventory tab shows again after a card action: the picker page is not shown, the POS cart is.
+    func returnToCartFromInventory() {
+        guard inventoryReturnsToCart else { return }
+        inventoryReturnsToCart = false
+        selectedIndex = 2
+        glassRefresh()
+    }
+
     private func closeGlassPopup() {
         let closingCard = glassPopup
         glassPopup = nil
@@ -444,7 +454,11 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
                 } else {
                     self.selectedIndex = 1
                 }
-                DispatchQueue.main.async { item.action() }
+                DispatchQueue.main.async {
+                    // The Inventory page behind the card is only a carrier for the action: coming back from it returns to the POS cart.
+                    if kind == "Inventory" { self.inventoryReturnsToCart = true }
+                    item.action()
+                }
             }, for: .touchUpInside)
             card.addSubview(button)
             let label = UILabel(frame: CGRect(x: side + CGFloat(column) * cell, y: y + tile + 6, width: cell, height: 16))
