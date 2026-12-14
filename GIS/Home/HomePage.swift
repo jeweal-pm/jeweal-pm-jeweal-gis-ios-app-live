@@ -5475,8 +5475,8 @@ private struct ColorStoneMockReserveList: View {
     }
     private func infoPair(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.system(size: 11)).foregroundColor(Color(white: 0.5))
-            Text(value.isEmpty ? "-" : value).font(.system(size: 14)).foregroundColor(Color(white: 0.15)).lineLimit(1)
+            Text(title).font(.custom("SegoeUI", size: 12)).foregroundColor(Color("themeExtraLightText"))
+            Text(value.isEmpty ? "-" : value).font(.custom("SegoeUI", size: 14)).foregroundColor(Color("themeLightText")).lineLimit(1).truncationMode(.tail)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
     private func chevronToggle() -> some View {
@@ -5497,9 +5497,9 @@ private struct ColorStoneMockReserveList: View {
                     HStack(spacing: 4) { Circle().fill(row.status.color).frame(width: 8, height: 8); Text(row.status == .custom ? "Custom" : "Reserve").font(.system(size: 11)).foregroundColor(row.status.color) }
                 }.frame(width: 80)
                 VStack(alignment: .leading, spacing: 6) {
-                    Button(action: { detailRow = row }) { Text(row.sku).underline().font(.system(size: 15, weight: .medium)).foregroundColor(teal).lineLimit(1) }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("Product Details \(row.sku)")
-                    Text(row.name).font(.system(size: 12)).foregroundColor(Color(white: 0.2)).lineLimit(1)
-                    Text(row.location).font(.system(size: 12, weight: .medium)).foregroundColor(Color(white: 0.15))
+                    Button(action: { detailRow = row }) { Text(row.sku).font(.custom("SegoeUI-Bold", size: 14)).foregroundColor(Color("themeColor")).lineLimit(1) }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("Product Details \(row.sku)")
+                    Text(row.name).font(.custom("SegoeUI", size: 14)).foregroundColor(Color("themeLightText")).lineLimit(1).truncationMode(.tail)
+                    Text(row.location).font(.custom("SegoeUI-Bold", size: 14)).foregroundColor(Color("themeText")).lineLimit(1)
                     Rectangle().fill(Color(white: 0.85)).frame(height: 1).padding(.vertical, 2)
                     HStack(alignment: .top) { infoPair(row.pairs[0].0, row.pairs[0].1); infoPair(row.pairs[1].0, row.pairs[1].1) }
                     HStack(alignment: .top) { infoPair(row.pairs[2].0, row.pairs[2].1); infoPair(row.pairs[3].0, row.pairs[3].1) }
@@ -5764,9 +5764,9 @@ private struct GemReserveJewelryDetail: View {
                 }
             }.frame(width: 84)
             VStack(alignment: .leading, spacing: 3) {
-                Text(row.sku.isEmpty ? "-" : row.sku).font(.system(size: 14, weight: .semibold)).foregroundColor(teal).underline()
-                Text(row.name.isEmpty ? "-" : row.name).font(.system(size: 12)).foregroundColor(ink).lineLimit(1).truncationMode(.tail)
-                Text(row.location.isEmpty ? "-" : row.location).font(.system(size: 12, weight: .semibold)).foregroundColor(ink).lineLimit(1)
+                Text(row.sku.isEmpty ? "-" : row.sku).font(.custom("SegoeUI-Bold", size: 14)).foregroundColor(Color("themeColor")).lineLimit(1)
+                Text(row.name.isEmpty ? "-" : row.name).font(.custom("SegoeUI", size: 14)).foregroundColor(Color("themeLightText")).lineLimit(1).truncationMode(.tail)
+                Text(row.location.isEmpty ? "-" : row.location).font(.custom("SegoeUI-Bold", size: 14)).foregroundColor(Color("themeText")).lineLimit(1)
                 Rectangle().fill(Color(white: 0.85)).frame(height: 1).padding(.vertical, 3)
                 HStack(alignment: .top) { cell("Metal", metal); cell("Stone", stoneName) }
                 HStack(alignment: .top) { cell("Size", size); cell("Collection", collection) }.padding(.top, 2)
@@ -5775,8 +5775,8 @@ private struct GemReserveJewelryDetail: View {
     }
     private func cell(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(label).font(.system(size: 11)).foregroundColor(muted)
-            Text(value.isEmpty ? "-" : value).font(.system(size: 14)).foregroundColor(ink).lineLimit(1)
+            Text(label).font(.custom("SegoeUI", size: 12)).foregroundColor(Color("themeExtraLightText"))
+            Text(value.isEmpty ? "-" : value).font(.custom("SegoeUI", size: 14)).foregroundColor(Color("themeLightText")).lineLimit(1).truncationMode(.tail)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
     private var toggle: some View {
