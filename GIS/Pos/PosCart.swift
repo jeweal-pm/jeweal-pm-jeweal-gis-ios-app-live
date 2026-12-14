@@ -354,6 +354,13 @@ final class POSSalesPersonPickerView: UIView, UITableViewDataSource, UITableView
         filterView.showAnimated()
     }
 
+    /// Voice control: the names that are listed now (after any search / filter), and picking one of them as a tap on its row would.
+    var voiceNames: [String] { filteredRows.map { $0.name } }
+    func voiceSelect(_ index: Int) {
+        guard filteredRows.indices.contains(index) else { return }
+        onSelect(filteredRows[index])
+    }
+
     func dismissPicker() {
         removeFromSuperview()
     }
@@ -1447,6 +1454,8 @@ class PosCart:UIViewController, UIViewControllerTransitioningDelegate ,GetCustom
     @IBAction func mOpenSalesPerson(_ sender: Any) {
         fetchSalesPersonsAndShowPicker()
     }
+
+    func voiceOpenSalesPerson() { fetchSalesPersonsAndShowPicker() }
 
     private func fetchSalesPersonsAndShowPicker() {
         let locationID = UserDefaults.standard.string(forKey: "location")?
@@ -4708,3 +4717,5 @@ extension Double {
     }
     
 }
+
+extension PosCart: GISVoiceSalesPersonHost {}

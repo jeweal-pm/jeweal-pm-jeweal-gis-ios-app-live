@@ -5116,3 +5116,44 @@ final class CregisPaymentWebViewController: UIViewController, WKNavigationDelega
         return nil
     }
 }
+
+// MARK: - Voice control (GIS/AppIntents): the Check Out page as the voice router sees it
+extension POSCheckout: GISVoicePayable, GISVoiceSalesPersonHost {
+    var voicePaymentMethod: String {
+        switch mTransactionType {
+        case "Cash": return "cash"
+        case "CreditCard": return "card"
+        case "Bank": return "bank"
+        case "CreditNote": return "creditNote"
+        default: return mTransactionType.lowercased()
+        }
+    }
+
+    /// What this sale pays with the chosen method: the cash added so far for Cash, otherwise the grand total.
+    var voicePayAmount: Double? {
+        let text = voicePaymentMethod == "cash" ? mSubmittedCash.text : mTOTALAMOUNT.text
+        let value = checkoutAmount(text)
+        return value > 0 ? value : nil
+    }
+
+    var voiceBalanceDue: Double? { checkoutAmount(mBALANCEDUE.text) }
+    var voiceSalesPersonName: String? {
+        selectedSalesPersonId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : (UserDefaults.standard.string(forKey: "SALESPERSONNAME") ?? "")
+    }
+
+    /// The same tap a finger makes on the method's tile. It only shows that method: no card number is typed and nothing is paid.
+    func voiceSelectMethod(_ method: String) {
+        switch method {
+        case "cash": mCash(UIButton())
+        case "card": mCreditCard(UIButton())
+        case "bank": mBank(UIButton())
+        case "creditNote": mCreditNot(UIButton())
+        default: break
+        }
+    }
+
+    /// The same press a finger makes on PAY NOW (the page then shows its own "Are you sure want to proceed?" step).
+    func voicePressPayNow() { mPayNow(mPayNowButton) }
+
+    func voiceOpenSalesPerson() { checkoutSalesPersonTapped() }
+}

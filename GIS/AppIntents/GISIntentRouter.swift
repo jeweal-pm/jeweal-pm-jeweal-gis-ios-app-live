@@ -2199,3 +2199,89 @@ extension GISIntentRouter {
         filter.mMaxPriceText.text = ""
     }
 }
+
+// MARK: - Check Out by voice: payment method, PAY NOW (only after a spoken yes) and the sales person
+
+/// A page that can take a payment (the POS Check Out). Voice control talks to it through this, so it can be tested with a page that only records the press.
+@MainActor
+protocol GISVoicePayable: AnyObject {
+    /// "cash", "card", "bank" or "creditNote": the method that is selected now.
+    var voicePaymentMethod: String { get }
+    /// What the sale pays with that method (cash added so far, or the grand total); nil when there is nothing yet.
+    var voicePayAmount: Double? { get }
+    var voiceBalanceDue: Double? { get }
+    var voiceSalesPersonName: String? { get }
+    func voiceSelectMethod(_ method: String)
+    /// The press of PAY NOW. It is called only after the spoken yes.
+    func voicePressPayNow()
+}
+
+/// A page with a sales person selector (POS cart, Check Out).
+@MainActor
+protocol GISVoiceSalesPersonHost: AnyObject {
+    func voiceOpenSalesPerson()
+}
+
+extension GISIntentRouter {
+    /// The page in front (the selected tab's page), when it is a checkout that can take a payment.
+    @MainActor
+    static func payablePage() -> GISVoicePayable? { frontPage() as? GISVoicePayable }
+
+    @MainActor
+    static func frontPage() -> UIViewController? {
+        guard let window = currentSceneDelegate()?.window, let nav = window.rootViewController as? UINavigationController,
+              let top = nav.topViewController else { return nil }
+        let base = (top as? UITabBarController)?.selectedViewController ?? top
+        return (base as? UINavigationController)?.topViewController ?? base
+    }
+
+    /// The first visible page (the front one, then what it contains) of a given kind.
+    @MainActor
+    static func visiblePage<T>(_ type: T.Type) -> T? {
+        guard let top = currentSceneDelegate()?.window?.rootViewController as? UINavigationController else { return nil }
+        func search(_ vc: UIViewController?, depth: Int) -> T? {
+            guard let vc, depth < 8 else { return nil }
+            if let found = vc as? T { return found }
+            if let tabs = vc as? UITabBarController { return search(tabs.selectedViewController, depth: depth + 1) }
+            if let nav = vc as? UINavigationController { return search(nav.topViewController, depth: depth + 1) }
+            if let presented = vc.presentedViewController, let found = search(presented, depth: depth + 1) { return found }
+            for child in vc.children { if let found = search(child, depth: depth + 1) { return found } }
+            return nil
+        }
+        return search(top.topViewController, depth: 0)
+    }
+
+    /// The sales person list that is open on screen, if any.
+    @MainActor
+    static func openSalesPersonPicker() -> POSSalesPersonPickerView? {
+        guard let window = currentSceneDelegate()?.window else { return nil }
+        func find(_ view: UIView) -> POSSalesPersonPickerView? {
+            if let picker = view as? POSSalesPersonPickerView, picker.window != nil, !picker.isHidden { return picker }
+            for sub in view.subviews { if let found = find(sub) { return found } }
+            return nil
+        }
+        return find(window)
+    }
+
+    /// Words that name a sales person row: the spoken name without the filler words, compared with the names that are listed. Several can fit.
+    nonisolated static func salesPersonMatches(_ query: String, in names: [String]) -> [Int] {
+        func norm(_ text: String) -> String {
+            text.lowercased().replacingOccurrences(of: "[\\p{P}\\p{S}]", with: " ", options: .regularExpression)
+                .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+        }
+        let wanted = norm(query.replacingOccurrences(of: "^(?i)\\s*(?:the\\s+)?(?:(?:select|choose|pick|press|tap|เลือก)\\s+)?(?:(?:sales ?persons?|sales ?man|พนักงานขาย)\\s+)?", with: "", options: .regularExpression))
+        guard !wanted.isEmpty else { return [] }
+        let normalised = names.map { norm($0) }
+        let exact = normalised.indices.filter { normalised[$0] == wanted }
+        if exact.count >= 1 { return exact }
+        let contains = normalised.indices.filter { normalised[$0].contains(wanted) || (wanted.count >= 3 && wanted.contains(normalised[$0]) && !normalised[$0].isEmpty) }
+        if !contains.isEmpty { return contains }
+        let words = Set(wanted.split(separator: " ").map(String.init))
+        let byWord = normalised.indices.filter { !words.isDisjoint(with: Set(normalised[$0].split(separator: " ").map(String.init))) }
+        if !byWord.isEmpty { return byWord }
+        // A name that sounds like what was heard ("somchai" for "som chai", "ana" for "anna").
+        let scored = normalised.indices.map { ($0, GISVoiceCommandParser.similarity(heard: wanted, name: normalised[$0])) }.filter { $0.1 >= 0.75 }
+        if let best = scored.map({ $0.1 }).max() { return scored.filter { $0.1 >= best - 0.05 }.map { $0.0 } }
+        return []
+    }
+}

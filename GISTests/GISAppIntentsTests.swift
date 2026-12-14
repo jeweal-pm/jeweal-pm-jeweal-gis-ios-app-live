@@ -404,7 +404,7 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertEqual(parse("take me back"), .goBack)
         XCTAssertEqual(parse("type note Send to a customer"), .typeIn("note Send to a customer"))
         XCTAssertEqual(parse("type note urgent order"), .typeIn("note urgent order"))
-        XCTAssertEqual(parse("pay now"), .payNowByHand)
+        XCTAssertEqual(parse("pay now"), .payNow)
     }
 
     func testVoiceAbbreviationsOnlyOfferPlausibleMatches() {
@@ -724,9 +724,9 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertEqual(parse("full payment"), .payment(GISPaymentRequest(method: "cash", amount: nil, full: true)))
         XCTAssertEqual(parse("cash full payment"), .payment(GISPaymentRequest(method: "cash", amount: nil, full: true)))
         XCTAssertEqual(parse("cash 42 thousand"), .payment(GISPaymentRequest(method: "cash", amount: 42000, full: false)))
-        XCTAssertEqual(parse("pay now"), .payNowByHand)
+        XCTAssertEqual(parse("pay now"), .payNow)
         XCTAssertEqual(parse("create an invoice"), .invoiceInfo)
-        XCTAssertEqual(parse("press cash"), .press("cash"))
+        XCTAssertEqual(parse("press cash"), .checkoutMethod("cash"))   // off Check Out it presses the button of that name
         XCTAssertEqual(parse("G, checkout"), .press("check out"))
         XCTAssertEqual(parse("hey g open inventory"), .open(.inventory))
         XCTAssertEqual(GISVoiceCommandParser.splitSteps("G, checkout, cash 42,000, full payment, pay now, create an invoice and print it")?.count, 6)
@@ -1258,7 +1258,7 @@ final class GISAppIntentsTests: XCTestCase {
     }
 
     @MainActor
-    func testPayNowIsNeverPressedByVoiceOnSimulator() async throws {
+    func testPayNowIsNeverPressedOutsideCheckOutOnSimulator() async throws {
         guard let delegate = UIApplication.shared.connectedScenes.compactMap({ $0.delegate as? SceneDelegate }).first,
               let window = delegate.window, let previousRoot = window.rootViewController else {
             throw XCTSkip("The app has no active scene")
@@ -1279,6 +1279,173 @@ final class GISAppIntentsTests: XCTestCase {
         try await Task.sleep(nanoseconds: 500_000_000)
         XCTAssertEqual(pressed, 0)
         XCTAssertFalse(navigation.presentedViewController is UIAlertController)
+    }
+
+    /// A Check Out page that only records what is pressed: the voice router talks to it through GISVoicePayable.
+    @MainActor
+    private final class FakeCheckout: UIViewController, GISVoicePayable {
+        var voicePaymentMethod = "cash"
+        var voicePayAmount: Double? = 5000
+        var voiceBalanceDue: Double? = 0
+        var voiceSalesPersonName: String? = "Anna"
+        var payNowPresses = 0
+        var methods: [String] = []
+        func voiceSelectMethod(_ method: String) { methods.append(method); voicePaymentMethod = method }
+        func voicePressPayNow() { payNowPresses += 1 }
+    }
+
+    /// Runs `body` with a fake Check Out page in front.
+    @MainActor
+    private func withFakeCheckout(_ body: (FakeCheckout, UINavigationController) async throws -> Void) async throws {
+        guard let delegate = UIApplication.shared.connectedScenes.compactMap({ $0.delegate as? SceneDelegate }).first,
+              let window = delegate.window, let previousRoot = window.rootViewController else {
+            throw XCTSkip("The app has no active scene")
+        }
+        let page = FakeCheckout()
+        page.view.backgroundColor = .white
+        let navigation = UINavigationController(rootViewController: page)
+        window.rootViewController = navigation
+        window.makeKeyAndVisible()
+        navigation.view.layoutIfNeeded()
+        defer { window.rootViewController = previousRoot; window.makeKeyAndVisible() }
+        try await body(page, navigation)
+    }
+
+    @MainActor
+    private func waitForAlert(_ navigation: UINavigationController) async throws -> UIAlertController? {
+        for _ in 0..<40 {
+            if let alert = navigation.presentedViewController as? UIAlertController { return alert }
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        return nil
+    }
+
+    /// The rule: PAY NOW is pressed only after the spoken yes to "Pay ... now? Say yes or no".
+    @MainActor
+    func testPayNowIsPressedOnlyAfterTheSpokenYesOnSimulator() async throws {
+        try await withFakeCheckout { page, navigation in
+            let command = Task { @MainActor in await GISVoiceControl.shared.execute("pay now", locale: "en-US") }
+            guard let alert = try await waitForAlert(navigation) else { command.cancel(); return XCTFail("PAY NOW must ask first") }
+            XCTAssertTrue((alert.message ?? "").contains("Pay 5,000 in cash now? Say yes or no"), alert.message ?? "")
+            XCTAssertEqual(page.payNowPresses, 0, "a bare pay now presses nothing before the yes")
+            // Every other command (and an "ok") is refused while the question is open; nothing is pressed.
+            for other in ["pay now", "confirm payment", "ok", "sure", "confirm", "open inventory", "press pay now", "amount 100", "first one", "yes delete everything"] {
+                await GISVoiceControl.shared.execute(other, locale: "en-US")
+                XCTAssertTrue(navigation.presentedViewController === alert, other)
+                XCTAssertEqual(page.payNowPresses, 0, other)
+            }
+            await GISVoiceControl.shared.execute("yes", locale: "en-US")
+            await command.value
+            XCTAssertEqual(page.payNowPresses, 1)
+        }
+    }
+
+    @MainActor
+    func testSpokenNoLeavesCheckOutUntouchedOnSimulator() async throws {
+        for answer in ["no", "cancel", "ไม่", "ยกเลิก"] {
+            try await withFakeCheckout { page, navigation in
+                let command = Task { @MainActor in await GISVoiceControl.shared.execute("pay now", locale: "en-US") }
+                guard try await waitForAlert(navigation) != nil else { command.cancel(); return XCTFail("PAY NOW must ask first") }
+                await GISVoiceControl.shared.execute(answer, locale: "en-US")
+                await command.value
+                try await Task.sleep(nanoseconds: 400_000_000)
+                XCTAssertEqual(page.payNowPresses, 0, answer)
+                XCTAssertNil(navigation.presentedViewController, answer)
+                XCTAssertTrue(navigation.topViewController === page, answer)
+                XCTAssertTrue(page.methods.isEmpty)
+            }
+        }
+    }
+
+    @MainActor
+    func testThaiPayNowAskedAndConfirmedOnSimulator() async throws {
+        for yes in ["ใช่", "ตกลง"] {
+            try await withFakeCheckout { page, navigation in
+                let command = Task { @MainActor in await GISVoiceControl.shared.execute("จ่ายเลย", locale: "th-TH") }
+                guard let alert = try await waitForAlert(navigation) else { command.cancel(); return XCTFail("PAY NOW must ask first") }
+                XCTAssertTrue((alert.message ?? "").contains("ชำระเงินสด 5,000"), alert.message ?? "")
+                XCTAssertEqual(page.payNowPresses, 0)
+                await GISVoiceControl.shared.execute(yes, locale: "th-TH")
+                await command.value
+                XCTAssertEqual(page.payNowPresses, 1, yes)
+            }
+        }
+    }
+
+    @MainActor
+    func testOtherPaymentMethodNeedsTheSameYesOnSimulator() async throws {
+        try await withFakeCheckout { page, navigation in
+            await GISVoiceControl.shared.execute("pay by card", locale: "en-US")
+            XCTAssertEqual(page.methods, ["card"])
+            XCTAssertEqual(page.payNowPresses, 0)
+            let command = Task { @MainActor in await GISVoiceControl.shared.execute("pay now", locale: "en-US") }
+            guard let alert = try await waitForAlert(navigation) else { command.cancel(); return XCTFail("PAY NOW must ask first") }
+            XCTAssertTrue((alert.message ?? "").contains("Pay 5,000 by card now? Say yes or no"), alert.message ?? "")
+            await GISVoiceControl.shared.execute("no", locale: "en-US")
+            await command.value
+            XCTAssertEqual(page.payNowPresses, 0)
+        }
+    }
+
+    @MainActor
+    func testPayNowAsksNothingWhileBalanceOrSalesPersonIsMissingOnSimulator() async throws {
+        try await withFakeCheckout { page, navigation in
+            page.voiceBalanceDue = 1200
+            await GISVoiceControl.shared.execute("pay now", locale: "en-US")
+            XCTAssertNil(navigation.presentedViewController)
+            page.voiceBalanceDue = 0
+            page.voiceSalesPersonName = nil
+            await GISVoiceControl.shared.execute("pay now", locale: "en-US")
+            XCTAssertNil(navigation.presentedViewController)
+            XCTAssertEqual(page.payNowPresses, 0)
+        }
+    }
+
+    func testCheckOutCommandsParseInEnglishAndThai() {
+        func parse(_ text: String) -> GISVoiceAction { GISVoiceCommandParser.parse(text) }
+        for text in ["pay by cash", "cash", "pay with cash", "payment by cash", "select cash", "ชำระเงินสด", "จ่ายเงินสด", "เงินสด", "pay cash"] {
+            if text == "pay cash" { continue }
+            XCTAssertEqual(parse(text), .checkoutMethod("cash"), text)
+        }
+        XCTAssertEqual(parse("pay by card"), .checkoutMethod("card"))
+        XCTAssertEqual(parse("credit card"), .checkoutMethod("card"))
+        XCTAssertEqual(parse("bank transfer"), .checkoutMethod("bank"))
+        XCTAssertEqual(parse("pay by transfer"), .checkoutMethod("bank"))
+        XCTAssertEqual(parse("credit note"), .checkoutMethod("creditNote"))
+        XCTAssertEqual(parse("amount 5000"), .payment(GISPaymentRequest(method: "cash", amount: 5000, full: false)))
+        XCTAssertEqual(parse("pay five thousand"), .payment(GISPaymentRequest(method: "cash", amount: 5000, full: false)))
+        XCTAssertEqual(parse("pay 5,000 baht"), .payment(GISPaymentRequest(method: "cash", amount: 5000, full: false)))
+        XCTAssertEqual(parse("จำนวน 5000"), .payment(GISPaymentRequest(method: "cash", amount: 5000, full: false)))
+        XCTAssertEqual(parse("จ่าย 5000"), .payment(GISPaymentRequest(method: "cash", amount: 5000, full: false)))
+        XCTAssertEqual(parse("exact amount"), .payment(GISPaymentRequest(method: "cash", amount: nil, full: true)))
+        XCTAssertEqual(parse("full amount"), .payment(GISPaymentRequest(method: "cash", amount: nil, full: true)))
+        XCTAssertEqual(parse("เต็มจำนวน"), .payment(GISPaymentRequest(method: "cash", amount: nil, full: true)))
+        for text in ["pay now", "confirm payment", "จ่ายเลย", "ชำระเงินเลย"] { XCTAssertEqual(parse(text), .payNow, text) }
+        XCTAssertEqual(parse("choose sales person"), .salesPerson(nil))
+        XCTAssertEqual(parse("select sales person"), .salesPerson(nil))
+        XCTAssertEqual(parse("sales person Anna"), .salesPerson("anna"))
+        XCTAssertEqual(parse("select sales person Anna"), .salesPerson("anna"))
+        XCTAssertEqual(parse("เลือกพนักงานขาย"), .salesPerson(nil))
+        XCTAssertEqual(parse("เลือกพนักงานขาย สมชาย"), .salesPerson("สมชาย"))
+        XCTAssertEqual(parse("no sales person"), .noSalesPerson)
+    }
+
+    func testSalesPersonNamesAreMatched() {
+        let names = ["Anna Lee", "Somchai Jaidee", "Bob Smith", "Anna Wong"]
+        XCTAssertEqual(GISIntentRouter.salesPersonMatches("select bob", in: names), [2])
+        XCTAssertEqual(GISIntentRouter.salesPersonMatches("somchai", in: names), [1])
+        XCTAssertEqual(GISIntentRouter.salesPersonMatches("anna", in: names), [0, 3])
+        XCTAssertEqual(GISIntentRouter.salesPersonMatches("anna wong", in: names), [3])
+        XCTAssertEqual(GISIntentRouter.salesPersonMatches("nobody here", in: names), [])
+    }
+
+    func testThaiOkIsAYesOnlyWhileThePayQuestionIsOpen() {
+        XCTAssertNil(GISVoiceSafety.strictAnswer("ตกลง"))
+        GISVoiceSafety.extraYes = ["ตกลง"]
+        XCTAssertEqual(GISVoiceSafety.strictAnswer("ตกลง"), true)
+        XCTAssertNil(GISVoiceSafety.strictAnswer("ok"))
+        GISVoiceSafety.extraYes = []
+        XCTAssertNil(GISVoiceSafety.strictAnswer("ตกลง"))
     }
 
     @MainActor

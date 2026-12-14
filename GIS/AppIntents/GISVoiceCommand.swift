@@ -51,8 +51,15 @@ enum GISVoiceAction: Equatable {
     case undoAllSketch
     /// "cash 42,000", "full payment": fills the cash amount of the checkout page (never pays: the person confirms and presses PAY NOW).
     case payment(GISPaymentRequest)
-    /// "pay now": GIS does not press it; it says so.
-    case payNowByHand
+    /// "pay now" / "confirm payment": on the Check Out page GIS asks "Pay ... now? Say yes or no" and presses PAY NOW only after the spoken yes
+    /// (anywhere else it does not press anything and says so).
+    case payNow
+    /// "pay by cash", "card", "bank transfer", "credit note": selects that payment method of Check Out (nothing is paid, no card number is typed).
+    case checkoutMethod(String)
+    /// "choose sales person", "sales person Anna": opens the sales person list (and picks the name when one is said).
+    case salesPerson(String?)
+    /// "no sales person": GIS does not clear it (a sale needs one) and says so.
+    case noSalesPerson
     /// "create an invoice": the invoice is made by the app when the payment is completed; GIS says so and points to "print".
     case invoiceInfo
     case scroll(GISScrollDirection)
@@ -691,12 +698,55 @@ enum GISVoiceCommandParser {
         return corrected + protectedTail
     }
 
+    /// "pay by cash", "cash", "card", "bank transfer", "credit note", "ชำระเงินสด": the payment method of the Check Out page ("cash" / "card" / "bank" / "creditNote").
+    static func checkoutMethod(_ text: String) -> String? {
+        var t = text.trimmingCharacters(in: .whitespaces)
+        let compact = t.replacingOccurrences(of: " ", with: "")
+        if ["ชำระเงินสด", "จ่ายเงินสด", "ชำระด้วยเงินสด", "จ่ายด้วยเงินสด", "จ่ายสด", "ชำระสด", "เลือกเงินสด", "เงินสด"].contains(compact) { return "cash" }
+        if ["ชำระด้วยบัตร", "จ่ายด้วยบัตร", "ชำระด้วยบัตรเครดิต", "จ่ายด้วยบัตรเครดิต", "ชำระเงินด้วยบัตร", "เลือกบัตร"].contains(compact) { return "card" }
+        if ["ชำระด้วยการโอน", "จ่ายด้วยการโอน", "ชำระเงินโอน", "จ่ายโอน", "ชำระโดยการโอน", "เลือกโอนเงิน"].contains(compact) { return "bank" }
+        t = t.replacingOccurrences(of: "^(?:i want to |i would like to |i will |i'll |let's |lets |please |select |choose |pick |use |press |tap |set |change to |switch to )+", with: "", options: .regularExpression)
+        t = t.replacingOccurrences(of: "^(?:the )?(?:payment |pay )?(?:method )?(?:by |with |in |via |as )?(?:the )?", with: "", options: .regularExpression)
+        t = t.replacingOccurrences(of: "^(?:ชำระเงิน|ชำระ|จ่ายเงิน|จ่าย|ชำระด้วย|จ่ายด้วย|จ่ายโดย|ชำระโดย|เลือก|ใช้)\\s*(?:ด้วย|โดย)?\\s*", with: "", options: .regularExpression)
+        t = t.replacingOccurrences(of: "\\s+(?:please|payment|method)$", with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+        if ["cash", "เงินสด", "cash payment"].contains(t) { return "cash" }
+        if ["card", "credit card", "debit card", "debit or credit card", "bank card", "บัตร", "บัตรเครดิต", "บัตรเดบิต", "เครดิตการ์ด"].contains(t) { return "card" }
+        if ["bank", "bank transfer", "transfer", "wire", "wire transfer", "bank cheque", "bank check", "โอน", "โอนเงิน", "โอนผ่านธนาคาร", "ธนาคาร", "การโอน", "การโอนเงิน"].contains(t) { return "bank" }
+        if ["credit note", "credit notes", "creditnote", "เครดิตโน้ต", "ใบลดหนี้"].contains(t) { return "creditNote" }
+        return nil
+    }
+
+    /// "choose sales person", "select sales person Anna", "sales person Anna", "เลือกพนักงานขาย", "no sales person".
+    static func salesPersonCommand(_ text: String) -> GISVoiceAction? {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        let none = ["no sales person", "no salesperson", "without sales person", "without salesperson", "remove sales person", "remove salesperson", "clear sales person", "clear salesperson",
+                    "no sales man", "ไม่มีพนักงานขาย", "ไม่เลือกพนักงานขาย", "ลบพนักงานขาย", "ล้างพนักงานขาย", "ไม่ใช้พนักงานขาย"]
+        if none.contains(t) { return .noSalesPerson }
+        let word = "(?:sales ?persons?|sales ?people|sales ?man|sales ?staff|sales ?rep|seller|พนักงานขาย|เซลล์|เซลส์)"
+        let verbs = "(?:(?:please |can you |i want to |i would like to |let me )?(?:choose|select|pick|change|open|show|set|use|switch|เลือก|เปลี่ยน|เปิด|ใช้|ตั้ง)\\s*(?:the |a |an |my )?)?"
+        let pattern = "^" + verbs + word + "(?:\\s+(?:list|picker|selector|please))?(?:(?:\\s+|(?<=[\u{0E00}-\u{0E7F}]))(?:to |is |as |name |ชื่อ |เป็น )?(.+))?$"
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) else { return nil }
+        var name = ""
+        if match.numberOfRanges > 1, let range = Range(match.range(at: 1), in: t) { name = String(t[range]).trimmingCharacters(in: .whitespaces) }
+        name = name.replacingOccurrences(of: "^(?:list|picker|selector|please)$", with: "", options: .regularExpression)
+        return .salesPerson(name.isEmpty ? nil : name)
+    }
+
     /// "cash 42,000", "pay cash 42000 baht", "cash full payment", "full payment": the cash amount to fill in. Only cash; other methods are pressed by name.
     static func paymentRequest(_ text: String) -> GISPaymentRequest? {
         // The sentence has its punctuation turned into spaces: "42,000" arrives as "42 000". Digit groups of three are joined again.
         var text = text
         while let m = text.range(of: "(?<=[0-9]) (?=[0-9]{3}(?![0-9]))", options: .regularExpression) { text.replaceSubrange(m, with: "") }
-        let full = ["full payment", "pay in full", "pay full", "full amount", "pay the full amount", "100 percent", "whole amount"].contains { text.contains($0) }
+        let exact = ["exact amount", "exact", "exact payment", "the exact amount", "pay exact amount", "pay the exact amount", "pay exact", "the full amount", "เต็มจำนวน", "ยอดเต็ม", "จ่ายเต็มจำนวน", "ชำระเต็มจำนวน", "จำนวนเต็ม", "ยอดทั้งหมด"].contains(text)
+        let full = exact || ["full payment", "pay in full", "pay full", "full amount", "pay the full amount", "100 percent", "whole amount"].contains { text.contains($0) }
+        // "amount 5000", "pay five thousand", "pay 5000 baht", "จำนวน 5000", "จ่าย 5000": the amount on its own is cash on the Check Out page.
+        let digits = GISWorkParser.numbersToDigits(text)
+        if !full, let m = digits.range(of: "^(?:(?:enter|set|type|put|fill|input) )?(?:(?:the )?amount|pay|payment|จำนวนเงิน|จำนวน|จ่าย|ชำระ|ใส่)(?: of| เป็น)?\\s*([0-9][0-9,]*(?:\\.[0-9]+)?)(?: ?(?:baht|thb|บาท|dollars?))?$", options: .regularExpression),
+           let number = digits[m].range(of: "[0-9][0-9,]*(\\.[0-9]+)?", options: .regularExpression),
+           let value = Double(digits[m][number].replacingOccurrences(of: ",", with: "")), value > 0 {
+            return GISPaymentRequest(method: "cash", amount: value, full: false)
+        }
         let cash = ["cash", "เงินสด"].contains { text.contains($0) }
         guard cash || full else { return nil }
         // "cash register" or a page word is not a payment
@@ -1056,13 +1106,16 @@ enum GISVoiceCommandParser {
         let text = stripPoliteness(normalize(raw))
         if text.isEmpty { return .unknown(raw) }
         if let reply = shortReply(text) { return reply }
+        if let sales = salesPersonCommand(text) { return sales }
         if let work = GISWorkParser.parse(raw) { return .work(work) }
         if ["park", "park sale", "park this sale", "park the sale", "park order", "park it", "park cart", "park this", "พักบิล", "พักรายการ", "พักออเดอร์"].contains(text) { return .press("park") }
         if ["เช็คเอาท์", "เช็กเอาต์", "เช็คเอาต์"].contains(text) { return .press("check out") }
         if ["compare", "compare selected", "compare them", "show comparison", "open comparison", "go to comparison", "comparison", "เปรียบเทียบ", "เปิดเปรียบเทียบ"].contains(text) { return .press("comparison") }
         if ["results", "show results", "open results", "go to results", "back to results", "ผลลัพธ์", "เปิดผลลัพธ์"].contains(text) { return .press("results") }
         if ["create an invoice", "create invoice", "make an invoice", "make invoice", "issue an invoice", "issue invoice", "create the invoice", "invoice"].contains(text) { return .invoiceInfo }
-        if ["pay now", "pay it", "pay", "confirm payment", "submit payment", "take payment"].contains(text) { return .payNowByHand }
+        if ["pay now", "pay it", "pay", "confirm payment", "submit payment", "take payment", "pay now please", "press pay now", "click pay now",
+            "จ่ายเลย", "ชำระเงินเลย", "จ่ายเงินเลย", "จ่ายตอนนี้", "ชำระเงินตอนนี้", "ยืนยันการชำระเงิน", "ยืนยันชำระเงิน", "กดจ่ายเลย"].contains(text) { return .payNow }
+        if let method = checkoutMethod(text) { return .checkoutMethod(method) }
         if let pay = paymentRequest(text) { return .payment(pay) }
         if ["undo all", "undo everything", "undo all changes", "ย้อนกลับทั้งหมด"].contains(text) { return .undoAllSketch }
         // "add customer" / "new customer" press the add button of the customer page (they are not "open customer").
@@ -1178,7 +1231,7 @@ enum GISVoiceCommandParser {
 
 /// What to say on each page: the list shown by the "?" button of the microphone panel.
 enum GISVoiceHelp {
-    enum Page { case home, customer, inventory, itemSearch, quickView, pos, catalog, trace, wishlist, quotations, design, gemstones, other }
+    enum Page { case home, customer, inventory, itemSearch, quickView, pos, checkout, catalog, trace, wishlist, quotations, design, gemstones, other }
 
     static func title(locale: String) -> String {
         switch String(locale.prefix(2)) {
@@ -1203,6 +1256,9 @@ enum GISVoiceHelp {
         case .inventory: here = thai ? ["ค้นหา RG025RGDD-51", "กด summary  ·  กด my inventory", "กด preview  ·  กด reserve list"] : ["search RG025RGDD-51", "press summary  ·  press my inventory", "press preview  ·  press reserve list"]
         case .itemSearch: here = thai ? ["ค้นหา RG02518KRDM-51 (Stock ID)", "กด reserve list  ·  กด customer"] : ["search RG02518KRDM-51 (a stock ID)", "press reserve list  ·  press customer"]
         case .quickView: here = thai ? ["ค้นหา AVEN-R1 (SKU หรือ Stock ID)"] : ["search AVEN-R1 (a SKU or stock ID)"]
+        case .checkout: here = thai
+            ? ["ชำระเงินสด  ·  บัตร  ·  โอนเงิน  (เลือกวิธีชำระ)", "จำนวน 5000  ·  จ่าย 5000  ·  เต็มจำนวน (exact amount)", "จ่ายเลย: GIS ถาม “ชำระเงิน ... ตอนนี้ใช่ไหม?” กด PAY NOW เฉพาะเมื่อตอบ ใช่ / ตกลง", "เลือกพนักงานขาย  ·  เลือกพนักงานขาย <ชื่อ>  ·  อันแรก"]
+            : ["pay by cash  ·  card  ·  bank transfer  (choose the method)", "amount 5000  ·  pay five thousand  ·  exact amount", "pay now: GIS asks “Pay ... now? Say yes or no” and presses PAY NOW only after your yes", "choose sales person  ·  sales person <name>  ·  select <name>  ·  first one"]
         case .pos: here = thai ? ["พิมพ์ note urgent order", "กด park  ·  กด check out", "กด catalog  ·  กด inventory  ·  กด customer  ·  กด more", "ค้นหา AVEN-R1"] : ["type note urgent order", "press park  ·  press check out", "press catalog  ·  press inventory  ·  press customer  ·  press more", "search AVEN-R1"]
         case .catalog: here = thai ? ["กด walk-in-customer (เลือกลูกค้าก่อน)", "ค้นหา ring  ·  พูดรหัสสินค้า เช่น RG025"] : ["press walk-in-customer (choose the customer first)", "search ring  ·  or just a code: RG025"]
         case .trace: here = thai ? ["ค้นหา <Stock ID>", "กด scan now"] : ["search <stock ID>", "press scan now"]
@@ -1264,12 +1320,29 @@ enum GISVoiceText {
         "paused": ["Paused — say more, or press Send", "หยุดชั่วคราว — พูดต่อ หรือกด Send", "一時停止 — 続けて話すか、送信を押してください", "已暂停——继续说,或按发送", "Пауза — продолжайте или нажмите «Отправить»", "إيقاف مؤقت — تابع أو اضغط إرسال"],
         "checkBeforeSend": ["Please check, then press Send", "กรุณาตรวจสอบ แล้วกด Send", "確認してから送信を押してください", "请检查后按发送", "Проверьте и нажмите «Отправить»", "يرجى المراجعة ثم الضغط على إرسال"],
         "invoiceInfo": ["The invoice is created by GIS when the payment is completed. On the completed page say “print”", "GIS สร้างใบแจ้งหนี้เองเมื่อชำระเงินเสร็จ ที่หน้าชำระเสร็จพูดว่า “print”", "請求書は支払い完了時に自動で作成されます。完了画面で「print」と言ってください", "付款完成时系统自动生成发票。在完成页面说“print”", "Счёт создаётся автоматически после оплаты. На странице завершения скажите «print»", "تُنشأ الفاتورة تلقائيًا عند اكتمال الدفع. في صفحة الإتمام قل «print»"],
-        "payByHand": ["Please press PAY NOW yourself: GIS never takes a payment", "กรุณากด PAY NOW เอง: GIS ไม่ตัดเงินแทน", "PAY NOW はご自身で押してください。GIS は支払いを実行しません", "请自己按 PAY NOW:GIS 不会代为付款", "Нажмите PAY NOW сами: GIS никогда не проводит оплату", "اضغط PAY NOW بنفسك: لا ينفذ GIS الدفع أبدًا"],
+        "payByHand": ["Open Check Out to pay: GIS presses PAY NOW only there, and only after you say yes", "เปิดหน้า Check Out เพื่อชำระเงิน: GIS จะกด PAY NOW เฉพาะในหน้านั้นและหลังจากคุณพูดว่าใช่เท่านั้น", "支払いは Check Out ページで行います。GIS は「はい」と言った後にのみ PAY NOW を押します", "请在 Check Out 页面付款:GIS 只有在您说“是”之后才会按 PAY NOW", "Откройте Check Out: GIS нажимает PAY NOW только там и только после вашего «да»", "افتح Check Out للدفع: يضغط GIS على PAY NOW هناك فقط وبعد قولك نعم"],
+        "askPayCash": ["Pay %@ in cash now? Say yes or no", "ชำระเงินสด %@ ตอนนี้ใช่ไหม? พูดว่า ใช่ หรือ ไม่", "現金 %@ を今支払いますか?「はい」か「いいえ」で答えてください", "现在用现金支付 %@ 吗?请说“是”或“否”", "Оплатить %@ наличными сейчас? Скажите «да» или «нет»", "هل تدفع %@ نقدًا الآن؟ قل نعم أو لا"],
+        "askPayMethod": ["Pay %@ by %@ now? Say yes or no", "ชำระ %@ ด้วย %@ ตอนนี้ใช่ไหม? พูดว่า ใช่ หรือ ไม่", "%@ を %@ で今支払いますか?「はい」か「いいえ」で答えてください", "现在用%@支付 %@ 吗?请说“是”或“否”", "Оплатить %@ через %@ сейчас? Скажите «да» или «нет»", "هل تدفع %@ عبر %@ الآن؟ قل نعم أو لا"],
+        "payCancelled": ["Not paid. Nothing was pressed", "ยังไม่ชำระเงิน ไม่ได้กดอะไร", "支払いませんでした。何も押していません", "未付款,没有按任何按钮", "Оплата не выполнена. Ничего не нажато", "لم يتم الدفع. لم يتم الضغط على شيء"],
+        "payPressed": ["PAY NOW pressed. Confirm on screen to finish the payment", "กด PAY NOW แล้ว ยืนยันบนหน้าจอเพื่อจบการชำระเงิน", "PAY NOW を押しました。画面で確認すると支払いが完了します", "已按 PAY NOW。请在屏幕上确认以完成付款", "PAY NOW нажата. Подтвердите на экране, чтобы завершить оплату", "تم الضغط على PAY NOW. أكد على الشاشة لإتمام الدفع"],
+        "payBalanceLeft": ["Balance due is %@. Say the amount or “exact amount” first, then pay now", "ยังมียอดค้างชำระ %@ พูดจำนวนเงิน หรือ “exact amount” ก่อน แล้วค่อยพูด pay now", "残高 %@ があります。先に金額か「exact amount」と言ってください", "尚有余额 %@。请先说金额或“exact amount”,再说 pay now", "Остаток к оплате %@. Сначала назовите сумму или «exact amount»", "المبلغ المتبقي %@. قل المبلغ أو «exact amount» أولاً"],
+        "paySalesPersonFirst": ["Choose a sales person first: say “choose sales person”", "เลือกพนักงานขายก่อน: พูด “เลือกพนักงานขาย”", "先に販売担当者を選んでください(「choose sales person」)", "请先选择销售员:说“choose sales person”", "Сначала выберите продавца: «choose sales person»", "اختر مندوب المبيعات أولاً: قل «choose sales person»"],
+        "payNothing": ["Nothing to pay yet. Say “pay by cash”, then the amount or “exact amount”", "ยังไม่มียอดที่จะชำระ พูด “ชำระเงินสด” แล้วตามด้วยจำนวนเงิน หรือ “exact amount”", "支払う金額がありません。「pay by cash」の後に金額を言ってください", "还没有可付款的金额。请说“pay by cash”,再说金额", "Пока нечего оплачивать. Скажите «pay by cash», затем сумму", "لا يوجد مبلغ للدفع. قل «pay by cash» ثم المبلغ"],
+        "methodSelected": ["Payment method: %@", "วิธีชำระเงิน: %@", "支払い方法:%@", "付款方式:%@", "Способ оплаты: %@", "طريقة الدفع: %@"],
+        "methodCash": ["Cash", "เงินสด", "現金", "现金", "Наличные", "نقدًا"],
+        "methodCard": ["Card", "บัตร", "カード", "银行卡", "Карта", "بطاقة"],
+        "methodBank": ["Bank transfer", "โอนเงิน", "銀行振込", "银行转账", "Банковский перевод", "تحويل مصرفي"],
+        "methodCreditNote": ["Credit note", "ใบลดหนี้", "クレジットノート", "贷项通知单", "Кредит-нота", "إشعار دائن"],
+        "salesPersonOpened": ["Sales person list is open. Say “select” and a name, or “first one”", "เปิดรายชื่อพนักงานขายแล้ว พูด “เลือก” แล้วตามด้วยชื่อ หรือ “อันแรก”", "販売担当者の一覧を開きました。「select」と名前、または「first one」と言ってください", "已打开销售员列表。请说“select”加姓名,或“first one”", "Список продавцов открыт. Скажите «select» и имя или «first one»", "تم فتح قائمة مندوبي المبيعات. قل «select» والاسم أو «first one»"],
+        "salesPersonChosen": ["Sales person: %@", "พนักงานขาย: %@", "販売担当者:%@", "销售员:%@", "Продавец: %@", "مندوب المبيعات: %@"],
+        "salesPersonNotFound": ["No sales person called “%@” in the list", "ไม่พบพนักงานขายชื่อ “%@” ในรายชื่อ", "一覧に「%@」という担当者はいません", "列表中没有名为“%@”的销售员", "В списке нет продавца «%@»", "لا يوجد مندوب باسم «%@» في القائمة"],
+        "salesPersonRequired": ["A sale needs a sales person, so GIS does not clear it. Say “choose sales person” to change it", "การขายต้องมีพนักงานขาย GIS จึงไม่ล้างให้ พูด “เลือกพนักงานขาย” เพื่อเปลี่ยน", "販売には担当者が必要なので解除しません。変更は「choose sales person」", "销售必须有销售员,因此不会清除。说“choose sales person”可更改", "Для продажи нужен продавец, поэтому GIS его не сбрасывает. Скажите «choose sales person»", "يتطلب البيع مندوبًا لذلك لا يمسحه GIS. قل «choose sales person» للتغيير"],
+        "salesPersonNotHere": ["There is no sales person selector on this page. Open the POS cart or Check Out", "หน้านี้ไม่มีตัวเลือกพนักงานขาย เปิดตะกร้า POS หรือ Check Out", "このページに販売担当者の選択はありません。POS カートか Check Out を開いてください", "此页面没有销售员选择。请打开 POS 购物车或 Check Out", "На этой странице нет выбора продавца. Откройте корзину POS или Check Out", "لا يوجد اختيار لمندوب المبيعات في هذه الصفحة. افتح سلة POS أو Check Out"],
         "notOnCheckout": ["Open the POS checkout first (press check out), then say the cash amount", "เปิดหน้า checkout ของ POS ก่อน (กด check out) แล้วพูดจำนวนเงินสด", "先に POS のチェックアウトを開いてください(check out を押す)", "请先打开 POS 结账页(按 check out)再说现金金额", "Сначала откройте оформление POS (check out), потом назовите сумму", "افتح صفحة الدفع في POS أولاً ثم قل المبلغ"],
         "nothingToPay": ["There is no amount to pay here", "ไม่มียอดให้ชำระ", "支払う金額がありません", "没有需要支付的金额", "Нет суммы к оплате", "لا يوجد مبلغ للدفع"],
         "askAddCash": ["Add cash %@ to this sale?", "เพิ่มเงินสด %@ ให้ใบขายนี้ใช่ไหม?", "現金 %@ をこの売上に追加しますか?", "将现金 %@ 加入本次销售吗?", "Добавить наличные %@ к продаже?", "إضافة نقد %@ إلى هذا البيع؟"],
         "cashTyped": ["The amount is typed in. Add it with the check mark when it is right", "พิมพ์จำนวนเงินแล้ว กดเครื่องหมายถูกเมื่อถูกต้อง", "金額を入力しました。正しければチェックを押してください", "已输入金额,确认无误后请按对勾", "Сумма введена. Нажмите галочку, если верно", "تم إدخال المبلغ. اضغط علامة الصح إذا كان صحيحًا"],
-        "cashAdded": ["Cash %@ added. Balance due %@. Press PAY NOW yourself", "เพิ่มเงินสด %@ แล้ว ยอดคงเหลือ %@ กรุณากด PAY NOW เอง", "現金 %@ を追加しました。残額 %@。PAY NOW はご自身で押してください", "已加入现金 %@。余额 %@。请自己按 PAY NOW", "Наличные %@ добавлены. Остаток %@. Нажмите PAY NOW сами", "تمت إضافة النقد %@. المتبقي %@. اضغط PAY NOW بنفسك"],
+        "cashAdded": ["Cash %@ added. Balance due %@. Say “pay now” when ready", "เพิ่มเงินสด %@ แล้ว ยอดคงเหลือ %@ พร้อมแล้วพูด “pay now”", "現金 %@ を追加しました。残高 %@。準備ができたら「pay now」と言ってください", "已添加现金 %@。余额 %@。准备好后请说“pay now”", "Наличные %@ добавлены. Остаток %@. Скажите «pay now», когда готовы", "تمت إضافة نقد %@. المتبقي %@. قل «pay now» عندما تكون جاهزًا"],
         "sketchNeedsItem": ["Opened Create your own. Add an item first (press catalog), then say sketch …", "เปิด Create your own แล้ว เพิ่มสินค้าก่อน (กด catalog) แล้วค่อยสั่ง sketch ได้", "Create your own を開きました。先に商品を追加してから sketch と言ってください。", "已打开 Create your own。请先添加商品,再说 sketch。", "Открыл Create your own. Сначала добавьте товар (catalog), затем скажите sketch.", "تم فتح Create your own. أضف منتجًا أولاً (catalog) ثم قل sketch."],
         "searchWhere": ["Search “%@” in which page?", "ค้นหา “%@” จากหน้าไหน?", "「%@」をどのページで検索しますか?", "在哪个页面搜索“%@”?", "Где искать «%@»?", "في أي صفحة تبحث عن «%@»؟"],
         "cancel": ["Cancel", "ยกเลิก", "キャンセル", "取消", "Отмена", "إلغاء"],
@@ -1298,9 +1371,20 @@ enum GISVoiceText {
         "listening": ["Listening… say e.g. “open exchange”", "กำลังฟัง… พูดเช่น “เปิด แลกเปลี่ยน”", "聞いています… 例:「交換を開く」", "正在聆听… 例如:“打开交换”", "Слушаю… например: «открыть обмен»", "أستمع… مثل: «افتح تبادل»"]
     ]
     static func language(for locale: String) -> String { String(locale.prefix(2)) == "zh" ? "zh" : String(locale.prefix(2)) }
-    static func text(_ key: String, locale: String, _ arg: String = "") -> String {
+    /// Fills the "%@" places of a text in order ("Pay %@ by %@ now?").
+    static func format(_ key: String, locale: String, _ args: String...) -> String {
+        var value = raw(key, locale: locale)
+        for arg in args { if let place = value.range(of: "%@") { value.replaceSubrange(place, with: arg) } }
+        return value
+    }
+
+    private static func raw(_ key: String, locale: String) -> String {
         let index = order.firstIndex(of: language(for: locale)) ?? 0
-        let value = table[key]?[index] ?? key
+        return table[key]?[index] ?? key
+    }
+
+    static func text(_ key: String, locale: String, _ arg: String = "") -> String {
+        let value = raw(key, locale: locale)
         return value.replacingOccurrences(of: "%@", with: arg)
     }
 }
@@ -1352,19 +1436,21 @@ enum GISVoiceSafety {
         return false
     }
 
-    /// "Pay now" is never pressed by voice at all.
+    /// True for the PAY NOW button. It is pressed by voice only on the Check Out page and only after the spoken yes to "Pay ... now?".
     static func isPayNow(_ name: String) -> Bool {
         let joined = " " + words(name).joined(separator: " ") + " "
         return joined.contains(" pay now ") || joined.contains(" paynow ") || joined.contains("ชำระเงินเลย")
     }
 
+    /// More words that mean yes for the question that is open now (the PAY NOW question accepts the Thai "ตกลง"). Empty otherwise.
+    static var extraYes: Set<String> = []
     private static let strictYes: Set<String> = ["yes", "yeah", "yep", "yup", "yes please", "yes i am", "yes i do", "yes sure", "ใช่", "ใช่ครับ", "ใช่ค่ะ", "ครับใช่", "ยืนยัน"]
     private static let strictNo: Set<String> = ["no", "nope", "no thanks", "no thank you", "never mind", "nevermind", "cancel", "stop", "ไม่", "ไม่ใช่", "ไม่เอา", "ยกเลิก", "ไม่ครับ", "ไม่ค่ะ"]
 
     /// The only answers an "Are you sure?" question accepts: true = yes, false = no, nil = anything else (ok, sure, confirm, a command ...).
     static func strictAnswer(_ sentence: String) -> Bool? {
         let text = words(sentence).joined(separator: " ")
-        if strictYes.contains(text) { return true }
+        if strictYes.contains(text) || extraYes.contains(text) { return true }
         if strictNo.contains(text) { return false }
         return nil
     }

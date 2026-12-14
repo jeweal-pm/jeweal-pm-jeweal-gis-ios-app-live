@@ -539,6 +539,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         case is InventoryPage: return .inventory
         case is ItemSearchPage: return .itemSearch
         case is QuickView, is QuickViewSearch: return .quickView
+        case is POSCheckout: return .checkout
         case is POSCatalog: return .catalog
         case is Track: return .trace
         case is WishlistSearch: return .wishlist
@@ -944,12 +945,109 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         }
     }
 
+    /// PAY NOW by voice: GIS asks "Pay <amount> in cash now? Say yes or no" and presses PAY NOW only on a spoken yes. Anything else (no, cancel,
+    /// another command) leaves the page as it is. Off the Check Out page nothing is pressed at all.
+    func confirmedPayNow(locale spoken: String) async throws -> String {
+        guard let page = GISIntentRouter.payablePage() else { throw GISVoiceError.payByHand }
+        if page.voiceSalesPersonName == nil { return GISVoiceText.text("paySalesPersonFirst", locale: spoken) }
+        if let balance = page.voiceBalanceDue, balance > 0.005 { return GISVoiceText.format("payBalanceLeft", locale: spoken, Self.money(balance)) }
+        guard let amount = page.voicePayAmount else { return GISVoiceText.text("payNothing", locale: spoken) }
+        let method = page.voicePaymentMethod
+        let ask: String
+        if method == "cash" {
+            ask = GISVoiceText.format("askPayCash", locale: spoken, Self.money(amount))
+        } else {
+            let key = ["card": "methodCard", "bank": "methodBank", "creditNote": "methodCreditNote"][method] ?? "methodCard"
+            ask = GISVoiceText.format("askPayMethod", locale: spoken, Self.money(amount), GISVoiceText.text(key, locale: spoken).lowercased())
+        }
+        Self.speak(ask, locale: spoken)
+        // Thai "ตกลง" (agreed) is a yes for this one question; every other answer than yes / no is refused while it is open.
+        GISVoiceSafety.extraYes = ["ตกลง", "ตกลงครับ", "ตกลงค่ะ"]
+        defer { GISVoiceSafety.extraYes = [] }
+        guard await askStrict(ask, locale: spoken) else { return GISVoiceText.text("payCancelled", locale: spoken) }
+        // The page may have changed while the question was open.
+        guard let again = GISIntentRouter.payablePage(), again === page else { return GISVoiceText.text("payCancelled", locale: spoken) }
+        page.voicePressPayNow()
+        return GISVoiceText.text("payPressed", locale: spoken)
+    }
+
+    /// "choose sales person" / "sales person Anna": opens the list of the POS cart or Check Out and picks the name when one is said.
+    func chooseSalesPerson(_ name: String?, locale spoken: String) async throws -> String {
+        var picker = GISIntentRouter.openSalesPersonPicker()
+        if picker == nil {
+            if let host = GISIntentRouter.visiblePage(GISVoiceSalesPersonHost.self) {
+                host.voiceOpenSalesPerson()
+            } else if (try? await GISIntentRouter.confirmVisibleButton("choose salesperson", navigationOnly: true)) != true {
+                return GISVoiceText.text("salesPersonNotHere", locale: spoken)
+            }
+            // The list comes from the server: wait for it.
+            for _ in 0..<40 {
+                try await Task.sleep(nanoseconds: 250_000_000)
+                picker = GISIntentRouter.openSalesPersonPicker()
+                if picker != nil { break }
+            }
+        }
+        guard let picker else { return GISVoiceText.text("salesPersonOpened", locale: spoken) }
+        guard let name, !name.isEmpty else { return GISVoiceText.text("salesPersonOpened", locale: spoken) }
+        return try await pickSalesPerson(name, in: picker, locale: spoken)
+    }
+
+    private func pickSalesPerson(_ name: String, in picker: POSSalesPersonPickerView, locale spoken: String) async throws -> String {
+        let names = picker.voiceNames
+        let matches = GISIntentRouter.salesPersonMatches(name, in: names)
+        guard !matches.isEmpty else { return GISVoiceText.format("salesPersonNotFound", locale: spoken, name) }
+        var index = matches[0]
+        if matches.count > 1 {
+            let shown = Array(matches.prefix(6))
+            guard let choice = await askChoice(GISVoiceText.text("whichOne", locale: spoken, name), names: shown.map { names[$0] }, locale: spoken) else { return "" }
+            index = shown[choice]
+        }
+        picker.voiceSelect(index)
+        return GISVoiceText.text("salesPersonChosen", locale: spoken, names[index])
+    }
+
+    /// While the sales person list is open: "select Anna", "first one", "the second one", "cancel". Nil leaves the command to the usual handling.
+    private func answerSalesPersonList(_ picker: POSSalesPersonPickerView, action: GISVoiceAction, sentence: String, locale spoken: String) async throws -> String? {
+        switch action {
+        case .answer(.pick(let n)):
+            let names = picker.voiceNames
+            let index = n == -1 ? names.count - 1 : n - 1
+            guard names.indices.contains(index) else { return GISVoiceText.format("salesPersonNotFound", locale: spoken, "#\(n)") }
+            picker.voiceSelect(index)
+            return GISVoiceText.text("salesPersonChosen", locale: spoken, names[index])
+        case .answer(.no), .closeTop, .goBack:
+            picker.dismissPicker()
+            return GISVoiceText.text("answered", locale: spoken)
+        case .salesPerson(let name):
+            guard let name, !name.isEmpty else { return GISVoiceText.text("salesPersonOpened", locale: spoken) }
+            return try await pickSalesPerson(name, in: picker, locale: spoken)
+        case .press, .selectItem, .unknown, .typeIn, .search:
+            // "ordinal" words are handled above; anything else of those kinds is a name to look for in the list.
+            if case .selectItem(.ordinal(let n), _) = action {
+                let names = picker.voiceNames
+                let index = n == -1 ? names.count - 1 : n - 1
+                guard names.indices.contains(index) else { return GISVoiceText.format("salesPersonNotFound", locale: spoken, "#\(n)") }
+                picker.voiceSelect(index)
+                return GISVoiceText.text("salesPersonChosen", locale: spoken, names[index])
+            }
+            return try await pickSalesPerson(sentence, in: picker, locale: spoken)
+        default:
+            return nil
+        }
+    }
+
     private func run(_ action: GISVoiceAction, sentence: String, locale spoken: String) async throws -> String {
         // "Are you sure?" is on screen (delete, remove, submit, pay, log out): only yes or no is accepted, nothing else is run.
         if let alert = GISIntentRouter.topAlert(), alert === GISIntentRouter.strictAlert {
             var accepted = false
             if case .answer(let answer) = action, answer == .yes || answer == .no, GISVoiceSafety.strictAnswer(sentence) != nil { accepted = true }
             if !accepted { return GISWorkText.text("sayYesNo", locale: spoken) }
+        }
+        // The sales person list is open: a name, "first one" or "cancel" is for that list.
+        if GISIntentRouter.topAlert() == nil, let picker = GISIntentRouter.openSalesPersonPicker(), let reply = try await answerSalesPersonList(picker, action: action, sentence: sentence, locale: spoken) { return reply }
+        // On Check Out "จำนวน 500" is the amount to pay (the page has no quantity).
+        if case .work(.quantity(0, let set?)) = action, GISIntentRouter.payablePage() != nil {
+            return try await run(.payment(GISPaymentRequest(method: "cash", amount: Double(set), full: false)), sentence: sentence, locale: spoken)
         }
         // The name of one of the pop-up's own buttons is that button ("stone" in a list of groups), even when it is also the name of a page.
         if let alert = GISIntentRouter.topAlert(), alert !== GISIntentRouter.strictAlert, GISIntentRouter.sayingButtonOf(alert, sentence) {
@@ -962,7 +1060,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         if let alert = GISIntentRouter.topAlert() {
             switch action {
             case .open, .openSection, .openSearch, .goHome, .goBack, .suggestOpen, .search, .typeIn, .designText, .sketch, .clearSketch, .undoSketch,
-                 .undoAllSketch, .redraw, .editSketch, .logout, .changeStore, .changeLanguage, .payment, .work:
+                 .undoAllSketch, .redraw, .editSketch, .logout, .changeStore, .changeLanguage, .payment, .payNow, .checkoutMethod, .salesPerson, .noSalesPerson, .work:
                 let buttons = alert.actions.compactMap { $0.title }.filter { !$0.isEmpty }.joined(separator: ", ")
                 return GISVoiceText.text("answerPopupFirst", locale: spoken, buttons.isEmpty ? "OK" : buttons)
             default: break
@@ -998,6 +1096,10 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             try await GISIntentRouter.navigate("goBack")
             return GISVoiceText.text("back", locale: spoken)
         case .press(let name):
+            // PAY NOW: on Check Out only after the spoken yes; anywhere else it is never pressed.
+            if GISVoiceSafety.isPayNow(name) || ["pay now", "paynow", "confirm payment", "submit payment"].contains(name.lowercased()), GISIntentRouter.payablePage() != nil {
+                return try await confirmedPayNow(locale: spoken)
+            }
             if let shortcut = GISIntentRouter.homeShortcut(name) {
                 try await goHomeForHeader(locale: spoken)
                 try await GISIntentRouter.openHomeShortcut(shortcut)
@@ -1200,17 +1302,30 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             return GISVoiceText.text("sketchEdited", locale: spoken)
         case .invoiceInfo:
             return GISVoiceText.text("invoiceInfo", locale: spoken)
-        case .payNowByHand:
-            return GISVoiceText.text("payByHand", locale: spoken)
+        case .payNow:
+            return try await confirmedPayNow(locale: spoken)
+        case .checkoutMethod(let method):
+            guard let page = GISIntentRouter.payablePage() else {
+                // Not on Check Out: "cash" / "card" / "transfer" is a button of whatever page this is.
+                let pressed = try await GISIntentRouter.confirmVisibleButton(sentence)
+                return pressed ? GISVoiceText.text("pressed", locale: spoken, sentence) : ""
+            }
+            page.voiceSelectMethod(method)
+            let key = ["cash": "methodCash", "card": "methodCard", "bank": "methodBank", "creditNote": "methodCreditNote"][method] ?? "methodCash"
+            return GISVoiceText.text("methodSelected", locale: spoken, GISVoiceText.text(key, locale: spoken))
+        case .salesPerson(let name):
+            return try await chooseSalesPerson(name, locale: spoken)
+        case .noSalesPerson:
+            return GISVoiceText.text("salesPersonRequired", locale: spoken)
         case .payment(let request):
             let fill = try await GISIntentRouter.fillCash(amount: request.amount, full: request.full)
             let amountText = Self.money(fill.entered)
-            let ask = String(format: GISVoiceText.text("askAddCash", locale: spoken), amountText)
+            let ask = GISVoiceText.text("askAddCash", locale: spoken, amountText)
             Self.speak(ask, locale: spoken)
-            // Typing the amount is harmless; adding it to the sale needs a yes, and PAY NOW stays with the person.
+            // Typing the amount is harmless; adding it to the sale needs a yes, and PAY NOW needs its own spoken yes ("pay now").
             guard await askYesNo(ask, locale: spoken) else { return GISVoiceText.text("cashTyped", locale: spoken) }
             let left = try await GISIntentRouter.addCashAmount()
-            let done = String(format: GISVoiceText.text("cashAdded", locale: spoken), amountText, left.map { Self.money($0) } ?? "-")
+            let done = GISVoiceText.format("cashAdded", locale: spoken, amountText, left.map { Self.money($0) } ?? "-")
             Self.speak(done, locale: spoken)
             return done
         case .undoAllSketch:
