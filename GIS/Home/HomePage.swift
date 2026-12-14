@@ -3276,6 +3276,8 @@ private struct ColorStoneMockAttributes {
     let lab: String, origin: String, treatment: String, location: String
     let weight: Double, quantity: Int, aging: Int
     var polish = "", symmetry = "", fluorescence = ""
+    /// Shape picture links of the list API: the shape's own logo and the logo of its shape group.
+    var shapeLogo = "", shapeGroupLogo = "", shapeGroupName = ""
     var extraLabs: [String] = []
     var custom: [String] = []
     var weightUnit: String { category == "Pearl" ? "g" : "ct" }
@@ -3698,7 +3700,11 @@ private final class ColorStoneLiveAPI: ObservableObject {
     }
     static func request(_ endpoint: String, _ payload: [String: Any], kind: GemKind = .colorStones, completion: @escaping (Result<[String: Any], Error>) -> Void) {
         // Read-only calls only (getFilters / getList / getDetails): Inventory/colorStone/* and Inventory/diamond/*.
-        guard let url = URL(string: BaseUrl + "Inventory/" + (kind == .diamonds ? "diamond/" : "colorStone/") + endpoint), let body = try? JSONSerialization.data(withJSONObject: payload) else { return }
+        requestAt("Inventory/" + (kind == .diamonds ? "diamond/" : "colorStone/") + endpoint, payload, label: kind.title, completion: completion)
+    }
+    /// Read-only call of any API path (the reserve lists).
+    static func requestAt(_ path: String, _ payload: [String: Any], label: String, completion: @escaping (Result<[String: Any], Error>) -> Void) {
+        guard let url = URL(string: BaseUrl + path), let body = try? JSONSerialization.data(withJSONObject: payload) else { return }
         var request = URLRequest(url: url); request.httpMethod = "POST"; request.httpBody = body
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(UserDefaults.standard.string(forKey: "token") ?? "", forHTTPHeaderField: "Authorization")
@@ -3709,7 +3715,7 @@ private final class ColorStoneLiveAPI: ObservableObject {
             if let error = error { result = .failure(error) }
             else if let response = response as? HTTPURLResponse, !(200..<300).contains(response.statusCode) { result = .failure(NSError(domain: "ColorStones", code: response.statusCode, userInfo: [NSLocalizedDescriptionKey: "Server error (\(response.statusCode))"])) }
             else if let data = data, let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], (object["code"] as? Int) == 200 { result = .success(object) }
-            else { result = .failure(NSError(domain: "ColorStones", code: 0, userInfo: [NSLocalizedDescriptionKey: "The server could not load \(kind.title)."])) }
+            else { result = .failure(NSError(domain: "ColorStones", code: 0, userInfo: [NSLocalizedDescriptionKey: "The server could not load \(label)."])) }
             DispatchQueue.main.async { completion(result) }
         }.resume()
     }
@@ -3737,6 +3743,9 @@ private final class ColorStoneLiveAPI: ObservableObject {
         let certs = data["Certificates"] as? [[String: Any]] ?? []
         let labs = certs.compactMap { $0["GradedBy"] as? String }.filter { !$0.isEmpty }
         var info = ColorStoneMockAttributes(category: category, shape: !str("Shape_name").isEmpty ? str("Shape_name") : (!str("ShapeGroup_name").isEmpty ? str("ShapeGroup_name") : str("Shape")), color: str("Colour"), clarity: str("Clarity"), cut: str("Cut"), lab: str("GradedBy"), origin: str("Origin"), treatment: str("Treatment"), location: str("Location"), weight: (data["Carat"] as? NSNumber)?.doubleValue ?? 0, quantity: (data["Pcs"] as? NSNumber)?.intValue ?? 0, aging: (data["Aging"] as? NSNumber)?.intValue ?? 0, extraLabs: Array(labs.filter { $0 != str("GradedBy") }))
+        info.shapeLogo = str("Shape_logo")
+        info.shapeGroupName = str("ShapeGroup_name")
+        info.shapeGroupLogo = !str("ShapeGroup_logo").isEmpty ? str("ShapeGroup_logo") : (str("Shape").hasPrefix("http") ? str("Shape") : "")
         if kind == .diamonds {
             info.polish = str("Polish"); info.symmetry = str("Symmetry"); info.fluorescence = str("Fluoresence")
             info.custom = (data["CustomJewelry"] as? [[String: Any]] ?? []).compactMap { $0["Category_name"] as? String }.filter { !$0.isEmpty }
@@ -3829,7 +3838,7 @@ private struct ColorStonesMockScreen: View {
                         Button(action: { showingFilters = true }) { Image(systemName: "line.3.horizontal.decrease").foregroundColor(filters.isActive ? accent : .gray).padding(8) }.accessibilityLabel("Filters")
                         if isPOS {
                             Button(action: { showCustomerList = true }) { Image(systemName: "person.crop.circle.badge.checkmark").foregroundColor(accent).padding(5) }.accessibilityLabel("Choose sample customer")
-                            Button(action: { showReserveList = true }) { Image(systemName: "calendar").foregroundColor(accent).padding(5) }.accessibilityLabel("Sample reserve list")
+                            Button(action: { showReserveList = true }) { Image(systemName: "calendar").foregroundColor(accent).padding(5) }.accessibilityLabel("Reserve list")
                         }
                     }.padding(10).background(Color.white).cornerRadius(8).padding()
                     HStack(spacing: 0) {
@@ -3841,7 +3850,7 @@ private struct ColorStonesMockScreen: View {
                         pinnedHeader
                         HStack { Text("Total").font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.8); Spacer(minLength: 0) }.padding(.horizontal, 6).frame(height: 38).background(Color.white)
                         ForEach(Array(pageItems.enumerated()), id: \.element.id) { index, item in
-                            pinnedRow(item).frame(height: rowHeight(item)).background(index.isMultiple(of: 2) ? Color.white : Color(white: 0.97))
+                            pinnedRow(item).frame(maxWidth: .infinity).frame(height: rowHeight(item)).background(index.isMultiple(of: 2) ? Color.white : Color(white: 0.97))
                         }
                     }.frame(width: 46, height: tableHeight, alignment: .top).background(Color.white)
                     ScrollView(.horizontal, showsIndicators: true) {
@@ -3849,18 +3858,19 @@ private struct ColorStonesMockScreen: View {
                             scrollingHeader
                             scrollingTotals
                             ForEach(Array(pageItems.enumerated()), id: \.element.id) { index, item in
-                                scrollingRow(item).frame(height: rowHeight(item)).background(index.isMultiple(of: 2) ? Color.white : Color(white: 0.97))
+                                scrollingRow(item).frame(maxWidth: .infinity, alignment: .leading).frame(height: rowHeight(item)).background(index.isMultiple(of: 2) ? Color.white : Color(white: 0.97))
                             }
                         }.frame(width: scrollingWidth, alignment: .leading)
                     }.frame(height: tableHeight, alignment: .top)
                     // Price stays locked on the right edge while the other columns scroll.
                     VStack(spacing: 0) {
-                        headerColumn("Price", width: 80, trailing: true).padding(.top, 14).frame(height: 52, alignment: .top).background(Color(white: 0.97))
-                        column(totalPriceLabel, width: 80, trailing: true).frame(height: 38)
+                        // The 8 pt side margins are inside every cell so the row colours run without a white seam.
+                        headerColumn("Price", width: 80, trailing: true).padding(.horizontal, 8).padding(.top, 14).frame(width: 96, height: 52, alignment: .top).background(Color(white: 0.97))
+                        column(totalPriceLabel, width: 80, trailing: true).padding(.horizontal, 8).frame(width: 96, height: 38).background(Color.white)
                         ForEach(Array(pageItems.enumerated()), id: \.element.id) { index, item in
-                            priceCell(item).frame(height: rowHeight(item)).background(index.isMultiple(of: 2) ? Color.white : Color(white: 0.97))
+                            priceCell(item).padding(.horizontal, 8).frame(width: 96, height: rowHeight(item)).background(index.isMultiple(of: 2) ? Color.white : Color(white: 0.97))
                         }
-                    }.padding(.horizontal, 8).frame(height: tableHeight, alignment: .top).background(Color.white)
+                    }.frame(width: 96, height: tableHeight, alignment: .top).background(Color.white)
                     }
                     // Infinite scroll: the sentinel loads the next batch when it comes into view.
                     LazyVStack(spacing: 0) {
@@ -3896,7 +3906,7 @@ private struct ColorStonesMockScreen: View {
         }.onReceive(NotificationCenter.default.publisher(for: .gisGemCommand)) { handleVoice($0) }
         .onAppear { GISWorkState.gemListOpen = true; api.start(kind: kind) }.onDisappear { GISWorkState.gemListOpen = false }.onChange(of: query) { value in resetShown(); if kind == .colorStones { api.scheduleSearch(value, filters: filters) } }.onChange(of: comparison) { _ in resetShown() }.background(Color(white: 0.97)).overlay(bottomBar.ignoresSafeArea(.container, edges: .bottom), alignment: .bottom).navigationBarTitle(kind.title, displayMode: .inline)
         .alert(isPresented: $showStatusInfo) { Alert(title: Text(infoTitle), message: Text(statusInfo), dismissButton: .default(Text("OK"))) }
-        .fullScreenCover(isPresented: $showReserveList) { ColorStoneMockReserveList(store: store) }
+        .fullScreenCover(isPresented: $showReserveList, onDismiss: { if isLive { api.refresh(filters: filters, search: query) } }) { ColorStoneMockReserveList(store: store) }
         .sheet(isPresented: $showMore, onDismiss: {
             if openReserveAfterMore { openReserveAfterMore = false; showReserveList = true }
         }) { ColorStoneMockMore(openReserve: { openReserveAfterMore = true; showMore = false }) }
@@ -3965,7 +3975,7 @@ private struct ColorStonesMockScreen: View {
                 if ids.isSubset(of: selected) { selected.subtract(ids) } else { selected.formUnion(ids) }
             }) { Image(systemName: !pageItems.isEmpty && Set(pageItems.map { $0.id }).isSubset(of: selected) ? "checkmark.square.fill" : "square") }
                 .foregroundColor(accent).frame(width: 22).accessibilityLabel("Select all on page")
-        }.padding(.horizontal, 6).frame(height: 52).background(Color(white: 0.97))
+        }.padding(.horizontal, 6).frame(maxWidth: .infinity).frame(height: 52).background(Color(white: 0.97))
     }
     private func pinnedRow(_ item: MockColorStone) -> some View {
         HStack(spacing: 6) {
@@ -3987,18 +3997,18 @@ private struct ColorStonesMockScreen: View {
             headerColumn("Lab", width: 75)
             headerColumn("Origin", width: 90); headerColumn("Custom", width: 110)
             headerColumn("Qty", width: 40, trailing: true)
-        }.padding(.horizontal, 8).padding(.top, 14).frame(height: 52, alignment: .top).background(Color(white: 0.97))
+        }.padding(.horizontal, 8).padding(.top, 14).frame(maxWidth: .infinity, alignment: .leading).frame(height: 52, alignment: .top).background(Color(white: 0.97))
     }
     private var colorStoneHeader: some View {
         HStack(alignment: .top, spacing: 8) {
             Color.clear.frame(width: 10, height: 1)
-            headerColumn("Product name\nSize", width: 158); headerColumn("Shape", width: 54)
+            headerColumn("Product name\nSize · Stock ID", width: 158); headerColumn("Shape", width: 54)
             headerColumn("Stone\nColor", width: 90)
             headerColumn("Clarity", width: 90); headerColumn("Cut", width: 70)
             headerColumn("Weight", width: 75); headerColumn("Lab", width: 75)
             headerColumn("Origin", width: 90)
             headerColumn("Qty", width: 40, trailing: true)
-        }.padding(.horizontal, 8).padding(.top, 14).frame(height: 52, alignment: .top).background(Color(white: 0.97))
+        }.padding(.horizontal, 8).padding(.top, 14).frame(maxWidth: .infinity, alignment: .leading).frame(height: 52, alignment: .top).background(Color(white: 0.97))
     }
     private var totalQuantityLabel: String {
         let quantities = visible.compactMap { $0.attributes?.quantity }
@@ -4024,7 +4034,7 @@ private struct ColorStonesMockScreen: View {
                 Color.clear.frame(width: CGFloat(width), height: 1)
             }
             column(totalQuantityLabel, width: 40, trailing: true)
-        }.padding(.horizontal, 8).frame(height: 38).background(Color.white)
+        }.padding(.horizontal, 8).frame(maxWidth: .infinity, alignment: .leading).frame(height: 38).background(Color.white)
     }
     private func headerColumn(_ text: String, width: CGFloat, trailing: Bool = false) -> some View {
         let lines = text.components(separatedBy: "\n")
@@ -4056,7 +4066,7 @@ private struct ColorStonesMockScreen: View {
                     Text(displayValue(item.stockID)).foregroundColor(Color(white: 0.4)).font(.system(size: 11)).lineLimit(1)
                 }.frame(width: 150, alignment: .leading)
             }.buttonStyle(BorderlessButtonStyle()).accessibilityElement(children: .ignore).accessibilityLabel(openLabel(item))
-            ColorStoneShapeIcon(shape: info?.shape).frame(width: 54)
+            ColorStoneShapeIcon(info: info).frame(width: 54)
             VStack(alignment: .leading, spacing: 3) {
                 if let info = info {
                     (Text(String(format: "%.2f", info.weight)).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15))
@@ -4126,13 +4136,15 @@ private struct ColorStonesMockScreen: View {
             Button(action: { openDetails(item) }) {
                 HStack(spacing: 7) {
                     ColorStoneThumbnail(item: item).frame(width: 30, height: 30).cornerRadius(4)
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(displayValue(item.name)).font(.system(size: 12, weight: .semibold)).lineLimit(1).truncationMode(.tail).frame(width: 121, alignment: .leading)
-                        Text(displayValue(item.size)).font(.system(size: 10)).foregroundColor(Color(white: 0.4)).lineLimit(1)
+                        // Stock ID: small grey line under the size (under the name when there is no size).
+                        if !item.size.trimmingCharacters(in: .whitespaces).isEmpty { Text(item.size).font(.system(size: 10)).foregroundColor(Color(white: 0.4)).lineLimit(1) }
+                        if !item.stockID.isEmpty { Text(item.stockID).font(.system(size: 10)).foregroundColor(Color(white: 0.55)).lineLimit(1) }
                     }
                 }.foregroundColor(Color(white: 0.2))
             }.buttonStyle(BorderlessButtonStyle()).frame(width: 158, alignment: .leading).accessibilityElement(children: .ignore).accessibilityLabel(openLabel(item))
-            ColorStoneShapeIcon(shape: info?.shape).frame(width: 54)
+            ColorStoneShapeIcon(info: info).frame(width: 54)
             VStack(alignment: .leading, spacing: 3) {
                 Text(displayValue(item.stone)).font(.system(size: 12)).foregroundColor(Color(white: 0.2)).lineLimit(1)
                 Text(displayValue(info?.color)).font(.system(size: 10)).foregroundColor(Color(white: 0.4)).lineLimit(1)
@@ -4225,41 +4237,91 @@ private struct Triangle: Shape {
         return path
     }
 }
+/// Bundled shape drawings: Round, Oval, Pear, Emerald, Heart (GemShape* in the asset catalog).
+private let gemBundledShapes = ["round", "oval", "pear", "emerald", "heart"]
+/// The bundled shape a server shape name stands for ("Royal Oval" -> oval, "RD" -> round); nil when the name is unknown.
+private func gemCanonicalShape(_ name: String?) -> String? {
+    let text = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    guard !text.isEmpty else { return nil }
+    let aliases = ["rd": "round", "br": "round", "ov": "oval", "pr": "pear", "ps": "pear", "em": "emerald", "ht": "heart"]
+    if gemBundledShapes.contains(text) { return text }
+    if let alias = aliases[text] { return alias }
+    for word in text.split(whereSeparator: { !$0.isLetter }).map(String.init) {
+        if gemBundledShapes.contains(word) { return word }
+        if let alias = aliases[word] { return alias }
+    }
+    return nil
+}
 private func gemShapeAsset(_ shape: String?) -> String? {
-    switch shape?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
-    case "round": return "GemShapeRound"
-    case "heart": return "GemShapeHeart"
-    case "pear": return "GemShapePear"
-    case "oval": return "GemShapeOval"
-    case "emerald": return "GemShapeEmerald"
-    default: return nil
+    gemCanonicalShape(shape).map { "GemShape" + $0.prefix(1).uppercased() + $0.dropFirst() }
+}
+/// The picture link the server sends for the shape: its own logo, else the logo of its shape group when that group is the same shape.
+/// The generic "other-diamond.svg" of the Fancy group is not used (that file does not exist on the server).
+private func gemShapeImageURL(_ info: ColorStoneMockAttributes?) -> URL? {
+    guard let info = info else { return nil }
+    func valid(_ text: String) -> URL? {
+        guard text.hasPrefix("http"), !text.contains("other-diamond") else { return nil }
+        return URL(string: text)
+    }
+    if let url = valid(info.shapeLogo) { return url }
+    if let own = gemCanonicalShape(info.shape), own == gemCanonicalShape(info.shapeGroupName), let url = valid(info.shapeGroupLogo) { return url }
+    return nil
+}
+/// Downloads a shape picture once (memory + disk cache). The server sends an .svg that holds a PNG, which is read out of it.
+@MainActor private enum GemShapeImageLoader {
+    private static let memory = NSCache<NSString, UIImage>()
+    private static var running: [String: Task<UIImage?, Never>] = [:]
+    private static var folder: URL? {
+        let url = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("GemShapes", isDirectory: true)
+        if let url = url { try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true) }
+        return url
+    }
+    static func cached(_ url: URL) -> UIImage? { memory.object(forKey: url.absoluteString as NSString) }
+    static func image(_ url: URL) async -> UIImage? {
+        let key = url.absoluteString
+        if let image = memory.object(forKey: key as NSString) { return image }
+        if let task = running[key] { return await task.value }
+        let task = Task<UIImage?, Never> {
+            let file = folder?.appendingPathComponent((key.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "shape") + ".png")
+            if let file = file, let data = try? Data(contentsOf: file), let image = UIImage(data: data) { return image }
+            guard let (data, response) = try? await URLSession.shared.data(from: url), (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+            var png = data
+            if UIImage(data: data) == nil {
+                guard let text = String(data: data, encoding: .utf8), let start = text.range(of: "base64,") else { return nil }
+                let encoded = text[start.upperBound...].prefix { $0 != "\"" && $0 != "'" }
+                guard let decoded = Data(base64Encoded: String(encoded), options: .ignoreUnknownCharacters) else { return nil }
+                png = decoded
+            }
+            guard let image = UIImage(data: png) else { return nil }
+            if let file = file { try? png.write(to: file) }
+            return image
+        }
+        running[key] = task
+        let image = await task.value
+        running[key] = nil
+        if let image = image { memory.setObject(image, forKey: key as NSString) }
+        return image
     }
 }
+/// Shape column: the picture the server links, else the bundled drawing of a known name, else the small name text (never a wrong icon).
 private struct ColorStoneShapeIcon: View {
-    let shape: String?
+    let info: ColorStoneMockAttributes?
+    @State private var loaded: UIImage?
+    private var name: String { (info?.shape ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
     var body: some View {
-        if let asset = gemShapeAsset(shape) {
-            Image(asset).resizable().scaledToFit().frame(width: 22, height: 26).accessibilityLabel(shape ?? "")
-        } else if let name = shape?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
-            GeometryReader { geometry in
-                let width = geometry.size.width
-                let height = geometry.size.height
-                let rect = CGRect(x: width * 0.2, y: height * 0.08, width: width * 0.6, height: height * 0.84)
-                Path { path in
-                    switch name.lowercased() {
-                    case "round": path.addEllipse(in: rect.insetBy(dx: 0, dy: rect.height * 0.12))
-                    case "oval": path.addEllipse(in: rect)
-                    case "heart":
-                        path.move(to: CGPoint(x: rect.midX, y: rect.maxY))
-                        path.addCurve(to: CGPoint(x: rect.midX, y: rect.minY + rect.height * 0.25), control1: CGPoint(x: rect.minX - rect.width * 0.25, y: rect.midY), control2: CGPoint(x: rect.minX, y: rect.minY - rect.height * 0.1))
-                        path.addCurve(to: CGPoint(x: rect.midX, y: rect.maxY), control1: CGPoint(x: rect.maxX, y: rect.minY - rect.height * 0.1), control2: CGPoint(x: rect.maxX + rect.width * 0.25, y: rect.midY))
-                    default: path.addRoundedRect(in: rect, cornerSize: CGSize(width: name.lowercased() == "cushion" ? rect.width * 0.28 : rect.width * 0.12, height: name.lowercased() == "cushion" ? rect.height * 0.25 : rect.height * 0.12))
-                    }
-                    path.move(to: CGPoint(x: rect.midX, y: rect.minY + rect.height * 0.15))
-                    path.addLines([CGPoint(x: rect.maxX - rect.width * 0.12, y: rect.midY), CGPoint(x: rect.midX, y: rect.maxY - rect.height * 0.15), CGPoint(x: rect.minX + rect.width * 0.12, y: rect.midY), CGPoint(x: rect.midX, y: rect.minY + rect.height * 0.15)])
-                }.stroke(Color(white: 0.55), lineWidth: 0.7)
-            }.frame(width: 20, height: 25).accessibilityLabel(name)
-        } else { Text("-").font(.system(size: 11)).foregroundColor(Color(white: 0.3)) }
+        let url = gemShapeImageURL(info)
+        Group {
+            if let image = loaded ?? url.flatMap({ GemShapeImageLoader.cached($0) }) {
+                Image(uiImage: image).resizable().scaledToFit().frame(width: 24, height: 26).accessibilityLabel(name)
+            } else if let asset = gemShapeAsset(name) {
+                Image(asset).resizable().scaledToFit().frame(width: 22, height: 26).accessibilityLabel(name)
+            } else if !name.isEmpty {
+                Text(name).font(.system(size: 10)).foregroundColor(Color(white: 0.35)).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center).frame(width: 48)
+            } else { Text("-").font(.system(size: 11)).foregroundColor(Color(white: 0.3)) }
+        }.task(id: url) {
+            guard let url = url else { loaded = nil; return }
+            loaded = await GemShapeImageLoader.image(url)
+        }
     }
 }
 
@@ -4410,7 +4472,10 @@ private struct ColorStoneMockFilters: View {
                         let isOn = draft.selections[field]?.contains(value) == true
                         Button(action: { toggle(field, value) }) {
                             VStack(spacing: 4) {
-                                Image(gemShapeAsset(value) ?? "GemShapeRound").resizable().scaledToFit().padding(10).frame(width: 48, height: 48)
+                                Group {
+                                    if let asset = gemShapeAsset(value) { Image(asset).resizable().scaledToFit().padding(10) }
+                                    else { Text(value).font(.system(size: 10)).foregroundColor(Color(white: 0.35)).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center).padding(3) }
+                                }.frame(width: 48, height: 48)
                                     .background(isOn ? accent.opacity(0.10) : Color.white)
                                     .overlay(RoundedRectangle(cornerRadius: 4).stroke(isOn ? accent : Color(white: 0.88)))
                                 Text(value).font(.system(size: 12)).foregroundColor(isOn ? accent : Color(white: 0.55))
@@ -5182,37 +5247,130 @@ private struct ColorStoneMockCheckout: View {
     }
 }
 
+/// One reservation of the live Reserve List (Jewelry, Diamonds or Color Stones).
+private struct GemReserveRow: Identifiable {
+    let id: String              // the id the removeReserve endpoint of this tab expects
+    let category: Int           // 0 Jewelry, 1 Diamonds, 2 Color Stones
+    let customer: String
+    let sku: String
+    let stockID: String
+    let name: String
+    let location: String
+    let dueText: String
+    let quantity: Int
+    let price: String
+    let imageURL: String
+    let status: ColorStoneStatus
+    let pairs: [(String, String)]
+    let details: [(String, String)]
+    let raw: [String: Any]
+
+    static func text(_ value: Any?) -> String {
+        guard let value = value, !(value is NSNull) else { return "" }
+        return "\(value)".trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    static func make(_ r: [String: Any], category: Int) -> GemReserveRow? {
+        func t(_ key: String) -> String { text(r[key]) }
+        func first(_ keys: String...) -> String { for key in keys { let value = t(key); if !value.isEmpty { return value } }; return "" }
+        func status() -> ColorStoneStatus { t("Status") == "3" ? .custom : .reserved }
+        if category == 0 {
+            let id = t("po_product_id")
+            guard !id.isEmpty else { return nil }
+            let stones = (r["stoneData"] as? [[String: Any]] ?? []).map { stone -> (String, String) in
+                let pcs = text(stone["Pcs"]), cts = text(stone["Cts"])
+                return (text(stone["stone"]) + " " + text(stone["shape"]), [pcs.isEmpty ? "" : pcs + " pcs", cts.isEmpty ? "" : cts + " ct"].filter { !$0.isEmpty }.joined(separator: " · "))
+            }
+            return GemReserveRow(id: id, category: 0, customer: first("customer_name"), sku: first("SKU"), stockID: first("stock_id"), name: first("Matatag"), location: first("location_name"), dueText: first("dueDate"),
+                                 quantity: (r["reserve_qty"] as? NSNumber)?.intValue ?? 1, price: first("price", "total_price"), imageURL: t("main_image"), status: status(),
+                                 pairs: [("Metal", first("metal_name", "Metal_name")), ("Stone", first("stone_name")), ("Size", first("size_name", "Size_name")), ("Collection", first("Collection_name"))],
+                                 details: [("Collection", first("Collection_name")), ("Metal", first("metal_name", "Metal_name")), ("Size", first("size_name", "Size_name")), ("Stone weight", t("CountCTS").isEmpty ? "" : t("CountCTS") + " ct"), ("Delivery date", first("delivery_date"))] + stones, raw: r)
+        }
+        let id = first("id", "_id")
+        guard !id.isEmpty else { return nil }
+        let shape = first("Shape_name", "ShapeGroup_name", "Shape")
+        let carat = (r["Carat"] as? NSNumber).map { String(format: "%.2f", $0.doubleValue) } ?? ""
+        let shapeName0 = shape.hasPrefix("http") ? "" : shape
+        let fallbackName = category == 1 ? [carat.isEmpty ? "" : carat + " ct", shape.hasPrefix("http") ? "" : shape, "diamond"].filter { !$0.isEmpty }.joined(separator: " ") : [carat.isEmpty ? "" : carat + " ct", shapeName0, "stone"].filter { !$0.isEmpty }.joined(separator: " ")
+        let name = first("ProductName").isEmpty ? fallbackName : first("ProductName")
+        let stock = first("StockID")
+        let productID = first("ProductID")
+        let shapeName = shape.hasPrefix("http") ? "" : shape
+        let pairs: [(String, String)] = category == 1
+            ? [("Shape", shapeName), ("Colour", first("Colour")), ("Carat", carat), ("Clarity", first("Clarity"))]
+            : [("Stone", first("StoneName")), ("Colour", first("Colour")), ("Weight", carat.isEmpty ? "" : carat + " ct"), ("Shape", shapeName)]
+        return GemReserveRow(id: id, category: category, customer: first("customer"), sku: productID.isEmpty ? stock : productID, stockID: productID.isEmpty ? "" : stock, name: name, location: first("Location", "Location_name"),
+                             dueText: first("DueDate", "reserveDueDate"), quantity: (r["Pcs"] as? NSNumber)?.intValue ?? 1, price: first("Price"), imageURL: (r["image"] as? [String])?.first ?? "", status: status(),
+                             pairs: pairs, details: [("Stock ID", stock), ("Price", first("Price")), ("Size", first("Size", "Measurement")), ("Cut", first("Cut")), ("Lab", first("GradedBy")), ("Location", first("Location", "Location_name"))], raw: r)
+    }
+}
+
+/// Loads the three reserve lists (read-only) and removes reservations with the same endpoints as the old Reserve List screens.
+private final class GemReserveListStore: ObservableObject {
+    @Published var rows: [Int: [GemReserveRow]] = [:]
+    @Published var errors: [Int: String] = [:]
+    @Published var loading = false
+    private var generation = 0
+    static let listPaths = ["Mobile/my/getReserveList", "Inventory/diamond/getReserveList", "Inventory/colorStone/getReserveList"]
+    static let removePaths = ["Mobile/my/removeReserve", "Inventory/diamond/removeReserve", "Inventory/colorStone/removeReserve"]
+    func load() {
+        generation += 1
+        let current = generation
+        loading = true
+        var pending = 3
+        for category in 0..<3 {
+            ColorStoneLiveAPI.requestAt(Self.listPaths[category], ["": ""], label: "the reserve list") { [weak self] result in
+                guard let self = self, self.generation == current else { return }
+                switch result {
+                case .success(let object):
+                    let list = object["data"] as? [[String: Any]] ?? []
+                    self.rows[category] = list.compactMap { GemReserveRow.make($0, category: category) }
+                    self.errors[category] = nil
+                case .failure(let error): self.errors[category] = error.localizedDescription
+                }
+                pending -= 1
+                if pending == 0 { self.loading = false }
+            }
+        }
+    }
+    func remove(ids: [String], category: Int, completion: @escaping (Bool, String) -> Void) {
+        ColorStoneLiveAPI.send(Self.removePaths[category], ["id": ids]) { [weak self] code, message in
+            if code == 200 { self?.load() }
+            completion(code == 200, message)
+        }
+    }
+}
+
 private struct ColorStoneMockReserveList: View {
     @ObservedObject var store: ColorStonesMockStore
+    @StateObject private var list = GemReserveListStore()
     @State private var showInventoryCard = false
     @Environment(\.presentationMode) private var presentation
     @State private var query = ""
-    @State private var selectedItem: MockColorStone?
-    @State private var selectedOther: ReserveOtherMockItem?
-    @State private var category = "Jewelry"
+    @State private var selectedRow: GemReserveRow?
+    @State private var category = 0
     @State private var selectedIDs = Set<String>()
     @State private var confirmRemove = false
+    @State private var removing = false
+    @State private var resultMessage = ""
+    @State private var showResult = false
     @State private var summaryExpanded = false
     @State private var summaryID: String?
-    private var colors: [ColorStoneMockReservation] {
-        store.reserved.filter { query.isEmpty || ($0.item.id + " " + $0.item.stockID + " " + $0.item.name + " " + $0.customer).localizedCaseInsensitiveContains(query) }
-    }
-    private var others: [ReserveOtherMockItem] {
-        store.otherReserved.filter { $0.category == category && (query.isEmpty || ($0.productID + " " + $0.stockID + " " + $0.name + " " + $0.customer).localizedCaseInsensitiveContains(query)) }
+    private static let tabs = ["Jewelry", "Diamonds", "Color"]
+    private var rows: [GemReserveRow] {
+        (list.rows[category] ?? []).filter { query.isEmpty || ($0.sku + " " + $0.stockID + " " + $0.name + " " + $0.customer).localizedCaseInsensitiveContains(query) }
     }
     private let teal = Color(red: 0.36, green: 0.78, blue: 0.76)
-    private var firstSummaryID: String? { category == "Color" ? colors.first?.id : others.first?.id }
     var body: some View {
         VStack(spacing: 0) {
             ColorStoneHeader(title: "Reserve List", goBack: { presentation.wrappedValue.dismiss() })
             ScrollView {
                 VStack(spacing: 0) {
                     HStack(spacing: 0) {
-                        ForEach(["Jewelry", "Diamonds", "Color"], id: \.self) { name in
-                            Button(action: { category = name }) {
+                        ForEach(0..<3, id: \.self) { index in
+                            Button(action: { category = index }) {
                                 VStack(spacing: 10) {
-                                    Text(name).font(.system(size: 15, weight: category == name ? .medium : .regular)).foregroundColor(category == name ? Color(white: 0.15) : Color(white: 0.55))
-                                    Rectangle().fill(category == name ? teal : Color.clear).frame(height: 2)
+                                    Text(Self.tabs[index]).font(.system(size: 15, weight: category == index ? .medium : .regular)).foregroundColor(category == index ? Color(white: 0.15) : Color(white: 0.55))
+                                    Rectangle().fill(category == index ? teal : Color.clear).frame(height: 2)
                                 }.frame(maxWidth: .infinity)
                             }.buttonStyle(PlainButtonStyle())
                         }
@@ -5221,32 +5379,34 @@ private struct ColorStoneMockReserveList: View {
                         Image(systemName: "magnifyingglass").foregroundColor(Color(white: 0.45))
                         TextField("Search By SKU/Stock ID/Customer", text: $query).font(.system(size: 14)).autocapitalization(.none)
                     }.padding(.horizontal, 14).frame(height: 36).background(Color.white).overlay(RoundedRectangle(cornerRadius: 18).stroke(Color(white: 0.8))).padding(.horizontal, 16).padding(.vertical, 12).background(Color.white)
-                    if category == "Color", let preview = colors.first(where: { $0.id == summaryID }) ?? colors.first {
-                        colorSummary(preview)
-                    } else if category != "Color", let preview = others.first(where: { $0.id == summaryID }) ?? others.first {
-                        otherSummary(preview)
+                    if let preview = rows.first(where: { $0.id == summaryID }) ?? rows.first { summary(preview) }
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                        reserveRow(row, shade: index % 2 == 1)
                     }
-                    if category == "Color" {
-                        ForEach(Array(colors.enumerated()), id: \.element.id) { index, reservation in
-                            sampleRow(id: reservation.id, shade: index % 2 == 1, customer: reservation.customer, sku: reservation.item.id, stockID: reservation.item.stockID, label: "Due", date: reservation.dueDate.formatted(date: .numeric, time: .omitted), quantity: reservation.quantity, price: reservation.unitPrice * Double(reservation.quantity), dot: ColorStoneStatus.reserved.color, person: false) { selectedItem = reservation.item }
-                        }
-                    } else {
-                        ForEach(Array(others.enumerated()), id: \.element.id) { index, item in
-                            sampleRow(id: item.id, shade: index % 2 == 1, customer: item.customer, sku: item.productID, stockID: item.stockID, label: item.delivery ? "Delivery" : "Due", date: item.dueDate, quantity: 1, price: item.price, dot: item.purple ? Color(red: 0.62, green: 0.58, blue: 0.82) : item.dot.color, person: item.purple) { selectedOther = item }
-                        }
+                    if let error = list.errors[category] {
+                        Button("\(error) — Retry") { list.load() }.font(.caption).foregroundColor(.secondary).padding()
+                    } else if list.loading && list.rows[category] == nil {
+                        Text("Loading reservations…").font(.caption).foregroundColor(.secondary).padding()
+                    } else if rows.isEmpty {
+                        Text(query.isEmpty ? "No reserved \(["jewelry", "diamonds", "color stones"][category]) on the server." : "No reservations match your search.").font(.caption).foregroundColor(.secondary).padding()
                     }
-                    if (category == "Color" ? colors.isEmpty : others.isEmpty) { Text("No sample reservations found.").font(.caption).foregroundColor(.secondary).padding() }
                     Color.clear.frame(height: 110)
                 }
             }.background(Color(white: 0.97))
         }.background(Color.white)
+            .onAppear { list.load() }
             .onChange(of: category) { _ in selectedIDs.removeAll(); summaryID = nil; summaryExpanded = false }
             .overlay(reserveBottom.ignoresSafeArea(.container, edges: .bottom), alignment: .bottom)
-            .sheet(item: $selectedItem) { item in ColorStoneMockDetail(store: store, kind: item.stone == "Diamond" ? .diamonds : .colorStones, item: item, isPOS: false, goBack: { selectedItem = nil }) }
-            .sheet(item: $selectedOther) { item in ReserveOtherMockDetail(item: item) }
-            .alert(isPresented: $confirmRemove) {
-                Alert(title: Text("Remove sample reservations?"), message: Text("Only the selected preview records will be removed."), primaryButton: .destructive(Text("Remove"), action: removeSelected), secondaryButton: .cancel())
+            .sheet(item: $selectedRow) { row in
+                if row.category == 0 { GemReserveJewelryDetail(row: row) }
+                else if let item = ColorStoneLiveAPI.parse(row.raw, kind: row.category == 1 ? .diamonds : .colorStones) {
+                    ColorStoneMockDetail(store: store, kind: row.category == 1 ? .diamonds : .colorStones, item: item, isPOS: false, goBack: { selectedRow = nil })
+                }
             }
+            .alert(isPresented: $confirmRemove) {
+                Alert(title: Text("Remove selected reservations?"), message: Text("\(selectedIDs.count) selected reservation(s) will be released."), primaryButton: .destructive(Text("Remove"), action: removeSelected), secondaryButton: .cancel())
+            }
+            .background(Color.clear.alert(isPresented: $showResult) { Alert(title: Text("Reserve List"), message: Text(resultMessage), dismissButton: .default(Text("OK"))) })
     }
     /// Glass bar of the Reserve List: the first icon is the active one.
     private var reserveBottom: some View {
@@ -5261,7 +5421,7 @@ private struct ColorStoneMockReserveList: View {
     private var reserveBarRow: some View {
         VStack(spacing: 10) {
             if !selectedIDs.isEmpty {
-                Button("Remove selected (\(selectedIDs.count))") { confirmRemove = true }.font(.system(size: 14)).foregroundColor(.white).frame(maxWidth: .infinity).frame(height: 38).background(teal).cornerRadius(6).padding(.horizontal, 16)
+                Button(removing ? "Removing…" : "Remove selected (\(selectedIDs.count))") { confirmRemove = true }.disabled(removing).font(.system(size: 14)).foregroundColor(.white).frame(maxWidth: .infinity).frame(height: 38).background(teal).cornerRadius(6).padding(.horizontal, 16)
             }
             HStack(spacing: 0) {
                 Image("GemTabReserveList").renderingMode(.template).resizable().scaledToFit().frame(width: 22, height: 22).foregroundColor(teal)
@@ -5278,149 +5438,122 @@ private struct ColorStoneMockReserveList: View {
     private func infoPair(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.system(size: 11)).foregroundColor(Color(white: 0.5))
-            Text(value).font(.system(size: 14)).foregroundColor(Color(white: 0.15)).lineLimit(1)
+            Text(value.isEmpty ? "-" : value).font(.system(size: 14)).foregroundColor(Color(white: 0.15)).lineLimit(1)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
-    /// The product card of the Figma Reserve List: stock id and picture on the left, SKU link, description, place and a 2 x 2 grid on the right.
-    private func summaryCard<Picture: View>(stockID: String, statusText: String, link: String, description: String, place: String, pairs: [(String, String)], open: @escaping () -> Void, @ViewBuilder picture: () -> Picture) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            VStack(spacing: 6) {
-                Text(stockID).font(.system(size: 12)).foregroundColor(Color(white: 0.2))
-                picture().frame(width: 74, height: 56)
-                HStack(spacing: 4) { Circle().fill(ColorStoneStatus.reserved.color).frame(width: 8, height: 8); Text(statusText).font(.system(size: 11)).foregroundColor(ColorStoneStatus.reserved.color) }
-            }.frame(width: 80)
-            VStack(alignment: .leading, spacing: 6) {
-                Button(action: open) { Text(link).underline().font(.system(size: 15, weight: .medium)).foregroundColor(teal) }.buttonStyle(BorderlessButtonStyle())
-                Text(description).font(.system(size: 12)).foregroundColor(Color(white: 0.2)).lineLimit(1)
-                Text(place).font(.system(size: 12, weight: .medium)).foregroundColor(Color(white: 0.15))
-                Rectangle().fill(Color(white: 0.85)).frame(height: 1).padding(.vertical, 2)
-                HStack(alignment: .top) { infoPair(pairs[0].0, pairs[0].1); infoPair(pairs[1].0, pairs[1].1) }
-                HStack(alignment: .top) { infoPair(pairs[2].0, pairs[2].1); infoPair(pairs[3].0, pairs[3].1) }
-            }
-        }.padding(.horizontal, 16).padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading).background(Color.white)
-    }
-    private func detailsBlock(title: String, rows: [(String, String, String)], certificate: (String, String)?) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(title).font(.system(size: 18, weight: .semibold)).foregroundColor(Color(white: 0.1))
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                HStack(alignment: .top) {
-                    Text(row.0).font(.system(size: 14)).foregroundColor(Color(white: 0.15)).frame(width: 120, alignment: .leading)
-                    Text(row.1).font(.system(size: 14)).foregroundColor(Color(white: 0.3))
-                    Spacer()
-                    Text(row.2).font(.system(size: 14)).foregroundColor(Color(white: 0.3))
-                }
-            }
-            if let certificate = certificate {
-                HStack(alignment: .top) {
-                    Text("Certificate").font(.system(size: 14)).foregroundColor(Color(white: 0.15)).frame(width: 120, alignment: .leading)
-                    HStack(spacing: 4) { Text(certificate.0); Image(systemName: "arrow.up.right.square").font(.system(size: 12)).foregroundColor(teal) }.font(.system(size: 14)).foregroundColor(Color(white: 0.3))
-                    Spacer()
-                    Text(certificate.1).font(.system(size: 14)).foregroundColor(Color(white: 0.3))
-                }
-            }
-        }.padding(.horizontal, 16).padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading).background(Color(white: 0.97))
-    }
-    private var chevronToggle: some View {
+    private func chevronToggle() -> some View {
         Button(action: { summaryExpanded.toggle() }) {
             Image(systemName: summaryExpanded ? "chevron.up" : "chevron.down").font(.system(size: 12)).foregroundColor(Color(white: 0.3)).frame(maxWidth: .infinity, minHeight: 30)
         }.buttonStyle(BorderlessButtonStyle()).background(Color(white: 0.97)).accessibilityLabel(summaryExpanded ? "Collapse product summary" : "Expand product summary")
     }
-    private func otherSummary(_ item: ReserveOtherMockItem) -> some View {
-        let pairs: [(String, String)] = item.category == "Jewelry"
-            ? [("Metal", "18KW"), ("Stone", "Diamond"), ("Size", "41"), ("Collection", item.collection)]
-            : Array(item.properties.prefix(4)).map { ($0.0, $0.1) }
-        return VStack(spacing: 0) {
-            summaryCard(stockID: item.stockID, statusText: "Reserve", link: item.productID, description: item.name, place: item.location, pairs: pairs, open: { selectedOther = item }) {
-                Image(item.imageName).resizable().scaledToFit()
-            }
-            chevronToggle
-            if summaryExpanded {
-                if item.category == "Jewelry" {
-                    detailsBlock(title: "Product Details", rows: [("Material", "18KW", "5.65 g"), ("Stone", "Diamond", "3.20 Ct"), ("", "Ruby", "0.40 Ct"), ("Reference No.", "", "LEO-R7")], certificate: ("GIA", "0123456789"))
-                } else {
-                    detailsBlock(title: "Diamond Details", rows: item.properties.map { ($0.0, "", $0.1) }, certificate: nil)
+    /// The product card of the Figma Reserve List: stock id and picture on the left, SKU link, description, place and a 2 x 2 grid on the right.
+    private func summary(_ row: GemReserveRow) -> some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .top, spacing: 14) {
+                VStack(spacing: 6) {
+                    Text(row.stockID.isEmpty ? row.sku : row.stockID).font(.system(size: 12)).foregroundColor(Color(white: 0.2)).lineLimit(1)
+                    Group {
+                        if let url = URL(string: row.imageURL), !row.imageURL.isEmpty { AsyncImage(url: url) { image in image.resizable().scaledToFit() } placeholder: { Color.gray.opacity(0.12) } }
+                        else { Image(row.category == 0 ? "ReserveSampleJewelry" : (row.category == 1 ? "GemstonesDiamond" : "GemstonesColor")).resizable().scaledToFit().padding(8) }
+                    }.frame(width: 74, height: 56)
+                    HStack(spacing: 4) { Circle().fill(row.status.color).frame(width: 8, height: 8); Text(row.status == .custom ? "Custom" : "Reserve").font(.system(size: 11)).foregroundColor(row.status.color) }
+                }.frame(width: 80)
+                VStack(alignment: .leading, spacing: 6) {
+                    Button(action: { selectedRow = row }) { Text(row.sku).underline().font(.system(size: 15, weight: .medium)).foregroundColor(teal).lineLimit(1) }.buttonStyle(BorderlessButtonStyle())
+                    Text(row.name).font(.system(size: 12)).foregroundColor(Color(white: 0.2)).lineLimit(1)
+                    Text(row.location).font(.system(size: 12, weight: .medium)).foregroundColor(Color(white: 0.15))
+                    Rectangle().fill(Color(white: 0.85)).frame(height: 1).padding(.vertical, 2)
+                    HStack(alignment: .top) { infoPair(row.pairs[0].0, row.pairs[0].1); infoPair(row.pairs[1].0, row.pairs[1].1) }
+                    HStack(alignment: .top) { infoPair(row.pairs[2].0, row.pairs[2].1); infoPair(row.pairs[3].0, row.pairs[3].1) }
                 }
-                chevronToggle
-            }
-        }
-    }
-    private func colorSummary(_ reservation: ColorStoneMockReservation) -> some View {
-        let info = colorStoneMockAttributes[reservation.item.id]
-        let pairs: [(String, String)] = [("Stone", reservation.item.stone), ("Colour", info?.color ?? "-"), ("Weight", info.map { String(format: "%.2f", $0.weight) + " " + $0.weightUnit } ?? "-"), ("Shape", info?.shape ?? "-")]
-        return VStack(spacing: 0) {
-            summaryCard(stockID: reservation.item.stockID, statusText: "Reserve", link: reservation.item.id, description: reservation.item.name, place: info?.location ?? "", pairs: pairs, open: { selectedItem = reservation.item }) {
-                ColorStoneThumbnail(item: reservation.item).clipped()
-            }
-            chevronToggle
+            }.padding(.horizontal, 16).padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading).background(Color.white)
+            chevronToggle()
             if summaryExpanded {
-                detailsBlock(title: "Stone Details", rows: [("Stock ID", "", reservation.item.stockID), ("Price", "", mockMoney(reservation.unitPrice * Double(reservation.quantity))), ("Size", "", reservation.item.size), ("Status", "", "Reserved")], certificate: nil)
-                chevronToggle
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(row.category == 0 ? "Product Details" : (row.category == 1 ? "Diamond Details" : "Stone Details")).font(.system(size: 18, weight: .semibold)).foregroundColor(Color(white: 0.1))
+                    ForEach(Array(row.details.enumerated()), id: \.offset) { _, detail in
+                        HStack(alignment: .top) {
+                            Text(detail.0).font(.system(size: 14)).foregroundColor(Color(white: 0.15)).frame(width: 120, alignment: .leading)
+                            Text(detail.1.isEmpty ? "-" : detail.1).font(.system(size: 14)).foregroundColor(Color(white: 0.3))
+                            Spacer()
+                        }
+                    }
+                }.padding(.horizontal, 16).padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading).background(Color(white: 0.97))
+                chevronToggle()
             }
         }
     }
-    private func sampleRow(id: String, shade: Bool, customer: String, sku: String, stockID: String, label: String, date: String, quantity: Int, price: Double, dot: Color, person: Bool, open: @escaping () -> Void) -> some View {
+    private func reserveRow(_ row: GemReserveRow, shade: Bool) -> some View {
         HStack(alignment: .center, spacing: 6) {
             Button(action: {
-                if selectedIDs.contains(id) {
-                    selectedIDs.remove(id)
-                    if summaryID == id { summaryID = selectedIDs.sorted().first }
+                if selectedIDs.contains(row.id) {
+                    selectedIDs.remove(row.id)
+                    if summaryID == row.id { summaryID = nil }
                 } else {
-                    selectedIDs.insert(id)
-                    summaryID = id
+                    selectedIDs.insert(row.id)
+                    summaryID = row.id
                 }
             }) {
-                Image(systemName: selectedIDs.contains(id) ? "checkmark.square.fill" : "square").foregroundColor(selectedIDs.contains(id) ? Color(red: 0.36, green: 0.77, blue: 0.74) : Color(white: 0.8))
-            }.buttonStyle(BorderlessButtonStyle()).frame(width: 22).accessibilityLabel("Select \(sku)")
-            Button(action: open) {
+                Image(systemName: selectedIDs.contains(row.id) ? "checkmark.square.fill" : "square").foregroundColor(selectedIDs.contains(row.id) ? Color(red: 0.36, green: 0.77, blue: 0.74) : Color(white: 0.8))
+            }.buttonStyle(BorderlessButtonStyle()).frame(width: 22).accessibilityLabel("Select \(row.sku)")
+            Button(action: { selectedRow = row }) {
                 HStack(alignment: .center, spacing: 6) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(customer).font(.system(size: 12)).foregroundColor(Color(white: 0.2)).lineLimit(1)
-                        HStack(spacing: 6) {
-                            Text(sku).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15))
-                            if person { Image(systemName: "person.crop.circle").font(.system(size: 11)).foregroundColor(Color(white: 0.55)) }
-                        }
-                        Text(stockID).font(.system(size: 11)).foregroundColor(Color(white: 0.4))
+                        Text(row.customer.isEmpty ? "-" : row.customer).font(.system(size: 12)).foregroundColor(Color(white: 0.2)).lineLimit(1)
+                        Text(row.sku).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15)).lineLimit(1)
+                        if !row.stockID.isEmpty { Text(row.stockID).font(.system(size: 11)).foregroundColor(Color(white: 0.4)).lineLimit(1) }
                     }
                     Spacer(minLength: 4)
                     VStack(alignment: .trailing, spacing: 3) {
-                        (Text(label + " ").foregroundColor(Color(white: 0.45)) + Text(date).foregroundColor(Color(white: 0.2))).font(.system(size: 11))
-                        (Text("\(quantity)").fontWeight(.semibold).foregroundColor(Color(white: 0.15)) + Text(" pcs").foregroundColor(Color(white: 0.2))).font(.system(size: 12))
-                        Text("$ " + mockPlain(price)).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15))
+                        (Text("Due ").foregroundColor(Color(white: 0.45)) + Text(row.dueText.isEmpty ? "-" : row.dueText).foregroundColor(Color(white: 0.2))).font(.system(size: 11))
+                        (Text("\(row.quantity)").fontWeight(.semibold).foregroundColor(Color(white: 0.15)) + Text(" pcs").foregroundColor(Color(white: 0.2))).font(.system(size: 12))
+                        Text(row.price.isEmpty ? "-" : row.price).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15)).lineLimit(1)
                     }
-                    Circle().fill(dot).frame(width: 9, height: 9).padding(.leading, 4)
-                }
-            }.buttonStyle(PlainButtonStyle())
+                    Circle().fill(row.status.color).frame(width: 9, height: 9).padding(.leading, 4)
+                }.contentShape(Rectangle())
+            }.buttonStyle(PlainButtonStyle()).accessibilityLabel("Open reservation \(row.sku) \(row.customer)")
         }.padding(.horizontal, 14).frame(height: 56).background(shade ? Color(white: 0.97) : Color.white)
     }
     private func removeSelected() {
-        for id in selectedIDs where store.reserved.contains(where: { $0.id == id }) { store.release(id) }
-        store.otherReserved.removeAll { selectedIDs.contains($0.id) }
-        selectedIDs.removeAll()
-        summaryID = nil
+        let ids = Array(selectedIDs).sorted()
+        removing = true
+        list.remove(ids: ids, category: category) { ok, message in
+            removing = false
+            if ok {
+                if category != 0 { ids.forEach { store.release($0) } }
+                selectedIDs.removeAll(); summaryID = nil
+                resultMessage = "Removed successfully."
+            } else { resultMessage = message }
+            showResult = true
+        }
     }
 }
 
-private struct ReserveOtherMockDetail: View {
-    let item: ReserveOtherMockItem
+/// Details of a reserved Jewelry piece (everything the reserve list returns for it).
+private struct GemReserveJewelryDetail: View {
+    let row: GemReserveRow
     @Environment(\.presentationMode) private var presentation
     var body: some View {
         NavigationView {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(spacing: 16) {
-                        Image(item.imageName).resizable().scaledToFit().frame(width: 88, height: 88).background(Color(white: 0.97)).cornerRadius(6)
-                        VStack(alignment: .leading, spacing: 4) { Text(item.name).font(.headline); Text(item.detail).font(.caption).foregroundColor(.secondary) }
+                        Group {
+                            if let url = URL(string: row.imageURL), !row.imageURL.isEmpty { AsyncImage(url: url) { image in image.resizable().scaledToFit() } placeholder: { Color.gray.opacity(0.12) } }
+                            else { Image("ReserveSampleJewelry").resizable().scaledToFit() }
+                        }.frame(width: 88, height: 88).background(Color(white: 0.97)).cornerRadius(6)
+                        Text(row.name).font(.headline)
                     }
-                    detail("Product ID / SKU", item.productID)
-                    detail("Stock ID", item.stockID)
-                    detail("Customer", item.customer)
-                    detail("Due date", item.dueDate)
-                    detail("Price", mockMoney(item.price))
-                    detail("Location", item.location)
+                    detail("Product ID / SKU", row.sku)
+                    detail("Stock ID", row.stockID)
+                    detail("Customer", row.customer)
+                    detail("Due date", row.dueText)
+                    detail("Quantity", "\(row.quantity) pcs")
+                    detail("Price", row.price)
+                    detail("Location", row.location)
                     detail("Status", "Reserved")
-                    Text(item.category == "Jewelry" ? "Product Details" : "Diamond Details").font(.headline).padding(.top, 4)
-                    ForEach(Array(item.properties.enumerated()), id: \.offset) { _, property in detail(property.0, property.1) }
-                    Text("Sample data only • no live reservation was changed.").font(.caption).foregroundColor(.secondary)
+                    Text("Product Details").font(.headline).padding(.top, 4)
+                    ForEach(Array(row.details.enumerated()), id: \.offset) { _, property in detail(property.0, property.1) }
                 }.padding()
             }.navigationBarTitle("Product Details", displayMode: .inline).navigationBarItems(trailing: Button("Close") { presentation.wrappedValue.dismiss() })
         }
