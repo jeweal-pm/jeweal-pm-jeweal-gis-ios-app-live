@@ -5536,36 +5536,146 @@ private struct ColorStoneMockReserveList: View {
     }
 }
 
-/// Details of a reserved Jewelry piece (everything the reserve list returns for it).
-private struct GemReserveJewelryDetail: View {
-    let row: GemReserveRow
-    @Environment(\.presentationMode) private var presentation
-    var body: some View {
-        NavigationView {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack(spacing: 16) {
-                        Group {
-                            if let url = URL(string: row.imageURL), !row.imageURL.isEmpty { AsyncImage(url: url) { image in image.resizable().scaledToFit() } placeholder: { Color.gray.opacity(0.12) } }
-                            else { Image("ReserveSampleJewelry").resizable().scaledToFit() }
-                        }.frame(width: 88, height: 88).background(Color(white: 0.97)).cornerRadius(6)
-                        Text(row.name).font(.headline)
-                    }
-                    detail("Product ID / SKU", row.sku)
-                    detail("Stock ID", row.stockID)
-                    detail("Customer", row.customer)
-                    detail("Due date", row.dueText)
-                    detail("Quantity", "\(row.quantity) pcs")
-                    detail("Price", row.price)
-                    detail("Location", row.location)
-                    detail("Status", "Reserved")
-                    Text("Product Details").font(.headline).padding(.top, 4)
-                    ForEach(Array(row.details.enumerated()), id: \.offset) { _, property in detail(property.0, property.1) }
-                }.padding()
-            }.navigationBarTitle("Product Details", displayMode: .inline).navigationBarItems(trailing: Button("Close") { presentation.wrappedValue.dismiss() })
+/// Real item details of a reserved Jewelry piece (same getInventoryList call the old inventory details screen uses; read-only).
+private final class GemJewelryItemInfo: ObservableObject {
+    @Published var data: [String: Any] = [:]
+    func load(sku: String, stockID: String) {
+        let key = sku.isEmpty ? stockID : sku
+        guard !key.isEmpty else { return }
+        let payload: [String: Any] = ["location": UserDefaults.standard.string(forKey: "location") ?? "", "filter": ["price": ["min": 0, "max": 0], "item": [], "collection": [], "location": [], "metal": [], "stone": [], "size": [], "status": []], "search": key, "skip": 0, "limit": 20]
+        ColorStoneLiveAPI.requestAt("Mobile/my/getInventoryList", payload, label: "the item details") { [weak self] result in
+            guard case .success(let object) = result, let list = object["data"] as? [[String: Any]] else { return }
+            let match = list.first { GemReserveRow.text($0["SKU"]) == sku || GemReserveRow.text($0["stock_id"]) == stockID } ?? list.first
+            DispatchQueue.main.async { self?.data = match ?? [:] }
         }
     }
-    private func detail(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .top) { Text(label).foregroundColor(.secondary).frame(width: 130, alignment: .leading); Text(value.isEmpty ? "-" : value); Spacer() }.font(.subheadline)
+}
+
+/// Item preview card of a reserved Jewelry piece with the expandable Product Details panel.
+private struct GemReserveJewelryDetail: View {
+    let row: GemReserveRow
+    @StateObject private var info = GemJewelryItemInfo()
+    @State private var expanded = true
+    @Environment(\.presentationMode) private var presentation
+    private let teal = Color(red: 0.36, green: 0.78, blue: 0.76)
+    private let ink = Color(white: 0.13)
+    private let muted = Color(white: 0.55)
+    private func pick(_ keys: String...) -> String {
+        for key in keys { let v = GemReserveRow.text(info.data[key]).isEmpty ? GemReserveRow.text(row.raw[key]) : GemReserveRow.text(info.data[key]); if !v.isEmpty { return v } }
+        return ""
+    }
+    private func fromRow(_ label: String) -> String { row.pairs.first { $0.0 == label }?.1 ?? "" }
+    private var metal: String { let v = pick("metal_name", "Metal_name"); return v.isEmpty ? fromRow("Metal") : v }
+    private var stoneName: String { let v = pick("stone_name"); return v.isEmpty ? fromRow("Stone") : v }
+    private var size: String { let v = pick("size_name", "Size_name"); return v.isEmpty ? fromRow("Size") : v }
+    private var collection: String { let v = pick("Collection_name"); return v.isEmpty ? fromRow("Collection") : v }
+    private func number(_ value: Any?, unit: String) -> String {
+        guard let value = value, !(value is NSNull) else { return "" }
+        guard let d = Double("\(value)") else { let t = "\(value)"; return t.isEmpty ? "" : t + " " + unit }
+        return String(format: "%.2f ", d) + unit
+    }
+    private var weight: String { number(info.data["NetWt"] ?? info.data["totalNetWt"] ?? row.raw["NetWt"] ?? row.raw["totalNetWt"], unit: "g") }
+    private var stones: [(String, String)] {
+        let source = (info.data["stoneData"] as? [[String: Any]]) ?? (info.data["Stones"] as? [[String: Any]]) ?? (row.raw["stoneData"] as? [[String: Any]]) ?? []
+        var order: [String] = [], totals: [String: Double] = [:]
+        let names = stoneName.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        for (index, s) in source.enumerated() {
+            var name = [GemReserveRow.text(s["stone_name"]), GemReserveRow.text(s["stone"])].first { !$0.isEmpty } ?? ""
+            if name.count == 24, name.allSatisfy({ $0.isHexDigit }) { name = index < names.count ? names[index] : "" }  // the server sends the stone id here
+            guard !name.isEmpty else { continue }
+            if totals[name] == nil { order.append(name) }
+            totals[name, default: 0] += Double(GemReserveRow.text(s["Cts"])) ?? 0
+        }
+        if order.isEmpty { return stoneName.isEmpty ? [] : [(stoneName, number(info.data["Cts"] ?? row.raw["CountCTS"], unit: "Ct"))] }
+        return order.map { ($0, (totals[$0] ?? 0) > 0 ? String(format: "%.2f Ct", totals[$0] ?? 0) : "") }
+    }
+    private var certificateURL: URL? {
+        var texts = [pick("certificate_url", "certificateUrl", "certificate_link")]
+        for s in (info.data["stoneData"] as? [[String: Any]]) ?? [] { texts.append(GemReserveRow.text(s["certificate_url"])) }
+        return texts.filter { !$0.isEmpty }.compactMap { URL(string: $0.contains("://") ? $0 : "https://" + $0) }.first
+    }
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack { Spacer(); Button("Close") { presentation.wrappedValue.dismiss() }.foregroundColor(teal) }.padding(.horizontal, 16).padding(.vertical, 12)
+            ScrollView {
+                VStack(spacing: 0) {
+                    card
+                    toggle
+                    if expanded { panel }
+                }.padding(.horizontal, 16)
+            }
+        }.background(Color.white).onAppear { info.load(sku: row.sku, stockID: row.stockID) }
+    }
+    private var card: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(spacing: 6) {
+                Text(row.stockID.isEmpty ? "-" : row.stockID).font(.system(size: 12)).foregroundColor(ink)
+                Group {
+                    if let url = URL(string: row.imageURL), !row.imageURL.isEmpty { AsyncImage(url: url) { $0.resizable().scaledToFit() } placeholder: { Color.clear } }
+                    else { Image("ReserveSampleJewelry").resizable().scaledToFit() }
+                }.frame(width: 80, height: 64)
+                HStack(spacing: 5) {
+                    Circle().fill(row.status.color).frame(width: 7, height: 7)
+                    Text(row.status.rawValue).font(.system(size: 12)).foregroundColor(row.status.color)
+                }
+            }.frame(width: 84)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(row.sku.isEmpty ? "-" : row.sku).font(.system(size: 14, weight: .semibold)).foregroundColor(teal).underline()
+                Text(row.name.isEmpty ? "-" : row.name).font(.system(size: 12)).foregroundColor(ink).lineLimit(1).truncationMode(.tail)
+                Text(row.location.isEmpty ? "-" : row.location).font(.system(size: 12, weight: .semibold)).foregroundColor(ink).lineLimit(1)
+                Rectangle().fill(Color(white: 0.85)).frame(height: 1).padding(.vertical, 3)
+                HStack(alignment: .top) { cell("Metal", metal); cell("Stone", stoneName) }
+                HStack(alignment: .top) { cell("Size", size); cell("Collection", collection) }.padding(.top, 2)
+            }
+        }.padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading).background(Color.white)
+    }
+    private func cell(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(label).font(.system(size: 11)).foregroundColor(muted)
+            Text(value.isEmpty ? "-" : value).font(.system(size: 14)).foregroundColor(ink).lineLimit(1)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+    private var toggle: some View {
+        Button(action: { withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() } }) {
+            Image(systemName: expanded ? "chevron.up" : "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundColor(Color(white: 0.3)).frame(maxWidth: .infinity).frame(height: 28)
+                .background(Color(white: 0.97)).cornerRadius(expanded ? 0 : 8)
+        }.buttonStyle(PlainButtonStyle()).accessibilityLabel(expanded ? "Collapse product details" : "Expand product details")
+    }
+    private var panel: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Product Details").font(.system(size: 15, weight: .bold)).foregroundColor(ink)
+            if !(metal.isEmpty && weight.isEmpty) { line("Material", metal.isEmpty ? "-" : metal, "", weight.isEmpty ? "-" : weight) }
+            if !stones.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(Array(stones.enumerated()), id: \.offset) { index, stone in
+                        line(index == 0 ? "Stone" : "", stone.0, "", stone.1.isEmpty ? "-" : stone.1)
+                    }
+                }
+            }
+            let reference = pick("referenceNo")
+            line("Reference No.", "", "", reference.isEmpty ? (row.sku.isEmpty ? "-" : row.sku) : reference)
+            let certType = pick("certificate_type"), certNo = pick("certificate_number", "certificate_no")
+            if !(certType.isEmpty && certNo.isEmpty) {
+                HStack(alignment: .center) {
+                    Text("Certificate").font(.system(size: 14)).foregroundColor(ink).frame(width: 112, alignment: .leading)
+                    HStack(spacing: 5) {
+                        Text(certType.isEmpty ? "-" : certType).font(.system(size: 14)).foregroundColor(Color(white: 0.4))
+                        if let url = certificateURL {
+                            Button(action: { UIApplication.shared.open(url) }) { Image(systemName: "arrow.up.right.square").font(.system(size: 14)).foregroundColor(teal) }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("Open certificate")
+                        }
+                    }
+                    Spacer()
+                    Text(certNo.isEmpty ? "-" : certNo).font(.system(size: 14)).foregroundColor(Color(white: 0.4))
+                }
+            }
+        }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Color(white: 0.97)).cornerRadius(8)
+    }
+    private func line(_ label: String, _ middle: String, _ unused: String, _ trailing: String) -> some View {
+        HStack(alignment: .top) {
+            Text(label).font(.system(size: 14)).foregroundColor(ink).frame(width: 112, alignment: .leading)
+            Text(middle).font(.system(size: 14)).foregroundColor(Color(white: 0.4))
+            Spacer()
+            Text(trailing).font(.system(size: 14)).foregroundColor(Color(white: 0.4))
+        }
     }
 }
