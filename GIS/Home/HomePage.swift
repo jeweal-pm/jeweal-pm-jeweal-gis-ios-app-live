@@ -3713,6 +3713,21 @@ private final class ColorStoneLiveAPI: ObservableObject {
             DispatchQueue.main.async { completion(result) }
         }.resume()
     }
+    /// Writes (reserve): returns the server code and message untouched so the page can show them.
+    static func send(_ path: String, _ payload: [String: Any], completion: @escaping (Int, String) -> Void) {
+        guard let url = URL(string: BaseUrl + path), let body = try? JSONSerialization.data(withJSONObject: payload) else { completion(0, "Invalid request."); return }
+        var request = URLRequest(url: url); request.httpMethod = "POST"; request.httpBody = body
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(UserDefaults.standard.string(forKey: "token") ?? "", forHTTPHeaderField: "Authorization")
+        request.setValue(UserDefaults.standard.string(forKey: "token_pos") ?? "", forHTTPHeaderField: "pos-authorization")
+        request.setValue(agent, forHTTPHeaderField: "agent"); request.setValue(mGetDeviceInfo(), forHTTPHeaderField: "platform")
+        URLSession.shared.dataTask(with: request) { data, response, error in
+            var code = 0, message = error?.localizedDescription ?? "No response from the server."
+            if let status = (response as? HTTPURLResponse)?.statusCode, !(200..<300).contains(status) { code = status; message = "Server error (\(status))" }
+            else if let data = data, let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] { code = (object["code"] as? Int) ?? 0; message = (object["message"] as? String) ?? message }
+            DispatchQueue.main.async { completion(code, message) }
+        }.resume()
+    }
     static func parse(_ data: [String: Any], kind: GemKind = .colorStones) -> MockColorStone? {
         func str(_ key: String) -> String { guard let value = data[key], !(value is NSNull) else { return "" }; return "\(value)" }
         guard let id = (data["_id"] ?? data["id"]) as? String, !id.isEmpty else { return nil }
@@ -4515,6 +4530,7 @@ private struct ColorStoneMockDetail: View {
     let goBack: () -> Void
     @State private var detailError: String?
     @State private var showReserve = false
+    @State private var showLiveReserve = false
     @State private var showCart = false
     @State private var selectedMedia = 0
     @State private var certificate: ColorStoneMockCertificate?
@@ -4602,7 +4618,7 @@ private struct ColorStoneMockDetail: View {
                 }.padding()
             }
             VStack { HStack { Spacer(); Text(item.price).bold() }; HStack {
-                Button(action: { if item.isLive && kind == .colorStones { showUnavailable = true } else if store.status(for: item) == .stock { showReserve = true } else { showUnavailable = true } }) { Text("Reserve").bold().foregroundColor(.white).frame(maxWidth: .infinity).padding(12).background(accent).cornerRadius(6) }
+                Button(action: { if store.status(for: item) != .stock { showUnavailable = true } else if item.isLive { showLiveReserve = true } else { showReserve = true } }) { Text("Reserve").bold().foregroundColor(.white).frame(maxWidth: .infinity).padding(12).background(accent).cornerRadius(6) }
                 if isPOS { Button(action: { if item.isLive && kind == .colorStones { showUnavailable = true } else if store.status(for: item) == .stock { store.addToCart(item); showCart = true } else { showUnavailable = true } }) { Text("Add to cart").bold().frame(maxWidth: .infinity).padding(12).overlay(RoundedRectangle(cornerRadius: 6).stroke(accent)).foregroundColor(accent) } }
             } }.padding().background(Color.white)
         }.navigationBarTitle(kind.title, displayMode: .inline)
@@ -4618,9 +4634,10 @@ private struct ColorStoneMockDetail: View {
             }
         }
         .sheet(isPresented: $showReserve) { ColorStoneMockReserve(store: store, item: item, isPOS: isPOS) }
+        .sheet(isPresented: $showLiveReserve) { GemLiveReserve(store: store, item: item, kind: kind) }
         .sheet(isPresented: $showCart) { ColorStoneMockCart(store: store) }
         .sheet(item: $certificate) { value in ColorStoneMockCertificateView(certificate: value) }
-        .alert(isPresented: $showUnavailable) { Alert(title: Text(item.isLive && kind == .colorStones ? "Reservation unavailable" : "Item unavailable"), message: Text(item.isLive && kind == .colorStones ? "Reservation and cart APIs are not available yet." : "Only items with Stock status can be reserved or added to the preview cart (kept on this device, nothing is sent to the server)."), dismissButton: .default(Text("OK"))) }
+        .alert(isPresented: $showUnavailable) { Alert(title: Text(store.status(for: item) == .stock ? "Cart unavailable" : "Item unavailable"), message: Text(store.status(for: item) == .stock ? "The cart API is not available yet for Color Stones." : "Only items with Stock status can be reserved or added to the cart."), dismissButton: .default(Text("OK"))) }
     }
     private func certificateButton(issuer: String, number: String) -> some View {
         Button(action: { certificate = ColorStoneMockCertificate(issuer: issuer, number: number) }) {
@@ -4649,6 +4666,85 @@ private struct ColorStoneMockCertificateView: View {
                 Spacer()
             }.padding().navigationBarTitle("Certificate", displayMode: .inline)
                 .navigationBarItems(trailing: Button("Close") { presentation.wrappedValue.dismiss() })
+        }
+    }
+}
+
+/// Payload of the existing Diamond reserve call (Inventory/diamond/createReserve); Color Stones use the same body on Inventory/colorStone/createReserve.
+func gemReservePayload(id: String, customerID: String, dueDate: Date, note: String, today: Date = Date()) -> [String: Any] {
+    func text(_ format: String, _ date: Date) -> String {
+        let formatter = DateFormatter(); formatter.calendar = Calendar(identifier: .gregorian); formatter.locale = Locale(identifier: "en_US_POSIX"); formatter.dateFormat = format
+        return formatter.string(from: date)
+    }
+    return ["id": id, "customer_id": customerID, "date": text("MM/dd/yyyy", today), "dueDate": text("dd/MM/yyyy", dueDate), "remark": note, "byMobile": true]
+}
+
+/// Real reservation of a live Diamond / Color Stone with the same API as the old Diamond reserve screen.
+private struct GemLiveReserve: View {
+    @ObservedObject var store: ColorStonesMockStore
+    let item: MockColorStone
+    let kind: GemKind
+    @Environment(\.presentationMode) private var presentation
+    @State private var customerID = UserDefaults.standard.string(forKey: "DEFAULTCUSTOMER") ?? ""
+    @State private var customer = (UserDefaults.standard.string(forKey: "DEFAULTCUSTOMER") ?? "").isEmpty ? "" : (UserDefaults.standard.string(forKey: "DEFAULTCUSTOMERNAME") ?? "").trimmingCharacters(in: .whitespaces)
+    @State private var dueDate = Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date()
+    @State private var note = ""
+    @State private var showCustomers = false
+    @State private var confirming = false
+    @State private var sending = false
+    @State private var message = ""
+    @State private var showMessage = false
+    @State private var succeeded = false
+    private let accent = Color(red: 0.36, green: 0.77, blue: 0.74)
+    var body: some View {
+        NavigationView {
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        Button(action: { showCustomers = true }) {
+                            HStack {
+                                Image(systemName: "person.crop.circle.fill").font(.title).foregroundColor(.gray)
+                                VStack(alignment: .leading) { Text("Customer").font(.caption).foregroundColor(.secondary); Text(customer.isEmpty ? "Select customer" : customer).foregroundColor(.primary) }
+                                Spacer(); Image(systemName: "person.badge.plus").foregroundColor(accent)
+                            }
+                        }.padding().background(Color.white)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(item.name).font(.subheadline).bold()
+                            Text("\(item.productID.isEmpty ? item.id : item.productID) · \(item.stockID)").font(.caption).foregroundColor(.secondary)
+                            DatePicker("Due date", selection: $dueDate, in: Date()..., displayedComponents: .date).font(.subheadline)
+                        }.padding().background(Color.white)
+                        TextField("Note (optional)", text: $note).textFieldStyle(RoundedBorderTextFieldStyle())
+                    }.padding()
+                }
+                Button(action: {
+                    if customerID.isEmpty { message = "Please choose customer!"; succeeded = false; showMessage = true } else { confirming = true }
+                }) { Text(sending ? "Reserving..." : "Reserve").bold().foregroundColor(.white).frame(maxWidth: .infinity).padding(12).background(accent).cornerRadius(6) }
+                    .disabled(sending).opacity(sending ? 0.5 : 1).padding().background(Color.white)
+            }.background(Color(white: 0.97)).navigationBarTitle("Reserve", displayMode: .inline)
+                .navigationBarItems(trailing: Button("Close") { presentation.wrappedValue.dismiss() })
+                .sheet(isPresented: $showCustomers) {
+                    ColorStoneMockCustomers(selected: customer) { selected in
+                        customer = selected; customerID = UserDefaults.standard.string(forKey: "DEFAULTCUSTOMER") ?? ""; showCustomers = false
+                    }
+                }
+                .alert(isPresented: $confirming) {
+                    Alert(title: Text("Reserve this item?"), message: Text("\(item.stockID) for \(customer)"), primaryButton: .default(Text("Reserve"), action: submit), secondaryButton: .cancel())
+                }
+                .background(Color.clear.alert(isPresented: $showMessage) {
+                    Alert(title: Text(succeeded ? "Reserved" : "Reserve"), message: Text(message), dismissButton: .default(Text("OK"), action: { if succeeded { presentation.wrappedValue.dismiss() } }))
+                })
+        }
+    }
+    private func submit() {
+        sending = true
+        let path = "Inventory/" + (kind == .diamonds ? "diamond/" : "colorStone/") + "createReserve"
+        ColorStoneLiveAPI.send(path, gemReservePayload(id: item.id, customerID: customerID, dueDate: dueDate, note: note)) { code, text in
+            sending = false
+            if code == 200 {
+                store.reserve(item, customer: customer, dueDate: dueDate, note: note, quantity: 1, unitPrice: mockPrice(item.price))
+                succeeded = true; message = text
+            } else { succeeded = false; message = text }
+            showMessage = true
         }
     }
 }
