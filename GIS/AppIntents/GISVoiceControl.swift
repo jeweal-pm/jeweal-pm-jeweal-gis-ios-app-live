@@ -1140,6 +1140,17 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             if GISIntentRouter.closeTopSheet() { return GISVoiceText.text("closed", locale: spoken) }
             return GISVoiceText.text("nothingToClose", locale: spoken)
         case .page(let move):
+            // Diamonds / Color Stones lists scroll forever: "next page" loads and shows the next rows, "last page" all of them.
+            if GISWorkState.gemListOpen, !GISWorkState.gemFilterOpen {
+                var more: GISGemCommand?
+                switch move {
+                case .next: more = GISGemCommand("more")
+                case .last: more = GISGemCommand("more", number: -1)
+                case .previous, .first: more = GISGemCommand("more", flag: false)
+                case .number: break
+                }
+                if let more = more, GISIntentRouter.postGem(more).handled { return GISVoiceText.text("scrolled", locale: spoken) }
+            }
             return try await pressPager(move, locale: spoken)
         case .selectItem(let ref, let selected):
             // Diamonds / Color Stones lists: "tick first", "untick third" tick the row's comparison box (opening a row stays "open first").

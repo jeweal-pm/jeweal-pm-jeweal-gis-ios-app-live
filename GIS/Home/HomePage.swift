@@ -3746,9 +3746,11 @@ private struct ColorStonesMockScreen: View {
     @State private var comparison = false
     @State private var showingFilters = false
     @State private var filters = ColorStoneFilterState()
-    /// Rows per page (default 20, up to 50 per the Figma note). A page scrolls vertically like Jewelry inventory.
-    @State private var page = 0
-    @State private var pageSize = 20
+    /// Infinite scroll: the first batch is shown and the next batch is added when the end of the list scrolls into view.
+    private static let batchSize = 20
+    @State private var shown = ColorStonesMockScreen.batchSize
+    @State private var loadingMore = false
+    @State private var sentinelVisible = false
     @State private var showReserveList = false
     @State private var showCustomerList = false
     @State private var showMore = false
@@ -3758,7 +3760,6 @@ private struct ColorStonesMockScreen: View {
     @State private var infoTitle = "Sample status"
     @State private var labTip: String?
     @State private var showInventoryCard = false
-    @State private var lastPageRows = 0
     private let accent = Color(red: 0.36, green: 0.77, blue: 0.74)
     private func status(for item: MockColorStone) -> ColorStoneStatus {
         store.status(for: item)
@@ -3779,21 +3780,25 @@ private struct ColorStonesMockScreen: View {
         }
     }
     private var visible: [MockColorStone] { comparison ? pool.filter { selected.contains($0.id) } : results }
-    private var pageCount: Int { max(1, (visible.count + pageSize - 1) / pageSize) }
     // Every row has the same height: a long product name is cut with "..." on one line (Figma).
     private func rowHeight(_ item: MockColorStone) -> CGFloat { 56 }
-    /// Width of the Product ID / Stock ID column: wide enough for the longest ID on the page, so an ID is always on one line.
-    private var idWidth: CGFloat {
-        let font = UIFont.systemFont(ofSize: 12, weight: .medium)
-        let texts = pageItems.flatMap { [($0.productID.isEmpty ? $0.id : $0.productID), $0.stockID] }
-        let width = texts.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-        return max(66, ceil(width) + 4)
+    /// Width of the scrolling columns (the checkbox column on the left and the Price column on the right are locked outside it).
+    private var scrollingWidth: CGFloat { kind == .diamonds ? 1029 : 840 }
+    private func resetShown() { shown = ColorStonesMockScreen.batchSize }
+    /// Reveals the next batch (a short spinner row first); `all` reveals every row.
+    private func loadMore(all: Bool = false) {
+        guard shown < visible.count, !loadingMore else { return }
+        loadingMore = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + (all ? 0 : 0.3)) {
+            shown = all ? visible.count : min(visible.count, shown + ColorStonesMockScreen.batchSize)
+            loadingMore = false
+            // The end of the list is still on screen (short rows / tall screen): keep adding until it scrolls out of view.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { if sentinelVisible { loadMore() } }
+        }
     }
     private var tableHeight: CGFloat { 90 + pageItems.reduce(CGFloat.zero) { $0 + rowHeight($1) } }
-    private var pageItems: [MockColorStone] {
-        let start = min(page * pageSize, visible.count)
-        return Array(visible.dropFirst(start).prefix(pageSize))
-    }
+    /// The rows revealed so far.
+    private var pageItems: [MockColorStone] { Array(visible.prefix(shown)) }
     var body: some View {
         VStack(spacing: 0) {
             ColorStoneHeader(title: kind.title, goBack: goBack)
@@ -3831,21 +3836,33 @@ private struct ColorStonesMockScreen: View {
                             ForEach(Array(pageItems.enumerated()), id: \.element.id) { index, item in
                                 scrollingRow(item).frame(height: rowHeight(item)).background(index.isMultiple(of: 2) ? Color.white : Color(white: 0.97))
                             }
-                        }.frame(width: (kind == .diamonds ? 1124 : 1090) + (idWidth - 66), alignment: .leading)
+                        }.frame(width: scrollingWidth, alignment: .leading)
                     }.frame(height: tableHeight, alignment: .top)
+                    // Price stays locked on the right edge while the other columns scroll.
+                    VStack(spacing: 0) {
+                        headerColumn("Price", width: 80, trailing: true).padding(.top, 14).frame(height: 52, alignment: .top).background(Color(white: 0.97))
+                        column(totalPriceLabel, width: 80, trailing: true).frame(height: 38)
+                        ForEach(Array(pageItems.enumerated()), id: \.element.id) { index, item in
+                            priceCell(item).frame(height: rowHeight(item)).background(index.isMultiple(of: 2) ? Color.white : Color(white: 0.97))
+                        }
+                    }.padding(.horizontal, 8).frame(height: tableHeight, alignment: .top).background(Color.white)
                     }
-                    // Figma: the pager scrolls with the page and sits at the very bottom, also when the page has only a few rows.
+                    // Infinite scroll: the sentinel loads the next batch when it comes into view.
+                    LazyVStack(spacing: 0) {
+                        if shown < visible.count {
+                            HStack(spacing: 8) { ProgressView(); Text("Loading more…").font(.system(size: 12)).foregroundColor(.secondary) }
+                                .frame(maxWidth: .infinity).frame(height: 56)
+                                .onAppear { sentinelVisible = true; loadMore() }.onDisappear { sentinelVisible = false }
+                        }
+                    }
                     Spacer(minLength: 0)
-                    pagingFooter
                     Color.clear.frame(height: 100).id("gemEnd")
                 }.frame(minHeight: viewport.size.height).transaction { $0.animation = nil }
-            }.onChange(of: page) { _ in
-                // The pager stays where the finger is. A shorter page needs nothing (the list fits and the pager is at the bottom);
-                // a longer page is scrolled back to its end so the pager is under the finger again.
-                let rows = pageItems.count
-                defer { lastPageRows = rows }
-                guard rows > lastPageRows else { return }
-                DispatchQueue.main.async { var transaction = Transaction(); transaction.disablesAnimations = true; withTransaction(transaction) { proxy.scrollTo("gemEnd", anchor: .bottom) } }
+            }.onReceive(NotificationCenter.default.publisher(for: .gisGemCommand)) { note in
+                guard let command = note.object as? GISGemCommand, !command.handled, !showingFilters, command.name == "more" else { return }
+                command.handled = true
+                if command.flag { loadMore(all: command.number == -1) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { proxy.scrollTo(command.flag ? "gemEnd" : "gemTop", anchor: command.flag ? .bottom : .top) }
             }
             }
             }
@@ -3862,7 +3879,7 @@ private struct ColorStonesMockScreen: View {
                 openDetails(item)
             }
         }.onReceive(NotificationCenter.default.publisher(for: .gisGemCommand)) { handleVoice($0) }
-        .onAppear { GISWorkState.gemListOpen = true; api.start(kind: kind) }.onDisappear { GISWorkState.gemListOpen = false }.onChange(of: query) { value in page = 0; if kind == .colorStones { api.scheduleSearch(value, filters: filters) } }.onChange(of: comparison) { _ in page = 0 }.onChange(of: results.count) { _ in page = min(page, pageCount - 1) }.onChange(of: selected) { _ in page = min(page, pageCount - 1) }.background(Color(white: 0.97)).overlay(bottomBar.ignoresSafeArea(.container, edges: .bottom), alignment: .bottom).navigationBarTitle(kind.title, displayMode: .inline)
+        .onAppear { GISWorkState.gemListOpen = true; api.start(kind: kind) }.onDisappear { GISWorkState.gemListOpen = false }.onChange(of: query) { value in resetShown(); if kind == .colorStones { api.scheduleSearch(value, filters: filters) } }.onChange(of: comparison) { _ in resetShown() }.background(Color(white: 0.97)).overlay(bottomBar.ignoresSafeArea(.container, edges: .bottom), alignment: .bottom).navigationBarTitle(kind.title, displayMode: .inline)
         .alert(isPresented: $showStatusInfo) { Alert(title: Text(infoTitle), message: Text(statusInfo), dismissButton: .default(Text("OK"))) }
         .fullScreenCover(isPresented: $showReserveList) { ColorStoneMockReserveList(store: store) }
         .sheet(isPresented: $showMore, onDismiss: {
@@ -3874,7 +3891,7 @@ private struct ColorStonesMockScreen: View {
             ColorStoneMockFilters(initial: filters, kind: kind, live: isLive, liveChoices: api.choices, liveCaratBounds: api.caratBounds, livePriceBounds: api.priceBounds) { updated in
                 filters = updated
                 if isLive { api.refresh(filters: updated, search: query) }
-                page = 0
+                resetShown()
                 showingFilters = false
             }
         }
@@ -3884,7 +3901,7 @@ private struct ColorStonesMockScreen: View {
         guard let command = note.object as? GISGemCommand, !command.handled, !showingFilters, !command.name.hasPrefix("filter.") else { return }
         switch command.name {
         case "refresh":
-            if isLive { api.refresh(filters: filters, search: query) } else { page = 0 }
+            if isLive { api.refresh(filters: filters, search: query) } else { resetShown() }
             command.handled = true
         case "tick":
             let items = pageItems
@@ -3949,24 +3966,23 @@ private struct ColorStonesMockScreen: View {
     private var diamondHeader: some View {
         HStack(alignment: .top, spacing: 8) {
             Color.clear.frame(width: 10, height: 1)
-            headerColumn("Product ID\nStock ID", width: idWidth); headerColumn("Shape", width: 54)
+            headerColumn("Product name\nStock ID", width: 150); headerColumn("Shape", width: 54)
             headerColumn("Weight\nDimension", width: 104); headerColumn("Color · Clarity · Cut\nCategory", width: 150)
             headerColumn("Polish", width: 75); headerColumn("Symmetry", width: 75)
-            headerColumn("Lab", width: 75); headerColumn("Aging\nDay", width: 50)
+            headerColumn("Lab", width: 75)
             headerColumn("Origin", width: 90); headerColumn("Custom", width: 110)
-            headerColumn("Qty", width: 40, trailing: true); headerColumn("Price", width: 80, trailing: true)
+            headerColumn("Qty", width: 40, trailing: true)
         }.padding(.horizontal, 8).padding(.top, 14).frame(height: 52, alignment: .top).background(Color(white: 0.97))
     }
     private var colorStoneHeader: some View {
         HStack(alignment: .top, spacing: 8) {
             Color.clear.frame(width: 10, height: 1)
-            headerColumn("Product ID\nStock ID", width: idWidth)
-            headerColumn("Product name\nSize", width: 158)
-            headerColumn("Stone\nColor", width: 90); headerColumn("Shape", width: 54)
+            headerColumn("Product name\nSize", width: 158); headerColumn("Shape", width: 54)
+            headerColumn("Stone\nColor", width: 90)
             headerColumn("Clarity", width: 90); headerColumn("Cut", width: 70)
             headerColumn("Weight", width: 75); headerColumn("Lab", width: 75)
-            headerColumn("Aging\nDay", width: 55); headerColumn("Origin", width: 90)
-            headerColumn("Qty", width: 40, trailing: true); headerColumn("Price", width: 80, trailing: true)
+            headerColumn("Origin", width: 90)
+            headerColumn("Qty", width: 40, trailing: true)
         }.padding(.horizontal, 8).padding(.top, 14).frame(height: 52, alignment: .top).background(Color(white: 0.97))
     }
     private var totalQuantityLabel: String {
@@ -3988,12 +4004,11 @@ private struct ColorStonesMockScreen: View {
         let isDiamond = kind == .diamonds
         return HStack(spacing: 8) {
             Color.clear.frame(width: 10, height: 1)
-            Text("\(visible.count)").font(.system(size: 11)).frame(width: isDiamond ? idWidth : idWidth + 8 + 158, alignment: .leading)
-            ForEach(Array((isDiamond ? [54, 104, 150, 75, 75, 75, 50, 90, 110] : [90, 54, 90, 70, 75, 75, 55, 90]).enumerated()), id: \.offset) { _, width in
+            Text("\(visible.count)").font(.system(size: 11)).frame(width: isDiamond ? 150 : 158, alignment: .leading)
+            ForEach(Array((isDiamond ? [54, 104, 150, 75, 75, 75, 90, 110] : [54, 90, 90, 70, 75, 75, 90]).enumerated()), id: \.offset) { _, width in
                 Color.clear.frame(width: CGFloat(width), height: 1)
             }
             column(totalQuantityLabel, width: 40, trailing: true)
-            column(totalPriceLabel, width: 80, trailing: true)
         }.padding(.horizontal, 8).frame(height: 38).background(Color.white)
     }
     private func headerColumn(_ text: String, width: CGFloat, trailing: Bool = false) -> some View {
@@ -4020,10 +4035,12 @@ private struct ColorStonesMockScreen: View {
             Button(action: { infoTitle = item.isLive ? "Status" : "Sample status"; statusInfo = status(for: item).rawValue; showStatusInfo = true }) {
                 Circle().fill(status(for: item).color).frame(width: 9, height: 9).frame(width: 16, height: 32).contentShape(Rectangle())
             }.buttonStyle(BorderlessButtonStyle()).frame(width: 10).accessibilityLabel("Status: \(status(for: item).rawValue)")
-            VStack(alignment: .leading, spacing: 3) {
-                Button(action: { openDetails(item) }) { Text(displayValue(item.isLive ? item.productID : item.id)).foregroundColor(accent).font(.system(size: 12)) }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("Open product \(item.id)")
-                Text(displayValue(item.stockID)).foregroundColor(Color(white: 0.4)).font(.system(size: 11))
-            }.frame(width: idWidth, alignment: .leading)
+            Button(action: { openDetails(item) }) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(displayValue(item.name)).font(.system(size: 12, weight: .semibold)).foregroundColor(accent).lineLimit(1).truncationMode(.tail)
+                    Text(displayValue(item.stockID)).foregroundColor(Color(white: 0.4)).font(.system(size: 11)).lineLimit(1)
+                }.frame(width: 150, alignment: .leading)
+            }.buttonStyle(BorderlessButtonStyle()).accessibilityElement(children: .ignore).accessibilityLabel(openLabel(item))
             ColorStoneShapeIcon(shape: info?.shape).frame(width: 54)
             VStack(alignment: .leading, spacing: 3) {
                 if let info = info {
@@ -4038,18 +4055,28 @@ private struct ColorStonesMockScreen: View {
             }.frame(width: 150, alignment: .leading)
             column(info?.polish, width: 75); column(info?.symmetry, width: 75)
             diamondLab(info, id: item.id).frame(width: 75, alignment: .leading)
-            column(info.map { "\($0.aging)" }, width: 50)
             column(info?.origin, width: 90)
             VStack(alignment: .leading, spacing: 3) {
                 Text(displayValue(info?.custom.prefix(2).joined(separator: ", "))).font(.system(size: 11)).lineLimit(1)
                 if let extra = info?.custom.count, extra > 2 { Text("+\(extra - 2)").font(.system(size: 9)).foregroundColor(Color(white: 0.4)) }
             }.frame(width: 110, alignment: .leading)
             column(info.map { "\($0.quantity)" }, width: 40, trailing: true)
-            VStack(alignment: .trailing, spacing: 3) {
-                Text(item.isLive ? displayValue(item.price) : gemPriceLabel(item.price)).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15))
-                if let info = info { Text(String(format: "%@%.0f / cts", item.isLive ? gemCurrencyPrefix(item.price) : "$", mockPrice(item.price) / max(info.weight, 0.01))).font(.system(size: 10)).foregroundColor(Color(white: 0.4)).lineLimit(1) }
-            }.frame(width: 80, alignment: .trailing)
         }.padding(.horizontal, 8)
+    }
+    private func openLabel(_ item: MockColorStone) -> String { "Open product \(item.isLive && !item.productID.isEmpty ? item.productID : item.id) \(item.stockID) \(item.name)" }
+    /// The Price column, locked on the right edge of the table.
+    private func priceCell(_ item: MockColorStone) -> some View {
+        let info = item.attributes
+        return VStack(alignment: .trailing, spacing: 3) {
+            Text(item.isLive ? displayValue(item.price) : gemPriceLabel(item.price)).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15)).lineLimit(1)
+            if kind == .diamonds, let info = info {
+                Text(String(format: "%@%.0f / cts", item.isLive ? gemCurrencyPrefix(item.price) : "$", mockPrice(item.price) / max(info.weight, 0.01))).font(.system(size: 10)).foregroundColor(Color(white: 0.4)).lineLimit(1)
+            } else if let info = info, !item.isLive {
+                let isPearl = info.category == "Pearl"
+                let unitPrice = mockPrice(item.price) / Double(isPearl ? max(info.quantity, 1) : 1) / (isPearl ? 1 : max(info.weight, 0.01))
+                Text("$" + String(format: unitPrice.truncatingRemainder(dividingBy: 1) == 0 ? "%.0f" : "%.1f", unitPrice) + (isPearl ? " / pcs" : " / cts")).font(.system(size: 10)).foregroundColor(Color(white: 0.4)).lineLimit(1)
+            }
+        }.frame(width: 80, alignment: .trailing)
     }
     /// "GIA +2": the number opens a small bubble above it with every lab ("GIA, GRS, IGI"), like the Figma field/cer mobile.
     @ViewBuilder private func diamondLab(_ info: ColorStoneMockAttributes?, id: String) -> some View {
@@ -4081,10 +4108,6 @@ private struct ColorStonesMockScreen: View {
             Button(action: { infoTitle = item.isLive ? "Status" : "Sample status"; statusInfo = status(for: item).rawValue; showStatusInfo = true }) {
                 Circle().fill(status(for: item).color).frame(width: 9, height: 9).frame(width: 16, height: 32).contentShape(Rectangle())
             }.buttonStyle(BorderlessButtonStyle()).frame(width: 10).accessibilityLabel("Status: \(status(for: item).rawValue)")
-            VStack(alignment: .leading, spacing: 3) {
-                Button(action: { openDetails(item) }) { Text(displayValue(item.isLive ? item.productID : item.id)).foregroundColor(accent).font(.system(size: 12)) }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("Open product \(item.id)")
-                Text(displayValue(item.stockID)).foregroundColor(Color(white: 0.4)).font(.system(size: 11))
-            }.frame(width: idWidth, alignment: .leading)
             Button(action: { openDetails(item) }) {
                 HStack(spacing: 7) {
                     ColorStoneThumbnail(item: item).frame(width: 30, height: 30).cornerRadius(4)
@@ -4093,12 +4116,12 @@ private struct ColorStonesMockScreen: View {
                         Text(displayValue(item.size)).font(.system(size: 10)).foregroundColor(Color(white: 0.4)).lineLimit(1)
                     }
                 }.foregroundColor(Color(white: 0.2))
-            }.buttonStyle(BorderlessButtonStyle()).frame(width: 158, alignment: .leading)
+            }.buttonStyle(BorderlessButtonStyle()).frame(width: 158, alignment: .leading).accessibilityElement(children: .ignore).accessibilityLabel(openLabel(item))
+            ColorStoneShapeIcon(shape: info?.shape).frame(width: 54)
             VStack(alignment: .leading, spacing: 3) {
                 Text(displayValue(item.stone)).font(.system(size: 12)).foregroundColor(Color(white: 0.2)).lineLimit(1)
                 Text(displayValue(info?.color)).font(.system(size: 10)).foregroundColor(Color(white: 0.4)).lineLimit(1)
             }.frame(width: 90, alignment: .leading)
-            ColorStoneShapeIcon(shape: info?.shape).frame(width: 54)
             column(info?.clarity, width: 90); column(info?.cut, width: 70)
             Group {
                 if let info = info {
@@ -4109,16 +4132,7 @@ private struct ColorStonesMockScreen: View {
                 } else { Text("-").font(.system(size: 12)) }
             }.frame(width: 75, alignment: .leading)
             diamondLab(info, id: item.id).frame(width: 75, alignment: .leading)
-            column(info.map { "\($0.aging)" }, width: 55)
             column(info?.origin, width: 90); column(info.map { "\($0.quantity)" }, width: 40, trailing: true)
-            VStack(alignment: .trailing, spacing: 3) {
-                Text(item.isLive ? displayValue(item.price) : gemPriceLabel(item.price)).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15))
-                if let info = info, !item.isLive {
-                    let isPearl = info.category == "Pearl"
-                    let unitPrice = mockPrice(item.price) / Double(isPearl ? max(info.quantity, 1) : 1) / (isPearl ? 1 : max(info.weight, 0.01))
-                    Text("$" + String(format: unitPrice.truncatingRemainder(dividingBy: 1) == 0 ? "%.0f" : "%.1f", unitPrice) + (isPearl ? " / pcs" : " / cts")).font(.system(size: 10)).foregroundColor(Color(white: 0.4)).lineLimit(1)
-                }
-            }.frame(width: 80, alignment: .trailing)
         }.padding(.horizontal, 8)
     }
     /// Icon-only tab bar button (Figma: no text under the icons).
@@ -4139,68 +4153,6 @@ private struct ColorStonesMockScreen: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(Capsule().fill(active ? Color(red: 0.36, green: 0.78, blue: 0.76).opacity(0.12) : Color.clear))
         }.accessibilityLabel(title)
-    }
-    // MARK: paging footer (Figma "Rows per page")
-    private let footerInk = Color(white: 0.3)
-    private let footerLine = Color(white: 0.9)
-    /// 1, 2, 3, ..., last - the numbers shown in the pager (nil = the "..." box).
-    private var pagerNumbers: [Int?] {
-        if pageCount <= 5 { return Array(0..<pageCount).map { Optional($0) } }
-        if page <= 2 { return [0, 1, 2, nil, pageCount - 1] }
-        if page >= pageCount - 3 { return [0, nil, pageCount - 3, pageCount - 2, pageCount - 1] }
-        return [0, nil, page, nil, pageCount - 1]
-    }
-    private var pagingFooter: some View {
-        VStack(spacing: 0) {
-            Rectangle().fill(footerLine).frame(height: 1)
-            HStack(spacing: 8) {
-                Menu {
-                    ForEach([10, 20, 30, 50], id: \.self) { value in Button("\(value)") { pageSize = value; page = 0 } }
-                } label: {
-                    HStack {
-                        Text("\(visible.count <= 10 ? 10 : pageSize)").font(.system(size: 13)).foregroundColor(footerInk)
-                        Spacer(minLength: 4)
-                        Image(systemName: "chevron.down").font(.system(size: 10, weight: .light)).foregroundColor(Color(white: 0.65))
-                    }.padding(.horizontal, 14).frame(width: 80, height: 31).background(Color.white).cornerRadius(5)
-                        .overlay(RoundedRectangle(cornerRadius: 5).stroke(footerLine)).shadow(color: Color.black.opacity(0.05), radius: 1.5, y: 1)
-                }.accessibilityLabel("Rows per page")
-                Text("Rows per page").font(.system(size: 13)).foregroundColor(footerInk)
-                Spacer()
-                Text("Page \(min(page + 1, pageCount)) of \(pageCount)").font(.system(size: 13)).foregroundColor(footerInk)
-            }.padding(.horizontal, 16).padding(.top, 18)
-            HStack(spacing: 0) {
-                pageButton(symbol: "chevron.left.2", label: "First page", target: 0)
-                Spacer(minLength: 4)
-                pageButton(symbol: "chevron.left", label: "Previous page", target: page - 1)
-                ForEach(Array(pagerNumbers.enumerated()).map { PagerSlot(id: $0.element.map { "n\($0)" } ?? "dots\($0.offset)", number: $0.element) }) { slot in
-                    let number = slot.number
-                    Spacer(minLength: 4)
-                    if let number = number {
-                        Button(action: { page = number }) {
-                            Text("\(number + 1)").font(.system(size: 13, weight: .light)).foregroundColor(number == page ? .white : footerInk)
-                                .frame(width: 32, height: 32)
-                                .background(ZStack { RoundedRectangle(cornerRadius: 5).fill(Color.white); RoundedRectangle(cornerRadius: 5).fill(Color(white: 0.17)).opacity(number == page ? 1 : 0) })
-                                .overlay(RoundedRectangle(cornerRadius: 5).stroke(footerLine).opacity(number == page ? 0 : 1))
-                        }.buttonStyle(PlainButtonStyle()).fixedSize().accessibilityLabel("Page \(number + 1)")
-                    } else {
-                        Text("···").font(.system(size: 13, weight: .bold)).foregroundColor(footerInk)
-                            .frame(width: 32, height: 32).background(Color.white).cornerRadius(5).overlay(RoundedRectangle(cornerRadius: 5).stroke(footerLine))
-                    }
-                }
-                Spacer(minLength: 4)
-                pageButton(symbol: "chevron.right", label: "Next page", target: page + 1)
-                Spacer(minLength: 4)
-                pageButton(symbol: "chevron.right.2", label: "Last page", target: pageCount - 1)
-            }.padding(.horizontal, 16).padding(.top, 19).padding(.bottom, 8)
-                .drawingGroup()          // one flat layer: the current-page box can not animate in from another place
-                .transaction { $0.animation = nil }
-        }.background(Color(white: 0.98))
-    }
-    private func pageButton(symbol: String, label: String, target: Int) -> some View {
-        Button(action: { page = min(max(0, target), pageCount - 1) }) {
-            Image(systemName: symbol).font(.system(size: 12, weight: .regular)).foregroundColor(footerInk)
-                .frame(width: 32, height: 32).background(Color.white).cornerRadius(5).overlay(RoundedRectangle(cornerRadius: 5).stroke(footerLine))
-        }.buttonStyle(PlainButtonStyle()).accessibilityLabel(label)
     }
     private func tab(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) { VStack(spacing: 10) { Text(title).font(.subheadline).foregroundColor(active ? .primary : .secondary); Rectangle().fill(active ? accent : Color.clear).frame(height: 2) }.frame(maxWidth: .infinity) }.buttonStyle(PlainButtonStyle())
@@ -4251,7 +4203,6 @@ private func gemOpenInventory(_ target: String) {
     default: home.openFromSiri(buttonName: "Inventory")
     }
 }
-private struct PagerSlot: Identifiable { let id: String; let number: Int? }
 private struct Triangle: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
@@ -5312,7 +5263,7 @@ private struct ColorStoneMockReserveList: View {
         }
     }
     private func sampleRow(id: String, shade: Bool, customer: String, sku: String, stockID: String, label: String, date: String, quantity: Int, price: Double, dot: Color, person: Bool, open: @escaping () -> Void) -> some View {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(alignment: .center, spacing: 6) {
             Button(action: {
                 if selectedIDs.contains(id) {
                     selectedIDs.remove(id)
@@ -5322,28 +5273,28 @@ private struct ColorStoneMockReserveList: View {
                     summaryID = id
                 }
             }) {
-                Image(systemName: selectedIDs.contains(id) ? "checkmark.square.fill" : "square").font(.system(size: 22)).foregroundColor(selectedIDs.contains(id) ? teal : Color(white: 0.8))
-            }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("Select \(sku)")
+                Image(systemName: selectedIDs.contains(id) ? "checkmark.square.fill" : "square").foregroundColor(selectedIDs.contains(id) ? Color(red: 0.36, green: 0.77, blue: 0.74) : Color(white: 0.8))
+            }.buttonStyle(BorderlessButtonStyle()).frame(width: 22).accessibilityLabel("Select \(sku)")
             Button(action: open) {
                 HStack(alignment: .center, spacing: 6) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(customer).font(.system(size: 14)).foregroundColor(Color(white: 0.15)).lineLimit(1)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(customer).font(.system(size: 12)).foregroundColor(Color(white: 0.2)).lineLimit(1)
                         HStack(spacing: 6) {
-                            Text(sku).font(.system(size: 14, weight: .bold)).foregroundColor(Color(white: 0.1))
-                            if person { Image(systemName: "person.crop.circle").font(.system(size: 13)).foregroundColor(Color(white: 0.55)) }
+                            Text(sku).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15))
+                            if person { Image(systemName: "person.crop.circle").font(.system(size: 11)).foregroundColor(Color(white: 0.55)) }
                         }
-                        Text(stockID).font(.system(size: 13)).foregroundColor(Color(white: 0.3))
+                        Text(stockID).font(.system(size: 11)).foregroundColor(Color(white: 0.4))
                     }
                     Spacer(minLength: 4)
-                    VStack(alignment: .trailing, spacing: 5) {
-                        (Text(label + " ").foregroundColor(Color(white: 0.55)) + Text(date).foregroundColor(Color(white: 0.2))).font(.system(size: 13))
-                        (Text("\(quantity)").fontWeight(.bold).foregroundColor(Color(white: 0.1)) + Text(" pcs").foregroundColor(Color(white: 0.2))).font(.system(size: 14))
-                        Text("$ " + mockPlain(price)).font(.system(size: 13)).foregroundColor(Color(white: 0.3))
+                    VStack(alignment: .trailing, spacing: 3) {
+                        (Text(label + " ").foregroundColor(Color(white: 0.45)) + Text(date).foregroundColor(Color(white: 0.2))).font(.system(size: 11))
+                        (Text("\(quantity)").fontWeight(.semibold).foregroundColor(Color(white: 0.15)) + Text(" pcs").foregroundColor(Color(white: 0.2))).font(.system(size: 12))
+                        Text("$ " + mockPlain(price)).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15))
                     }
-                    Circle().fill(dot).frame(width: 10, height: 10).padding(.leading, 6)
+                    Circle().fill(dot).frame(width: 9, height: 9).padding(.leading, 4)
                 }
             }.buttonStyle(PlainButtonStyle())
-        }.padding(.horizontal, 16).padding(.vertical, 12).background(shade ? Color(white: 0.97) : Color.white)
+        }.padding(.horizontal, 14).frame(height: 56).background(shade ? Color(white: 0.97) : Color.white)
     }
     private func removeSelected() {
         for id in selectedIDs where store.reserved.contains(where: { $0.id == id }) { store.release(id) }

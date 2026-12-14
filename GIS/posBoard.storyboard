@@ -5120,9 +5120,9 @@
                                 <constraints>
                                     <constraint firstItem="pHI-Nv-gmN" firstAttribute="centerX" secondItem="ODH-0c-hcQ" secondAttribute="centerX" id="FMn-dW-icv"/>
                                     <constraint firstAttribute="trailing" secondItem="pHI-Nv-gmN" secondAttribute="trailing" constant="16" id="L1t-PA-Feb"/>
-                                    <constraint firstItem="pHI-Nv-gmN" firstAttribute="centerY" secondItem="ODH-0c-hcQ" secondAttribute="centerY" id="SQz-PW-Qqu"/>
+                                    <constraint firstAttribute="bottom" secondItem="pHI-Nv-gmN" secondAttribute="bottom" id="SQz-PW-Qqu"/>
                                     <constraint firstItem="pHI-Nv-gmN" firstAttribute="leading" secondItem="ODH-0c-hcQ" secondAttribute="leading" constant="16" id="ZzN-Xz-QSX"/>
-                                    <constraint firstAttribute="height" constant="170" id="slS-Er-NYR"/>
+                                    <constraint firstAttribute="height" constant="132" id="slS-Er-NYR"/>
                                 </constraints>
                             </view>
                             <view hidden="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="hGO-9V-mHn">
