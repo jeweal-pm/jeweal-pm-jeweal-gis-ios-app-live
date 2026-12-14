@@ -14,6 +14,7 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
         didSet {
             if selectedIndex != 1 { inventoryCoverView?.removeFromSuperview(); inventoryCoverView = nil }
             glassRefresh()
+            if glassBarInstalled { recheckPageInset(3) }
             #if iPhone_Duo
             duoRefreshBar()
             #endif
@@ -191,6 +192,41 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         finishReturnToCart()
+        // On the first appearance the page's own safe area is not settled in the first layout pass: measure again.
+        recheckPageInset()
+    }
+
+    /// Lays the tab bar controller out again a few times (until the page content ends where it should) after something changed.
+    private func recheckPageInset(_ remaining: Int = 4) {
+        guard remaining > 0 else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, self.glassBarInstalled else { return }
+            let before = self.additionalSafeAreaInsets.bottom
+            self.view.setNeedsLayout()
+            self.view.layoutIfNeeded()
+            self.selectedViewController?.view.layoutIfNeeded()
+            if abs(self.additionalSafeAreaInsets.bottom - before) > 0.5 { self.recheckPageInset(remaining - 1) }
+            else if remaining == 4 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.recheckPageInset(2) } }
+        }
+    }
+
+    /// The visible bottom of a panel: its lowest button (the panel itself keeps a few points of padding under the buttons).
+    private func lowestButtonBottom(in panel: UIView, page: UIView) -> CGFloat {
+        var lowest = page.convert(panel.frame, to: view).maxY
+        var found = false
+        func walk(_ v: UIView) {
+            for sub in v.subviews where !sub.isHidden {
+                if sub is UIButton { let b = v.convert(sub.frame, to: view).maxY; lowest = found ? max(lowest, b) : b; found = true }
+                else { walk(sub) }
+            }
+        }
+        walk(panel)
+        return lowest
+    }
+
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        if glassBarInstalled { recheckPageInset(2) }
     }
 
     /// The POS cart is selected again once the action chosen on the More card is finished.
@@ -292,11 +328,13 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
         view.bringSubviewToFront(glassSearch)
         // The pages must end 8 pt above the glass bar. What the system keeps free below a page (home indicator, and on a real device
         // the hidden system tab bar) differs between systems, so the inset is corrected from where the page content really ends.
-        let target = glassBar.frame.minY - 8
+        let target = glassBar.frame.minY - 10
         var inset = glassBarHeight + 12
         if glassPopup != nil || Date() < glassInsetFrozenUntil { inset = additionalSafeAreaInsets.bottom }
         else if let page = selectedViewController?.view, page.window != nil {
-            let contentBottom = page.convert(page.safeAreaLayoutGuide.layoutFrame, to: view).maxY
+            // Where the page content really ends: the bottom of its Grand Total panel when it has one, else its safe area.
+            let panel = page.subviews.first { $0.accessibilityIdentifier == "gisBottomPanel" }
+            let contentBottom = panel.map { lowestButtonBottom(in: $0, page: page) } ?? page.convert(page.safeAreaLayoutGuide.layoutFrame, to: view).maxY
             inset = max(additionalSafeAreaInsets.bottom + (contentBottom - target), 0)
             if abs(contentBottom - target) <= 1 { inset = additionalSafeAreaInsets.bottom }
         }

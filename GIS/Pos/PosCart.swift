@@ -1294,6 +1294,16 @@ class PosCart:UIViewController, UIViewControllerTransitioningDelegate ,GetCustom
     var mCalculatedSubTotal: Double = 0.0
     var mCalculatedTaxAmount: Double = 0.0
     
+    /// The Grand Total panel is the direct child of the page that holds the Grand Total label: the POS tab bar controller measures it
+    /// to keep it just above the glass bar.
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if var panel: UIView = mGrandTotalLABEL {
+            while let parent = panel.superview, parent !== view { panel = parent }
+            if panel.superview === view, panel.accessibilityIdentifier != "gisBottomPanel" { panel.accessibilityIdentifier = "gisBottomPanel" }
+        }
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         // The customer button is an icon only: name it for VoiceOver and voice control ("choose customer").
