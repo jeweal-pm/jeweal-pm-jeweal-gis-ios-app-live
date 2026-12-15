@@ -319,6 +319,7 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
         let bottom = max(view.window?.safeAreaInsets.bottom ?? 0, 8)
         let y = view.bounds.height - bottom - glassBarHeight - 4
         glassSearch.frame = CGRect(x: view.bounds.width - margin - glassBarHeight, y: y, width: glassBarHeight, height: glassBarHeight)
+        let previousBarFrame = glassBar.frame
         glassBar.frame = CGRect(x: margin, y: y, width: glassSearch.frame.minX - gap - margin, height: glassBarHeight)
         glassBar.subviews.first?.frame = glassBar.bounds
         let width = glassBar.bounds.width / CGFloat(glassTabs.count)
@@ -326,19 +327,18 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
         glassRefresh()
         view.bringSubviewToFront(glassBar)
         view.bringSubviewToFront(glassSearch)
-        // The pages must end 8 pt above the glass bar. What the system keeps free below a page (home indicator, and on a real device
-        // the hidden system tab bar) differs between systems, so the inset is corrected from where the page content really ends.
-        let target = glassBar.frame.minY - 10
-        var inset = glassBarHeight + 12
-        if glassPopup != nil || Date() < glassInsetFrozenUntil { inset = additionalSafeAreaInsets.bottom }
-        else if let page = selectedViewController?.view, page.window != nil {
-            // Where the page content really ends: the bottom of its Grand Total panel when it has one, else its safe area.
-            let panel = page.subviews.first { $0.accessibilityIdentifier == "gisBottomPanel" }
-            let contentBottom = panel.map { lowestButtonBottom(in: $0, page: page) } ?? page.convert(page.safeAreaLayoutGuide.layoutFrame, to: view).maxY
-            inset = max(additionalSafeAreaInsets.bottom + (contentBottom - target), 0)
-            if abs(contentBottom - target) <= 1 { inset = additionalSafeAreaInsets.bottom }
+        // Pages end above the glass bar; the POS cart then fine-tunes its Grand Total panel against the bar itself (see PosCart).
+        let inset = glassBarHeight + 12
+        if additionalSafeAreaInsets.bottom != inset { additionalSafeAreaInsets.bottom = inset }
+        if previousBarFrame != glassBar.frame, let cart = selectedViewController as? PosCart, cart.isViewLoaded {
+            cart.view.setNeedsLayout()
         }
-        if abs(additionalSafeAreaInsets.bottom - inset) > 0.5 { additionalSafeAreaInsets.bottom = min(inset, 300) }
+    }
+
+    /// The floating glass bar on screen (window coordinates), or nil before it is installed.
+    var glassBarFrameOnScreen: CGRect? {
+        guard glassBarInstalled, glassBar.window != nil, glassBar.bounds.width > 0, glassBar.bounds.height > 0 else { return nil }
+        return glassBar.convert(glassBar.bounds, to: nil)
     }
 
     private func glassRefresh() {

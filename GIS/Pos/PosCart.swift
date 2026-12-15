@@ -1294,15 +1294,35 @@ class PosCart:UIViewController, UIViewControllerTransitioningDelegate ,GetCustom
     var mCalculatedSubTotal: Double = 0.0
     var mCalculatedTaxAmount: Double = 0.0
     
-    /// The Grand Total panel is the direct child of the page that holds the Grand Total label: the POS tab bar controller measures it
-    /// to keep it just above the glass bar.
+    /// The Grand Total panel (the direct child of the page that holds the Grand Total label) must end just above the floating glass bar of the
+    /// POS tab bar controller. Both are measured on SCREEN (window coordinates), so it does not depend on safe areas, which differ between
+    /// systems: the bottom constraint of the panel is moved until the visible CHECK OUT button ends 10 pt above the bar.
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        if var panel: UIView = mGrandTotalLABEL {
-            while let parent = panel.superview, parent !== view { panel = parent }
-            if panel.superview === view, panel.accessibilityIdentifier != "gisBottomPanel" { panel.accessibilityIdentifier = "gisBottomPanel" }
+        guard var panel: UIView = mGrandTotalLABEL else { return }
+        while let parent = panel.superview, parent !== view { panel = parent }
+        guard panel.superview === view, view.window != nil, mCheckOutBUTTON.window === view.window,
+              let bar = (tabBarController as? POSTabBarController)?.glassBarFrameOnScreen else { return }
+        if gisLastBarFrame != bar {
+            gisLastBarFrame = bar
+            gisPanelAdjustments = 0
         }
+        let buttonBottom = mCheckOutBUTTON.convert(mCheckOutBUTTON.bounds, to: nil).maxY
+        let delta = buttonBottom - (bar.minY - 10)
+        guard abs(delta) > 0.5, gisPanelAdjustments < 8 else { if abs(delta) <= 0.5 { gisPanelAdjustments = 0 }; return }
+        let bottom = view.constraints.first {
+            $0.isActive && $0.relation == .equal &&
+            (($0.firstItem === panel && $0.firstAttribute == .bottom && $0.secondAttribute == .bottom) ||
+             ($0.secondItem === panel && $0.secondAttribute == .bottom && $0.firstAttribute == .bottom))
+        }
+        guard let bottom = bottom else { return }
+        // Guide.bottom = panel.bottom + constant: a bigger constant lifts the panel.
+        bottom.constant += (bottom.firstItem === panel ? -delta : delta)
+        gisPanelAdjustments += 1
+        view.setNeedsLayout()
     }
+    private var gisPanelAdjustments = 0
+    private var gisLastBarFrame: CGRect?
 
     override func viewDidLoad() {
         super.viewDidLoad()
