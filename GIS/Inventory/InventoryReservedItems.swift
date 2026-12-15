@@ -127,7 +127,7 @@ class InventoryReservedItems: UIViewController, UITableViewDelegate, UITableView
                             self.mMetaTag.text = "\(mData.value(forKey: "Matatag") ?? "--")"
                             self.mLocationName.text = "\(mData.value(forKey: "location_name") ?? "--")"
                             self.mMetalName.text = "\(mData.value(forKey: "metal_name") ?? "--")"
-                            self.mStoneName.text = "\(mData.value(forKey: "stone_name") ?? "--")"
+                            self.mStoneName.text = InventoryReserved.firstStoneName("\(mData.value(forKey: "stone_name") ?? "--")")
                             self.mSKUName.text = "\(mData.value(forKey: "SKU") ?? "--")"
 //                            self.mSize.text = "\(mData.value(forKey: "size") ?? "--")"
 //                            self.mCollectionName.text = "\(mData.value(forKey: "collection_name") ?? "--")"
@@ -316,7 +316,7 @@ class InventoryReservedItems: UIViewController, UITableViewDelegate, UITableView
                                         self.mMetaTag.text = "\(mData.value(forKey: "Matatag") ?? "--")"
                                         self.mLocationName.text = "\(mData.value(forKey: "location_name") ?? "--")"
                                         self.mMetalName.text = "\(mData.value(forKey: "metal_name") ?? "--")"
-                                        self.mStoneName.text = "\(mData.value(forKey: "stone_name") ?? "--")"
+                                        self.mStoneName.text = InventoryReserved.firstStoneName("\(mData.value(forKey: "stone_name") ?? "--")")
                                         self.mSKUName.text = "\(mData.value(forKey: "SKU") ?? "--")"
                                         let sizeName = "\(mData.value(forKey: "Size_name") ?? mData.value(forKey: "size_name") ?? "--")"
                                         self.mSize.text = !sizeName.isEmpty ? sizeName : "--"
@@ -487,7 +487,7 @@ class InventoryReservedItems: UIViewController, UITableViewDelegate, UITableView
                 self.mMetaTag.text = "\(mData.value(forKey: "Matatag") ?? "--")"
                 self.mLocationName.text = "\(mData.value(forKey: "location_name") ?? "--")"
                 self.mMetalName.text = "\(mData.value(forKey: "metal_name") ?? "--")"
-                self.mStoneName.text = "\(mData.value(forKey: "stone_name") ?? "--")"
+                self.mStoneName.text = InventoryReserved.firstStoneName("\(mData.value(forKey: "stone_name") ?? "--")")
                 self.mSKUName.text = "\(mData.value(forKey: "SKU") ?? "__")"
 //                self.mSize.text = "\(mData.value(forKey: "size_name") ?? "--")"
 //                self.mSize.text = "\(mData.value(forKey: "size_name") ?? mData.value(forKey: "size") ?? "--")"
