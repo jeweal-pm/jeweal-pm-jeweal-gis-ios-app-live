@@ -9,6 +9,14 @@
 import UIKit
 import Alamofire
 class InventoryReserved : UIViewController, UITableViewDelegate, UITableViewDataSource {
+    /// The preview shows one stone only: first comma separated name, no "...".
+    static func firstStoneName(_ value: Any?) -> String {
+        guard let value = value, !(value is NSNull) else { return "--" }
+        let text = "\(value)"
+        let first = text.split(separator: ",", omittingEmptySubsequences: true).first.map(String.init) ?? text
+        let cleaned = first.replacingOccurrences(of: "...", with: "").replacingOccurrences(of: "\u{2026}", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return cleaned.isEmpty ? "--" : cleaned
+    }
     
     @IBOutlet weak var mProductImage: UIImageView!
     @IBOutlet weak var mSearchField: UITextField!
@@ -102,7 +110,7 @@ class InventoryReserved : UIViewController, UITableViewDelegate, UITableViewData
                         self.mMetaTag.text = "\(mData.value(forKey: "Matatag") ?? "--")"
                         self.mLocationName.text = "\(mData.value(forKey: "location_name") ?? "--")"
                         self.mMetalName.text = "\(mData.value(forKey: "metal_name") ?? "--")"
-                        self.mStoneName.text = "\(mData.value(forKey: "stone_name") ?? "--")"
+                        self.mStoneName.text = InventoryReserved.firstStoneName(mData.value(forKey: "stone_name"))
                         self.mSKUName.text = "\(mData.value(forKey: "SKU") ?? "--")"
                         self.mSize.text = "\(mData.value(forKey: "Size_name") ?? "--")"
                         self.mCollectionName.text = "\(mData.value(forKey: "Collection_name") ?? "--")"
@@ -200,7 +208,7 @@ class InventoryReserved : UIViewController, UITableViewDelegate, UITableViewData
                                 self.mMetaTag.text = "\(mData.value(forKey: "Matatag") ?? "--")"
                                 self.mLocationName.text = "\(mData.value(forKey: "location_name") ?? "--")"
                                 self.mMetalName.text = "\(mData.value(forKey: "metal_name") ?? "--")"
-                                self.mStoneName.text = "\(mData.value(forKey: "stone_name") ?? "--")"
+                                self.mStoneName.text = InventoryReserved.firstStoneName(mData.value(forKey: "stone_name"))
                                 self.mSKUName.text = "\(mData.value(forKey: "SKU") ?? "--")"
                                 self.mSize.text = "\(mData.value(forKey: "Size_name") ?? "--")"
                                 self.mCollectionName.text = "\(mData.value(forKey: "Collection_name") ?? "--")"
@@ -392,7 +400,7 @@ class InventoryReserved : UIViewController, UITableViewDelegate, UITableViewData
                 self.mMetaTag.text = "\(mData.value(forKey: "Matatag") ?? "--")"
                 self.mLocationName.text = "\(mData.value(forKey: "location_name") ?? "--")"
                 self.mMetalName.text = "\(mData.value(forKey: "metal_name") ?? "--")"
-                self.mStoneName.text = "\(mData.value(forKey: "stone_name") ?? "--")"
+                self.mStoneName.text = InventoryReserved.firstStoneName(mData.value(forKey: "stone_name"))
                 self.mSKUName.text = "\(mData.value(forKey: "SKU") ?? "__")"
                 self.mSize.text = "\(mData.value(forKey: "size_name") ?? "--")"
                 if(self.mSize.text == ""){self.mSize.text = "--"}

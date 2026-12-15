@@ -5411,7 +5411,7 @@ private struct ColorStoneMockReserveList: View {
                     HStack(spacing: 10) {
                         Image(systemName: "magnifyingglass").foregroundColor(Color(white: 0.45))
                         TextField("Search By SKU/Stock ID/Customer", text: $query).font(.system(size: 14)).autocapitalization(.none)
-                    }.padding(.horizontal, 14).frame(height: 36).background(Color.white).overlay(RoundedRectangle(cornerRadius: 18).stroke(Color(white: 0.8))).padding(.horizontal, 16).padding(.vertical, 12).background(Color.white)
+                    }.padding(.horizontal, 14).frame(height: 40).background(Color.white).overlay(RoundedRectangle(cornerRadius: 20).stroke(Color(white: 0.8))).padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 0).background(Color.white)
                     if let preview = rows.first(where: { $0.id == summaryID }) ?? rows.first { summary(preview) }
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                         reserveRow(row, shade: index % 2 == 1)
@@ -5474,7 +5474,7 @@ private struct ColorStoneMockReserveList: View {
         }
     }
     private func infoPair(_ title: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(title).font(.custom("SegoeUI", size: 12)).foregroundColor(Color("themeExtraLightText"))
             Text(value.isEmpty ? "-" : value).font(.custom("SegoeUI", size: 14)).foregroundColor(Color("themeLightText")).lineLimit(1).truncationMode(.tail)
         }.frame(maxWidth: .infinity, alignment: .leading)
@@ -5487,24 +5487,24 @@ private struct ColorStoneMockReserveList: View {
     /// The product card of the Figma Reserve List: stock id and picture on the left, SKU link, description, place and a 2 x 2 grid on the right.
     private func summary(_ row: GemReserveRow) -> some View {
         VStack(spacing: 0) {
-            HStack(alignment: .top, spacing: 14) {
-                VStack(spacing: 6) {
+            HStack(alignment: .top, spacing: 15) {
+                VStack(spacing: 2) {
                     Text(row.stockID.isEmpty ? row.sku : row.stockID).font(.system(size: 12)).foregroundColor(Color(white: 0.2)).lineLimit(1)
                     Group {
                         if let url = URL(string: row.imageURL), !row.imageURL.isEmpty { AsyncImage(url: url) { image in image.resizable().scaledToFit() } placeholder: { Color.gray.opacity(0.12) } }
                         else { Image(row.category == 0 ? "ReserveSampleJewelry" : (row.category == 1 ? "GemstonesDiamond" : "GemstonesColor")).resizable().scaledToFit().padding(8) }
-                    }.frame(width: 74, height: 56)
+                    }.frame(width: 110, height: 110)
                     HStack(spacing: 4) { Circle().fill(row.status.color).frame(width: 8, height: 8); Text(row.status == .custom ? "Custom" : "Reserve").font(.system(size: 11)).foregroundColor(row.status.color) }
-                }.frame(width: 80)
-                VStack(alignment: .leading, spacing: 6) {
+                }.frame(width: 110).padding(.top, 9)
+                VStack(alignment: .leading, spacing: 0) {
                     Button(action: { detailRow = row }) { Text(row.sku).font(.custom("SegoeUI-Bold", size: 14)).foregroundColor(Color("themeColor")).lineLimit(1) }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("Product Details \(row.sku)")
                     Text(row.name).font(.custom("SegoeUI", size: 14)).foregroundColor(Color("themeLightText")).lineLimit(1).truncationMode(.tail)
                     Text(row.location).font(.custom("SegoeUI-Bold", size: 14)).foregroundColor(Color("themeText")).lineLimit(1)
-                    Rectangle().fill(Color(white: 0.85)).frame(height: 1).padding(.vertical, 2)
+                    Rectangle().fill(Color(white: 0.85)).frame(height: 1).padding(.top, 4.5).padding(.bottom, 6.5)
                     HStack(alignment: .top) { infoPair(row.pairs[0].0, row.pairs[0].1); infoPair(row.pairs[1].0, row.pairs[1].1) }
-                    HStack(alignment: .top) { infoPair(row.pairs[2].0, row.pairs[2].1); infoPair(row.pairs[3].0, row.pairs[3].1) }
+                    HStack(alignment: .top) { infoPair(row.pairs[2].0, row.pairs[2].1); infoPair(row.pairs[3].0, row.pairs[3].1) }.padding(.top, 4)
                 }
-            }.padding(.horizontal, 16).padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading).background(Color.white)
+            }.padding(.leading, 31).padding(.trailing, 16).padding(.top, 8).padding(.bottom, 8).frame(maxWidth: .infinity, alignment: .leading).background(Color.white)
             if summaryExpanded {
                 GemProductDetailsPanel(row: row, onCollapse: { summaryExpanded = false }).id(row.id).padding(.horizontal, 16).padding(.bottom, 8).background(Color.white)
             } else {
@@ -5526,25 +5526,25 @@ private struct ColorStoneMockReserveList: View {
                 Image(systemName: selectedIDs.contains(row.id) ? "checkmark.square.fill" : "square").foregroundColor(selectedIDs.contains(row.id) ? Color(red: 0.36, green: 0.77, blue: 0.74) : Color(white: 0.8))
             }.buttonStyle(BorderlessButtonStyle()).frame(width: 22).accessibilityLabel("Select \(row.sku)")
             HStack(alignment: .center, spacing: 6) {
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 12) {
                     Text(row.customer.isEmpty ? "-" : row.customer).font(.system(size: 12)).foregroundColor(Color(white: 0.2)).lineLimit(1)
                     Button(action: { detailRow = row }) {
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: 5.5) {
                             Text(row.sku).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15)).lineLimit(1)
                             if !row.stockID.isEmpty { Text(row.stockID).font(.system(size: 11)).foregroundColor(Color(white: 0.4)).lineLimit(1) }
                         }
                     }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("Product Details \(row.sku)")
-                }
+                }.frame(maxHeight: .infinity, alignment: .top).padding(.top, 3.5)
                 Spacer(minLength: 4)
-                VStack(alignment: .trailing, spacing: 3) {
+                VStack(alignment: .trailing, spacing: 9) {
                     (Text("Due ").foregroundColor(Color(white: 0.45)) + Text(row.dueText.isEmpty ? "-" : row.dueText).foregroundColor(Color(white: 0.2))).font(.system(size: 11))
                     (Text("\(row.quantity)").fontWeight(.semibold).foregroundColor(Color(white: 0.15)) + Text(" pcs").foregroundColor(Color(white: 0.2))).font(.system(size: 12))
                     Text(row.price.isEmpty ? "-" : row.price).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15)).lineLimit(1)
-                }
+                }.frame(maxHeight: .infinity, alignment: .top).padding(.top, 3.5)
                 Circle().fill(row.status.color).frame(width: 9, height: 9).padding(.leading, 4)
             }.contentShape(Rectangle()).onTapGesture { selectedRow = row }
                 .accessibilityElement(children: .contain).accessibilityAddTraits(.isButton).accessibilityLabel("Open reservation \(row.sku) \(row.customer)")
-        }.padding(.horizontal, 14).frame(height: 56).background(shade ? Color(white: 0.97) : Color.white)
+        }.padding(.horizontal, 14).frame(height: 74).background(shade ? Color(white: 0.97) : Color.white)
     }
     private func removeSelected() {
         let ids = Array(selectedIDs).sorted()
