@@ -51,10 +51,10 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     private var alternatives: [String] = []   // other guesses of the recogniser for what was heard
     private var timer: Timer?
     private var toastWork: DispatchWorkItem?
-    /// It stops by itself and runs the command when nothing new has been heard for this long after the user spoke.
-    private static let silenceAfterSpeech: TimeInterval = 1.6
+    /// It stops listening (and keeps the words for Send) when nothing new has been heard for a pause that depends on what was said:
+    /// about 1 s after a short command, 2 to 2.5 s after a sentence, a search text, a number or something typed (see GISVoiceTiming).
     /// ... and closes when nothing at all was heard for this long.
-    private static let silenceBeforeSpeech: TimeInterval = 8
+    private static let silenceBeforeSpeech: TimeInterval = GISVoiceTiming.noSpeech
     private var lastChange = Date()
     private var silenceTimer: Timer?
 
@@ -442,7 +442,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         let quiet = Date().timeIntervalSince(lastChange)
         if !heard.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             // Nothing runs by itself: after a pause in the speech GIS stops listening, keeps the words and waits for Send.
-            if quiet >= Self.silenceAfterSpeech { pauseListening(); show(GISVoiceText.text("checkBeforeSend", locale: panel.localeIdentifier)) }
+            if quiet >= GISVoiceTiming.silenceAfterSpeech(text: heard, locale: panel.localeIdentifier) { pauseListening(); show(GISVoiceText.text("checkBeforeSend", locale: panel.localeIdentifier)) }
         } else if quiet >= Self.silenceBeforeSpeech {
             let spoken = panel.localeIdentifier
             cancelListening()
@@ -532,8 +532,8 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     }
 
     /// The "?" button: what can be said, for the page that is open.
-    private func showHelp() {
-        let spoken = panel.localeIdentifier
+    private func showHelp(locale: String? = nil) {
+        let spoken = locale ?? panel.localeIdentifier
         cancelListening()
         let top = window?.windowScene?.windows.compactMap({ $0.rootViewController as? UINavigationController }).first?.topViewController
         let page = Self.helpPage(for: (top as? UITabBarController)?.selectedViewController ?? top)
@@ -588,7 +588,9 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     }
 
     /// Runs a spoken sentence; the result (or what went wrong) is shown in the spoken language.
-    func execute(_ sentence: String, locale spoken: String, alternatives: [String] = []) async {
+    func execute(_ sentence: String, locale spokenLocale: String, alternatives: [String] = []) async {
+        // A Chinese sentence is answered in Chinese: Simplified or Traditional characters (the panel language breaks a tie).
+        let spoken = GISChinese.replyLocale(spoken: spokenLocale, sentence: sentence)
         // The recogniser's first guess is not always the best fit: of its guesses, take the one that makes a real command on this page
         // (a page name, or a name that is on the screen). A different spelling of the same sound ("born" for "boon") wins this way.
         var sentence = sentence
@@ -800,7 +802,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     /// A short phrase that is no command is a name: search the open page, or the customers.
     private func searchByName(_ sentence: String, locale spoken: String) async throws -> String {
         let name = sentence.trimmingCharacters(in: .whitespacesAndNewlines)
-        if GISVoiceLexicon.search.contains(name.lowercased()) { return GISVoiceText.text("searchWhat", locale: spoken) }
+        if GISVoiceLexicon.search.contains(name.lowercased()) || GISChinese.canonical(name) == "search" { return GISVoiceText.text("searchWhat", locale: spoken) }
         // A Thai word for a button that is on the screen in English ("เริ่ม" = Start, "เพิ่ม" = Add, "สแกน" = Scan): that button, not a search.
         if let english = GISVoiceCommandParser.buttonSynonyms[name], GISIntentRouter.topAlert() == nil {
             for candidate in [name] + english {
@@ -1085,7 +1087,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
                 if await GISIntentRouter.chooseCustomerOnPage() { return GISVoiceText.text("chooseCustomer", locale: spoken) }
             }
             try await openPage(target)
-            return GISVoiceText.text("opening", locale: spoken, GISVoiceLexicon.pressName(target).capitalized)
+            return GISVoiceText.text("opening", locale: spoken, GISVoiceText.pageName(GISVoiceLexicon.pressName(target), locale: spoken))
         case .openSearch(let target, let query):
             try await openPage(target)
             // The page needs a moment to appear and load its search box.
@@ -1237,7 +1239,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             guard try await GISIntentRouter.refreshPage() else { return GISVoiceText.text("nothingToRefresh", locale: spoken) }
             return GISVoiceText.text("refreshed", locale: spoken)
         case .help:
-            showHelp()
+            showHelp(locale: spoken)
             return ""
         case .closeTop:
             // "done" with the keyboard up puts the keyboard away.
@@ -1421,13 +1423,33 @@ enum GISWorkText {
 
 extension GISVoiceControl {
     private func fieldTitle(_ field: String, locale: String) -> String {
-        GISVoiceText.language(for: locale) == "th"
+        if GISVoiceText.language(for: locale) == "zh" {
+            let title = ["firstName": "名", "lastName": "姓", "name": "姓名", "phone": "电话", "email": "邮箱", "note": "备注", "city": "城市", "province": "省份", "postalCode": "邮编"][field] ?? field
+            return GISChinese.isTraditionalLocale(locale) ? GISChinese.traditional(title) : title
+        }
+        return GISVoiceText.language(for: locale) == "th"
             ? ["firstName": "ชื่อ", "lastName": "นามสกุล", "name": "ชื่อ", "phone": "เบอร์โทร", "email": "อีเมล", "note": "หมายเหตุ", "city": "เมือง", "province": "จังหวัด", "postalCode": "รหัสไปรษณีย์"][field] ?? field
             : ["firstName": "First name", "lastName": "Last name", "name": "Name", "phone": "Phone", "email": "Email", "note": "Note", "city": "City", "province": "Province", "postalCode": "Postal code"][field] ?? field.capitalized
     }
 
     private func rangeText(_ field: String, _ low: Double?, _ high: Double?) -> String {
+    /// Chinese (Simplified; a Traditional locale gets the same text in Traditional characters).
+    private static let chinese: [String: String] = [
+        "areYouSure": "确定吗?", "no": "否", "sayYesNo": "确定吗?请说“是”或“否”。", "filled": "%@",
+        "noField2": "此页面找不到该输入框。请说出输入框名称,例如“姓名 张三”。",
+        "noFocus": "没有选中的输入框。请说“下一个字段”或输入框名称,例如“电话 零八一……”。",
+        "cleared": "已清除", "nextField": "下一个字段", "prevField": "上一个字段", "keyboardDown": "已收起键盘", "noKeyboard": "没有打开的键盘",
+        "selected": "已选择 %@", "selectedAll": "已全选:%@", "deselectedAll": "已取消选择:%@", "whichGroup": "哪一组?",
+        "filtersCleared": "已清除筛选", "filtersApplied": "已应用筛选", "rangeSet": "已设置 %@", "noRange": "此页面没有 %@ 筛选",
+        "noCartItems": "购物车里没有商品", "noSuchItem": "购物车里没有该项", "askRemove": "要从购物车移除“%@”吗?", "removed": "已移除“%@”", "whichItem": "哪一项?",
+        "qtyNow": "数量现在是 %@", "qtyLimit": "已达到数量上限:%@", "askDiscount": "给此订单 %@ 折扣吗?", "discountSet": "已设置折扣 %@,请检查总额", "cartOpened": "正在打开购物车",
+        "ticked": "已勾选 %@", "unticked": "已取消勾选 %@", "tickedRows": "已勾选本页 %@ 行", "untickedRows": "已取消勾选本页 %@ 行", "comparison": "比较 %@",
+        "gemRefreshed": "正在重新加载列表", "notHere": "此页面不支持该命令"
+    ]
         func n(_ v: Double) -> String { v == v.rounded() ? String(Int(v)) : String(v) }
+        if GISVoiceText.language(for: locale) == "zh", let value = chinese[key] {
+            return (GISChinese.isTraditionalLocale(locale) ? GISChinese.traditional(value) : value).replacingOccurrences(of: "%@", with: arg)
+        }
         switch (low, high) {
         case (let l?, let h?): return "\(field) \(n(l)) – \(n(h))"
         case (let l?, nil): return "\(field) ≥ \(n(l))"

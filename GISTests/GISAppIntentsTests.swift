@@ -7,6 +7,7 @@
 
 import XCTest
 import UIKit
+import Speech
 @testable import GIS
 
 final class GISAppIntentsTests: XCTestCase {
@@ -1493,5 +1494,833 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertFalse((email.text ?? "").isEmpty)
         await GISVoiceControl.shared.execute("dismiss keyboard", locale: "en-US")
         XCTAssertFalse(email.isFirstResponder)
+    }
+}
+
+// MARK: - Chinese (中文) voice control
+
+/// Mandarin Chinese in Simplified and Traditional characters: commands, homophone mistakes, polite forms, numbers, replies, help, silence timing.
+final class GISVoiceChineseTests: XCTestCase {
+
+    /// A short text for what a spoken sentence is read as.
+    private func short(_ action: GISVoiceAction) -> String {
+        switch action {
+        case .open(let t): return "open:" + GISVoiceLexicon.pressName(t)
+        case .goBack: return "back"
+        case .goHome: return "home"
+        case .press(let n): return "press:" + n
+        case .search(let q): return "search:" + q
+        case .openSearch(let t, let q): return "openSearch:" + GISVoiceLexicon.pressName(t) + ":" + q
+        case .typeIn(let q): return "type:" + q
+        case .answer(let a): switch a { case .yes: return "yes"; case .no: return "no"; case .pick(let n): return "pick:\(n)" }
+        case .scroll(let d): return "scroll:\(d)"
+        case .page(let m):
+            switch m { case .next: return "page:next"; case .previous: return "page:prev"; case .first: return "page:first"; case .last: return "page:last"; case .number(let n): return "page:\(n)" }
+        case .refresh: return "refresh"
+        case .closeTop: return "close"
+        case .help: return "help"
+        case .logout: return "logout"
+        case .changeStore: return "store"
+        case .changeLanguage(let k): return "lang:" + (k ?? "")
+        case .payNow: return "paynow"
+        case .payment(let p): return p.full ? "pay:full" : "pay:\(p.method):\(GISChinese.format(p.amount ?? 0))"
+        case .checkoutMethod(let m): return "method:" + m
+        case .salesPerson(let n): return "sales:" + (n ?? "")
+        case .noSalesPerson: return "nosales"
+        case .selectItem(let r, let on):
+            var x = on ? "select:" : "deselect:"
+            switch r { case .only: x += "only"; case .ordinal(let n): x += "\(n)"; case .code(let c): x += c }
+            return x
+        case .suggestOpen(let t): return "suggest:" + GISVoiceLexicon.pressName(t)
+        case .unknown: return "unknown"
+        case .work(let w):
+            switch w {
+            case .fill(let f, let v): return "fill:\(f):\(v)"
+            case .clearField(let f): return "clear:" + (f ?? "")
+            case .nextField(let n): return n ? "nextfield" : "prevfield"
+            case .dismissKeyboard: return "keyboard"
+            case .selectMany(let a, _): return "selectMany:" + a.joined(separator: ",")
+            case .selectAll(let s, let on): return (on ? "selectAll:" : "deselectAll:") + (s ?? "")
+            case .openFilter: return "filter"
+            case .clearFilters: return "clearfilters"
+            case .applyFilters: return "apply"
+            case .range(let f, let a, let b): return "range:\(f):\(a.map { GISChinese.format($0) } ?? "-"):\(b.map { GISChinese.format($0) } ?? "-")"
+            case .removeItem(let n): return "remove:\(n)"
+            case .quantity(let d, let s): return s.map { "qty=\($0)" } ?? "qty:\(d)"
+            case .openCart: return "cart"
+            case .discount(let v, let p): return "discount:\(GISChinese.format(v))\(p ? "%" : "฿")"
+            }
+        default: return "other"
+        }
+    }
+
+    private func check(_ cases: [(String, String)], file: StaticString = #filePath, line: UInt = #line) {
+        var failures: [String] = []
+        for (sentence, expected) in cases {
+            let got = short(GISVoiceCommandParser.parse(sentence))
+            if got != expected { failures.append("\(sentence): expected \(expected), got \(got)") }
+        }
+        XCTAssertTrue(failures.isEmpty, "\n" + failures.joined(separator: "\n"), file: file, line: line)
+    }
+
+    func testChineseNavigationSimplified() {
+        check([
+            ("打开库存", "open:inventory"),
+            ("打开目录", "open:catalog"),
+            ("打开客户", "open:customer"),
+            ("打开收银", "open:pos"),
+            ("打开宝石", "open:gemstone"),
+            ("打开钻石", "open:diamond"),
+            ("打开彩色宝石", "open:color stones"),
+            ("打开快速查看", "open:quick view"),
+            ("打开物品搜索", "open:item search"),
+            ("打开盘点", "open:stock take"),
+            ("打开追踪", "open:trace"),
+            ("打开图表", "press:graph"),
+            ("打开设置", "press:settings"),
+            ("进入库存", "open:inventory"),
+            ("进入客户", "open:customer"),
+            ("去目录", "open:catalog"),
+            ("去收银", "open:pos"),
+            ("返回", "back"),
+            ("后退", "back"),
+            ("回首页", "home"),
+            ("回主页", "home"),
+            ("返回首页", "home"),
+            ("返回主页", "home"),
+            ("主页", "home"),
+            ("首页", "home"),
+            ("库存", "open:inventory"),
+            ("目录", "open:catalog"),
+            ("客户", "open:customer"),
+            ("收银", "open:pos"),
+            ("宝石", "open:gemstone"),
+            ("钻石", "open:diamond"),
+            ("彩色宝石", "open:color stones"),
+            ("快速查看", "open:quick view"),
+            ("物品搜索", "open:item search"),
+            ("盘点", "open:stock take"),
+            ("追踪", "open:trace"),
+            ("预留", "open:reserve"),
+            ("预订", "open:reserve"),
+            ("预留列表", "press:reserve list"),
+            ("预订列表", "press:reserve list")
+        ])
+    }
+
+    func testChineseNavigationTraditional() {
+        check([
+            ("打開庫存", "open:inventory"),
+            ("打開目錄", "open:catalog"),
+            ("打開客戶", "open:customer"),
+            ("打開收銀", "open:pos"),
+            ("打開寶石", "open:gemstone"),
+            ("打開鑽石", "open:diamond"),
+            ("打開彩色寶石", "open:color stones"),
+            ("打開快速查看", "open:quick view"),
+            ("打開物品搜尋", "open:item search"),
+            ("打開盤點", "open:stock take"),
+            ("打開追蹤", "open:trace"),
+            ("打開圖表", "press:graph"),
+            ("打開設定", "press:settings"),
+            ("進入庫存", "open:inventory"),
+            ("進入客戶", "open:customer"),
+            ("去目錄", "open:catalog"),
+            ("回首頁", "home"),
+            ("返回主頁", "home"),
+            ("庫存", "open:inventory"),
+            ("客戶", "open:customer"),
+            ("鑽石", "open:diamond"),
+            ("寶石", "open:gemstone"),
+            ("收銀", "open:pos"),
+            ("預訂列表", "press:reserve list")
+        ])
+    }
+
+    func testChineseMisheard() {
+        check([
+            ("打开酷存", "open:inventory"),
+            ("打开苦存", "open:inventory"),
+            ("打开木录", "open:catalog"),
+            ("打开客护", "open:customer"),
+            ("打开收音", "open:pos"),
+            ("打开转石", "open:diamond"),
+            ("打开赚石", "open:diamond"),
+            ("打开彩色保时", "open:color stones"),
+            ("酷存", "open:inventory"),
+            ("木录", "open:catalog"),
+            ("客护", "open:customer"),
+            ("收音", "open:pos"),
+            ("晒选", "filter"),
+            ("清除晒选", "clearfilters")
+        ])
+    }
+
+    func testChinesePolite() {
+        check([
+            ("请帮我打开库存", "open:inventory"),
+            ("我想看客户", "open:customer"),
+            ("带我去目录", "open:catalog"),
+            ("给我看钻石", "open:diamond"),
+            ("回到上一页", "back"),
+            ("我要付款", "paynow"),
+            ("麻烦打开收银", "open:pos"),
+            ("请打开宝石", "open:gemstone"),
+            ("打开打开库存", "open:inventory"),
+            ("请你帮我进入目录", "open:catalog"),
+            ("能不能打开客户", "open:customer"),
+            ("打开库存吧", "open:inventory"),
+            ("打开库存谢谢", "open:inventory"),
+            ("帮我打开钻石页面", "open:diamond"),
+            ("我想去彩色宝石", "open:color stones"),
+            ("我要回首页", "home")
+        ])
+    }
+
+    func testChineseSearch() {
+        check([
+            ("搜索RG025", "search:RG025"),
+            ("搜索 RG025", "search:RG025"),
+            ("查找戒指", "search:戒指"),
+            ("查找 RG025", "search:RG025"),
+            ("搜索张三", "search:张三"),
+            ("搜索張三", "search:張三"),
+            ("搜索打开库存", "search:打开库存"),
+            ("搜索返回", "search:返回"),
+            ("请帮我找一下RG025", "search:RG025"),
+            ("库存RG025", "openSearch:inventory:RG025"),
+            ("库存 RG025", "openSearch:inventory:RG025"),
+            ("客户张三", "unknown"),
+            ("搜索客户张三", "openSearch:customer:张三"),
+            ("目录戒指", "unknown"),
+            ("打开库存搜索RG025", "openSearch:inventory:RG025"),
+            ("搜索RG零二五", "search:RG025"),
+            ("查找零八一二三四五六七八", "search:0812345678")
+        ])
+    }
+
+    func testChineseActions() {
+        check([
+            ("添加到购物车", "press:add to cart"),
+            ("加入购物车", "press:add to cart"),
+            ("添加", "press:add to cart"),
+            ("加入購物車", "press:add to cart"),
+            ("删除", "press:delete"),
+            ("移除", "press:delete"),
+            ("删除第一个", "remove:1"),
+            ("移除最后一个", "remove:-1"),
+            ("删除第二项", "remove:2"),
+            ("确认", "yes"),
+            ("是的", "yes"),
+            ("是", "yes"),
+            ("对", "yes"),
+            ("好", "yes"),
+            ("好的", "yes"),
+            ("不要", "no"),
+            ("算了", "no"),
+            ("取消", "no"),
+            ("否", "no"),
+            ("不", "no"),
+            ("關閉", "close"),
+            ("关闭", "close"),
+            ("下一页", "page:next"),
+            ("上一页", "page:prev"),
+            ("第二页", "page:2"),
+            ("第2页", "page:2"),
+            ("第十页", "page:10"),
+            ("最后一页", "page:last"),
+            ("下一頁", "page:next"),
+            ("上一頁", "page:prev"),
+            ("向下滚动", "scroll:down"),
+            ("向上滚动", "scroll:up"),
+            ("顶部", "scroll:top"),
+            ("底部", "scroll:bottom"),
+            ("回到顶部", "scroll:top"),
+            ("向下滾動", "scroll:down"),
+            ("刷新", "refresh"),
+            ("重新整理", "refresh"),
+            ("刷新页面", "refresh"),
+            ("筛选", "filter"),
+            ("清除筛选", "clearfilters"),
+            ("应用", "apply"),
+            ("全选", "selectAll:"),
+            ("筛選", "filter"),
+            ("清除篩選", "clearfilters"),
+            ("應用", "apply"),
+            ("全選", "selectAll:"),
+            ("选择第一个", "select:1"),
+            ("选择第二个", "select:2"),
+            ("选第三个", "select:3"),
+            ("选择最后一个", "select:-1"),
+            ("勾选", "select:only"),
+            ("全部勾选", "selectAll:"),
+            ("勾选第一个", "select:1"),
+            ("取消勾选", "deselect:only"),
+            ("比较", "press:comparison"),
+            ("结果", "press:results"),
+            ("比較", "press:comparison"),
+            ("帮助", "help"),
+            ("幫助", "help"),
+            ("第一个", "pick:1"),
+            ("第二个", "pick:2")
+        ])
+    }
+
+    func testChineseCheckout() {
+        check([
+            ("付款", "paynow"),
+            ("现金", "method:cash"),
+            ("结账", "press:check out"),
+            ("金额五千", "pay:cash:5000"),
+            ("金额 5000", "pay:cash:5000"),
+            ("现金五千", "pay:cash:5000"),
+            ("付五千", "pay:cash:5000"),
+            ("全额", "pay:full"),
+            ("销售员", "sales:"),
+            ("选择销售员", "sales:"),
+            ("销售员安娜", "sales:安娜"),
+            ("結帳", "press:check out"),
+            ("現金", "method:cash"),
+            ("金額五千", "pay:cash:5000"),
+            ("全額", "pay:full"),
+            ("銷售員", "sales:"),
+            ("刷卡", "method:card"),
+            ("银行转账", "method:bank"),
+            ("信用卡", "method:card")
+        ])
+    }
+
+    func testChineseForms() {
+        check([
+            ("姓名张三", "fill:name:张三"),
+            ("姓名 张三", "fill:name:张三"),
+            ("电话零八一二三四五六七八", "fill:phone:0812345678"),
+            ("电话 0812345678", "fill:phone:0812345678"),
+            ("邮箱john艾特example点com", "fill:email:john@example.com"),
+            ("备注加急", "fill:note:加急"),
+            ("備註加急", "fill:note:加急"),
+            ("姓名張三", "fill:name:張三"),
+            ("下一个字段", "nextfield"),
+            ("上一个字段", "prevfield"),
+            ("完成", "close"),
+            ("下一個欄位", "nextfield"),
+            ("收起键盘", "keyboard"),
+            ("清除", "clear:")
+        ])
+    }
+
+    func testChineseNumbersAndQuantities() {
+        check([
+            ("数量两个", "qty=2"),
+            ("数量三", "qty=3"),
+            ("数量2", "qty=2"),
+            ("设置数量为五", "qty=5"),
+            ("增加数量", "qty:1"),
+            ("减少数量", "qty:-1"),
+            ("折扣百分之十", "discount:10%"),
+            ("折扣十块", "discount:10฿"),
+            ("折扣五百泰铢", "discount:500฿"),
+            ("打九折", "discount:10%"),
+            ("八五折", "discount:15%"),
+            ("价格低于五千", "range:price:-:5000"),
+            ("价格一千到五千", "range:price:1000:5000"),
+            ("克拉一到两", "range:carat:1:2"),
+            ("金额一百二十", "pay:cash:120"),
+            ("金额三点五", "pay:cash:3.5"),
+            ("金额一万二", "pay:cash:12000"),
+            ("金额三千五", "pay:cash:3500"),
+            ("金额两千", "pay:cash:2000")
+        ])
+    }
+
+    func testChineseSession() {
+        check([
+            ("退出", "logout"),
+            ("退出登录", "logout"),
+            ("登出", "logout"),
+            ("退出登錄", "logout"),
+            ("切换门店", "store"),
+            ("更换门店", "store"),
+            ("语言", "lang:"),
+            ("切换语言", "lang:"),
+            ("切换到泰语", "lang:thai"),
+            ("设置语言", "lang:"),
+            ("购物车", "cart"),
+            ("打开购物车", "cart"),
+            ("查看购物车", "cart"),
+            ("扫描", "press:scan"),
+            ("打印", "press:print")
+        ])
+    }
+
+    func testChineseMixed() {
+        check([
+            ("打开 inventory", "open:inventory"),
+            ("打开 catalog", "open:catalog"),
+            ("库存 RG025", "openSearch:inventory:RG025"),
+            ("搜索 AVEN-R1", "search:AVEN-R1"),
+            ("选择RG025", "select:RG025")
+        ])
+    }
+
+    func testChineseSpacesBetweenCharacters() {
+        check([
+            ("打 开 库 存", "open:inventory"),
+            ("打开 库存", "open:inventory"),
+            ("下 一 页", "page:next")
+        ])
+    }
+
+    func testChineseNegative() {
+        check([
+            ("今天天气很好", "unknown"),
+            ("你好", "unknown"),
+            ("我想去上海", "unknown"),
+            ("这个多少钱", "unknown"),
+            ("他是我的朋友", "unknown"),
+            ("明天我们去吃饭", "unknown"),
+            ("我喜欢红色的戒指", "unknown"),
+            ("谢谢你", "unknown"),
+            ("请问现在几点", "unknown"),
+            ("找不到钥匙", "unknown"),
+            ("我想看电影", "unknown"),
+            ("客户 张三", "openSearch:customer:张三"),
+            ("目录 戒指", "openSearch:catalog:戒指"),
+            ("库存 戒指", "openSearch:inventory:戒指")
+        ])
+    }
+
+    func testChineseVariants() {
+        check([
+            ("请打开库存", "open:inventory"),
+            ("请帮我打开客户页面", "open:customer"),
+            ("麻烦你帮我进入目录谢谢", "open:catalog"),
+            ("我想打开收银", "open:pos"),
+            ("我要去库存", "open:inventory"),
+            ("我想看钻石", "open:diamond"),
+            ("给我看宝石", "open:gemstone"),
+            ("让我看看彩色宝石", "open:color stones"),
+            ("带我去回首页", "home"),
+            ("带我回首页", "home"),
+            ("请返回", "back"),
+            ("请回到主页", "home"),
+            ("请你帮我回首页吧", "home"),
+            ("麻烦刷新一下", "refresh"),
+            ("请帮我刷新", "refresh"),
+            ("请向下滚动", "scroll:down"),
+            ("请往下滚动一下", "scroll:down"),
+            ("向下滚动吧", "scroll:down"),
+            ("请帮我搜索RG025", "search:RG025"),
+            ("麻烦你搜索一下RG025", "search:RG025"),
+            ("我想搜索RG025", "search:RG025"),
+            ("请搜索张三", "search:张三"),
+            ("查找 张三", "search:张三"),
+            ("搜尋RG025", "search:RG025"),
+            ("搜尋張三", "search:張三"),
+            ("我想付款", "paynow"),
+            ("请付款", "paynow"),
+            ("确认付款", "paynow"),
+            ("立即付款", "paynow"),
+            ("請付款", "paynow"),
+            ("我要结账", "press:check out"),
+            ("请结账", "press:check out"),
+            ("请选择销售员", "sales:"),
+            ("请选择现金", "method:cash"),
+            ("我想用现金", "method:cash"),
+            ("用刷卡", "unknown"),
+            ("刷卡支付", "method:card"),
+            ("转账", "method:bank"),
+            ("金额五千泰铢", "pay:cash:5000"),
+            ("金额为五千", "pay:cash:5000"),
+            ("付现金五千", "pay:cash:5000"),
+            ("现金支付五千", "pay:cash:5000"),
+            ("金额一百二十五", "pay:cash:125"),
+            ("金额两百五", "pay:cash:250"),
+            ("金额二十", "pay:cash:20"),
+            ("金额十五", "pay:cash:15"),
+            ("金额一万", "pay:cash:10000"),
+            ("金额一万五千", "pay:cash:15000"),
+            ("金额三百五十", "pay:cash:350"),
+            ("金额100", "pay:cash:100"),
+            ("金额五千块", "pay:cash:5000"),
+            ("全额付款", "pay:full"),
+            ("付清", "pay:full"),
+            ("是的是的", "yes"),
+            ("对对", "yes"),
+            ("好的好的", "yes"),
+            ("没问题", "yes"),
+            ("确定", "yes"),
+            ("不要不要", "no"),
+            ("不用了", "no"),
+            ("算了吧", "no"),
+            ("别", "no"),
+            ("请确认", "yes"),
+            ("好吧", "yes"),
+            ("行", "yes"),
+            ("可以", "yes"),
+            ("数量两个", "qty=2"),
+            ("数量为三", "qty=3"),
+            ("把数量改成五", "qty=5"),
+            ("数量加一", "qty:1"),
+            ("多一个", "qty:1"),
+            ("少一个", "qty:-1"),
+            ("折扣百分之五", "discount:5%"),
+            ("折扣百分之十五", "discount:15%"),
+            ("折扣10", "discount:10%"),
+            ("折扣一百块", "discount:100฿"),
+            ("九五折", "discount:5%"),
+            ("打八折", "discount:20%"),
+            ("价格不超过一万", "range:price:-:10000"),
+            ("价格五千到一万", "range:price:5000:10000"),
+            ("重量一到三", "range:carat:1:3"),
+            ("价格高于两千", "range:price:2000:-"),
+            ("选择第二个", "select:2"),
+            ("选第一个", "select:1"),
+            ("勾选第二个", "select:2"),
+            ("取消全选", "deselectAll:"),
+            ("全部取消", "deselectAll:"),
+            ("全部选择", "selectAll:"),
+            ("勾选全部", "selectAll:"),
+            ("第三个", "pick:3"),
+            ("第5个", "pick:5"),
+            ("打开购物车", "cart"),
+            ("我的购物车", "cart"),
+            ("查看购物车", "cart"),
+            ("进入购物车", "cart"),
+            ("加入购物车", "press:add to cart"),
+            ("请加入购物车", "press:add to cart"),
+            ("把它加入购物车", "press:add to cart"),
+            ("放入购物车", "press:add to cart"),
+            ("删除这个", "press:delete"),
+            ("请删除", "press:delete"),
+            ("移除第三个", "remove:3"),
+            ("删除第1个", "remove:1"),
+            ("打开筛选", "filter"),
+            ("显示筛选", "filter"),
+            ("过滤", "filter"),
+            ("重置筛选", "clearfilters"),
+            ("清空筛选", "clearfilters"),
+            ("应用筛选", "apply"),
+            ("套用", "apply"),
+            ("晒选", "filter"),
+            ("打开晒选", "filter"),
+            ("清除晒选", "clearfilters"),
+            ("刷新页面", "refresh"),
+            ("重新加载", "refresh"),
+            ("返回上一页", "back"),
+            ("回到上一页", "back"),
+            ("上一步", "back"),
+            ("回去", "back"),
+            ("回家", "home"),
+            ("主屏幕", "home"),
+            ("回到首页", "home"),
+            ("去主页", "home"),
+            ("前往首页", "home"),
+            ("返回顶部", "scroll:top"),
+            ("滚动到底部", "scroll:bottom"),
+            ("最上面", "scroll:top"),
+            ("到底", "scroll:bottom"),
+            ("往下", "scroll:down"),
+            ("往上", "scroll:up"),
+            ("下滑", "scroll:down"),
+            ("翻页", "page:next"),
+            ("下一页吧", "page:next"),
+            ("请下一页", "page:next"),
+            ("前一页", "page:prev"),
+            ("翻到第三页", "page:3"),
+            ("去第二页", "page:2"),
+            ("第二十页", "page:20"),
+            ("第一页", "page:1"),
+            ("第 2 页", "page:2"),
+            ("下一個", "nextfield"),
+            ("姓名 李四", "fill:name:李四"),
+            ("名字王五", "fill:name:王五"),
+            ("姓李", "fill:lastName:李"),
+            ("手机13812345678", "fill:phone:13812345678"),
+            ("手机 138 1234 5678", "fill:phone:13812345678"),
+            ("电话号码零八一二三四五六七八", "fill:phone:0812345678"),
+            ("手机幺三八幺二三四五六七", "fill:phone:1381234567"),
+            ("邮箱a艾特b点com", "fill:email:a@b.com"),
+            ("电子邮箱john艾特example点com", "fill:email:john@example.com"),
+            ("备注客户要加急", "fill:note:客户要加急"),
+            ("备注 明天取货", "fill:note:明天取货"),
+            ("备注：明天取货", "fill:note:明天取货"),
+            ("电话：0812345678", "fill:phone:0812345678"),
+            ("帮助我", "help"),
+            ("我能说什么", "help"),
+            ("我可以说什么", "help"),
+            ("有什么命令", "help"),
+            ("語音幫助", "help"),
+            ("打开帮助", "help"),
+            ("关闭帮助", "close"),
+            ("退出登录", "logout"),
+            ("我要退出", "logout"),
+            ("切换到英语", "lang:english"),
+            ("切换到日语", "lang:japanese"),
+            ("切换到中文", "lang:chinese"),
+            ("换语言", "lang:"),
+            ("打开设置", "press:settings"),
+            ("设置", "press:settings"),
+            ("图表", "press:graph"),
+            ("进入设置", "press:settings"),
+            ("点击保存", "press:save"),
+            ("按保存", "press:save"),
+            ("点击散客", "press:walk-in-customer"),
+            ("按 walk-in-customer", "press:walk-in-customer"),
+            ("RG025", "unknown"),
+            ("打开RG025", "search:RG025"),
+            ("选择RG025", "select:RG025"),
+            ("勾选 RG025", "select:RG025"),
+            ("库存里搜索RG025", "openSearch:inventory:RG025"),
+            ("在库存搜索RG025", "openSearch:inventory:RG025"),
+            ("客户电话0812345678", "fill:phone:0812345678"),
+            ("搜索钻石戒指", "search:钻石戒指"),
+            ("搜索 客户", "search:客户"),
+            ("我今天很忙", "unknown"),
+            ("请给我一杯水", "unknown"),
+            ("这是什么", "unknown"),
+            ("再见", "unknown"),
+            ("没问题谢谢", "yes"),
+            ("这个戒指多少钱", "unknown"),
+            ("你叫什么名字", "unknown"),
+            ("我想吃饭", "unknown"),
+            ("开会", "unknown"),
+            ("去哪里", "unknown"),
+            ("今天去客户那里", "unknown"),
+            ("库存很多", "unknown"),
+            ("钻石很贵", "unknown"),
+            ("客户很满意", "unknown")
+        ])
+    }
+
+    func testChineseRobustness() {
+        check([
+            ("打开库存。", "open:inventory"),
+            ("打开，库存", "open:inventory"),
+            ("請打開庫存", "open:inventory"),
+            ("請幫我打開客戶", "open:customer"),
+            ("麻煩你進入目錄", "open:catalog"),
+            ("給我看鑽石", "open:diamond"),
+            ("帶我去收銀", "open:pos"),
+            ("我想看寶石", "open:gemstone"),
+            ("打開 彩色寶石", "open:color stones"),
+            ("回到上一頁", "back"),
+            ("返回上一頁", "back"),
+            ("搜索ＲＧ０２５", "search:RG025"),
+            ("搜索rg025", "search:rg025"),
+            ("查詢 RG025", "search:RG025"),
+            ("我要付款", "paynow"),
+            ("確認", "yes"),
+            ("是的", "yes"),
+            ("不要", "no"),
+            ("關閉", "close"),
+            ("取消", "no"),
+            ("打开 钻石", "open:diamond"),
+            ("打开钻石 吧", "open:diamond"),
+            ("钻石", "open:diamond"),
+            ("赚石", "open:diamond"),
+            ("转石", "open:diamond"),
+            ("彩色保时", "open:color stones"),
+            ("酷存", "open:inventory"),
+            ("苦存", "open:inventory"),
+            ("木录", "open:catalog"),
+            ("客护", "open:customer"),
+            ("收音", "open:pos"),
+            ("请打开酷存", "open:inventory"),
+            ("我想看木录", "open:catalog"),
+            ("麻烦打开客护", "open:customer"),
+            ("帮我打开转石", "open:diamond"),
+            ("搜索 张三 的 电话", "search:张三的电话"),
+            ("金额五千", "pay:cash:5000"),
+            ("金额 五千 泰铢", "pay:cash:5000"),
+            ("数量 两个", "qty=2"),
+            ("折扣 百分之十", "discount:10%"),
+            ("选择第二个", "select:2"),
+            ("是的", "yes"),
+            ("对", "yes"),
+            ("好", "yes"),
+            ("不要", "no"),
+            ("算了", "no")
+        ])
+    }
+    // MARK: - Other languages: filler words and repeated words
+
+    func testFillerAndRepeatedWordsInEveryLanguage() {
+        check([
+            ("please open inventory", "open:inventory"), ("open open inventory", "open:inventory"), ("Open Open Inventory please", "open:inventory"),
+            ("ช่วยเปิดลูกค้าหน่อย", "open:customer"), ("กรุณาเปิดคลังสินค้าครับ", "open:inventory"), ("เปิดเปิดลูกค้า", "open:customer"), ("เปิดลูกค้าครับ", "open:customer"),
+            ("ช่วยด้วย", "help"), ("ช่วยเหลือ", "help"), ("ใช่ครับ", "yes"), ("ไม่ครับ", "no"),
+            ("ホームに戻ってください", "home"), ("顧客を開いてください", "open:customer"), ("在庫を開いてお願いします", "open:inventory"),
+            ("пожалуйста откройте клиенты", "open:customer"), ("открой открой каталог", "open:catalog"), ("откройте каталог пожалуйста", "open:catalog"),
+            ("من فضلك افتح العملاء", "open:customer"), ("افتح افتح المخزون", "open:inventory"), ("افتح الكتالوج لو سمحت", "open:catalog")
+        ])
+    }
+
+    // MARK: - Numbers
+
+    func testChineseNumbers() {
+        let cases: [(String, Double)] = [("五千", 5000), ("一百二十", 120), ("三点五", 3.5), ("两百", 200), ("一万二", 12000), ("十五", 15), ("一百零五", 105), ("三千五", 3500),
+                                         ("二十", 20), ("一万五千", 15000), ("两千", 2000), ("5千", 5000), ("一二三", 123), ("二零二四", 2024), ("幺三八", 138), ("100", 100), ("零点五", 0.5)]
+        for (text, value) in cases { XCTAssertEqual(GISChinese.number(text), value, text) }
+        XCTAssertNil(GISChinese.number("库存"))
+        XCTAssertNil(GISChinese.number(""))
+        XCTAssertEqual(GISChinese.digitString("零八一二三四五六七八"), "0812345678")
+        XCTAssertEqual(GISChinese.digitString("081 234 5678"), "0812345678")
+        XCTAssertNil(GISChinese.digitString("张三"))
+    }
+
+    // MARK: - Scripts and the reply language
+
+    func testSimplifiedAndTraditionalAreRecognised() {
+        XCTAssertEqual(GISChinese.simplified("打開庫存 結帳 鑽石 寶石 收銀 設定 語言"), "打开库存 结帐 钻石 宝石 收银 设定 语言")
+        XCTAssertTrue(GISChinese.isTraditional("打開庫存"))
+        XCTAssertFalse(GISChinese.isTraditional("打开库存"))
+        XCTAssertTrue(GISChinese.isChinese("打开 inventory"))
+        XCTAssertFalse(GISChinese.isChinese("RG025"))
+        XCTAssertFalse(GISChinese.isChinese("顧客を開いて"), "Japanese with kana is not Chinese")
+        XCTAssertEqual(GISChinese.traditional("库存 设置"), "庫存 設定")
+    }
+
+    func testReplyLanguageFollowsTheScriptThatWasSpoken() {
+        XCTAssertEqual(GISChinese.replyLocale(spoken: "en-US", sentence: "打开库存"), "zh-CN")
+        XCTAssertEqual(GISChinese.replyLocale(spoken: "en-US", sentence: "打開庫存"), "zh-TW")
+        XCTAssertEqual(GISChinese.replyLocale(spoken: "zh-CN", sentence: "打開庫存"), "zh-TW")
+        XCTAssertEqual(GISChinese.replyLocale(spoken: "zh-TW", sentence: "返回"), "zh-TW", "ambiguous text keeps the panel language")
+        XCTAssertEqual(GISChinese.replyLocale(spoken: "zh-HK", sentence: "打開庫存"), "zh-HK")
+        XCTAssertEqual(GISChinese.replyLocale(spoken: "zh-TW", sentence: "打开库存"), "zh-CN")
+        XCTAssertEqual(GISChinese.replyLocale(spoken: "th-TH", sentence: "ลูกค้า"), "th-TH")
+        XCTAssertEqual(GISChinese.replyLocale(spoken: "en-US", sentence: "open inventory"), "en-US")
+    }
+
+    func testRepliesExistInSimplifiedAndTraditionalChinese() {
+        XCTAssertEqual(GISVoiceText.text("opening", locale: "zh-CN", "库存"), "正在打开库存")
+        XCTAssertEqual(GISVoiceText.text("opening", locale: "zh-TW", "庫存"), "正在打開庫存")
+        XCTAssertEqual(GISVoiceText.text("home", locale: "zh-CN"), "返回主页")
+        XCTAssertEqual(GISVoiceText.text("home", locale: "zh-TW"), "返回首頁")
+        XCTAssertEqual(GISVoiceText.text("askPayCash", locale: "zh-HK", "5,000"), "現在用現金支付 5,000 嗎?請說“是”或“否”")
+        XCTAssertEqual(GISWorkText.text("filtersCleared", locale: "zh-CN"), "已清除筛选")
+        XCTAssertEqual(GISWorkText.text("filtersCleared", locale: "zh-TW"), "已清除篩選")
+        XCTAssertEqual(GISWorkText.text("sayYesNo", locale: "en-US"), "Are you sure? Say yes or no.")
+        // Every message has a Chinese text, and the Traditional one differs from the Simplified where characters differ.
+        for key in ["checkBeforeSend", "heardNothing", "unknown", "payPressed", "payCancelled", "askLogout"] {
+            XCTAssertTrue(GISChinese.hasHan(GISVoiceText.text(key, locale: "zh-CN")), key)
+            XCTAssertTrue(GISChinese.hasHan(GISVoiceText.text(key, locale: "zh-TW")), key)
+        }
+        XCTAssertNotEqual(GISVoiceText.text("checkBeforeSend", locale: "zh-CN"), GISVoiceText.text("checkBeforeSend", locale: "zh-TW"))
+    }
+
+    func testHelpPanelHasAChinesePageForEveryScreen() {
+        let pages: [GISVoiceHelp.Page] = [.home, .customer, .inventory, .itemSearch, .quickView, .pos, .checkout, .catalog, .trace, .wishlist, .quotations, .design, .gemstones, .other]
+        for page in pages {
+            let simplified = GISVoiceHelp.body(for: page, locale: "zh-CN")
+            let traditional = GISVoiceHelp.body(for: page, locale: "zh-TW")
+            XCTAssertTrue(simplified.contains("•") && simplified.contains("打开库存"))
+            XCTAssertTrue(traditional.contains("•") && traditional.contains("打開庫存"))
+        }
+        XCTAssertEqual(GISVoiceHelp.title(locale: "zh-CN"), "可以说什么")
+        XCTAssertEqual(GISVoiceHelp.title(locale: "zh-TW"), "可以說什麼")
+        XCTAssertTrue(GISVoiceHelp.body(for: .checkout, locale: "zh-CN").contains("付款"))
+    }
+
+    func testVoiceLanguagePickerOffersMandarinSimplifiedTraditionalAndCantonese() {
+        let locales = VoicePanelView.languages.map { $0.locale }
+        XCTAssertTrue(locales.contains("zh-CN"))
+        XCTAssertTrue(locales.contains("zh-TW"))
+        XCTAssertTrue(locales.contains("zh-HK"))
+        for id in ["zh-CN", "zh-TW", "zh-HK"] { XCTAssertTrue(SFSpeechRecognizer.supportedLocales().contains { $0.identifier.replacingOccurrences(of: "_", with: "-") == id }, id) }
+        XCTAssertEqual(Set(GISVoiceControl.autoLocales.filter { $0.hasPrefix("zh") }), ["zh-CN"], "one Chinese recogniser listens by default")
+    }
+
+    func testRecogniserContextHasTheChineseButtonNamesInTheRightScript() {
+        let simplified = GISChinese.contextualStrings(visibleNames: ["Check Out", "Filters", "Add to Cart"], traditional: false)
+        XCTAssertTrue(simplified.contains("库存") && simplified.contains("结账") && simplified.contains("筛选"))
+        XCTAssertTrue(simplified.contains("Check Out"), "the English name on the screen is kept")
+        let traditional = GISChinese.contextualStrings(visibleNames: ["Check Out"], traditional: true)
+        XCTAssertTrue(traditional.contains("庫存"))
+        XCTAssertTrue(traditional.contains { $0.hasPrefix("結") }, "the Chinese name of the Check Out button, in Traditional characters")
+        XCTAssertFalse(traditional.contains("库存"))
+        XCTAssertLessThanOrEqual(simplified.count, 100)
+    }
+
+    // MARK: - Yes / no safety
+
+    func testChineseAnswersToAreYouSure() {
+        for yes in ["是", "是的", "对", "确认", "確認", "好的", "没错", "确定"] { XCTAssertEqual(GISVoiceSafety.strictAnswer(yes), true, yes) }
+        for no in ["不", "不要", "算了", "取消", "否", "不用了", "別"] { XCTAssertEqual(GISVoiceSafety.strictAnswer(no), false, no) }
+        for other in ["也许", "打开库存", "删除", "付款", "嗯嗯嗯嗯", "我想一想"] { XCTAssertNil(GISVoiceSafety.strictAnswer(other), other) }
+    }
+
+    func testDeleteAndPayAreCommandsThatNeedAnAnswer() {
+        XCTAssertEqual(GISVoiceCommandParser.parse("删除"), .press("delete"))
+        XCTAssertTrue(GISVoiceSafety.isDestructive("delete"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("付款"), .payNow)
+        XCTAssertEqual(GISVoiceCommandParser.parse("确认付款"), .payNow)
+        XCTAssertEqual(GISVoiceCommandParser.parse("確認"), .answer(.yes))
+    }
+
+    func testOpenVerbIsRecognisedInChinese() {
+        XCTAssertTrue(GISVoiceCommandParser.hasOpenVerb("请帮我打开客户"))
+        XCTAssertTrue(GISVoiceCommandParser.hasOpenVerb("我想看客户"))
+        XCTAssertTrue(GISVoiceCommandParser.hasOpenVerb("進入客戶"))
+        XCTAssertFalse(GISVoiceCommandParser.hasOpenVerb("客户"))
+    }
+
+    // MARK: - Several commands, search text stays as it was said
+
+    func testChineseSentenceWithSeveralSteps() {
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("打开目录，然后回首页"), ["打开目录", "回首页"])
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("打开目录然后回首页"), ["打开目录", "回首页"])
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("先打开目录再搜索RG025"), ["打开目录", "搜索RG025"])
+        XCTAssertNil(GISVoiceCommandParser.splitSteps("今天天气很好，我们去吃饭"))
+        XCTAssertNil(GISVoiceCommandParser.splitSteps("打开库存"))
+    }
+
+    func testTextAfterASearchWordIsKeptAsSaidAndNeverRunsACommand() {
+        XCTAssertEqual(GISVoiceCommandParser.parse("搜索打开库存"), .search("打开库存"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("搜索返回"), .search("返回"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("搜索 張三"), .search("張三"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("搜索RG025"), .search("RG025"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("查找 rg025"), .search("rg025"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("找不到钥匙"), .unknown("找不到钥匙"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("备注：明天取货"), .work(.fill(field: "note", value: "明天取货")))
+    }
+
+    func testChineseKeepsTheEnglishCommandsWorking() {
+        check([("open inventory", "open:inventory"), ("go back", "back"), ("next page", "page:next"), ("search RG025", "search:RG025"), ("yes", "yes"), ("pay now", "paynow"),
+               ("sketch a gold ring with three round diamonds", "other"), ("customer search born", "openSearch:customer:born")])
+    }
+
+    // MARK: - Adaptive silence
+
+    func testShortCommandsEndQuicklyAndLongSpeechWaits() {
+        func t(_ text: String, _ locale: String = "en-US") -> TimeInterval { GISVoiceTiming.silenceAfterSpeech(text: text, locale: locale) }
+        // short commands: about one second
+        for text in ["open inventory", "go back", "next page", "scroll down", "yes", "checkout"] { XCTAssertEqual(t(text), 1.0, text) }
+        for text in ["打开库存", "返回", "下一页", "是的", "请帮我打开库存", "確認", "回首页"] { XCTAssertEqual(t(text, "zh-CN"), 1.0, text) }
+        XCTAssertEqual(t("เปิดลูกค้า", "th-TH"), 1.0)
+        // a longer command is a little slower; sentences, search text, numbers and typing wait longest
+        XCTAssertEqual(t("open the inventory and show me the first page of the list", "en-US"), 2.0)
+        XCTAssertEqual(t("search RG025"), 2.2)
+        XCTAssertEqual(t("搜索RG025", "zh-CN"), 2.2)
+        XCTAssertEqual(t("金额五千", "zh-CN"), 2.2)
+        XCTAssertEqual(t("cash 42000"), 2.2)
+        XCTAssertEqual(t("price under 5000"), 2.2)
+        XCTAssertEqual(t("type note urgent order"), 2.5)
+        XCTAssertEqual(t("sketch a gold ring with three diamonds"), 2.5)
+        XCTAssertEqual(t("姓名张三", "zh-CN"), 2.5)
+        // half a sentence or a bare verb: more words are coming
+        for text in ["open", "search", "go to the"] { XCTAssertEqual(t(text), 2.0, text) }
+        for text in ["打开", "搜索", "输入"] { XCTAssertEqual(t(text, "zh-CN"), 2.0, text) }
+        // nothing heard: the no-speech timeout, never a send
+        XCTAssertEqual(t(""), GISVoiceTiming.noSpeech)
+        XCTAssertEqual(t("   "), GISVoiceTiming.noSpeech)
+        XCTAssertEqual(GISVoiceTiming.noSpeech, 8)
+    }
+
+    func testSilenceTimesAreWithinTheDesignedRange() {
+        for text in ["open inventory", "打开库存", "search RG025", "type note hello", "this is some long ordinary sentence that goes on", "你好吗朋友们今天过得怎么样呢", "ご"] {
+            let seconds = GISVoiceTiming.silenceAfterSpeech(text: text, locale: "en-US")
+            XCTAssertTrue((1.0...2.5).contains(seconds), "\(text): \(seconds)")
+        }
     }
 }

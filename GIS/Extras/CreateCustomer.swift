@@ -2196,6 +2196,7 @@ enum VoiceFormParser {
         // 中文 (no spaces between words: these are cut out of the heard text, see splitUnspaced)
         (["名字"], .firstName), (["名"], .firstName), (["中间名"], .middleName), (["姓氏"], .lastName), (["姓"], .lastName),
         (["性别"], .gender), (["国籍"], .nationality), (["地址"], .address), (["国家"], .country), (["省份"], .province), (["城市"], .city),
+        (["郵政編碼"], .zip), (["郵編"], .zip), (["國籍"], .nationality), (["國家"], .country), (["電子郵件"], .email), (["郵箱"], .email), (["手機"], .phone), (["區號"], .phoneCode),
         (["邮政编码"], .zip), (["邮编"], .zip), (["区号"], .phoneCode), (["电话号码"], .phone), (["电话"], .phone), (["手机"], .phone), (["电子邮件"], .email), (["邮箱"], .email),
         // 日本語
         (["名前"], .firstName), (["苗字"], .lastName), (["姓"], .lastName), (["性別"], .gender), (["住所"], .address), (["国名"], .country),
@@ -2400,7 +2401,8 @@ final class VoiceDictation {
     private func begin(localeIdentifier: String) {
         guard !isRunning else { return }
         if !autoLocales.isEmpty {
-            var locales = [localeIdentifier] + autoLocales.filter { $0 != localeIdentifier }
+            // One Chinese recogniser at a time: the one the panel is set to (Mandarin zh-CN, Taiwan zh-TW or Hong Kong zh-HK) replaces the others.
+            var locales = [localeIdentifier] + autoLocales.filter { $0 != localeIdentifier && !(localeIdentifier.hasPrefix("zh") && $0.hasPrefix("zh")) }
             locales = Array(NSOrderedSet(array: locales)) as? [String] ?? locales
             slots = locales.compactMap { id in
                 guard let r = SFSpeechRecognizer(locale: Locale(identifier: id)), r.isAvailable else { return nil }
@@ -2439,6 +2441,13 @@ final class VoiceDictation {
         }
     }
 
+    /// The words that help a recogniser: the names on the screen and, for Chinese, the Chinese command words (in Simplified or Traditional characters)
+    /// with the Chinese names of the buttons that are on the screen in English.
+    private func contextualStrings(for locale: String) -> [String] {
+        guard locale.hasPrefix("zh") else { return extraContext }
+        return GISChinese.contextualStrings(visibleNames: extraContext, traditional: GISChinese.isTraditionalLocale(locale))
+    }
+
     /// One request per language, all fed with the same sound. Only the preferred language is shown while speaking.
     private func beginMulti() {
         multiRequests = []
@@ -2446,7 +2455,7 @@ final class VoiceDictation {
             let request = SFSpeechAudioBufferRecognitionRequest()
             request.shouldReportPartialResults = true
             request.taskHint = .search
-            request.contextualStrings = extraContext
+            request.contextualStrings = contextualStrings(for: slot.locale)
             slot.request = request
             multiRequests.append(request)
             slot.task = slot.recognizer.recognitionTask(with: request) { [weak self, weak slot] result, error in
@@ -2506,7 +2515,7 @@ final class VoiceDictation {
         // Short commands, not sentences; nudge Apple's recognizer toward GIS and jewelry words
         // so near sounds (e.g. "nut" / "not") resolve to the app vocabulary.
         request.taskHint = .search
-        request.contextualStrings = extraContext + ["checkout", "check out", "quotation", "print invoice", "custom order", "create your own", "mix and match", "stock id", "SKU", "WED002", "nut", "ring", "diamond", "diamonds", "bracelet", "pendant", "necklace", "earring", "sketch", "undo", "redo", "clear sketch", "new sketch", "catalog", "inventory", "concept", "back home", "check out", "customer search", "gold", "silver", "rose gold", "white gold", "round", "oval", "marquise", "pear", "halo", "bezel", "prong"]
+        request.contextualStrings = contextualStrings(for: recognizer.locale.identifier.replacingOccurrences(of: "_", with: "-")) + ["checkout", "check out", "quotation", "print invoice", "custom order", "create your own", "mix and match", "stock id", "SKU", "WED002", "nut", "ring", "diamond", "diamonds", "bracelet", "pendant", "necklace", "earring", "sketch", "undo", "redo", "clear sketch", "new sketch", "catalog", "inventory", "concept", "back home", "check out", "customer search", "gold", "silver", "rose gold", "white gold", "round", "oval", "marquise", "pear", "halo", "bezel", "prong"]
         self.request = request
         var current = ""
         task = recognizer.recognitionTask(with: request) { [weak self] result, error in
@@ -2929,7 +2938,9 @@ final class VoicePanelView: UIView {
     static let languages: [(locale: String, short: String, name: String, example: String)] = [
         ("en-US", "EN", "English", "Name Payak, last name Timjumlong"),
         ("th-TH", "TH", "ไทย", "ชื่อ สมชาย นามสกุล ใจดี"),
-        ("zh-CN", "中文", "中文", "名字 张三 姓 李"),
+        ("zh-CN", "中文", "中文 (普通话 简体)", "名字 张三 姓 李"),
+        ("zh-TW", "繁體", "中文 (國語 繁體)", "名字 張三 姓 李"),
+        ("zh-HK", "粵語", "粵語 (香港 繁體)", "名字 陳大文 姓 陳"),
         ("ja-JP", "日本語", "日本語", "名前 太郎 姓 田中"),
         ("ru-RU", "RU", "Русский", "имя Иван фамилия Петров"),
         ("ar-SA", "AR", "العربية", "الاسم أحمد اسم العائلة علي")
