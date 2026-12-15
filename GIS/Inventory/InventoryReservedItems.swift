@@ -83,6 +83,14 @@ class InventoryReservedItems: UIViewController, UITableViewDelegate, UITableView
     
     override func viewWillAppear(_ animated: Bool) {
         mSearchField.placeholder = "Search by SKU/Customer".localizedString
+        // Image column matches the SwiftUI Reserve List: stock id centred above a 110pt fit-scaled picture, status dot + label centred below.
+        mProductImage.contentMode = .scaleAspectFit
+        mStockId.textAlignment = .center
+        mStockId.font = UIFont.systemFont(ofSize: 12)
+        mStockId.textColor = UIColor(white: 0.2, alpha: 1)
+        let mReserveColor = UIColor(red: 1, green: 0.72, blue: 0.16, alpha: 1)
+        mStatusDot.backgroundColor = mReserveColor
+        mStatusName.textColor = mReserveColor
         mReserveHeadingLABEL.text = "Reserve List".localizedString
         mICollectionLABEL.text = "Collection".localizedString
         mIMetalLABEL.text = "Metal".localizedString
@@ -128,7 +136,7 @@ class InventoryReservedItems: UIViewController, UITableViewDelegate, UITableView
 
                             self.mCollectionName.text = "\(mData.value(forKey: "Collection_name") ?? mData.value(forKey: "collection_name") ?? "--")"
                             // The dot beside it is the reserve colour; the label says what it means (it was left as "--").
-                            self.mStatusName.text = "Reserved".localizedString
+                            self.mStatusName.text = "Reserve".localizedString
                         }
                         self.mReserveTable.delegate = self
                         self.mReserveTable.dataSource = self
@@ -488,7 +496,7 @@ class InventoryReservedItems: UIViewController, UITableViewDelegate, UITableView
                 self.mSize.text = !sizeName.isEmpty ? sizeName : "--"
                 self.mCollectionName.text = "\(mData.value(forKey: "Collection_name") ?? mData.value(forKey: "collection_name") ?? "--")"
                 // The dot beside it is the reserve colour; the label says what it means (it was left as "--").
-                self.mStatusName.text = "Reserved".localizedString
+                self.mStatusName.text = "Reserve".localizedString
             }
         }
         cell.layoutSubviews()

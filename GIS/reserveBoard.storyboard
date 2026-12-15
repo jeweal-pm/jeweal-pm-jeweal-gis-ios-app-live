@@ -22482,7 +22482,7 @@
                                                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="OTY-IP-QVs">
                                                         <rect key="frame" x="10" y="20" width="120" height="120"/>
                                                         <subviews>
-                                                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="dring1" translatesAutoresizingMaskIntoConstraints="NO" id="mTR-4i-HL3">
+                                                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="dring1" translatesAutoresizingMaskIntoConstraints="NO" id="mTR-4i-HL3">
                                                                 <rect key="frame" x="5" y="5" width="110" height="110"/>
                                                                 <constraints>
                                                                     <constraint firstAttribute="height" constant="110" id="CSK-bd-3SL"/>
@@ -22650,7 +22650,7 @@
                                                         <color key="textColor" name="themeText"/>
                                                         <nil key="highlightedColor"/>
                                                     </label>
-                                                    <stackView opaque="NO" contentMode="scaleToFill" spacing="4" translatesAutoresizingMaskIntoConstraints="NO" id="Cxw-AG-OYL">
+                                                    <stackView opaque="NO" contentMode="scaleToFill" alignment="center" spacing="4" translatesAutoresizingMaskIntoConstraints="NO" id="Cxw-AG-OYL">
                                                         <rect key="frame" x="0.0" y="136" width="120" height="16"/>
                                                         <subviews>
                                                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="rWO-gA-6zZ">
@@ -22660,15 +22660,15 @@
                                                                         <rect key="frame" x="2" y="2" width="12" height="12"/>
                                                                         <color key="backgroundColor" name="themeOrange"/>
                                                                         <constraints>
-                                                                            <constraint firstAttribute="height" constant="12" id="7WF-PA-MKj"/>
-                                                                            <constraint firstAttribute="width" constant="12" id="QAD-uD-drZ"/>
+                                                                            <constraint firstAttribute="height" constant="8" id="7WF-PA-MKj"/>
+                                                                            <constraint firstAttribute="width" constant="8" id="QAD-uD-drZ"/>
                                                                         </constraints>
                                                                         <fontDescription key="fontDescription" name="SegoeUI" family="Segoe UI" pointSize="12"/>
                                                                         <color key="textColor" name="themeOrange"/>
                                                                         <nil key="highlightedColor"/>
                                                                         <userDefinedRuntimeAttributes>
                                                                             <userDefinedRuntimeAttribute type="number" keyPath="cornerRadius">
-                                                                                <real key="value" value="6"/>
+                                                                                <real key="value" value="4"/>
                                                                             </userDefinedRuntimeAttribute>
                                                                         </userDefinedRuntimeAttributes>
                                                                     </label>
@@ -22677,34 +22677,31 @@
                                                                 <constraints>
                                                                     <constraint firstItem="S30-wZ-VYy" firstAttribute="centerY" secondItem="rWO-gA-6zZ" secondAttribute="centerY" id="N6v-u8-tSM"/>
                                                                     <constraint firstItem="S30-wZ-VYy" firstAttribute="centerX" secondItem="rWO-gA-6zZ" secondAttribute="centerX" id="dHX-B5-fgh"/>
-                                                                    <constraint firstAttribute="width" constant="16" id="gzu-xZ-yDs"/>
-                                                                    <constraint firstAttribute="height" constant="16" id="nby-cq-pdy"/>
+                                                                    <constraint firstAttribute="width" constant="8" id="gzu-xZ-yDs"/>
+                                                                    <constraint firstAttribute="height" constant="8" id="nby-cq-pdy"/>
                                                                 </constraints>
                                                             </view>
                                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="--" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="Gd3-ep-tax">
                                                                 <rect key="frame" x="20" y="0.0" width="100" height="16"/>
-                                                                <fontDescription key="fontDescription" name="SegoeUI" family="Segoe UI" pointSize="12"/>
+                                                                <fontDescription key="fontDescription" type="system" pointSize="11"/>
                                                                 <color key="textColor" name="themeOrange"/>
                                                                 <nil key="highlightedColor"/>
                                                             </label>
                                                         </subviews>
-                                                        <constraints>
-                                                            <constraint firstAttribute="width" constant="120" id="Om7-w1-PKh"/>
-                                                        </constraints>
                                                     </stackView>
                                                 </subviews>
                                                 <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <constraints>
                                                     <constraint firstAttribute="trailing" secondItem="3XQ-8z-IC7" secondAttribute="trailing" id="1Ks-ja-kh0"/>
-                                                    <constraint firstAttribute="bottom" secondItem="Cxw-AG-OYL" secondAttribute="bottom" constant="8" id="4Jm-ON-Kr2"/>
+                                                    <constraint firstAttribute="bottom" secondItem="Cxw-AG-OYL" secondAttribute="bottom" constant="9.5" id="4Jm-ON-Kr2"/>
                                                     <constraint firstItem="OTY-IP-QVs" firstAttribute="leading" secondItem="riG-xM-btd" secondAttribute="leading" constant="10" id="TWt-lA-0C2"/>
                                                     <constraint firstAttribute="height" constant="160" id="j4c-ie-NtC"/>
-                                                    <constraint firstItem="OTY-IP-QVs" firstAttribute="centerY" secondItem="riG-xM-btd" secondAttribute="centerY" id="o7V-js-fAS"/>
-                                                    <constraint firstItem="ipC-fQ-uGf" firstAttribute="top" secondItem="riG-xM-btd" secondAttribute="top" constant="8" id="oFX-G3-Yaj"/>
+                                                    <constraint firstItem="OTY-IP-QVs" firstAttribute="centerY" secondItem="riG-xM-btd" secondAttribute="centerY" constant="0.3" id="o7V-js-fAS"/>
+                                                    <constraint firstItem="ipC-fQ-uGf" firstAttribute="top" secondItem="riG-xM-btd" secondAttribute="top" constant="9" id="oFX-G3-Yaj"/>
                                                     <constraint firstItem="3XQ-8z-IC7" firstAttribute="top" secondItem="riG-xM-btd" secondAttribute="top" id="phV-qd-5fB"/>
-                                                    <constraint firstItem="Cxw-AG-OYL" firstAttribute="leading" secondItem="riG-xM-btd" secondAttribute="leading" id="q79-fx-V9k"/>
+                                                    <constraint firstItem="Cxw-AG-OYL" firstAttribute="centerX" secondItem="OTY-IP-QVs" secondAttribute="centerX" id="q79-fx-V9k"/>
                                                     <constraint firstItem="ipC-fQ-uGf" firstAttribute="leading" secondItem="riG-xM-btd" secondAttribute="leading" constant="10" id="qsk-bc-Efw"/>
-                                                    <constraint firstItem="3XQ-8z-IC7" firstAttribute="leading" secondItem="ipC-fQ-uGf" secondAttribute="trailing" constant="8" id="swi-1L-kRm"/>
+                                                    <constraint firstItem="3XQ-8z-IC7" firstAttribute="leading" secondItem="ipC-fQ-uGf" secondAttribute="trailing" constant="10" id="swi-1L-kRm"/>
                                                     <constraint firstItem="3XQ-8z-IC7" firstAttribute="leading" secondItem="OTY-IP-QVs" secondAttribute="trailing" constant="10" id="vyO-F8-HpG"/>
                                                     <constraint firstAttribute="bottom" secondItem="3XQ-8z-IC7" secondAttribute="bottom" id="yMb-9R-x7U"/>
                                                 </constraints>
