@@ -36,7 +36,7 @@ class InventoryDiamondPicker: UIViewController, UIViewControllerTransitioningDel
         let button = UIButton(type: .system)
         if #available(iOS 15.0, *) {
             var configuration = UIButton.Configuration.plain()
-            configuration.title = "Color Stones".localizedString
+            configuration.title = "Color Stone".localizedString
             configuration.image = UIImage(named: "GemstonesColor")?.withRenderingMode(.alwaysOriginal)
             configuration.imagePlacement = .top
             configuration.imagePadding = 12
@@ -44,7 +44,7 @@ class InventoryDiamondPicker: UIViewController, UIViewControllerTransitioningDel
             configuration.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 4, bottom: 12, trailing: 4)
             button.configuration = configuration
         } else {
-            button.setTitle("Color Stones".localizedString, for: .normal)
+            button.setTitle("Color Stone".localizedString, for: .normal)
             button.setTitleColor(.gray, for: .normal)
             button.setImage(UIImage(named: "GemstonesColor")?.withRenderingMode(.alwaysOriginal), for: .normal)
         }

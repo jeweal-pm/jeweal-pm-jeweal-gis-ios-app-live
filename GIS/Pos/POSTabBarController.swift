@@ -430,8 +430,8 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
             let picker = { [weak self] in self?.viewControllers?[1] as? InventoryDiamondPicker }
             tiles = [
                 Tile(image: "greencrown", title: "Jewelry".localizedString) { picker()?.mJewelryInventory(self) },
-                Tile(image: "GemstonesDiamond", title: "Diamonds".localizedString) { picker()?.mDianmondInventory(self) },
-                Tile(image: "GemstonesColor", title: "Color Stones".localizedString) { picker()?.openColorStones() }
+                Tile(image: "GemstonesDiamond", title: "Diamond".localizedString) { picker()?.mDianmondInventory(self) },
+                Tile(image: "GemstonesColor", title: "Color Stone".localizedString) { picker()?.openColorStones() }
             ]
         } else {
             let more = { [weak self] in self?.viewControllers?[4] as? MoreController }

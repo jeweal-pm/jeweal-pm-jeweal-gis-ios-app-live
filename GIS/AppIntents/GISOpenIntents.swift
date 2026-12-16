@@ -421,7 +421,7 @@ enum GISVoiceModule: String, AppEnum {
     case customOrder, repair, exchange, refund, deposit, receive, giftVoucher, reserve, wishlist, quotation
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "GIS Module")
     static var caseDisplayRepresentations: [GISVoiceModule: DisplayRepresentation] = [
-        .pos: "POS", .quickView: "Quick View", .inventory: "Inventory", .diamond: "Diamond", .gemstone: "Gemstone", .colorStones: "Color Stones",
+        .pos: "POS", .quickView: "Quick View", .inventory: "Inventory", .diamond: "Diamond", .gemstone: "Gemstone", .colorStones: "Color Stone",
         .catalog: "Catalog", .itemSearch: "Item Search", .stockTake: "Stock Take", .customer: "Customer", .trace: "Trace",
         .customOrder: "Custom Order", .repair: "Repair", .exchange: "Exchange", .refund: "Refund",
         .deposit: "Deposit", .receive: "Receive", .giftVoucher: "Gift Voucher", .reserve: "Reserve",

@@ -3183,8 +3183,8 @@ private final class GemstonesMenuController: UIViewController {
         close.addTarget(self, action: #selector(closeMenu), for: .touchUpInside)
         let line = UIView()
         line.backgroundColor = UIColor(white: 0.9, alpha: 1)
-        let diamonds = menuButton("Diamonds", image: "GemstonesDiamond", action: #selector(openDiamonds))
-        let colors = menuButton("Color Stones", image: "GemstonesColor", action: #selector(openColors))
+        let diamonds = menuButton("Diamond", image: "GemstonesDiamond", action: #selector(openDiamonds))
+        let colors = menuButton("Color Stone", image: "GemstonesColor", action: #selector(openColors))
         [title, close, line, diamonds, colors].forEach { $0.translatesAutoresizingMaskIntoConstraints = false; view.addSubview($0) }
         NSLayoutConstraint.activate([
             title.centerXAnchor.constraint(equalTo: view.centerXAnchor), title.topAnchor.constraint(equalTo: view.topAnchor, constant: 22),
@@ -3235,7 +3235,7 @@ private struct MockColorStone: Identifiable {
 let gemstoneDiamondsUseMockUI = true
 private enum GemKind {
     case colorStones, diamonds
-    var title: String { self == .diamonds ? "Diamonds" : "Color Stones" }
+    var title: String { self == .diamonds ? "Diamond" : "Color Stone" }
     var items: [MockColorStone] { self == .diamonds ? mockDiamonds : mockColorStones }
     var emptyComparison: String { self == .diamonds ? "Select the diamonds you want to compare for comparison." : "Select stones to compare." }
 }
@@ -4219,7 +4219,7 @@ private extension View {
 /// Middle button of the Gemstone bar (Figma "Reserve Menubar"): a card above the bar with the three inventories.
 private struct GemInventoryCard: View {
     let select: (String) -> Void
-    private let tiles = [("greencrown", "Jewelry"), ("GemstonesDiamond", "Diamonds"), ("GemstonesColor", "Color Stones")]
+    private let tiles = [("greencrown", "Jewelry"), ("GemstonesDiamond", "Diamond"), ("GemstonesColor", "Color Stone")]
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Inventory").font(.system(size: 15, weight: .semibold)).foregroundColor(Color(white: 0.15))
@@ -4245,8 +4245,8 @@ private func gemOpenInventory(_ target: String) {
     nav.presentedViewController?.dismiss(animated: false)
     nav.popToViewController(home, animated: false)
     switch target {
-    case "Diamonds": openDiamondsPreview(from: home, isPOS: false)
-    case "Color Stones": openColorStonesPreview(from: home, isPOS: false)
+    case "Diamond": openDiamondsPreview(from: home, isPOS: false)
+    case "Color Stone": openColorStonesPreview(from: home, isPOS: false)
     default: home.openFromSiri(buttonName: "Inventory")
     }
 }
@@ -4591,7 +4591,7 @@ private struct ColorStoneThumbnail: View {
 }
 
 private struct ColorStoneHeader: View {
-    var title = "Color Stones"
+    var title = "Color Stone"
     let goBack: () -> Void
     var body: some View {
         ZStack {
@@ -5445,7 +5445,7 @@ private struct ColorStoneMockReserveList: View {
     @State private var showResult = false
     @State private var summaryExpanded = false
     @State private var summaryID: String?
-    private static let tabs = ["Jewelry", "Diamonds", "Color"]
+    private static let tabs = ["Jewelry", "Diamond", "Color"]
     private var rows: [GemReserveRow] {
         let values = list.rows[category] ?? []
         guard category == 0, !query.isEmpty else { return values }
