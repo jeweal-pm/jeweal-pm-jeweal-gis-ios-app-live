@@ -235,10 +235,11 @@ struct GISProductSummaryView: View {
 
     private func overview(_ product: GISProductSummary) -> some View {
         GeometryReader { proxy in
-            HStack(alignment: .bottom, spacing: 0) {
+            HStack(alignment: .top, spacing: 0) {
                 // The picture must stay inside its own column (34 % of the width): a fixed 154 pt square ran into the text on narrower screens.
                 productImage(product.imageURL, side: min(154, proxy.size.width * 0.34 - 8))
-                    .frame(width: proxy.size.width * 0.34, alignment: .center)
+                    // Centred in the 172 pt row (it used to sit at the bottom of it).
+                    .frame(width: proxy.size.width * 0.34, height: 172, alignment: .center)
                 VStack(alignment: .leading, spacing: 7) {
                     Text(product.metaTag == "--" ? product.name : product.metaTag)
                         .font(.system(size: 15, weight: .semibold))
