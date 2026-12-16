@@ -162,7 +162,8 @@ class InventoryReservedItems: UIViewController, UITableViewDelegate, UITableView
     
 
     @IBAction func mBack(_ sender: Any) {
-        mNavigate()
+        // Back always pops to the page that opened this list; pushing Item Search / Inventory again made a Back loop.
+        self.navigationController?.popViewController(animated: true)
     }
     
     func formatReserveDate(_ value: String) -> String {
