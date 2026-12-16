@@ -777,11 +777,7 @@ class MixAndMatchJewelry:UIViewController , UITableViewDelegate , UITableViewDat
     
     @IBAction func mReserve(_ sender: Any) {
         
-        let storyBoard: UIStoryboard = UIStoryboard(name: "reserveBoard", bundle: nil)
-        if let mInventoryPage = storyBoard.instantiateViewController(withIdentifier: "InventoryReservedItems") as? InventoryReservedItems {
-            mInventoryPage.mType = "Inventory"
-            self.navigationController?.pushViewController(mInventoryPage, animated:true)
-        }
+        openGemReserveList(from: self, category: 0)
     }
     
     @IBAction func mPreview(_ sender: Any) {

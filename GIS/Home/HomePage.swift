@@ -3165,6 +3165,32 @@ private func openGemstonePreview(_ kind: GemKind, from controller: UIViewControl
     controller.navigationController?.pushViewController(screen, animated: true)
 }
 
+/// The Reserve List screen (tabs Jewelry / Diamond / Color) as a view controller; `category` is the tab to start on (0 Jewelry, 1 Diamond, 2 Color).
+/// Back pops it when it sits on a navigation controller (and is not the root), otherwise dismisses it.
+func makeGemReserveListController(category: Int = 0) -> UIViewController {
+    let store = ColorStonesMockStore.shared
+    store.updateScope(token: UserDefaults.standard.string(forKey: "token") ?? "", location: UserDefaults.standard.string(forKey: "posLocation") ?? "")
+    var host: UIHostingController<ColorStoneMockReserveList>?
+    let screen = UIHostingController(rootView: ColorStoneMockReserveList(store: store, initialCategory: category, goBack: {
+        if let navigation = host?.navigationController, navigation.viewControllers.count > 1 { navigation.popViewController(animated: true) }
+        else { host?.dismiss(animated: true) }
+    }))
+    host = screen
+    screen.title = "Reserve List"
+    return screen
+}
+/// Every entry point of the old UIKit Reserve List screens opens this one: pushed on the caller's navigation controller, else presented full screen.
+func openGemReserveList(from controller: UIViewController, category: Int = 0) {
+    let screen = makeGemReserveListController(category: category)
+    if let navigation = controller.navigationController {
+        screen.hidesBottomBarWhenPushed = navigation.tabBarController != nil
+        navigation.pushViewController(screen, animated: true)
+    } else {
+        screen.modalPresentationStyle = .fullScreen
+        controller.present(screen, animated: true)
+    }
+}
+
 private enum GemstonesSelection { case diamonds, colorStones }
 
 private final class GemstonesMenuController: UIViewController {
@@ -5462,7 +5488,7 @@ private struct ColorStoneMockReserveList: View {
     private let teal = Color(red: 0.36, green: 0.78, blue: 0.76)
     var body: some View {
         VStack(spacing: 0) {
-            ColorStoneHeader(title: "Reserve List", goBack: { presentation.wrappedValue.dismiss() })
+            ColorStoneHeader(title: "Reserve List", goBack: { if let goBack = goBack { goBack() } else { presentation.wrappedValue.dismiss() } })
             ScrollView {
                 VStack(spacing: 0) {
                     HStack(spacing: 0) {
@@ -5495,6 +5521,12 @@ private struct ColorStoneMockReserveList: View {
             }.background(Color(white: 0.97))
         }.background(Color.white)
             .onAppear { list.load() }
+    var goBack: (() -> Void)?
+    init(store: ColorStonesMockStore, initialCategory: Int = 0, goBack: (() -> Void)? = nil) {
+        self.store = store
+        self.goBack = goBack
+        _category = State(initialValue: min(max(initialCategory, 0), 2))
+    }
             .onChange(of: query) { value in
                 selectedIDs.removeAll(); summaryID = nil; summaryExpanded = false
                 list.scheduleSearch(value)

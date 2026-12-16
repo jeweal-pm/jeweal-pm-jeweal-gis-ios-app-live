@@ -247,10 +247,7 @@ class DiamondPrint:  UIViewController , UITableViewDelegate , UITableViewDataSou
     }
     @IBAction func mReserveList(_ sender: Any) {
         
-        let storyBoard: UIStoryboard = UIStoryboard(name: "diamondModule", bundle: nil)
-        if let mDiamondProductDetails = storyBoard.instantiateViewController(withIdentifier: "DiamondReservedItems") as? DiamondReservedItems {
-            self.navigationController?.pushViewController(mDiamondProductDetails, animated:true)
-        }
+        openGemReserveList(from: self, category: 1)
     }
     
     @IBAction func mCustomer(_ sender: Any) {

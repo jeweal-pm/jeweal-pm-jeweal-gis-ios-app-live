@@ -2152,12 +2152,7 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
     
     @IBAction func mReserve(_ sender: Any) {
         print("InventoryPage.swift mReserve")
-        let storyBoard: UIStoryboard = UIStoryboard(name: "reserveBoard", bundle: nil)
-        if let mInventoryPage = storyBoard.instantiateViewController(withIdentifier: "InventoryReservedItems") as? InventoryReservedItems {
-            mInventoryPage.mType = "Inventory"
-            
-            self.navigationController?.pushViewController(mInventoryPage, animated:true)
-        }
+        openGemReserveList(from: self, category: 0)
     }
     
     
