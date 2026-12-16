@@ -5358,6 +5358,14 @@ private struct GemReserveRow: Identifiable {
         let productID = first("ProductID")
         let shapeName = shape.hasPrefix("http") ? "" : shape
         let pairs: [(String, String)] = category == 1
+    /// The small icon between the stock id and the due date in the old Reserve List: variant (1) or design / packaging (2, 3); none for a plain item.
+    var variantIcon: String? {
+        switch Self.text(raw["product_variants_enable"]) {
+        case "1": return "variantic"
+        case "2", "3": return "diamond_ic"
+        default: return nil
+        }
+    }
             ? [("Shape", shapeName), ("Colour", first("Colour")), ("Carat", carat), ("Clarity", first("Clarity"))]
             : [("Stone", firstStone(first("StoneName"))), ("Colour", first("Colour")), ("Weight", carat.isEmpty ? "" : carat + " ct"), ("Shape", shapeName)]
         return GemReserveRow(id: id, category: category, customer: first("customer"), sku: productID.isEmpty ? stock : productID, stockID: productID.isEmpty ? "" : stock, name: name, location: first("Location", "Location_name"),
@@ -5649,6 +5657,12 @@ private struct GemProductDetailsSheet: View {
     }
     private func number(_ keys: String..., unit: String) -> String {
         for key in keys {
+                // The variant / design icon of the old Reserve List (product_variants_enable: 1 variant, 2 design, 3 packaging).
+                if let icon = row.variantIcon {
+                    Image(icon).resizable().scaledToFit().frame(width: 22, height: 22).frame(maxHeight: .infinity, alignment: .top).padding(.top, 27)
+                        .accessibilityLabel(icon == "variantic" ? "Variant" : "Design")
+                }
+                Spacer(minLength: 4)
             guard let value = data[key] ?? row.raw[key], !(value is NSNull) else { continue }
             if let d = Double("\(value)"), d != 0 { return String(format: "%.2f ", d) + unit }
         }
