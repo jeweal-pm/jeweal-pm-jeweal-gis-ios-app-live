@@ -5548,7 +5548,7 @@ private struct ColorStoneMockReserveList: View {
         VStack(spacing: 0) {
             HStack(alignment: .top, spacing: 15) {
                 VStack(spacing: 2) {
-                    Text(row.stockID.isEmpty ? row.sku : row.stockID).font(.system(size: 12)).foregroundColor(Color(white: 0.2)).lineLimit(1)
+                    Text(row.stockID.isEmpty ? row.sku : row.stockID).font(.system(size: 12)).foregroundColor(Color(white: 0.2)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                     Group {
                         if let url = URL(string: row.imageURL), !row.imageURL.isEmpty { AsyncImage(url: url) { image in image.resizable().scaledToFit() } placeholder: { Color.gray.opacity(0.12) } }
                         else { Image(row.category == 0 ? "ReserveSampleJewelry" : (row.category == 1 ? "GemstonesDiamond" : "GemstonesColor")).resizable().scaledToFit().padding(8) }

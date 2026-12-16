@@ -85,7 +85,8 @@ class InventoryReservedItems: UIViewController, UITableViewDelegate, UITableView
         mSearchField.placeholder = "Search by SKU/Customer".localizedString
         // Image column matches the SwiftUI Reserve List: stock id centred above a 110pt fit-scaled picture, status dot + label centred below.
         mProductImage.contentMode = .scaleAspectFit
-        mStockId.textAlignment = .center
+        mStockId.textAlignment = .left
+        mStockId.transform = CGAffineTransform(translationX: 5, y: 0)   // the label starts 5 pt left of the 110 pt picture: its text lines up with the picture's left edge
         mStockId.font = UIFont.systemFont(ofSize: 12)
         mStockId.textColor = UIColor(white: 0.2, alpha: 1)
         let mReserveColor = UIColor(red: 1, green: 0.72, blue: 0.16, alpha: 1)
