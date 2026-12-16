@@ -236,7 +236,8 @@ struct GISProductSummaryView: View {
     private func overview(_ product: GISProductSummary) -> some View {
         GeometryReader { proxy in
             HStack(alignment: .bottom, spacing: 0) {
-                productImage(product.imageURL)
+                // The picture must stay inside its own column (34 % of the width): a fixed 154 pt square ran into the text on narrower screens.
+                productImage(product.imageURL, side: min(154, proxy.size.width * 0.34 - 8))
                     .frame(width: proxy.size.width * 0.34, alignment: .center)
                 VStack(alignment: .leading, spacing: 7) {
                     Text(product.metaTag == "--" ? product.name : product.metaTag)
@@ -276,7 +277,7 @@ struct GISProductSummaryView: View {
         .padding(.horizontal, 4)
     }
 
-    private func productImage(_ url: URL?) -> some View {
+    private func productImage(_ url: URL?, side: CGFloat = 154) -> some View {
         ZStack {
             Color.white
             if let url {
@@ -295,7 +296,8 @@ struct GISProductSummaryView: View {
                     .foregroundColor(.secondary)
             }
         }
-        .frame(width: 154, height: 154)
+        .frame(width: side, height: side)
+        .clipped()
     }
 
     private func identifier(title: String, value: String) -> some View {
