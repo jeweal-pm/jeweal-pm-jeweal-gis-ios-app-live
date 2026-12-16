@@ -3227,6 +3227,7 @@ private struct MockColorStone: Identifiable {
     var description: String = ""
     var certificates: [(String, String, String)] = []
     var channels: [String] = []
+    var voucherID: String = ""
     var isLive: Bool = false
     var attributes: ColorStoneMockAttributes? { liveAttributes ?? (isLive ? nil : colorStoneMockAttributes[id]) }
 }
@@ -3510,6 +3511,8 @@ private final class ColorStonesMockStore: ObservableObject {
     @Published var parkedOrders: [ColorStoneMockParkedOrder] = []
     @Published var cartNote = ""
     @Published var released: Set<String> = []
+    /// Live status read back from the server after a refused reserve (e.g. already reserved).
+    @Published var serverStatus: [String: ColorStoneStatus] = [:]
     @Published var customer = ""
 
     func updateScope(token: String, location: String) {
@@ -3526,10 +3529,12 @@ private final class ColorStonesMockStore: ObservableObject {
     func status(for item: MockColorStone) -> ColorStoneStatus {
         if reserved.contains(where: { $0.id == item.id }) { return .reserved }
         if released.contains(item.id) { return .stock }
+        if let live = serverStatus[item.id] { return live }
         return item.status
     }
     func release(_ id: String) {
         reserved.removeAll { $0.id == id }
+        serverStatus[id] = nil
         released.insert(id)
     }
     func reset() {
@@ -3539,6 +3544,7 @@ private final class ColorStonesMockStore: ObservableObject {
         parkedOrders.removeAll()
         cartNote = ""
         released.removeAll()
+        serverStatus.removeAll()
         customer = ""
         scopeToken = ""
         scopeLocation = ""
@@ -3547,6 +3553,7 @@ private final class ColorStonesMockStore: ObservableObject {
     func reserve(_ item: MockColorStone, customer: String, dueDate: Date, note: String, quantity: Int, unitPrice: Double) {
         self.customer = customer
         released.remove(item.id)
+        serverStatus[item.id] = nil
         let reservation = ColorStoneMockReservation(id: item.id, item: item, customer: customer, dueDate: dueDate, note: note, quantity: quantity, unitPrice: unitPrice)
         if let index = reserved.firstIndex(where: { $0.id == item.id }) { reserved[index] = reservation }
         else { reserved.append(reservation) }
@@ -3587,6 +3594,11 @@ private final class ColorStoneLiveAPI: ObservableObject {
     private var activeFilters = ColorStoneFilterState()
     private var activeSearch = ""
     private var pendingSearch: DispatchWorkItem?
+    /// Row count of the last load without a search text (to detect a server that ignores `search`).
+    private var unsearchedCount: Int?
+    static func matchesSearch(_ item: MockColorStone, _ text: String) -> Bool {
+        (item.name + " " + item.productID + " " + item.stockID + " " + item.stone).localizedCaseInsensitiveContains(text)
+    }
 
     func start(kind: GemKind = .colorStones) {
         guard !started else { return }; started = true
@@ -3693,6 +3705,12 @@ private final class ColorStoneLiveAPI: ObservableObject {
                 if rows.count == 100 && combined.count > collected.count && skip < 9900 { self.loadPage(skip: skip + rows.count, collected: combined, payload: payload, generation: generation) }
                 else {
                     var all = combined
+                    // The server `search` key is used first; if the server ignored it (same rows as the unsearched list, not all matching) the rows are narrowed here.
+                    if self.activeSearch.isEmpty { self.unsearchedCount = all.count }
+                    else if let baseline = self.unsearchedCount, all.count >= baseline {
+                        let local = all.filter { Self.matchesSearch($0, self.activeSearch) }
+                        if local.count < all.count { all = local }
+                    }
                     if kind == .diamonds {
                         // The Origin choices come from the unfiltered list (the filter call has none); Origin is filtered here (the list API ignores it).
                         if !self.activeFilters.isActive { self.choices[.origin] = Array(Set(all.compactMap { $0.attributes?.origin }.filter { !$0.isEmpty })).sorted() }
@@ -3758,7 +3776,7 @@ private final class ColorStoneLiveAPI: ObservableObject {
             if info.shape.hasPrefix("http") { info.shape = "" }
         }
         var item = MockColorStone(id: id, stockID: str("StockID"), name: str("ProductName"), stone: kind == .diamonds ? "Diamond" : str("StoneName"), size: kind == .diamonds && str("Size").isEmpty ? str("Measurement") : str("Size"), price: str("Price"), status: status)
-        item.productID = str("ProductID"); item.liveAttributes = info; item.imageURLs = data["image"] as? [String] ?? []; item.description = str("Description"); item.certificates = certs.map { ("\($0["GradedBy"] ?? "")", "\($0["Certification"] ?? "")", "\($0["CertificationUrl"] ?? "")") }; item.channels = data["Channel"] as? [String] ?? []; item.isLive = true
+        item.productID = str("ProductID"); item.liveAttributes = info; item.imageURLs = data["image"] as? [String] ?? []; item.description = str("Description"); item.certificates = certs.map { ("\($0["GradedBy"] ?? "")", "\($0["Certification"] ?? "")", "\($0["CertificationUrl"] ?? "")") }; item.channels = data["Channel"] as? [String] ?? []; item.voucherID = str("voucher_id"); item.isLive = true
         return item
     }
 }
@@ -3906,7 +3924,7 @@ private struct ColorStonesMockScreen: View {
                 openDetails(item)
             }
         }.onReceive(NotificationCenter.default.publisher(for: .gisGemCommand)) { handleVoice($0) }
-        .onAppear { GISWorkState.gemListOpen = true; api.start(kind: kind) }.onDisappear { GISWorkState.gemListOpen = false }.onChange(of: query) { value in resetShown(); if kind == .colorStones { api.scheduleSearch(value, filters: filters) } }.onChange(of: comparison) { _ in resetShown() }.background(Color(white: 0.97)).overlay(bottomBar.ignoresSafeArea(.container, edges: .bottom), alignment: .bottom).navigationBarTitle(kind.title, displayMode: .inline)
+        .onAppear { GISWorkState.gemListOpen = true; api.start(kind: kind) }.onDisappear { GISWorkState.gemListOpen = false }.onChange(of: query) { value in resetShown(); api.scheduleSearch(value, filters: filters) }.onChange(of: comparison) { _ in resetShown() }.background(Color(white: 0.97)).overlay(bottomBar.ignoresSafeArea(.container, edges: .bottom), alignment: .bottom).navigationBarTitle(kind.title, displayMode: .inline)
         .alert(isPresented: $showStatusInfo) { Alert(title: Text(infoTitle), message: Text(statusInfo), dismissButton: .default(Text("OK"))) }
         .fullScreenCover(isPresented: $showReserveList, onDismiss: { if isLive { api.refresh(filters: filters, search: query) } }) { ColorStoneMockReserveList(store: store) }
         .sheet(isPresented: $showMore, onDismiss: {
@@ -4737,8 +4755,11 @@ private struct ColorStoneMockCertificateView: View {
     }
 }
 
-/// Payload of the existing Diamond reserve call (Inventory/diamond/createReserve); Color Stones use the same body on Inventory/colorStone/createReserve.
-func gemReservePayload(id: String, customerID: String, dueDate: Date, note: String, today: Date = Date()) -> [String: Any] {
+/// The one place that builds the Inventory createReserve body (Diamonds and Color Stones).
+/// Additions only, nothing renamed, until Rubi confirms the final payload. Expected additions / changes still open:
+///  - voucher_id (sent when getDetails returned it), sales_person_id (sent when a salesperson is selected)
+///  - possibly `salesPerson_id` (the key the list/details rows use), ISO dates instead of MM/dd/yyyy + dd/MM/yyyy, no `byMobile`
+func gemReservePayload(id: String, customerID: String, dueDate: Date, note: String, voucherID: String = "", today: Date = Date()) -> [String: Any] {
     func text(_ format: String, _ date: Date) -> String {
         let formatter = DateFormatter(); formatter.calendar = Calendar(identifier: .gregorian); formatter.locale = Locale(identifier: "en_US_POSIX"); formatter.dateFormat = format
         return formatter.string(from: date)
@@ -4746,6 +4767,7 @@ func gemReservePayload(id: String, customerID: String, dueDate: Date, note: Stri
     var payload: [String: Any] = ["id": id, "customer_id": customerID, "date": text("MM/dd/yyyy", today), "dueDate": text("dd/MM/yyyy", dueDate), "remark": note, "byMobile": true]
     let salesperson = SalesPersonSelector.selectedId
     if !salesperson.isEmpty { payload["sales_person_id"] = salesperson }
+    if !voucherID.trimmingCharacters(in: .whitespaces).isEmpty { payload["voucher_id"] = voucherID }
     return payload
 }
 
@@ -4765,7 +4787,15 @@ private struct GemLiveReserve: View {
     @State private var message = ""
     @State private var showMessage = false
     @State private var succeeded = false
+    @State private var salesPerson = UserDefaults.standard.string(forKey: "SALESPERSONNAME") ?? ""
     private let accent = Color(red: 0.36, green: 0.77, blue: 0.74)
+    /// Opens the existing salesperson picker (the one of the other Inventory / POS screens) on the top-most screen.
+    private func pickSalesPerson() {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+        var top = (windows.first { $0.isKeyWindow } ?? windows.first)?.rootViewController
+        while let next = top?.presentedViewController { top = next }
+        if let top = top { SalesPersonSelector.presentPicker(on: top, onSelected: nil) }
+    }
     var body: some View {
         NavigationView {
             VStack(spacing: 0) {
@@ -4778,6 +4808,14 @@ private struct GemLiveReserve: View {
                                 Spacer(); Image(systemName: "person.badge.plus").foregroundColor(accent)
                             }
                         }.padding().background(Color.white)
+                        Button(action: pickSalesPerson) {
+                            HStack {
+                                Image(systemName: "person.text.rectangle").font(.title).foregroundColor(.gray)
+                                VStack(alignment: .leading) { Text("Salesperson").font(.caption).foregroundColor(.secondary); Text(salesPerson.isEmpty ? "Select salesperson" : salesPerson).foregroundColor(.primary) }
+                                Spacer(); Image(systemName: "chevron.right").foregroundColor(accent)
+                            }
+                        }.padding().background(Color.white)
+                        .onReceive(NotificationCenter.default.publisher(for: .salesPersonDidChange)) { _ in salesPerson = UserDefaults.standard.string(forKey: "SALESPERSONNAME") ?? "" }
                         VStack(alignment: .leading, spacing: 6) {
                             Text(item.name).font(.subheadline).bold()
                             Text("\(item.productID.isEmpty ? item.id : item.productID) · \(item.stockID)").font(.caption).foregroundColor(.secondary)
@@ -4789,7 +4827,7 @@ private struct GemLiveReserve: View {
                 Button(action: {
                     if customerID.isEmpty { message = "Please choose customer!"; succeeded = false; showMessage = true } else { confirming = true }
                 }) { Text(sending ? "Reserving..." : "Reserve").bold().foregroundColor(.white).frame(maxWidth: .infinity).padding(12).background(accent).cornerRadius(6) }
-                    .disabled(sending).opacity(sending ? 0.5 : 1).padding().background(Color.white)
+                    .disabled(sending || store.status(for: item) != .stock).opacity(sending || store.status(for: item) != .stock ? 0.5 : 1).padding().background(Color.white)
             }.background(Color(white: 0.97)).navigationBarTitle("Reserve", displayMode: .inline)
                 .navigationBarItems(trailing: Button("Close") { presentation.wrappedValue.dismiss() })
                 .sheet(isPresented: $showCustomers) {
@@ -4810,14 +4848,24 @@ private struct GemLiveReserve: View {
             succeeded = false; message = "Color Stone reservations are not available yet."; showMessage = true
             return
         }
+        guard store.status(for: item) == .stock else {
+            succeeded = false; message = "This item is already reserved or unavailable."; showMessage = true
+            return
+        }
         sending = true
         let path = "Inventory/" + (kind == .diamonds ? "diamond/" : "colorStone/") + "createReserve"
-        ColorStoneLiveAPI.send(path, gemReservePayload(id: item.id, customerID: customerID, dueDate: dueDate, note: note)) { code, text in
+        ColorStoneLiveAPI.send(path, gemReservePayload(id: item.id, customerID: customerID, dueDate: dueDate, note: note, voucherID: item.voucherID)) { code, text in
             sending = false
             if code == 200 {
                 store.reserve(item, customer: customer, dueDate: dueDate, note: note, quantity: 1, unitPrice: mockPrice(item.price))
                 succeeded = true; message = text
-            } else { succeeded = false; message = text }
+            } else {
+                // E.g. "already reserved": show the server message and refresh this item's status from the server.
+                succeeded = false; message = text
+                ColorStoneLiveAPI.request("getDetails", ["id": item.id], kind: kind) { result in
+                    if case .success(let response) = result, let data = response["data"] as? [String: Any], let loaded = ColorStoneLiveAPI.parse(data, kind: kind) { store.serverStatus[item.id] = loaded.status }
+                }
+            }
             showMessage = true
         }
     }
@@ -5363,6 +5411,17 @@ private final class GemReserveListStore: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
     }
     func remove(ids: [String], category: Int, completion: @escaping (Bool, String) -> Void) {
+        // The updated Inventory Diamond removeReserve (UAT) takes ONE string id (an array answers 404 "Stone not found"), so Diamonds are released one by one.
+        if category == 1 {
+            func next(_ remaining: [String]) {
+                guard let id = remaining.first else { self.load(); completion(true, "Removed successfully."); return }
+                ColorStoneLiveAPI.send(Self.removePaths[category], ["id": id]) { [weak self] code, message in
+                    if code == 200 { next(Array(remaining.dropFirst())) } else { self?.load(); completion(false, message) }
+                }
+            }
+            next(ids)
+            return
+        }
         ColorStoneLiveAPI.send(Self.removePaths[category], ["id": ids]) { [weak self] code, message in
             if code == 200 { self?.load() }
             completion(code == 200, message)
