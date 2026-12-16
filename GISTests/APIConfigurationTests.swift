@@ -51,4 +51,19 @@ final class APIConfigurationTests: XCTestCase {
         default: break
         }
     }
+
+    func testDiamondDeallocationPayload() {
+        let payload = diamondDeallocationPayload(ids: ["a1", " b2 "], comment: "  Customer cancelled ")
+        XCTAssertEqual(payload?["ids"] as? [String], ["a1", "b2"])
+        XCTAssertEqual(payload?["type"] as? String, "YES")
+        XCTAssertEqual(payload?["comment"] as? String, "Customer cancelled")
+        XCTAssertNil(diamondDeallocationPayload(ids: ["a1"], comment: "   "))
+        XCTAssertNil(diamondDeallocationPayload(ids: [], comment: "x"))
+    }
+
+    func testDiamondDeletePayload() {
+        XCTAssertEqual(diamondDeletePayload(ids: ["a1", "b2"])?["ids"] as? [String], ["a1", "b2"])
+        XCTAssertEqual(diamondDeletePayload(ids: ["a1"])?.count, 1)
+        XCTAssertNil(diamondDeletePayload(ids: []))
+    }
 }

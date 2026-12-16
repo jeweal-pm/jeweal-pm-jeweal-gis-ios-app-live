@@ -3660,6 +3660,7 @@ private final class ColorStoneLiveAPI: ObservableObject {
         refresh(filters: activeFilters, search: activeSearch)
     }
     func retry() { started = false; start() }
+    func removeItems(ids: Set<String>) { items.removeAll { ids.contains($0.id) } }
     func scheduleSearch(_ search: String, filters: ColorStoneFilterState) {
         pendingSearch?.cancel()
         activeSearch = search.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -3840,7 +3841,33 @@ private struct ColorStonesMockScreen: View {
     @State private var infoTitle = "Sample status"
     @State private var labTip: String?
     @State private var showInventoryCard = false
+    @State private var confirmDelete = false
+    @State private var deleting = false
+    @State private var deleteResult = ""
+    @State private var showDeleteResult = false
     private let accent = Color(red: 0.36, green: 0.77, blue: 0.74)
+    /// Ticked Free Stock (status 1) live diamonds: the only rows the server lets us delete.
+    private var deletableIDs: [String] {
+        guard kind == .diamonds, isLive else { return [] }
+        return api.items.filter { selected.contains($0.id) && status(for: $0) == .stock }.map { $0.id }.sorted()
+    }
+    private func deleteTicked() {
+        let ids = deletableIDs
+        guard let payload = diamondDeletePayload(ids: ids), !deleting else { return }
+        deleting = true
+        ColorStoneLiveAPI.sendObject("Inventory/diamond/deleteDiamond", payload) { code, message, object in
+            deleting = false
+            if code == 200 {
+                let deleted = ((object?["data"] as? [String: Any])?["deleted"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }
+                let gone = Set(deleted.isEmpty ? ids : deleted)
+                api.removeItems(ids: gone)
+                selected.subtract(gone)
+                deleteResult = message
+                api.refresh(filters: filters, search: query)
+            } else { deleteResult = message }
+            showDeleteResult = true
+        }
+    }
     private func status(for item: MockColorStone) -> ColorStoneStatus {
         store.status(for: item)
     }
@@ -3875,7 +3902,7 @@ private struct ColorStonesMockScreen: View {
     private var pageItems: [MockColorStone] { Array(visible.prefix(shown)) }
     var body: some View {
         VStack(spacing: 0) {
-            ColorStoneHeader(title: kind.title, goBack: goBack)
+            ColorStoneHeader(title: kind.title, trailingIcon: deletableIDs.isEmpty ? nil : "trash", trailingLabel: "Delete selected", trailingAction: { confirmDelete = true }, goBack: goBack)
             GeometryReader { viewport in
             ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: true) {
@@ -3956,6 +3983,10 @@ private struct ColorStonesMockScreen: View {
         }.onReceive(NotificationCenter.default.publisher(for: .gisGemCommand)) { handleVoice($0) }
         .onAppear { GISWorkState.gemListOpen = true; api.start(kind: kind) }.onDisappear { GISWorkState.gemListOpen = false }.onChange(of: query) { value in resetShown(); api.scheduleSearch(value, filters: filters) }.onChange(of: comparison) { _ in resetShown() }.background(Color(white: 0.97)).overlay(bottomBar.ignoresSafeArea(.container, edges: .bottom), alignment: .bottom).navigationBarTitle(kind.title, displayMode: .inline)
         .alert(isPresented: $showStatusInfo) { Alert(title: Text(infoTitle), message: Text(statusInfo), dismissButton: .default(Text("OK"))) }
+        .alert(isPresented: $confirmDelete) {
+            Alert(title: Text("Delete \(deletableIDs.count) diamond(s)?"), message: Text("This cannot be undone."), primaryButton: .destructive(Text("Delete"), action: deleteTicked), secondaryButton: .cancel())
+        }
+        .background(Color.clear.alert(isPresented: $showDeleteResult) { Alert(title: Text("Diamonds"), message: Text(deleteResult), dismissButton: .default(Text("OK"))) })
         .fullScreenCover(isPresented: $showReserveList, onDismiss: { if isLive { api.refresh(filters: filters, search: query) } }) { ColorStoneMockReserveList(store: store) }
         .sheet(isPresented: $showMore, onDismiss: {
             if openReserveAfterMore { openReserveAfterMore = false; showReserveList = true }
@@ -4622,11 +4653,21 @@ private struct ColorStoneThumbnail: View {
 
 private struct ColorStoneHeader: View {
     var title = "Color Stone"
+    /// Optional red trailing icon button (the Diamonds page uses a trash icon to delete ticked Free Stock rows).
+    var trailingIcon: String? = nil
+    var trailingLabel = ""
+    var trailingAction: (() -> Void)? = nil
     let goBack: () -> Void
     var body: some View {
         ZStack {
             Text(title).font(.headline)
-            HStack { Button(action: goBack) { Image(systemName: "chevron.left").foregroundColor(.primary).padding() }.accessibilityLabel("Back"); Spacer() }
+            HStack {
+                Button(action: goBack) { Image(systemName: "chevron.left").foregroundColor(.primary).padding() }.accessibilityLabel("Back")
+                Spacer()
+                if let icon = trailingIcon, let action = trailingAction {
+                    Button(action: action) { Image(systemName: icon).foregroundColor(.red).padding() }.accessibilityLabel(trailingLabel)
+                }
+            }
         }.frame(height: 54).background(Color.white)
     }
 }
@@ -4783,6 +4824,21 @@ private struct ColorStoneMockCertificateView: View {
                 .navigationBarItems(trailing: Button("Close") { presentation.wrappedValue.dismiss() })
         }
     }
+}
+
+/// Inventory/diamond/deallocation (Reserved / Custom diamond back to Free Stock): ids is an ARRAY, comment is required.
+func diamondDeallocationPayload(ids: [String], comment: String) -> [String: Any]? {
+    let cleanIDs = ids.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    let cleanComment = comment.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !cleanIDs.isEmpty, !cleanComment.isEmpty else { return nil }
+    return ["ids": cleanIDs, "type": "YES", "comment": cleanComment]
+}
+
+/// Inventory/diamond/deleteDiamond (Free Stock diamonds only, irreversible): ids is an ARRAY.
+func diamondDeletePayload(ids: [String]) -> [String: Any]? {
+    let cleanIDs = ids.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    guard !cleanIDs.isEmpty else { return nil }
+    return ["ids": cleanIDs]
 }
 
 /// ISO 8601 UTC with milliseconds and Z, e.g. 2026-12-16T05:46:46.803Z (the Inventory Diamond createReserve date format).
@@ -5437,6 +5493,8 @@ private final class GemReserveListStore: ObservableObject {
     private var currentSearch = ""
     private var pendingSearch: DispatchWorkItem?
     static let listPaths = ["Inventory/my/getReserveList", "Inventory/diamond/getReserveList", "Inventory/colorstone/getReserveList"]
+    static let deallocationPath = "Inventory/diamond/deallocation"
+    static let freeReasons = ["Customer cancelled", "Reserve expired", "Released to stock", "Order cancelled"]
     static let removePaths = ["Mobile/my/removeReserve", "Inventory/diamond/removeReserve", "Inventory/colorStone/removeReserve"]
     func load() {
         pendingSearch?.cancel()
@@ -5472,18 +5530,29 @@ private final class GemReserveListStore: ObservableObject {
         pendingSearch = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
     }
-    func remove(ids: [String], category: Int, completion: @escaping (Bool, String) -> Void) {
-        // The updated Inventory Diamond removeReserve (UAT) takes ONE string id (an array answers 404 "Stone not found"), so Diamonds are released one by one.
-        if category == 1 {
-            func next(_ remaining: [String]) {
-                guard let id = remaining.first else { self.load(); completion(true, "Removed successfully."); return }
-                ColorStoneLiveAPI.send(Self.removePaths[category], ["id": id]) { [weak self] code, message in
-                    if code == 200 { next(Array(remaining.dropFirst())) } else { self?.load(); completion(false, message) }
+    /// Diamonds: Reserved / Custom back to Free Stock with ONE Inventory/diamond/deallocation call for all ids. The comment is required.
+    func deallocate(ids: [String], comment: String, completion: @escaping (Bool, String, [String]) -> Void) {
+        guard let payload = diamondDeallocationPayload(ids: ids, comment: comment) else { completion(false, "A comment is required.", []); return }
+        ColorStoneLiveAPI.sendObject(Self.deallocationPath, payload) { [weak self] code, message, object in
+            if code == 200 {
+                let data = object?["data"] as? [String: Any]
+                var released: [[String: Any]] = data?["released"] as? [[String: Any]] ?? []
+                if released.isEmpty, let single = data?["released"] as? [String: Any] { released = [single] }
+                let stockIDs = released.compactMap { entry -> String? in
+                    let value = ((entry["StockID"] ?? entry["stock_id"] ?? entry["stockId"]) as? String) ?? ""
+                    return value.isEmpty ? nil : value
                 }
-            }
-            next(ids)
-            return
+                let orderLines = (data?["order_lines"] as? [Any])?.count ?? 0
+                var text = message
+                if !stockIDs.isEmpty { text += "\nReleased: " + stockIDs.joined(separator: ", ") }
+                if orderLines > 0 { text += "\n\(orderLines) order line(s) affected." }
+                self?.load()
+                completion(true, text, stockIDs)
+            } else { completion(false, message, []) }
         }
+    }
+    func remove(ids: [String], category: Int, completion: @escaping (Bool, String) -> Void) {
+        if category == 1 { completion(false, "Diamonds are released with a comment."); return }
         ColorStoneLiveAPI.send(Self.removePaths[category], ["id": ids]) { [weak self] code, message in
             if code == 200 { self?.load() }
             completion(code == 200, message)
@@ -5508,6 +5577,8 @@ private struct ColorStoneMockReserveList: View {
     @State private var category = 0
     @State private var selectedIDs = Set<String>()
     @State private var confirmRemove = false
+    @State private var showFree = false
+    @State private var freeComment = ""
     @State private var removing = false
     @State private var resultMessage = ""
     @State private var showResult = false
@@ -5572,6 +5643,52 @@ private struct ColorStoneMockReserveList: View {
                 Alert(title: Text("Remove selected reservations?"), message: Text("\(selectedIDs.count) selected reservation(s) will be released."), primaryButton: .destructive(Text("Remove"), action: removeSelected), secondaryButton: .cancel())
             }
             .background(Color.clear.alert(isPresented: $showResult) { Alert(title: Text("Reserve List"), message: Text(resultMessage), dismissButton: .default(Text("OK"))) })
+            .overlay(Group { if showFree { freePopup } })
+    }
+    /// Web-style popup of the Diamond tab: the diamonds go back to Free Stock only with a comment.
+    private var freePopup: some View {
+        ZStack {
+            Color.black.opacity(0.4).ignoresSafeArea().onTapGesture { showFree = false }
+            VStack(spacing: 14) {
+                Image(systemName: "exclamationmark.circle").font(.system(size: 44)).foregroundColor(.red).accessibility(hidden: true)
+                Text("Are you sure you want to Free this item ?").font(.system(size: 16, weight: .medium)).multilineTextAlignment(.center).foregroundColor(Color(white: 0.15))
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Comment*").font(.system(size: 12)).foregroundColor(Color(white: 0.4))
+                    TextField("Comment", text: $freeComment).font(.system(size: 14)).padding(.horizontal, 10).frame(height: 40).overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(white: 0.75))).accessibilityLabel("Comment")
+                    VStack(spacing: 0) {
+                        ForEach(GemReserveListStore.freeReasons, id: \.self) { reason in
+                            Button(action: { freeComment = reason }) {
+                                Text(reason).font(.system(size: 14)).foregroundColor(Color(white: 0.2)).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).frame(height: 36)
+                            }.buttonStyle(PlainButtonStyle())
+                            if reason != GemReserveListStore.freeReasons.last { Divider() }
+                        }
+                    }.background(Color(white: 0.96)).cornerRadius(6)
+                }
+                HStack(spacing: 12) {
+                    Button(action: { showFree = false }) {
+                        Text("Cancel").font(.system(size: 15)).foregroundColor(Color(white: 0.25)).frame(maxWidth: .infinity).frame(height: 40).overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(white: 0.7)))
+                    }
+                    let ready = !freeComment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    Button(action: { showFree = false; freeSelected() }) {
+                        Text("Free").font(.system(size: 15, weight: .medium)).foregroundColor(.white).frame(maxWidth: .infinity).frame(height: 40).background(ready ? Color.red : Color(white: 0.75)).cornerRadius(6)
+                    }.disabled(!ready)
+                }
+            }.padding(20).background(Color.white).cornerRadius(12).padding(.horizontal, 24)
+        }
+    }
+    private func freeSelected() {
+        let ids = Array(selectedIDs).sorted()
+        removing = true
+        let localStockIDs = rows.filter { ids.contains($0.id) }.map { GemReserveRow.text($0.raw["StockID"]) }.filter { !$0.isEmpty }
+        list.deallocate(ids: ids, comment: freeComment) { ok, message, stockIDs in
+            removing = false
+            if ok {
+                ids.forEach { store.release($0) }
+                selectedIDs.removeAll(); summaryID = nil
+            }
+            resultMessage = ok && !message.contains("Released:") && !localStockIDs.isEmpty ? message + "\nReleased: " + localStockIDs.joined(separator: ", ") : message
+            showResult = true
+        }
     }
     /// Glass bar of the Reserve List: the first icon is the active one.
     private var reserveBottom: some View {
@@ -5586,7 +5703,7 @@ private struct ColorStoneMockReserveList: View {
     private var reserveBarRow: some View {
         VStack(spacing: 10) {
             if !selectedIDs.isEmpty {
-                Button(removing ? "Removing…" : "Remove selected (\(selectedIDs.count))") { confirmRemove = true }.disabled(removing).font(.system(size: 14)).foregroundColor(.white).frame(maxWidth: .infinity).frame(height: 38).background(teal).cornerRadius(6).padding(.horizontal, 16)
+                Button(removing ? "Removing…" : "Remove selected (\(selectedIDs.count))") { if category == 1 { freeComment = ""; showFree = true } else { confirmRemove = true } }.disabled(removing).font(.system(size: 14)).foregroundColor(.white).frame(maxWidth: .infinity).frame(height: 38).background(teal).cornerRadius(6).padding(.horizontal, 16)
             }
             HStack(spacing: 0) {
                 Image("GemTabReserveList").renderingMode(.template).resizable().scaledToFit().frame(width: 22, height: 22).foregroundColor(teal)
