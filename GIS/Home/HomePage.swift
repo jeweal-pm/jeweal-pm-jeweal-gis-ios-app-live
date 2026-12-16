@@ -3770,7 +3770,11 @@ private final class ColorStoneLiveAPI: ObservableObject {
     }
     /// Writes (reserve): returns the server code and message untouched so the page can show them.
     static func send(_ path: String, _ payload: [String: Any], completion: @escaping (Int, String) -> Void) {
-        guard let url = URL(string: BaseUrl + path), let body = try? JSONSerialization.data(withJSONObject: payload) else { completion(0, "Invalid request."); return }
+        sendObject(path, payload) { code, text, _ in completion(code, text) }
+    }
+    /// Same as send, also handing back the response object (e.g. the new reservation's order_no in `data`).
+    static func sendObject(_ path: String, _ payload: [String: Any], completion: @escaping (Int, String, [String: Any]?) -> Void) {
+        guard let url = URL(string: BaseUrl + path), let body = try? JSONSerialization.data(withJSONObject: payload) else { completion(0, "Invalid request.", nil); return }
         var request = URLRequest(url: url); request.httpMethod = "POST"; request.httpBody = body
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(UserDefaults.standard.string(forKey: "token") ?? "", forHTTPHeaderField: "Authorization")
@@ -3781,7 +3785,7 @@ private final class ColorStoneLiveAPI: ObservableObject {
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             let code = status >= 400 ? status : ((object?["code"] as? Int) ?? status)
             let message = (object?["message"] as? String) ?? error?.localizedDescription ?? (status == 0 ? "No response from the server." : "Server error (\(status))")
-            DispatchQueue.main.async { completion(code, message) }
+            DispatchQueue.main.async { completion(code, message, object) }
         }.resume()
     }
     static func parse(_ data: [String: Any], kind: GemKind = .colorStones) -> MockColorStone? {
@@ -4781,17 +4785,40 @@ private struct ColorStoneMockCertificateView: View {
     }
 }
 
-/// The one place that builds the Inventory createReserve body (Diamonds and Color Stones).
-/// Additions only, nothing renamed, until Rubi confirms the final payload. Expected additions / changes still open:
-///  - voucher_id (sent when getDetails returned it), sales_person_id (sent when a salesperson is selected)
-///  - possibly `salesPerson_id` (the key the list/details rows use), ISO dates instead of MM/dd/yyyy + dd/MM/yyyy, no `byMobile`
-func gemReservePayload(id: String, customerID: String, dueDate: Date, note: String, voucherID: String = "", today: Date = Date()) -> [String: Any] {
+/// ISO 8601 UTC with milliseconds and Z, e.g. 2026-12-16T05:46:46.803Z (the Inventory Diamond createReserve date format).
+func gemISODateString(_ date: Date) -> String {
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return formatter.string(from: date)
+}
+
+/// A server date (ISO 8601 with or without milliseconds, or an already formatted dd/MM/yyyy text) shown as dd/MM/yyyy.
+func gemDisplayDate(_ text: String) -> String {
+    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard trimmed.count >= 10, trimmed.contains("T") else { return trimmed }
+    let withFraction = ISO8601DateFormatter(); withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    let plain = ISO8601DateFormatter(); plain.formatOptions = [.withInternetDateTime]
+    guard let date = withFraction.date(from: trimmed) ?? plain.date(from: trimmed) else { return trimmed }
+    let formatter = DateFormatter(); formatter.calendar = Calendar(identifier: .gregorian); formatter.locale = Locale(identifier: "en_US_POSIX"); formatter.dateFormat = "dd/MM/yyyy"
+    return formatter.string(from: date)
+}
+
+/// The one place that builds the Inventory createReserve body.
+/// Diamonds (confirmed by the backend): {id, customer_id, salesPerson_id, date, dueDate (ISO 8601 UTC, milliseconds, Z), remark, voucher_id}; no byMobile.
+/// Color Stones keep the previous body (the backend confirmed only the Diamond contract).
+func gemReservePayload(id: String, customerID: String, dueDate: Date, note: String, voucherID: String = "", diamond: Bool = true, today: Date = Date()) -> [String: Any] {
+    let salesperson = SalesPersonSelector.selectedId
+    if diamond {
+        var payload: [String: Any] = ["id": id, "customer_id": customerID, "date": gemISODateString(today), "dueDate": gemISODateString(dueDate), "remark": note]
+        if !salesperson.isEmpty { payload["salesPerson_id"] = salesperson }
+        if !voucherID.trimmingCharacters(in: .whitespaces).isEmpty { payload["voucher_id"] = voucherID }
+        return payload
+    }
     func text(_ format: String, _ date: Date) -> String {
         let formatter = DateFormatter(); formatter.calendar = Calendar(identifier: .gregorian); formatter.locale = Locale(identifier: "en_US_POSIX"); formatter.dateFormat = format
         return formatter.string(from: date)
     }
     var payload: [String: Any] = ["id": id, "customer_id": customerID, "date": text("MM/dd/yyyy", today), "dueDate": text("dd/MM/yyyy", dueDate), "remark": note, "byMobile": true]
-    let salesperson = SalesPersonSelector.selectedId
     if !salesperson.isEmpty { payload["sales_person_id"] = salesperson }
     if !voucherID.trimmingCharacters(in: .whitespaces).isEmpty { payload["voucher_id"] = voucherID }
     return payload
@@ -4880,11 +4907,12 @@ private struct GemLiveReserve: View {
         }
         sending = true
         let path = "Inventory/" + (kind == .diamonds ? "diamond/" : "colorStone/") + "createReserve"
-        ColorStoneLiveAPI.send(path, gemReservePayload(id: item.id, customerID: customerID, dueDate: dueDate, note: note, voucherID: item.voucherID)) { code, text in
+        ColorStoneLiveAPI.sendObject(path, gemReservePayload(id: item.id, customerID: customerID, dueDate: dueDate, note: note, voucherID: item.voucherID, diamond: kind == .diamonds)) { code, text, object in
             sending = false
             if code == 200 {
                 store.reserve(item, customer: customer, dueDate: dueDate, note: note, quantity: 1, unitPrice: mockPrice(item.price))
-                succeeded = true; message = text
+                let orderNo = ((object?["data"] as? [String: Any])?["order_no"]).flatMap { "\($0)" } ?? ""
+                succeeded = true; message = orderNo.isEmpty ? text : "Reserved. Order \(orderNo)"
             } else {
                 // E.g. "already reserved": show the server message and refresh this item's status from the server.
                 succeeded = false; message = text
@@ -5636,7 +5664,7 @@ private struct ColorStoneMockReserveList: View {
                 }.frame(maxHeight: .infinity, alignment: .top).padding(.top, 3.5)
                 Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 9) {
-                    (Text("Due ").foregroundColor(Color(white: 0.45)) + Text(row.dueText.isEmpty ? "-" : row.dueText).foregroundColor(Color(white: 0.2))).font(.system(size: 11))
+                    (Text("Due ").foregroundColor(Color(white: 0.45)) + Text(row.dueText.isEmpty ? "-" : gemDisplayDate(row.dueText)).foregroundColor(Color(white: 0.2))).font(.system(size: 11))
                     (Text("\(row.quantity)").fontWeight(.semibold).foregroundColor(Color(white: 0.15)) + Text(" pcs").foregroundColor(Color(white: 0.2))).font(.system(size: 12))
                     Text(row.price.isEmpty ? "-" : row.price).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15)).lineLimit(1)
                 }.frame(maxHeight: .infinity, alignment: .top).padding(.top, 3.5)
