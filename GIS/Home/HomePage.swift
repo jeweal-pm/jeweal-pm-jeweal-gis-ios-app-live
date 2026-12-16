@@ -5626,6 +5626,7 @@ private struct ColorStoneMockReserveList: View {
             }.background(Color(white: 0.97))
         }.background(Color.white)
             .onAppear { list.load() }
+            .onChange(of: list.rows[0]?.count ?? 0) { _ in GemJewelryItemInfo.prefetch(list.rows[0] ?? []) }
             .onChange(of: query) { value in
                 selectedIDs.removeAll(); summaryID = nil; summaryExpanded = false
                 list.scheduleSearch(value)
@@ -5962,14 +5963,36 @@ private struct GemProductDetailsSheet: View {
 /// Real item details of a reserved Jewelry piece (same getInventoryList call the old inventory details screen uses; read-only).
 private final class GemJewelryItemInfo: ObservableObject {
     @Published var data: [String: Any] = [:]
+    /// Details already fetched, by SKU (or stock id): the Product Details panel opens with them at once instead of fetching on tap.
+    private static var cache: [String: [String: Any]] = [:]
+    private static var inFlight = Set<String>()
+    /// Fetches the details of the listed Jewelry rows ahead of time (a few at a time, once per item).
+    static func prefetch(_ rows: [GemReserveRow]) {
+        for row in rows.prefix(30) where row.category == 0 {
+            let key = row.sku.isEmpty ? row.stockID : row.sku
+            guard !key.isEmpty, cache[key] == nil, !inFlight.contains(key) else { continue }
+            inFlight.insert(key)
+            let loader = GemJewelryItemInfo()
+            loader.fetch(sku: row.sku, stockID: row.stockID) { _ in inFlight.remove(key) }
+        }
+    }
     func load(sku: String, stockID: String) {
         let key = sku.isEmpty ? stockID : sku
         guard !key.isEmpty else { return }
+        if let cached = Self.cache[key] { data = cached; return }
+        fetch(sku: sku, stockID: stockID) { _ in }
+    }
+    private func fetch(sku: String, stockID: String, done: @escaping ([String: Any]) -> Void) {
+        let key = sku.isEmpty ? stockID : sku
         let payload: [String: Any] = ["location": UserDefaults.standard.string(forKey: "location") ?? "", "filter": ["price": ["min": 0, "max": 0], "item": [], "collection": [], "location": [], "metal": [], "stone": [], "size": [], "status": []], "search": key, "skip": 0, "limit": 20]
         ColorStoneLiveAPI.requestAt("Mobile/my/getInventoryList", payload, label: "the item details") { [weak self] result in
-            guard case .success(let object) = result, let list = object["data"] as? [[String: Any]] else { return }
+            guard case .success(let object) = result, let list = object["data"] as? [[String: Any]] else { DispatchQueue.main.async { done([:]) }; return }
             let match = list.first { GemReserveRow.text($0["SKU"]) == sku || GemReserveRow.text($0["stock_id"]) == stockID } ?? list.first
-            DispatchQueue.main.async { self?.data = match ?? [:] }
+            DispatchQueue.main.async {
+                if let match = match { Self.cache[key] = match }
+                self?.data = match ?? [:]
+                done(match ?? [:])
+            }
         }
     }
 }
