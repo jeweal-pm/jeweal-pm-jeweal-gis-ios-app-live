@@ -5672,6 +5672,15 @@ private struct ColorStoneMockReserveList: View {
             }.contentShape(Rectangle()).onTapGesture { selectedRow = row }
                 .accessibilityElement(children: .contain).accessibilityAddTraits(.isButton).accessibilityLabel("Open reservation \(row.sku) \(row.customer)")
         }.padding(.horizontal, 14).frame(height: 74).background(shade ? Color(white: 0.97) : Color.white)
+            // The variant / design icon of the old Reserve List (product_variants_enable: 1 variant, 2 design, 3 packaging): 60 % across the row,
+            // level with the SKU line, 15 pt in a 20 pt box, exactly where the old list draws it.
+            .overlay(GeometryReader { proxy in
+                if let icon = row.variantIcon {
+                    Image(icon).resizable().scaledToFit().frame(width: 15, height: 15).frame(width: 20, height: 20)
+                        .position(x: proxy.size.width * 0.60, y: 38)
+                        .accessibilityLabel(icon == "variantic" ? "Variant" : "Design")
+                }
+            })
     }
     private func removeSelected() {
         let ids = Array(selectedIDs).sorted()
@@ -5717,18 +5726,6 @@ private struct GemProductDetailsSheet: View {
     }
     private func number(_ keys: String..., unit: String) -> String {
         for key in keys {
-                // The variant / design icon of the old Reserve List (product_variants_enable: 1 variant, 2 design, 3 packaging).
-                if let icon = row.variantIcon {
-                    Image(icon).resizable().scaledToFit().frame(width: 15, height: 15).frame(width: 20, height: 20).frame(maxHeight: .infinity, alignment: .top).padding(.top, 30)
-                        .accessibilityLabel(icon == "variantic" ? "Variant" : "Design")
-                }
-                Spacer(minLength: 4)
-                // The variant / design icon of the old Reserve List (product_variants_enable: 1 variant, 2 design, 3 packaging).
-                if let icon = row.variantIcon {
-                    Image(icon).resizable().scaledToFit().frame(width: 22, height: 22).frame(maxHeight: .infinity, alignment: .top).padding(.top, 27)
-                        .accessibilityLabel(icon == "variantic" ? "Variant" : "Design")
-                }
-                Spacer(minLength: 4)
             guard let value = data[key] ?? row.raw[key], !(value is NSNull) else { continue }
             if let d = Double("\(value)"), d != 0 { return String(format: "%.2f ", d) + unit }
         }
