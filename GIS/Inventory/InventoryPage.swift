@@ -1353,6 +1353,8 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
                     self.mStoneName.text = "\(mData.value(forKey: "Stone_name") ?? "")"
                     self.mSize.text = "\(mData.value(forKey: "size_name") ?? "")"
                     self.mCollectionName.text = "\(mData.value(forKey: "collection_name") ?? "")"
+                    // The status under the picture follows the row that was tapped (it used to keep the colour of an earlier row).
+                    applyPreviewStatus(statusType: mData.value(forKey: "status_type") as? String)
                     
 //                    self.mMaterialName.text = "\(mData.value(forKey: "metal_name") ?? "--")"
 //                    let stoneName = "\(mData.value(forKey: "stone_name") ?? "--")"
@@ -2209,6 +2211,24 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
         if mLoadingCount == 0 { CommonClass.stopLoader() }
     }
     
+    /// Colour and text of the status shown under the item picture (the same colours as the dots of the list).
+    func applyPreviewStatus(statusType: String?) {
+        let blue = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1), amber = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
+        let purple = #colorLiteral(red: 0.662745098, green: 0.6078431373, blue: 0.7411764706, alpha: 1), grey = #colorLiteral(red: 0.4392156863, green: 0.4392156863, blue: 0.4392156863, alpha: 1)
+        let green = #colorLiteral(red: 0.5843137503, green: 0.8235294223, blue: 0.4196078479, alpha: 1)
+        let (color, text): (UIColor, String)
+        switch statusType {
+        case "reserve", "custom_order": (color, text) = (amber, "Reserved")
+        case "repair_order": (color, text) = (purple, "Repair")
+        case "warehouse": (color, text) = (grey, "WareHouse")
+        case "transit": (color, text) = (green, "Transit")
+        default: (color, text) = (blue, "Stock")
+        }
+        mProductStatus.textColor = color
+        mStatusDot.backgroundColor = color
+        mProductStatus.text = text.localizedString
+    }
+
     func mGetInventoryData(key : String){
 
         let mPriceData = NSMutableDictionary()
