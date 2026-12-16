@@ -1007,7 +1007,10 @@ class ItemSearchPage: UIViewController ,  UITableViewDelegate , UITableViewDataS
     
     @IBAction func mReserve(_ sender: Any) {
         
-        openGemReserveList(from: self, category: 0)
+        let storyBoard: UIStoryboard = UIStoryboard(name: "reserveBoard", bundle: nil)
+        guard let mInventoryPage = storyBoard.instantiateViewController(withIdentifier: "InventoryReservedItems") as? InventoryReservedItems else {return}
+        mInventoryPage.mType = "ItemSearch"
+        self.navigationController?.pushViewController(mInventoryPage, animated:true)
         
     }
     

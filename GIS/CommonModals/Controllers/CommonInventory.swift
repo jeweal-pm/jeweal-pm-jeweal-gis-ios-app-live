@@ -1329,7 +1329,11 @@ class CommonInventory:UIViewController , UITableViewDelegate , UITableViewDataSo
     }
     
     @IBAction func mReserve(_ sender: Any) {
-        openGemReserveList(from: self, category: 0)
+        let storyBoard: UIStoryboard = UIStoryboard(name: "reserveBoard", bundle: nil)
+        if let mInventoryPage = storyBoard.instantiateViewController(withIdentifier: "InventoryReservedItems") as? InventoryReservedItems {
+            mInventoryPage.mType = "Inventory"
+            self.navigationController?.pushViewController(mInventoryPage, animated:true)
+        }
     }
     
     @IBAction func mPreview(_ sender: Any) {

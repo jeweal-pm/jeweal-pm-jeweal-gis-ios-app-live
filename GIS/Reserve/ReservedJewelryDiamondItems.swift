@@ -32,12 +32,18 @@ class ReservedJewelryDiamondItems: UIViewController {
     }
     @IBAction func mDiamondReserveList(_ sender: Any) {
         
-        openGemReserveList(from: self, category: 1)
+        let storyBoard: UIStoryboard = UIStoryboard(name: "reserveOrderBoard", bundle: nil)
+        if let mDiamondReserved = storyBoard.instantiateViewController(withIdentifier: "DiamondReserved") as? DiamondReserved {
+            self.navigationController?.pushViewController(mDiamondReserved, animated:true)
+        }
     }
     
     @IBAction func mInventoryReserveList(_ sender: Any) {
         
-        openGemReserveList(from: self, category: 0)
+        let storyBoard: UIStoryboard = UIStoryboard(name: "reserveOrderBoard", bundle: nil)
+        if let mInventoryReserved = storyBoard.instantiateViewController(withIdentifier: "InventoryReserved") as? InventoryReserved {
+            self.navigationController?.pushViewController(mInventoryReserved, animated:true)
+        }
     }
     
 }

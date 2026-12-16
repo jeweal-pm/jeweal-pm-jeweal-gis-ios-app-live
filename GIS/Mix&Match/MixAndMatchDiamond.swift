@@ -241,7 +241,10 @@ class MixAndMatchDiamond: UIViewController , UITableViewDelegate , UITableViewDa
     }
     
     @IBAction func mReserveList(_ sender: Any) {
-        openGemReserveList(from: self, category: 1)
+        let storyBoard: UIStoryboard = UIStoryboard(name: "diamondModule", bundle: nil)
+        if let mDiamondProductDetails = storyBoard.instantiateViewController(withIdentifier: "DiamondReservedItems") as? DiamondReservedItems {
+            self.navigationController?.pushViewController(mDiamondProductDetails, animated:true)
+        }
     }
     
     @IBAction func mCustomer(_ sender: Any) {

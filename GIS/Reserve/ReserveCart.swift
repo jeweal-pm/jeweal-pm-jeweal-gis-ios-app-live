@@ -233,10 +233,16 @@ class ReserveCart : UIViewController, UIViewControllerTransitioningDelegate ,Get
         
         if UserDefaults.standard.bool(forKey: "isMixMatch") {
                 self.mPickerView.isHidden = true
-                openGemReserveList(from: self, category: 0)
+                let storyBoard: UIStoryboard = UIStoryboard(name: "reserveOrderBoard", bundle: nil)
+                if let mReservedJewelryDiamondItems = storyBoard.instantiateViewController(withIdentifier: "ReservedJewelryDiamondItems") as? ReservedJewelryDiamondItems {
+                    self.navigationController?.pushViewController(mReservedJewelryDiamondItems, animated:true)
+                }
             } else {
              
-                openGemReserveList(from: self, category: 0)
+             let storyBoard: UIStoryboard = UIStoryboard(name: "reserveOrderBoard", bundle: nil)
+                if let mInventoryReserved = storyBoard.instantiateViewController(withIdentifier: "InventoryReserved") as? InventoryReserved {
+                    self.navigationController?.pushViewController(mInventoryReserved, animated:true)
+                }
         }
         
     }

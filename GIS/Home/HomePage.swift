@@ -5691,6 +5691,12 @@ private struct GemProductDetailsSheet: View {
         for key in keys {
                 // The variant / design icon of the old Reserve List (product_variants_enable: 1 variant, 2 design, 3 packaging).
                 if let icon = row.variantIcon {
+                    Image(icon).resizable().scaledToFit().frame(width: 15, height: 15).frame(width: 20, height: 20).frame(maxHeight: .infinity, alignment: .top).padding(.top, 30)
+                        .accessibilityLabel(icon == "variantic" ? "Variant" : "Design")
+                }
+                Spacer(minLength: 4)
+                // The variant / design icon of the old Reserve List (product_variants_enable: 1 variant, 2 design, 3 packaging).
+                if let icon = row.variantIcon {
                     Image(icon).resizable().scaledToFit().frame(width: 22, height: 22).frame(maxHeight: .infinity, alignment: .top).padding(.top, 27)
                         .accessibilityLabel(icon == "variantic" ? "Variant" : "Design")
                 }

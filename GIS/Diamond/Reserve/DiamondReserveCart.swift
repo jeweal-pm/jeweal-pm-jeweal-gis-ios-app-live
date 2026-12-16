@@ -462,8 +462,8 @@ class DiamondReserveCart: UIViewController , GetCustomerDataDelegate , UIViewCon
             if status {
                 if "\(response.value(forKey: "code") ?? "")" == "200" {
                     
-                    do {
-                        let mDiamondProductDetails = makeGemReserveListController(category: 1)
+                    let storyBoard: UIStoryboard = UIStoryboard(name: "diamondModule", bundle: nil)
+                    if let mDiamondProductDetails = storyBoard.instantiateViewController(withIdentifier: "DiamondReservedItems") as? DiamondReservedItems {
                         var controllers = self.navigationController?.viewControllers
                         controllers?.removeLast()
                         controllers?.removeLast()
