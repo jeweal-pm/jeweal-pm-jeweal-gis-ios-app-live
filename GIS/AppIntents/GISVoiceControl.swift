@@ -1415,7 +1415,23 @@ enum GISWorkText {
         "gemRefreshed": ["Reloading the list", "กำลังโหลดรายการใหม่"],
         "notHere": ["That command does not work on this page", "คำสั่งนี้ใช้ไม่ได้ในหน้านี้"]
     ]
+    /// Chinese (Simplified; a Traditional locale gets the same text in Traditional characters).
+    private static let chinese: [String: String] = [
+        "areYouSure": "确定吗?", "no": "否", "sayYesNo": "确定吗?请说“是”或“否”。", "filled": "%@",
+        "noField2": "此页面找不到该输入框。请说出输入框名称,例如“姓名 张三”。",
+        "noFocus": "没有选中的输入框。请说“下一个字段”或输入框名称,例如“电话 零八一……”。",
+        "cleared": "已清除", "nextField": "下一个字段", "prevField": "上一个字段", "keyboardDown": "已收起键盘", "noKeyboard": "没有打开的键盘",
+        "selected": "已选择 %@", "selectedAll": "已全选:%@", "deselectedAll": "已取消选择:%@", "whichGroup": "哪一组?",
+        "filtersCleared": "已清除筛选", "filtersApplied": "已应用筛选", "rangeSet": "已设置 %@", "noRange": "此页面没有 %@ 筛选",
+        "noCartItems": "购物车里没有商品", "noSuchItem": "购物车里没有该项", "askRemove": "要从购物车移除“%@”吗?", "removed": "已移除“%@”", "whichItem": "哪一项?",
+        "qtyNow": "数量现在是 %@", "qtyLimit": "已达到数量上限:%@", "askDiscount": "给此订单 %@ 折扣吗?", "discountSet": "已设置折扣 %@,请检查总额", "cartOpened": "正在打开购物车",
+        "ticked": "已勾选 %@", "unticked": "已取消勾选 %@", "tickedRows": "已勾选本页 %@ 行", "untickedRows": "已取消勾选本页 %@ 行", "comparison": "比较 %@",
+        "gemRefreshed": "正在重新加载列表", "notHere": "此页面不支持该命令"
+    ]
     static func text(_ key: String, locale: String, _ arg: String = "") -> String {
+        if GISVoiceText.language(for: locale) == "zh", let value = chinese[key] {
+            return (GISChinese.isTraditionalLocale(locale) ? GISChinese.traditional(value) : value).replacingOccurrences(of: "%@", with: arg)
+        }
         let index = GISVoiceText.language(for: locale) == "th" ? 1 : 0
         return (table[key]?[index] ?? key).replacingOccurrences(of: "%@", with: arg)
     }
@@ -1433,23 +1449,7 @@ extension GISVoiceControl {
     }
 
     private func rangeText(_ field: String, _ low: Double?, _ high: Double?) -> String {
-    /// Chinese (Simplified; a Traditional locale gets the same text in Traditional characters).
-    private static let chinese: [String: String] = [
-        "areYouSure": "确定吗?", "no": "否", "sayYesNo": "确定吗?请说“是”或“否”。", "filled": "%@",
-        "noField2": "此页面找不到该输入框。请说出输入框名称,例如“姓名 张三”。",
-        "noFocus": "没有选中的输入框。请说“下一个字段”或输入框名称,例如“电话 零八一……”。",
-        "cleared": "已清除", "nextField": "下一个字段", "prevField": "上一个字段", "keyboardDown": "已收起键盘", "noKeyboard": "没有打开的键盘",
-        "selected": "已选择 %@", "selectedAll": "已全选:%@", "deselectedAll": "已取消选择:%@", "whichGroup": "哪一组?",
-        "filtersCleared": "已清除筛选", "filtersApplied": "已应用筛选", "rangeSet": "已设置 %@", "noRange": "此页面没有 %@ 筛选",
-        "noCartItems": "购物车里没有商品", "noSuchItem": "购物车里没有该项", "askRemove": "要从购物车移除“%@”吗?", "removed": "已移除“%@”", "whichItem": "哪一项?",
-        "qtyNow": "数量现在是 %@", "qtyLimit": "已达到数量上限:%@", "askDiscount": "给此订单 %@ 折扣吗?", "discountSet": "已设置折扣 %@,请检查总额", "cartOpened": "正在打开购物车",
-        "ticked": "已勾选 %@", "unticked": "已取消勾选 %@", "tickedRows": "已勾选本页 %@ 行", "untickedRows": "已取消勾选本页 %@ 行", "comparison": "比较 %@",
-        "gemRefreshed": "正在重新加载列表", "notHere": "此页面不支持该命令"
-    ]
         func n(_ v: Double) -> String { v == v.rounded() ? String(Int(v)) : String(v) }
-        if GISVoiceText.language(for: locale) == "zh", let value = chinese[key] {
-            return (GISChinese.isTraditionalLocale(locale) ? GISChinese.traditional(value) : value).replacingOccurrences(of: "%@", with: arg)
-        }
         switch (low, high) {
         case (let l?, let h?): return "\(field) \(n(l)) – \(n(h))"
         case (let l?, nil): return "\(field) ≥ \(n(l))"

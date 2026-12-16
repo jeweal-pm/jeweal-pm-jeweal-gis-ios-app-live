@@ -5376,6 +5376,14 @@ private struct GemReserveRow: Identifiable {
     let details: [(String, String)]
     let raw: [String: Any]
 
+    /// The small icon between the stock id and the due date in the old Reserve List: variant (1) or design / packaging (2, 3); none for a plain item.
+    var variantIcon: String? {
+        switch Self.text(raw["product_variants_enable"]) {
+        case "1": return "variantic"
+        case "2", "3": return "diamond_ic"
+        default: return nil
+        }
+    }
     static func text(_ value: Any?) -> String {
         guard let value = value, !(value is NSNull) else { return "" }
         return "\(value)".trimmingCharacters(in: .whitespacesAndNewlines)
@@ -5412,14 +5420,6 @@ private struct GemReserveRow: Identifiable {
         let productID = first("ProductID")
         let shapeName = shape.hasPrefix("http") ? "" : shape
         let pairs: [(String, String)] = category == 1
-    /// The small icon between the stock id and the due date in the old Reserve List: variant (1) or design / packaging (2, 3); none for a plain item.
-    var variantIcon: String? {
-        switch Self.text(raw["product_variants_enable"]) {
-        case "1": return "variantic"
-        case "2", "3": return "diamond_ic"
-        default: return nil
-        }
-    }
             ? [("Shape", shapeName), ("Colour", first("Colour")), ("Carat", carat), ("Clarity", first("Clarity"))]
             : [("Stone", firstStone(first("StoneName"))), ("Colour", first("Colour")), ("Weight", carat.isEmpty ? "" : carat + " ct"), ("Shape", shapeName)]
         return GemReserveRow(id: id, category: category, customer: first("customer"), sku: productID.isEmpty ? stock : productID, stockID: productID.isEmpty ? "" : stock, name: name, location: first("Location", "Location_name"),
@@ -5493,6 +5493,12 @@ private final class GemReserveListStore: ObservableObject {
 
 private struct ColorStoneMockReserveList: View {
     @ObservedObject var store: ColorStonesMockStore
+    var goBack: (() -> Void)?
+    init(store: ColorStonesMockStore, initialCategory: Int = 0, goBack: (() -> Void)? = nil) {
+        self.store = store
+        self.goBack = goBack
+        _category = State(initialValue: min(max(initialCategory, 0), 2))
+    }
     @StateObject private var list = GemReserveListStore()
     @State private var showInventoryCard = false
     @Environment(\.presentationMode) private var presentation
@@ -5549,12 +5555,6 @@ private struct ColorStoneMockReserveList: View {
             }.background(Color(white: 0.97))
         }.background(Color.white)
             .onAppear { list.load() }
-    var goBack: (() -> Void)?
-    init(store: ColorStonesMockStore, initialCategory: Int = 0, goBack: (() -> Void)? = nil) {
-        self.store = store
-        self.goBack = goBack
-        _category = State(initialValue: min(max(initialCategory, 0), 2))
-    }
             .onChange(of: query) { value in
                 selectedIDs.removeAll(); summaryID = nil; summaryExpanded = false
                 list.scheduleSearch(value)
