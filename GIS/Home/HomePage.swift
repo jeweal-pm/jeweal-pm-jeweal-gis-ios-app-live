@@ -3845,11 +3845,40 @@ private struct ColorStonesMockScreen: View {
     @State private var deleting = false
     @State private var deleteResult = ""
     @State private var showDeleteResult = false
+    @State private var showFree = false
+    @State private var freeComment = ""
+    @State private var freeing = false
     private let accent = Color(red: 0.36, green: 0.77, blue: 0.74)
     /// Ticked Free Stock (status 1) live diamonds: the only rows the server lets us delete.
     private var deletableIDs: [String] {
         guard kind == .diamonds, isLive else { return [] }
         return api.items.filter { selected.contains($0.id) && status(for: $0) == .stock }.map { $0.id }.sorted()
+    }
+    /// Ticked Reserved (2) or Custom (3) live diamonds: the trash button frees them (Inventory/diamond/deallocation).
+    private var freeableIDs: [String] {
+        guard kind == .diamonds, isLive else { return [] }
+        return api.items.filter { selected.contains($0.id) && [.reserved, .custom].contains(status(for: $0)) }.map { $0.id }.sorted()
+    }
+    private var trashVisible: Bool { !deletableIDs.isEmpty || !freeableIDs.isEmpty }
+    private var trashLabel: String { deletableIDs.isEmpty && !freeableIDs.isEmpty ? "Free selected" : "Delete selected" }
+    private func trashTapped() {
+        if !deletableIDs.isEmpty && !freeableIDs.isEmpty {
+            deleteResult = "Select either Free Stock items to delete, or Reserved / Custom items to free."
+            showDeleteResult = true
+        } else if !freeableIDs.isEmpty {
+            freeComment = ""; showFree = true
+        } else { confirmDelete = true }
+    }
+    private func freeTicked() {
+        let ids = freeableIDs
+        guard !ids.isEmpty, !freeing else { return }
+        freeing = true
+        GemReserveListStore.deallocateRequest(ids: ids, comment: freeComment) { ok, message, _ in
+            freeing = false
+            if ok { selected.subtract(ids); api.refresh(filters: filters, search: query) }
+            deleteResult = message
+            showDeleteResult = true
+        }
     }
     private func deleteTicked() {
         let ids = deletableIDs
@@ -3902,7 +3931,7 @@ private struct ColorStonesMockScreen: View {
     private var pageItems: [MockColorStone] { Array(visible.prefix(shown)) }
     var body: some View {
         VStack(spacing: 0) {
-            ColorStoneHeader(title: kind.title, trailingIcon: deletableIDs.isEmpty ? nil : "trash", trailingLabel: "Delete selected", trailingAction: { confirmDelete = true }, goBack: goBack)
+            ColorStoneHeader(title: kind.title, trailingIcon: trashVisible ? "trash" : nil, trailingLabel: trashLabel, trailingAction: trashTapped, goBack: goBack)
             GeometryReader { viewport in
             ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: true) {
@@ -3987,6 +4016,7 @@ private struct ColorStonesMockScreen: View {
             Alert(title: Text("Delete \(deletableIDs.count) diamond(s)?"), message: Text("This cannot be undone."), primaryButton: .destructive(Text("Delete"), action: deleteTicked), secondaryButton: .cancel())
         }
         .background(Color.clear.alert(isPresented: $showDeleteResult) { Alert(title: Text("Diamonds"), message: Text(deleteResult), dismissButton: .default(Text("OK"))) })
+        .overlay(Group { if showFree { GemFreePopup(comment: $freeComment, onNo: { showFree = false }, onYes: { showFree = false; freeTicked() }) } })
         .fullScreenCover(isPresented: $showReserveList, onDismiss: { if isLive { api.refresh(filters: filters, search: query) } }) { ColorStoneMockReserveList(store: store) }
         .sheet(isPresented: $showMore, onDismiss: {
             if openReserveAfterMore { openReserveAfterMore = false; showReserveList = true }
@@ -4653,7 +4683,7 @@ private struct ColorStoneThumbnail: View {
 
 private struct ColorStoneHeader: View {
     var title = "Color Stone"
-    /// Optional red trailing icon button (the Diamonds page uses a trash icon to delete ticked Free Stock rows).
+    /// Optional red trailing icon button (the Diamonds page uses a trash icon to delete ticked Free Stock rows or free Reserved / Custom rows).
     var trailingIcon: String? = nil
     var trailingLabel = ""
     var trailingAction: (() -> Void)? = nil
@@ -5532,8 +5562,15 @@ private final class GemReserveListStore: ObservableObject {
     }
     /// Diamonds: Reserved / Custom back to Free Stock with ONE Inventory/diamond/deallocation call for all ids. The comment is required.
     func deallocate(ids: [String], comment: String, completion: @escaping (Bool, String, [String]) -> Void) {
+        Self.deallocateRequest(ids: ids, comment: comment) { [weak self] ok, text, stockIDs in
+            if ok { self?.load() }
+            completion(ok, text, stockIDs)
+        }
+    }
+    /// The deallocation call alone (the Diamonds page uses it too): the message includes the Released StockIDs.
+    static func deallocateRequest(ids: [String], comment: String, completion: @escaping (Bool, String, [String]) -> Void) {
         guard let payload = diamondDeallocationPayload(ids: ids, comment: comment) else { completion(false, "A comment is required.", []); return }
-        ColorStoneLiveAPI.sendObject(Self.deallocationPath, payload) { [weak self] code, message, object in
+        ColorStoneLiveAPI.sendObject(Self.deallocationPath, payload) { code, message, object in
             if code == 200 {
                 let data = object?["data"] as? [String: Any]
                 var released: [[String: Any]] = data?["released"] as? [[String: Any]] ?? []
@@ -5546,7 +5583,6 @@ private final class GemReserveListStore: ObservableObject {
                 var text = message
                 if !stockIDs.isEmpty { text += "\nReleased: " + stockIDs.joined(separator: ", ") }
                 if orderLines > 0 { text += "\n\(orderLines) order line(s) affected." }
-                self?.load()
                 completion(true, text, stockIDs)
             } else { completion(false, message, []) }
         }
@@ -5556,6 +5592,45 @@ private final class GemReserveListStore: ObservableObject {
         ColorStoneLiveAPI.send(Self.removePaths[category], ["id": ids]) { [weak self] code, message in
             if code == 200 { self?.load() }
             completion(code == 200, message)
+        }
+    }
+}
+
+/// Web-style "Are you sure you want to Free this item ?" popup shared by the Diamonds page and the Reserve List > Diamond tab.
+/// No (outlined) only closes it; Yes (solid coral-red) stays disabled until the comment is not empty.
+private struct GemFreePopup: View {
+    @Binding var comment: String
+    let onNo: () -> Void
+    let onYes: () -> Void
+    private let coral = Color(red: 1, green: 0.35, blue: 0.37)
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.4).ignoresSafeArea().onTapGesture { onNo() }
+            VStack(spacing: 14) {
+                Image(systemName: "exclamationmark.circle").font(.system(size: 44)).foregroundColor(coral).accessibility(hidden: true)
+                Text("Are you sure you want to Free this item ?").font(.system(size: 16, weight: .medium)).multilineTextAlignment(.center).foregroundColor(Color(white: 0.15))
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Comment*").font(.system(size: 12)).foregroundColor(Color(white: 0.4))
+                    TextField("Comment", text: $comment).font(.system(size: 14)).padding(.horizontal, 10).frame(height: 40).overlay(RoundedRectangle(cornerRadius: 20).stroke(Color(white: 0.75))).accessibilityLabel("Comment")
+                    VStack(spacing: 0) {
+                        ForEach(GemReserveListStore.freeReasons, id: \.self) { reason in
+                            Button(action: { comment = reason }) {
+                                Text(reason).font(.system(size: 14)).foregroundColor(Color(white: 0.2)).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).frame(height: 36).contentShape(Rectangle())
+                            }.buttonStyle(PlainButtonStyle())
+                            if reason != GemReserveListStore.freeReasons.last { Divider() }
+                        }
+                    }.background(Color(white: 0.96)).cornerRadius(6)
+                }
+                HStack(spacing: 14) {
+                    Button(action: onNo) {
+                        Text("No").font(.system(size: 15)).foregroundColor(coral).frame(maxWidth: .infinity).frame(height: 40).overlay(RoundedRectangle(cornerRadius: 20).stroke(coral))
+                    }.accessibilityLabel("No")
+                    let ready = !comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    Button(action: onYes) {
+                        Text("Yes").font(.system(size: 15, weight: .medium)).foregroundColor(.white).frame(maxWidth: .infinity).frame(height: 40).background(ready ? coral : Color(white: 0.75)).cornerRadius(20)
+                    }.disabled(!ready).accessibilityLabel("Yes")
+                }
+            }.padding(20).background(Color.white).cornerRadius(12).padding(.horizontal, 24)
         }
     }
 }
@@ -5646,36 +5721,9 @@ private struct ColorStoneMockReserveList: View {
             .background(Color.clear.alert(isPresented: $showResult) { Alert(title: Text("Reserve List"), message: Text(resultMessage), dismissButton: .default(Text("OK"))) })
             .overlay(Group { if showFree { freePopup } })
     }
-    /// Web-style popup of the Diamond tab: the diamonds go back to Free Stock only with a comment.
+    /// Web-style popup of the Diamond tab (shared with the Diamonds page): the diamonds go back to Free Stock only with a comment.
     private var freePopup: some View {
-        ZStack {
-            Color.black.opacity(0.4).ignoresSafeArea().onTapGesture { showFree = false }
-            VStack(spacing: 14) {
-                Image(systemName: "exclamationmark.circle").font(.system(size: 44)).foregroundColor(.red).accessibility(hidden: true)
-                Text("Are you sure you want to Free this item ?").font(.system(size: 16, weight: .medium)).multilineTextAlignment(.center).foregroundColor(Color(white: 0.15))
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Comment*").font(.system(size: 12)).foregroundColor(Color(white: 0.4))
-                    TextField("Comment", text: $freeComment).font(.system(size: 14)).padding(.horizontal, 10).frame(height: 40).overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(white: 0.75))).accessibilityLabel("Comment")
-                    VStack(spacing: 0) {
-                        ForEach(GemReserveListStore.freeReasons, id: \.self) { reason in
-                            Button(action: { freeComment = reason }) {
-                                Text(reason).font(.system(size: 14)).foregroundColor(Color(white: 0.2)).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).frame(height: 36)
-                            }.buttonStyle(PlainButtonStyle())
-                            if reason != GemReserveListStore.freeReasons.last { Divider() }
-                        }
-                    }.background(Color(white: 0.96)).cornerRadius(6)
-                }
-                HStack(spacing: 12) {
-                    Button(action: { showFree = false }) {
-                        Text("Cancel").font(.system(size: 15)).foregroundColor(Color(white: 0.25)).frame(maxWidth: .infinity).frame(height: 40).overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(white: 0.7)))
-                    }
-                    let ready = !freeComment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                    Button(action: { showFree = false; freeSelected() }) {
-                        Text("Free").font(.system(size: 15, weight: .medium)).foregroundColor(.white).frame(maxWidth: .infinity).frame(height: 40).background(ready ? Color.red : Color(white: 0.75)).cornerRadius(6)
-                    }.disabled(!ready)
-                }
-            }.padding(20).background(Color.white).cornerRadius(12).padding(.horizontal, 24)
-        }
+        GemFreePopup(comment: $freeComment, onNo: { showFree = false }, onYes: { showFree = false; freeSelected() })
     }
     private func freeSelected() {
         let ids = Array(selectedIDs).sorted()
