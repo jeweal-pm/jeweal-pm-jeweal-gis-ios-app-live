@@ -689,3 +689,2243 @@ Created by admin on 15/11/21.
 "Items selected" = "عناصر محددة";
 "WareHouse" = "مستودع";
 "Transit" = "قيد النقل";
+
+/* Additional translations supplied by the GIS team. Existing mobile translations take precedence. */
+" Create Successfully" = "إنشاء بنجاح";
+" Customer xlxs sheet successfully export" = "تم تصدير ورقة XLXS للعميل بنجاح";
+" Daily Sales xlxs sheet For ERP successfully export" = "تم تصدير ورقة xlsx للمبيعات اليومية لتخطيط موارد المؤسسات (ERP) بنجاح";
+" Daily Sales xlxs sheet successfully export" = "تم تصدير ورقة xlsx للمبيعات اليومية بنجاح";
+" Grab a tape measure, length of string or strip of paper" = "احصل على شريط قياس أو طول خيط أو شريط من الورق";
+" Product Not Deleted this Using in Transactions" = "لم يتم حذف المنتج هذا الاستخدام في المعاملات";
+" below are related products that goes with what you just purchased" = "فيما يلي المنتجات ذات الصلة التي تتوافق مع ما اشتريته للتو";
+"$1K–3K" = "$1K–3K";
+"$3K–5K" = "$3K–5K";
+"$500–1K" = "$500–1K";
+"$5K+" = "$5K+";
+"% Achievement" = "% الإنجاز";
+"%Achievement" = "نسبة الإنجاز";
+"1 item selected" = "تم اختيار منتج 1";
+"14K" = "14K";
+"18K" = "18K";
+"7-20 Digit" = "2-20 رقم";
+"<$500" = "<$500";
+"A/c Name." = "رقم الحساب";
+"A/c No." = "اسم الحساب";
+"ACTIVATE OR REMOVE FEATURES" = "تنشيط أو إزالة الميزات";
+"ADD TO" = "اضف إليه";
+"ALL" = "الجميع";
+"AVG spent" = "متوسط الإنفاق";
+"AWB no." = "رقم الايرويبل";
+"Account" = "حساب";
+"Account Created successfuly." = "تم إنشاء الحساب بنجاح.";
+"Account Details" = "تفاصيل الحساب";
+"Account login successfuly." = "تم تسجيل الدخول للحساب بنجاح.";
+"Accounting" = "الحسابات";
+"Action" = "فعل";
+"Activate Faro" = "تفعيل Faro";
+"Active" = "فعال";
+"Actual" = "فِعلي";
+"Actual float" = "التعويم الفعلي";
+"Add" = "إضافة";
+"Add Customer" = "إضافة زبون";
+"Add Deposit" = "إضافة الإيداع";
+"Add ID" = "إضافة معرف";
+"Add New" = "اضف جديد";
+"Add New Address" = "إضافة عنوان جديد";
+"Add Note ?" = "إضافة ملاحظة";
+"Add Product" = "أضف منتج";
+"Add User" = "إضافة مستخدم";
+"Add Warranty Card" = "إضافة بطاقة ضمان";
+"Add Zone" = "أضف منطقة";
+"Add contacts" = "اضف جهات اتصال";
+"Add more stones" = "إضافة المزيد من الأحجار";
+"Add new filter" = "أضافة مرشح جديد";
+"Add product" = "إضافة منتج";
+"Add to Cart" = "أضف إلى السلة";
+"Add to Order" = "اضافة للأمر";
+"Add to PU" = "أضف إلى PU";
+"Add to your search" = "أضف إلى بحثك";
+"Added SucessFully" = "تمت الإضافة بنجاح";
+"Added successfully!!" = "تم الإضافة بنجاح";
+"Added to cart" = "تمت إضافته إلى سلة التسوق";
+"Added to order: {{count}}" = "تمت الإضافة إلى الطلب: {{count}}";
+"Additional Information" = "معلومات إضافية";
+"Additional product image" = "صور إضافية للمنتج";
+"Address Added Successfully" = "تمت إضافة العنوان بنجاح";
+"Address is required" = "العنوان مطلوب";
+"Address updated Successfully" = "تم تحديث العنوان بنجاح";
+"Adjustable" = "قابل للتعديل";
+"Administrator" = "مدير";
+"Adult" = "الكبار";
+"Advanced" = "متقدم";
+"Advanced Options" = "خيارات متقدمة";
+"Advanced filters" = "بحث متقدم";
+"Age and Gender" = "العمر والجنس";
+"Age is required" = "العمر مطلوب";
+"Agent" = "عامل";
+"All Customers" = "جميع العملاء";
+"All Locations" = "جميع المواقع";
+"All New Jewelry" = "جميع المجوهرات الجديدة";
+"All Tasks" = "كل المهام";
+"All Transcation" = "جميع العمليات";
+"Allocated List" = "قائمة مخصصة";
+"Allocation" = "توزيع";
+"Allocation PO" = "صندوق بريد التخصيص";
+"Allocation Save" = "حفظ التخصيص";
+"Allocation connection success!!" = "نجاح اتصال التخصيص!";
+"Alphabetically, A-Z" = "أبجديًا، من الألف إلى الياء";
+"Alphabetically, Z-A" = "أبجديًا، Z-A";
+"Already a member" = "عضوا فعلا";
+"Already have an account" = "هل لديك حساب";
+"Amount *" = "تقرير رصيد المعادن و المبالغ";
+"Amount Display" = "عرض المبلغ";
+"Amount Separator" = "فاصل المبلغ";
+"Amount from over all sales" = "المبلغ من إجمالي المبيعات";
+"Amount is not Valid" = "المبلغ غير صالح";
+"Amount must be lesser than" = "يجب أن يكون المبلغ أقل من";
+"Amount sell-through %" = "نسبة مبيعات الكمية %";
+"Amount% from over all sales" = "نسبة المبلغ من إجمالي المبيعات";
+"Analytics" = "التحليلات";
+"Anniversary" = "العيد";
+"Application Key's" = "مفاتيح التطبيق";
+"Application Name" = "اسم التطبيق";
+"Application Name allready exit! use another name" = "اسم التطبيق الخروج بالفعل! استخدم اسمًا آخر";
+"ApplicationKey created successfuly." = "تم إنشاء مفتاح التطبيق بنجاح.";
+"ApplicationKey delete successfuly." = "تم حذف مفتاح التطبيق بنجاح.";
+"ApplicationKey not create check inputs" = "لا يقوم ApplicationKey بإنشاء مدخلات التحقق";
+"ApplicationKey not delete check inputs" = "مفتاح التطبيق لا يحذف مدخلات الاختيار";
+"ApplicationKey update successfuly." = "تم تحديث مفتاح التطبيق بنجاح.";
+"Applied Filters" = "المرشحات المطبقة";
+"Appointment" = "ميعاد";
+"Appointment Date" = "تاريخ الموعد";
+"Appointment Details" = "تفاصيل الموعد";
+"Appointment History" = "تاريخ التعيين";
+"Appointment branch" = "فرع التعيين";
+"Approved" = "موافقة";
+"Approved PU  xlxs sheet successfully export" = "تمت الموافقة على تصدير ورقة PU xlsx بنجاح";
+"Apr" = "أبريل";
+"April" = "أبريل";
+"Aquamarine" = "أكوامارين";
+"Are you sure you want to" = "هل أنت متأكد من";
+"Are you sure you want to Free this item" = "هل أنت متأكد أنك تريد تحرير هذا العنصر";
+"Are you sure you want to Free this item ?" = "هل أنت متأكد أنك تريد تحرير هذا المنتج؟";
+"Are you sure you want to Reserve this item ?" = "هل أنت متأكد من حجز هذا المنتج؟";
+"Are you sure you want to connect Allocation ?" = " هل أنت متأكد أنك تريد توصيل التخصيص؟";
+"Are you sure you want to delete selected product from reserve list ?" = "هل أنت متأكد من رغبتك بحذف المنتج من قائمة الحجز؟";
+"Are you sure you want to delete the" = "هل أنت متأكد أنك تريد حذف ";
+"Arrive in 1-2 Bussiness Days" = "تصل خلال 1-2 أيام عمل";
+"Arrive in 3-4 Bussiness Days" = "يصل خلال 3-4 أيام عمل";
+"Art Deco" = "آرت ديكو";
+"Ask faro about your style, occasion, budget, or preferences, or use the suggestions below to get started." = "اسأل faro عن أسلوبك أو المناسبة أو الميزانية أو تفضيلاتك، أو استخدم الاقتراحات أدناه للبدء.";
+"Ask faro anything" = "اسأل faro أي شيء";
+"Audio recording is not supported in this browser" = "تسجيل الصوت غير مدعوم في هذا المتصفح";
+"Aug" = "أغسطس";
+"August" = "أغسطس";
+"Authorization Expried or Forbidden" = "التفويض منتهٍ أو محظور";
+"Auto Sign Out" = "تسجيل الخروج التلقائي";
+"Available Stock" = "المخزون المتوفر";
+"Avatar" = "الصورة الرمزية";
+"Average % Profit" = "متوسط نسبة الربح";
+"Average Item Value - AIV" = "متوسط قيمة العنصر - AIV";
+"Average Sale per Item" = "متوسط المبيعات لكل عنصر";
+"Average Sales Value" = "متوسط قيمة المبيعات";
+"Avoid" = "تجنب";
+"Back" = "الخلف";
+"Back Card Title" = "عنوان بطاقة الخلف";
+"Back Side" = "الصورة الخلفية";
+"Back to Login" = "العودة إلى تسجيل الدخول";
+"Back to Sign In" = "العودة لتسجيل الدخول";
+"Balance due" = "الرصيد المستحق";
+"Bangle" = "إسورة";
+"Barcode/QR code" = "الباركود / رمز الاستجابة السريعة";
+"Best selling" = "أفضل مبيعات";
+"Billing" = "الفواتير";
+"Billing address same as shipping details" = "عنوان إرسال الفواتير نفس تفاصيل الشحن";
+"Birthdate (Date, Month, Year)" = "تاريخ الميلاد (التاريخ، الشهر، السنة)";
+"Birthday" = "عيد الميلاد";
+"Black" = "أسود";
+"Blind Key" = "مفتاح أعمى";
+"Blind Time Stamp" = "طابع زمني أعمى";
+"Blood Type" = "فصيلة الدم";
+"Blue" = "أزرق";
+"Bold" = "جريء";
+"Bold Designs" = "تصاميم جريئة";
+"Boyfriend" = "الحبيب";
+"Bracelet" = "سوار";
+"Bride" = "العروس";
+"Brief Summary" = "ملخص موجز";
+"Brooch" = "بروش";
+"Budget" = "الميزانية";
+"But keep checking this section from time to time." = "لكن استمر في التحقق من هذا القسم من وقت لآخر.";
+"Butterfly" = "فراشة";
+"By continuing, I confirm that I have read and agree to the" = "من خلال المتابعة، أؤكد أنني قرأت ووافقت على";
+"CLOSE CASH REGISTER" = "إغلاق التسجيل النقدي";
+"CLOSE REGISTER" = "أغلق التسجيل";
+"CONFLCT/UNKNOWN" = "تعارض / غير معروف";
+"CONNECT" = "اتصال";
+"CUSTOM ORDER" = "طلبية الزبون";
+"CUSTOMER" = "عميل";
+"Calandar" = "التقويم";
+"Calendar" = "تقويم";
+"Canceled" = "ملغي";
+"Cancle" = "إلغاء";
+"Carate" = "كاراتيه";
+"Carats" = "قيرات";
+"Card Preview" = "معاينة البطاقة";
+"Cart Added Successfully" = "تمت إضافة سلة التسوق بنجاح";
+"Cash Amt" = "المبلغ النقدي";
+"Cash Out" = "التدفقات النقدية الخارجة";
+"Cash Ragister is Created SuccessFully" = "تم إنشاء Cash Ragister بنجاح";
+"Cash Registar" = "تسجيل النقدية";
+"Cash Register" = "ماكينة تسجيل المدفوعات النقدية";
+"Cash Transfer to HOD" = "تحويل نقدي إلى HOD";
+"Cash in" = "التدفقات النقدية الداخلة";
+"Cash register name" = "اسم السجل النقدي";
+"Cash register report" = "تقرير تسجيل النقدية";
+"Cashier" = "أمين الصندوق";
+"Casual" = "كاجوال";
+"Category" = "فئة";
+"Celebration" = "احتفال";
+"Celestial" = "سماوي";
+"Center Diamond" = "مركز الماس";
+"Certificate Type" = "نوع الشهادة";
+"Champagne" = "شمبانيا";
+"Chanel" = "شانيل";
+"Change Password" = "تغيير كلمة المرور";
+"Change Priority" = "تغير الالوية";
+"Change Status" = "تغيير الوضع";
+"Change image" = "تغيير الصورة";
+"Changes Save" = "حفظ التغييرات";
+"Changes Saved!!" = "تم حفظ التغييرات!!";
+"Channel" = "قناة";
+"Chart" = "جدول";
+"Checkout" = "الدفع";
+"Chic" = "شيك";
+"Choice" = "خيار";
+"Choice Successfully updated" = "تم تحديث الاختيار بنجاح";
+"Choose Location" = "اختيار موقع";
+"Choose Status" = "اختر الحالة";
+"Choose Voucher!" = "اختر القسيمة!";
+"Choose a ring that already fits your finger well" = "اختر خاتمًا يناسب إصبعك جيدًا بالفعل";
+"Choose country" = "اختر الدولة";
+"Choose file!" = "اختر ملف!";
+"Choose roles" = "اختر الأدوار";
+"Christmas" = "عيد الميلاد المجيد";
+"Citizen ID" = "الرقم الوطني";
+"City is required" = "المدينة مطلوبة";
+"Classic" = "كلاسيكي";
+"Clear Data SuccessFully" = "مسح البيانات بنجاح";
+"Clear all filters" = "مسح كافة عوامل التصفية";
+"Clear search" = "مسح البحث";
+"Click to resend" = "انقر لإعادة الإرسال";
+"Client" = "العميل";
+"Client ID" = "معرف العميل";
+"Client Secret" = "سر العميل";
+"Close" = "إغلاق";
+"Close FARO" = "إغلاق FARO";
+"Close Order" = "غلق الطلب";
+"Closing" = "إغلاق";
+"Closing Amount" = "مبلغ الإغلاق";
+"Closing QTY" = "إغلاق الكمية";
+"Clouser" = "كلوزر";
+"Code" = "شفرة";
+"Color Gems" = "أحجار ملونة";
+"Color. Pick your favorite." = "المفضل. اختر مفضلتك.";
+"Color1" = "اللون1";
+"Column" = "عمود";
+"Comparision" = "المقارنة";
+"Completed" = "مكتمل";
+"Completed Date" = "تاريخ الانتهاء";
+"Computer" = "حاسوب";
+"Configuration" = "إعدادات";
+"Confirm Change Drag Step" = "قم بتأكيد تغيير خطوة السحب";
+"Confirm Password" = "تأكيد كلمة المرور";
+"Confirm selection" = "تأكيد الاختيار";
+"Confirmation" = "تأكيد";
+"Conflict/Unknown" = "الصراع / غير معروف";
+"Connecting…" = "جارٍ الاتصال…";
+"Consumer Lifestage" = "حياة المستهلك";
+"Contact" = "اتصال";
+"Contact Person" = "الشخص الذي يمكن الاتصال به";
+"Contacts is required" = "جهات الاتصال مطلوبة";
+"Contemporary" = "معاصر";
+"Continue" = "يكمل";
+"Continue Shopping" = "مواصلة التسوق";
+"Copy to all" = "نسخ الكل";
+"Cost" = "التكلفة";
+"Cost Price" = "سعر التكلفة";
+"Could not read the selected image" = "تعذرت قراءة الصورة المحددة";
+"Counted" = "تم جرد";
+"Countries" = "الدول";
+"Country Name" = "اسم الدولة";
+"Country is required" = "الدولة مطلوبة";
+"Create" = "جديد";
+"Create Account" = "إنشاء حساب";
+"Create Choice" = "إنشاء خيار";
+"Create Gift card" = "إنشاء بطاقة هدايا";
+"Create PO" = "إنشاء صندوق بريد";
+"Create PU" = "إنشاء PU";
+"Create Purchase" = "إنشاء شراء";
+"Create Purchase Order" = "أمر شراء";
+"Create Purchase xlxs sheet successfully export" = "قم بإنشاء تصدير ورقة xlsx للشراء بنجاح";
+"Create Reserve" = "طلب حجز";
+"Create Role" = "إنشاء دور";
+"Create Variants" = "إنشاء المتغيرات";
+"Create transfer" = "إنشاء التحويل";
+"Created" = "أنشئ";
+"Created Date" = "تاريخ الإنشاء";
+"Created Sucessfully" = "تم الإنشاء بنجاح";
+"Created successfully!!" = "تم الإضافة بنجاح";
+"Credit Amt" = "مبلغ الائتمان";
+"Credit Note Report" = "تقرير مذكرة الائتمان";
+"Ct" = "قيراط";
+"Currency" = "العملة";
+"Currency Create Successfully" = "تم إنشاء العملة بنجاح";
+"Currency Edit Successfully" = "تم تحرير العملة بنجاح";
+"Current Balance" = "الرصيد الحالي";
+"Current Stock" = "المخزون الحالي";
+"Currently Store Is Not Approved To Process Order !!!" = "المتجر غير معتمد حاليًا لمعالجة الطلب!!!";
+"Custom Order Report" = "تقرير الطلبات الخاصة";
+"Custom Order/ Repair Order" = "طلب مخصص / طلبات التصليح";
+"Custom Orders Not Found..!!" = "لم يتم العثور على الطلبات المخصصة..!!";
+"Custom Range" = "نطاق مخصص";
+"Custom Search" = "بحث مخصص";
+"CustomOrder Not Found" = "لم يتم العثور على الطلب المخصص";
+"Customer Create has been successfully" = "تم إنشاء العميل بنجاح";
+"Customer Created Successfully!!" = "تم إنشاء العميل بنجاح !!";
+"Customer Edited Successfully!!" = "تم تحرير العميل بنجاح !!";
+"Customer ID" = "هوية الزبون";
+"Customer Report" = "تقرير العملاء";
+"Customer Summary" = "ملخص العملاء";
+"Customer group" = "مجموعة العملاء";
+"Customer has opted to receive offers, updates, marketing and promotion by Email" = "اختار العميل تلقي العروض والتحديثات والتسويق والترويج عبر البريد الإلكتروني";
+"Customer is Requried!!" = "الزبون مطلوب !!";
+"Customer name" = "اسم الزبون";
+"Customer name/StockID/Location/sales ..." = "اسم العميل / معرف المخزون / الموقع / المبيعات ...";
+"Customer search" = "البحث عن العملاء";
+"Customer update has been successfully" = "تم تحديث العميل بنجاح";
+"Customers" = "عملاء";
+"Customize Panel" = "تخصيص اللوحة";
+"D" = "د";
+"Daily" = "يوميًا";
+"Daily Sales Report" = "تقرير المبيعات اليومية";
+"Daily Sales Report Failed To Print" = "فشلت طباعة تقرير المبيعات اليومية";
+"Daily sale report" = "تقرير البيع اليومي";
+"Dashboard" = "لوحة القيادة";
+"Data" = "بيانات";
+"Data Not Found..!!" = "لم يتم العثور على بيانات..!!";
+"Data Purge" = "تطهير البيانات";
+"Data not found" = "لم يتم العثور على بيانات";
+"Data not there" = "البيانات ليست هناك";
+"Data show successfully!" = "تع عرض البيانات بنجاح";
+"Date Created" = "تاريخ الإنشاء";
+"Date Format" = "صيغة التاريخ";
+"Date Modified" = "التاريخ عدل";
+"Date of Purchase" = "تاريخ الشراء";
+"Date of birth is required" = "تاريخ الميلاد مطلوب";
+"Date, new to old" = "التاريخ، الجديد إلى القديم";
+"Date, old to new" = "التاريخ، القديم إلى الجديد";
+"Daughter" = "الابنة";
+"Deallocate" = "الغاء التخصيص";
+"Deallocation successes!!" = "ينجح إلغاء التوزيع !!";
+"Debit Note" = "اشعار مدين";
+"Debit Note Report" = "تقرير مذكرة الخصم";
+"Dec" = "ديسمبر";
+"December" = "ديسمبر";
+"Decimal Point" = "العلامة العشرية";
+"Decription" = "ديكريبتيون";
+"Default" = "تقصير";
+"Default Currency" = "العملة الافتراضية";
+"Delete" = "حذف";
+"Delete Succesfully" = "تم الحذف بنجاح";
+"Delete item" = "حذف العنصر";
+"Deleted Successfully" = "حذف بنجاح";
+"Deleted Sucessfully" = "تم الحذف بنجاح";
+"Delicate" = "رقيق";
+"Delivered Date is Required!!" = "تاريخ التسليم مطلوب !!";
+"Delivery Date" = "تاريخ التسليم";
+"DeliveryDate is Requried!" = "موعد التسليم مطلوب!";
+"Deposit Report" = "تقرير الإيداع";
+"Describe the jewelry you're looking for..." = "صف المجوهرات التي تبحث عنها...";
+"Describe what you're looking for" = "صف ما تبحث عنه";
+"Design" = "تصميم";
+"Design no." = "رقم التصميم";
+"Designation" = "التسمية";
+"Detail" = "التفاصيل";
+"Details" = "التفاصيل";
+"Device" = "جهاز";
+"Diameter" = "قطر الدائرة";
+"Didn’t receive the email" = "لم تتلق البريد الإلكتروني";
+"Difference" = "اختلاف";
+"Diffrence" = "الفرق";
+"Dis Amt" = "مبلغ الخصم";
+"Dis(Amt)" = "مبلغ الخصم";
+"Discount Amount should be less than" = "يجب أن يكون مبلغ الخصم أقل من";
+"Discount Tax should be less than 100" = "يجب أن تكون ضريبة الحساب أقل من 100";
+"Discover" = "اكتشف";
+"Discovery" = "اكتشاف";
+"Display" = "عرض";
+"Displaying" = "العرض";
+"Do you want to check out ?" = "هل تريد التحقق من ذلك؟";
+"Do you want to delete the row." = "هل تريد حذف الصف.";
+"Domain Copy successfully E-maill address" = "تم نسخ عنوان البريد الإلكتروني بنجاح";
+"Domain Link successfuly." = "تم ربط المجال بنجاح.";
+"Domain Name allready exit! Link to Another Store" = "اسم النطاق جاهز للخروج! رابط إلى متجر آخر";
+"Domain delete successfuly." = "تم حذف المجال بنجاح.";
+"Domain not Found!" = "المجال لم يتم العثور!";
+"Domain not create check inputs" = "المجال لا يقوم بإنشاء مدخلات الاختيار";
+"Domain not delete check inputs" = "المجال لا يحذف مدخلات الاختيار";
+"Domain update successfuly." = "تم تحديث النطاق بنجاح.";
+"Domains" = "المجالات";
+"Done speaking" = "انتهيت من التحدث";
+"Don’t have an account" = "ليس لديك حساب";
+"Download Sample" = "تحميل نموذج";
+"Drag & Drop your pictures here" = "ادرج صورك هنا";
+"Drag an image here or" = "اسحب صورة هنا أو";
+"Driving License" = "رخصة القيادة";
+"Drop your Image here or" = "ادرج الصورة هنا او";
+"Due Days" = "أيام الاستحقاق";
+"Duplicate" = "ينسخ";
+"E-mail" = "بريد إلكتروني";
+"ERROR" = "خطأ";
+"Earrings" = "أقراط";
+"Edit" = "يحرر";
+"Edit Purchase" = "تحرير الشراء";
+"Edit Successfully" = "تم التعديل بنجاح";
+"Edit User" = "تحرير العضو";
+"Edit item" = "تعديل العنصر";
+"Edit transfer" = "تحرير النقل";
+"EditCustomOrder Not Found" = "لم يتم العثور على الطلب المخصص";
+"Edited successfully!!" = "تم تحريره بنجاح !!";
+"Elegant" = "أنيق";
+"Email Already Register" = "البريد الإلكتروني سجل بالفعل";
+"Email Verification" = "تأكيد بواسطة البريد الالكتروني";
+"Email Verified successfully" = "تم التحقق من البريد الإلكتروني بنجاح";
+"Email address already exists" = "عنوان البريد الإلكتروني موجود بالفعل";
+"Email created successfuly." = "تم إنشاء البريد الإلكتروني بنجاح.";
+"Email delete successfuly." = "تم حذف البريد الإلكتروني بنجاح.";
+"Email is required" = "البريد الالكتروني مطلوب";
+"Email not create check inputs" = "البريد الإلكتروني لا ينشئ مدخلات الاختيار";
+"Email not delete check inputs" = "البريد الإلكتروني لا يحذف مدخلات الاختيار";
+"Email update successfuly." = "تم تحديث البريد الإلكتروني بنجاح.";
+"Emails is required" = "رسائل البريد الإلكتروني مطلوبة";
+"Emerald" = "زمرد";
+"Enable two factor authentication" = "تمكين المصادقة الثنائية";
+"Engagement" = "الخطوبة";
+"Enter AWB No. is here" = "أدخل رقم الايرويبل هنا";
+"Enter Amount" = "أدخل المبلغ";
+"Enter Description" = "أدخل الوصف";
+"Enter Email Address" = "أدخل عنوان البريد الالكتروني";
+"Enter Firstname" = "أدخل الاسم الأول";
+"Enter Lasttname" = "إدخال اسم آخر";
+"Enter PIN" = "أدخل رقم التعريف الشخصي";
+"Enter Password" = "أدخل كلمة المرور";
+"Enter Position" = "أدخل الوظيفة";
+"Enter Quantity less than" = "أدخل كمية أقل من";
+"Enter Rolename" = "أدخل Rolename";
+"Enter a search text or pick an image" = "أدخل نص البحث أو اختر صورة";
+"Enter the AWB NO.!!" = "أدخل رقم الايرويبل !!";
+"Enter your information below to proceed" = "أدخل معلوماتك أدناه للمتابعة";
+"Evening" = "سهرة";
+"Event" = "حدث";
+"Everyday" = "يومي";
+"Exchange & Refund" = "الاستبدال والاسترداد";
+"Exchange / Refund" = "تبادل / استرداد";
+"Exchange Report" = "تقرير الاستبدال";
+"Exchange rate" = "سعر الصرف";
+"Exchange/Refund" = "استبدال/استرداد";
+"Exit Screen" = "شاشة الخروج";
+"Expected" = "مُتوقع";
+"Expeted" = "المتوقع";
+"Expire" = "تنقضي";
+"Export" = "تصدير";
+"Export Request" = "طلب تصدير";
+"Export request submited successfully" = "تم إرسال طلب التصدير بنجاح";
+"Express Shipping" = "الشحن السريع";
+"FARO Search" = "بحث FARO";
+"Facebook" = "فيسبوك";
+"Faild To Deleted Successfully" = "فشل الحذف بنجاح";
+"Faild To Update" = "اخفاق التحديث";
+"Faild To export" = "فشل التصدير";
+"Faild To export Create Purchase xlxs sheet " = "فشل تصدير ورقة إنشاء شراء xlsx";
+"Faild To export POS Order xlxs sheet " = "فشل تصدير ورقة طلب POS xlsx";
+"Faild To export Replenish xlxs sheet " = "فشل تصدير ورقة تجديد xlsx ";
+"Faild To export inventory xlxs sheet " = "فشل في تصدير ورقة XLXS للمخزون";
+"Faild To updated Address" = "فشل في تحديث العنوان";
+"Failed To Add.." = "فشل في الإضافة..";
+"Failed To remove" = "فشل في الإزالة";
+"Failed to export Replenish xlxs sheet" = "فشل تصدير ورقة Replenish xlsx";
+"Failed to login PIN change. Please contact Support." = "فشل في تغيير رقم التعريف الشخصي لتسجيل الدخول. يرجى الاتصال بالدعم.";
+"Failed to password change. Please contact Support." = "فشل في تغيير كلمة المرور. يرجى الاتصال بالدعم.";
+"Failed to send message. Please contact Support." = "فشل في إرسال الرسالة. يرجى الاتصال بالدعم.";
+"Father" = "الأب";
+"Feb" = "فبراير";
+"February" = "فبراير";
+"Fiancé" = "الخطيب";
+"Fiancée" = "الخطيبة";
+"File Sucessfully Uploaded Please wait!!" = "تم رفع الملف بنجاح .. الرجاء الانتظار!!";
+"File Sucessfully Uploaded and Backend Process have  Started Now,Please wait!!" = "تم تحميل الملف بنجاح وبدأت عملية الواجهة الخلفية الآن ، يرجى الانتظار !!";
+"File: PNG, JPG, JPEG" = "الملف: PNG، JPG، JPEG";
+"First & Middle Name" = "الاسم الأول والأوسط";
+"First Name is required" = "الإسم الأول مطلوب";
+"Flexible" = "مرن";
+"Float" = "يطفو";
+"Floral" = "زهري";
+"Footer Subtitle" = "العنوان الفرعي للتذييل";
+"Footer Title Line 1" = "سطر عنوان التذييل 1";
+"Footer Title Line 2" = "سطر عنوان التذييل 2";
+"Forget PIN" = "ننسى رقم التعريف الشخصي";
+"Forget Password" = "نسيت كلمة المرور";
+"Formal" = "رسمي";
+"Free Stock" = "مخزون مجاني";
+"Friday" = "جمعة";
+"Friend" = "صديق";
+"Friends & Famliy" = "الأصدقاء والعائلة";
+"From" = "من";
+"Front" = "الأمام";
+"Front Side" = "الصورة الأماية";
+"Front Subtitle" = "العنوان الفرعي الأمامي";
+"Front Title Line 1" = "سطر عنوان الأمام 1";
+"Front Title Line 2" = "سطر عنوان الأمام 2";
+"Full Screen" = "تكبير الشاشة";
+"GIS © 2024 Jeweal Prosoft Co., Ltd. All rights reserved." = "نظم المعلومات الجغرافية © 2024 شركة جويل بروسوفت المحدودة جميع الحقوق محفوظة.";
+"Gemstone" = "حجر كريم";
+"Gender is required" = "الجنس مطلوب";
+"General" = "عام";
+"General Info" = "المعلومات العامة";
+"Generate Date" = "توليد التاريخ";
+"Geometric" = "هندسي";
+"Gift" = "اهدية";
+"Gift Card Report" = "تقرير بطاقة الهدايا";
+"Gift Card name" = "اسم بطاقة الهدايا";
+"Gift card" = "كرت هدية";
+"Gift card already exist" = "Gift card already exist";
+"Gift card name" = "اسم بطاقة الهدايا";
+"Gift card name *" = "اسم بطاقة الهدايا *";
+"Gift card number" = "رقم بطاقة الهدية";
+"Gift card number *" = "رقم بطاقة الهدية *";
+"Girlfriend" = "الحبيبة";
+"Go Back to Home" = "ارجع إلى الصفحة الرئيسية";
+"Gold" = "ذهب";
+"Graduation" = "التخرج";
+"Green" = "أخضر";
+"Groom" = "العريس";
+"Gross Sale" = "إجمالي البيع";
+"Gross sale" = "المبيعات الإجمالية";
+"Guest Shopper" = "المتسوق الضيف";
+"Halo" = "هالة";
+"Heart" = "قلب";
+"Heavy" = "ثقيل";
+"Height and Width must not exceed 60px" = "يجب ألا يتجاوز الارتفاع والعرض 60 بكسل";
+"Hidden Dis" = "الخصومات المخفية";
+"Hide image preview" = "إخفاء معاينة الصورة";
+"Hide order Appointment" = "إخفاء موعد الطلب";
+"High" = "عالي";
+"High Maintenance" = "يحتاج عناية كبيرة";
+"How to Measure" = "كيفية قياس";
+"Husband" = "الزوج";
+"I agree to the terms and conditions and the privacy policy" = "أوافق على الشروط والأحكام وسياسة الخصوصية";
+"I agree with" = "أنا أتفق مع";
+"ID Number" = "رقم التريف";
+"IP Address" = "عنوان IP";
+"IP Address Mismatch." = "عدم تطابق عنوان IP.";
+"IP addresses match." = "تتطابق عناوين IP.";
+"Id Proof is required" = "مطلوب إثبات الهوية";
+"If you already have an account, please log in instead" = "إذا كان لديك حساب بالفعل، يرجى تسجيل الدخول بدلا من ذلك";
+"If you have an account with us, please log in" = "إذا كان لديك حساب معنا، يرجى تسجيل الدخول";
+"Image Format" = "شكل صورة";
+"Image Size 375x812" = "حجم الصورة 375x812";
+"Image {{n}}" = "الصورة {{n}}";
+"Images  jpg,.png only, 300kb or less  AND  Max Number Of Files 100" = "الصور بتنسيق jpg,.png فقط، بحجم 300 كيلو بايت أو أقل والحد الأقصى لعدد الملفات 100";
+"Img" = "الصورة";
+"Import" = "يستورد";
+"Import Inventory" = "استيراد المخزون";
+"In" = "داخل";
+"In stock" = "في الأوراق المالية";
+"In stock only" = "المتوفرة في المخزون فقط";
+"InActive" = "غير نشط";
+"Inactivate" = "غير فعال";
+"Infini Collection" = "مجموعة إنفيني";
+"Infinity" = "اللانهاية";
+"Information" = "المعلومات";
+"Invalid Country address!" = "عنوان البلد غير صالح!";
+"Invalid Email" = "بريد إلكتروني خاطئ";
+"Invalid email address!" = "عنوان البريد الإلكتروني غير صالح!";
+"Invalid email address!'" = "عنوان البريد الإلكتروني غير صالح!'";
+"Inventory Price" = "سعر المخزون";
+"Invoice Summary" = "ملخص الفاتورة";
+"Invoices" = "الفواتير";
+"Inward QTY" = "الكمية الواردة";
+"Inword" = "في كلمة";
+"Item Master" = "سيد البند";
+"Item Price Range" = "نطاق سعر العنصر";
+"Item added to order." = "تمت إضافة العنصر إلى الطلب.";
+"Jan" = "يناير";
+"January" = "يناير";
+"Jewelry Type" = "نوع المجوهرات";
+"July" = "يوليو";
+"Jun" = "يونيو";
+"June" = "يونيو";
+"Kanban" = "كانبان";
+"LIst Export Complete Your Data" = "تم الانتهاء من تصدير المنتجات";
+"LOCATIONS / OUTLETS" = "المواقع / المنافذ";
+"LOGIN" = "تسجيل الدخول";
+"Label" = "ملصق";
+"Labor" = "العمالة";
+"Large" = "كبير";
+"Large Stones" = "أحجار كبيرة";
+"Last" = "اسم العائلة";
+"Last 30 days" = "أخر 30 يوم";
+"Last 7 days" = "آخر 7 أيام";
+"Last Login" = "آخر تسجيل دخول";
+"Last Modified" = "آخر تعديل";
+"Last Modified Date" = "اخر تحديث";
+"Last Month" = "الشهر الماضي";
+"Last Name is required" = "إسم العائلة مطلوب";
+"Last Used" = "آخر أستخدام";
+"Last Week" = "الأسبوع الماضي";
+"Laybour" = "العمالة";
+"LifeStage" = "مرحلة الحياة";
+"List" = "قائمة";
+"List 1" = "القائمة 1";
+"List 2" = "القائمة 2";
+"List 3" = "القائمة 3";
+"List 4" = "القائمة 4";
+"List 5" = "القائمة 5";
+"Load more" = "تحميل المزيد";
+"Loading more items..." = "عرض المزيد من المنتجات";
+"Loading..." = "تحميل...";
+"Location Detail" = "تفاصيل الموقع";
+"Location Details" = "تفاصيل الموقع";
+"Location created successfuly" = "تم إنشاء الموقع بنجاح";
+"Location is Required!!" = "الموقع مطلوب !!";
+"Location's" = "المواقع";
+"Location's From" = "استامرة المواقع";
+"Location's To" = "إلى موقع";
+"Location/ Outlet" = "الموقع / المخرج";
+"Locations" = "المواقع";
+"Login PIN 6 digit" = "رقم التعريف الشخصي لتسجيل الدخول مكون من 6 أرقام";
+"Login With PIN" = "تسجيل الدخول باستخدام رقم التعريف الشخصي";
+"Login With Password" = "تسجيل الدخول بكلمة المرور";
+"Login pin must be in nunber" = "يجب أن يكون دبوس تسجيل الدخول في nunber";
+"Login to Account" = "تسجيل الدخول إلى الحساب";
+"Low" = "قليل";
+"Low Stock Planning" = "تخطيط المخزون المنخفض";
+"Low_Stock_Planning not avelable" = "تخطيط المخزون المنخفض غير متوفر";
+"Lowest Performing Location" = "الموقع الأقل أداءً";
+"Loyalty points" = "نقاط الولاء";
+"Luxury" = "فاخر";
+"M" = "م";
+"MA" = "ماجستير";
+"MENU" = "قائمة طعام";
+"MFG Stock" = "مخزون التصنيع";
+"MY WISHLIST" = "قائمة امنياتي";
+"Magazine" = "مجلة";
+"Make an Appointment" = "إحجز موعد";
+"Manage and protect your account" = "إدارة وحماية حسابك";
+"Manager" = "مدير";
+"Mar" = "مارس";
+"March" = "مارس";
+"Master" = "الأستاذ العام";
+"Masters" = "الجداول الرئيسية";
+"Max Size 100KB" = "الحد الأقصى للحجم 100 كيلو بايت";
+"Maximum size 100KB" = "الحد الأقصى للحجم 100 كيلو بايت";
+"Maximum size 200KB" = "الحد الأقصى للحجم 200 كيلو بايت";
+"May" = "مايو";
+"Measure on Existing Ring" = "قياس على الحلقة الموجودة";
+"Measure the interior diameter of the ring in millimeters(mm)" = "قياس القطر الداخلي للحلقة بالملليمتر (مم)";
+"Message" = "رسالة";
+"Meta Tag" = "علامة متغيرة";
+"Metal Master" = "سيد المعادن";
+"Microphone access was denied" = "تم رفض الوصول إلى الميكروفون";
+"Microphone is not supported in this browser" = "الميكروفون غير مدعوم في هذا المتصفح";
+"Middle" = "الاسم الأوسط";
+"Minimal" = "بسيط";
+"Miss" = "سيدة";
+"Mix and Match" = "مزج وو صل";
+"Mobile Wallpaper Image" = "صورة خلفية المحمول";
+"Mobile number" = "رقم الهاتف المحمول";
+"Model No." = "رقم الموديل";
+"Modern" = "عصري";
+"Modified" = "معدل";
+"Monday" = "الاثنين";
+"Monthly" = "شهريا";
+"More actions" = "المزيد من الإجراءات";
+"Morganite" = "مورغانيت";
+"Mother" = "الأم";
+"Mother's Day" = "عيد الأم";
+"Mr." = "سيد";
+"Mrs" = "السادة";
+"Ms" = "أنسة";
+"Must be at least 8 characters" = "يجب أن يكون على الأقل 8 أحرف";
+"My Account" = "حسابي";
+"My Addresses" = "عناويني";
+"My Cart" = "سلة التسوق الخاصة بي";
+"My profile" = "ملفي الشخصي";
+"Myself" = "نفسي";
+"NO voucher Add!!" = "لا يوجد قسيمة مضافة !!";
+"Nationality is required" = "الجنسية مطلوبة";
+"Nature" = "الطبيعة";
+"Necklace" = "قلادة";
+"Net" = "صافي البيع";
+"Net Cash Remittance Enclosed" = "تم إرفاق صافي التحويل النقدي";
+"Net Reseved" = "صافي رسيد";
+"Net Sale" = "صافي البيع";
+"Net Seles" = "صافي سيليش";
+"New Customer" = "عميل جديد";
+"New Variants Product Create/Updated Successfully." = "تم إنشاء/تحديث المنتجات المتنوعة الجديدة بنجاح.";
+"New customer" = "عميل جديد";
+"Next image" = "الصورة التالية";
+"No" = "لا";
+"No Data Available" = "لا تتوافر بيانات";
+"No Data Available In Table" = "لا توجد بيانات متاحة في الجدول";
+"No Data Available.." = "لا تتوافر بيانات..";
+"No Data Found" = "لاتوجد بيانات";
+"No Gemstone" = "بدون حجر كريم";
+"No Notifications Here" = "لا يوجد أي اشعار";
+"No Prodcut Found" = "لم يتم العثور على أي منتج";
+"No Product yet" = "لا يوجد منتج بعد";
+"No Reserved Product" = "لا يوجد منتج محجوز";
+"No Variants" = "لا متغيرات";
+"No data available in table" = "لا توجد بيانات متاحة في الجدول";
+"No data avalable" = "لا توجد بيانات متاحة";
+"No item Selected!!" = "لم تقم باختيار أي منتج !!";
+"No matches found" = "لم يتم العثور على نتائج";
+"No strong matches — try rephrasing your search." = "لا توجد نتائج قوية — حاول إعادة صياغة البحث.";
+"No worries, we’ll send you reset instructions" = "لا تقلق، سوف نرسل لك تعليمات إعادة التعيين";
+"No. Of Users" = "عدد المستخدمين";
+"No. of Customer" = "عدد العملاء";
+"No. of Invoice" = "عدد الفواتير";
+"NoVarient" = "لا فارينت";
+"Not Available" = "غير متاح";
+"Not Editable!" = "غير قابل للتحرير!";
+"Not Found" = "غير معثور عليه";
+"Not Updated Successfully." = "لم يتم التحديث بنجاح.";
+"Not data Avalable." = "ليست بيانات متاحة.";
+"Not data Found." = "لم يتم العثور على البيانات.";
+"Not upload ." = "لا تحميل .";
+"Not xlxs generated" = "لم يتم إنشاء xlsx";
+"Notes" = "ملاحظات";
+"Notifications" = "الاشعارات";
+"Nov" = "نوفمبر";
+"November" = "نوفمبر";
+"Number of Customer" = "عدد العملاء";
+"Number of Transaction" = "عدد المعاملات";
+"OK" = "نعم";
+"OTP Expried or Forbidden Link" = "رابط OTP منتهية الصلاحية أو محظور";
+"OTP Verification Failed" = "فشل التحقق من OTP";
+"Ocean" = "المحيط";
+"Oct" = "أكتوبر";
+"October" = "أكتوبر";
+"Office" = "المكتب";
+"Office time" = "وقت المكتب";
+"Ok" = "نعم";
+"Old password" = "كلمة المرور القديمة";
+"Opal" = "أوبال";
+"Open Order" = "افتح الطلب";
+"Open Register" = "افتح التسجيل";
+"Opening" = "افتتاح";
+"Opening Time" = "وقت الافتتاح";
+"Opening float" = "فتح تعويم";
+"Operation Detail" = "تفاصيل العملية";
+"Operation Log" = "سجل العملية";
+"Operation Log Report" = "تقرير سجل العملية";
+"Order Close" = "اغلاق الطلب";
+"Order Not Placed" = "لم يتم تقديم الطلب";
+"Order Types" = "أنواع الطلبات";
+"Order in Progress" = "طلب قيد التنفيذ";
+"Order no." = "رقم الطلب";
+"Orders The Most" = "الطلبات الأكثر";
+"Org" = "منظمة";
+"Organization Detail" = "تفاصيل المنظمة";
+"Organization Name" = "اسم المنظمة";
+"Other" = "أخرى";
+"Out" = "خارج";
+"Outleet" = "نفاد";
+"Outlet" = "مَنفَذ";
+"Outstanding" = "متبقية";
+"Outward QTY" = "الكمية الصادرة";
+"Outword" = "أغلق";
+"Overachieving salesperson" = "بائع متفوق";
+"Overdue" = "تأخرت";
+"Oversized" = "كبير الحجم";
+"PAID" = "مدفوع";
+"PAYMENT METHOD" = "طريقة الدفع";
+"PAYMENT RULES" = "قواعد الدفع";
+"PDF" = "بي دي إف";
+"PO No." = "رقم صندوق البريد";
+"PO No./StockID/SKU/Metal/Stone" = "أمر شراء رقم / معرف المخزون / كود المنتج / معدن / حجر";
+"PO No./Supplier/Ship to ..." = "رقم أمر الشراء / المورد / الشحن إلى ...";
+"PO Order Not Found" = "لم يتم العثور على أمر الشراء";
+"PO Outstanding" = "PO المعلقة";
+"POS No." = "رقم عملية البيع";
+"POS No./StockID/Metal ..." = "رقم نقطة البيع / المخزون / المعادن ...";
+"POS Not Found" = "لم يتم العثور على نقطة البيع";
+"POS Order" = "طلب نقاط البيع";
+"POS Order xlxs sheet successfully export" = "تم تصدير ورقة xlsx لأمر POS بنجاح";
+"POS not avelable" = "نقاط البيع غير متوفرة";
+"POWER" = "قوة";
+"PRODUCT" = "منتج";
+"PU No./PO No./Supplier/Ship to/StockID" = "رقم PU / أمر شراء رقم / المورد / الشحن إلى / معرف المخزون";
+"PU Order Not Found" = "لم يتم العثور على طلب PU";
+"PU Outstanding Order Not Found..!!" = "لم يتم العثور على الطلب المتميز لـ PU..!!";
+"PU-XXX" = "PU-XXX";
+"PURCHASE HISTORY" = "تاريخ شراء";
+"Packaging" = "التعبئة والتغليف";
+"Park this sale?" = "بارك هذا البيع؟";
+"Partial Payment History" = "تاريخ الدفع الجزئي";
+"Party" = "حفلة";
+"Passport" = "الجواز";
+"Password Reset" = "إعادة تعيين كلمة المرور";
+"Password Updated" = "تم تحديث كلمة السر";
+"Password is required" = "كلمة المرور مطلوبة";
+"Password reset successfully" = "تم إعادة تعيين كلمة المرور بنجاح";
+"Payment Method" = "طريقة الدفع او السداد";
+"Payment Received" = "تم استلام الدفعة";
+"Payment Report" = "تقرير المدفوعات";
+"Payment Summary" = "ملخص الدفع";
+"Payment Type" = "نوع الدفع";
+"Payment reseved" = "المبالغ المستلمة";
+"PaymentMethod created successfuly." = "تم إنشاء طريقة الدفع بنجاح.";
+"PaymentMethod delete successfuly." = "تم حذف طريقة الدفع بنجاح.";
+"PaymentMethod not create check inputs" = "طريقة الدفع لا تنشئ مدخلات الشيكات";
+"PaymentMethod not delete check inputs" = "طريقة الدفع لا تحذف مدخلات الشيكات";
+"PaymentMethod update successfuly." = "تم تحديث طريقة الدفع بنجاح.";
+"Payments Methods" = "طرق الدفع";
+"Pearl" = "لؤلؤ";
+"Pendant" = "دلاية";
+"Pending" = "قيد الانتظار";
+"Pending for Stock" = "في انتظار المخزون";
+"People" = "أشخاص";
+"Personal" = "شخصي";
+"Phone No." = "رقم الهاتف.";
+"Phone Number" = "رقم التليفون";
+"Pie Chart" = "مخطط دائري";
+"Pin Updated" = "تم تحديث الدبوس";
+"Pink" = "وردي";
+"Platinum" = "بلاتينيوم";
+"Pleace choose Terms & Conditions" = "الرجاء اختيار الشروط والأحكام";
+"Pleace enter PIN" = "الرجاء إدخال رقم التعريف الشخصي";
+"Pleace enter address" = "الرجاء إدخال العنوان";
+"Pleace enter city" = "من فضلك ادخل المدينة";
+"Pleace enter contact" = "الرجاء إدخال جهة الاتصال";
+"Pleace enter email" = "الرجاء إدخال البريد الإلكتروني";
+"Pleace enter frist name" = "يرجى إدخال الاسم الأول";
+"Pleace enter last name" = "الرجاء إدخال الاسم الأخير";
+"Pleace enter number" = "الرجاء إدخال الرقم";
+"Pleace enter organization" = "الرجاء إدخال المنظمة";
+"Pleace enter password" = "الرجاء إدخال كلمة المرور";
+"Pleace enter phonecode" = "الرجاء إدخال رمز الهاتف";
+"Pleace enter state" = "الرجاء إدخال الدولة";
+"Pleace enter store name" = "الرجاء إدخال اسم المتجر";
+"Pleace enter website" = "من فضلك ادخل الموقع";
+"Pleace enter zipcode" = "الرجاء إدخال الرمز البريدي";
+"Pleace select country" = "يرجى اختيار البلد";
+"Pleace select currency" = "يرجى اختيار العملة";
+"Pleace select payment method is required" = "الرجاء تحديد طريقة الدفع مطلوبة";
+"Please Check Stock Id !!" = "الرجاء التأكد من كود المخزون";
+"Please Select Installment!" = "يرجى تحديد التقسيط!";
+"Please Try Again!!" = "حاول مرة اخرى!!";
+"Please Wait or try again later!!" = "الرجاء الانتظار او إعادة المحاولة لاحقاً";
+"Please check Excel File Formate" = "يرجى التحقق من تنسيق ملف Excel";
+"Please check Your E-mail address." = "يرجى التحقق من عنوان البريد الإلكتروني الخاص بك.";
+"Please choose an image file" = "يرجى اختيار ملف صورة";
+"Please enter the 6-digit verification code" = "الرجاء إدخال رمز التحقق المكون من 6 أرقام";
+"Please login again." = "الرجاد الدخول على الحساب من جديد.";
+"Please select Delivery Date" = "الرجاء اختيار تاريخ الاستلام";
+"Please select Transaction Date" = "الرجاء اختيار تاريخ المعاملة";
+"Please select Warehouse!!" = "الرجاء اختيار المستودع!!";
+"Please select at least one item to order." = "يرجى تحديد عنصر واحد على الأقل للطلب.";
+"Please select location" = "الرجاء اختيار الموقع";
+"Please select voucher" = "ارجاء اختيار المورد";
+"Please try again later!!" = "الرجاء معاودة المحاولة في وقت لاحق!!";
+"Please upload square image, size less than 100KB" = "يرجى تحميل صورة مربعة بحجم أقل من 100 كيلو بايت";
+"Please upload valid .xlsx file" = "يرجى تحميل ملف .xlsx صالح";
+"Please upload valid file" = "يرجى تحميل ملف صالح";
+"Po" = "po";
+"Point" = "نقطة";
+"Point of Sale" = "نقطة البيع";
+"Prefix" = "بادئة";
+"Previous" = "سابق";
+"Previous image" = "الصورة السابقة";
+"Price Export" = "تصدير الأسعار";
+"Price, high to low" = "السعر الاعلى الى الادنى";
+"Price, low to high" = "السعر من الارخص للاعلى";
+"Pricing" = "الأسعار";
+"Print Preview" = "معاينة الطباعة";
+"Print Template" = "طباعة القالب";
+"Priority" = "الأولوية";
+"Privacy Notice" = "إشعار الخصوصية";
+"Privacy policy" = "سياسة الخصوصية";
+"Prize" = "جائزة";
+"Processing" = "يعالج";
+"Processing Wait..." = "الرجاء الانتظام للمعالجة...";
+"Product Analysis" = "تحليل المنتج";
+"Product Choise  Edit .." = "تعديل اختيار المنتج..";
+"Product Clone .." = "استنساخ المنتج ..";
+"Product Counts" = "أعداد المنتجات";
+"Product Create .." = "إنشاء منتج ..";
+"Product Export" = "تصدير المنتج";
+"Product Image" = "صورة المنتج";
+"Product Import" = "استيراد المنتج";
+"Product Logs List.." = "قائمة سجلات المنتجات..";
+"Product Masters" = "جداول المنتجات";
+"Product Movement" = "حركة المنتج";
+"Product Name" = "اسم المنتج";
+"Product Name, SKU..." = "اسم المنتج, الكود ...";
+"Product Not Found'" = "الصنف غير موجود";
+"Product Not avalable" = "المنتج غير متوفر";
+"Product edit .." = "تحرير المنتج..";
+"Product edit complete .." = "تم تعديل المنتج";
+"Product images" = "صور المنتج";
+"Product name/Stock Id/SKU/Customer/Barcode" = "اسم المنتج / معرّف المخزون / كود / العميل / الرمز الشريطي";
+"Product name/StockID/SKU/Metal/Stone" = "اسم المنتج / كود المخزون / كود / المعدن / الحجر";
+"Product not avelable" = "المنتج غير متوفر";
+"Production" = "إنتاج";
+"Products" = "منتجات";
+"Profile Details" = "تفاصيل الملف الشخصي";
+"Profile update successfuly." = "تم تحديث الملف الشخصي بنجاح.";
+"Profit" = "الربح";
+"Profit %" = "نسبة الربح";
+"Prompt chips" = "اقتراحات سريعة";
+"Provience/State" = "الدولة | المقاطعة";
+"Province/State" = "المقاطعة/الولاية";
+"Purchase" = "شراء";
+"Purchase Date" = "تاريخ الشراء";
+"Purchase No" = "رقم الشراء";
+"Purchase Order" = "أمر شراء";
+"Purchase Order No" = "الطلب رقم";
+"Purchase Order Outstanding" = "أمر الشراء المعلق";
+"Push Present" = "هدية الولادة";
+"QUOTATION" = "اقتباس";
+"Qty In" = "الكمية الواردة";
+"Qty In Tag Price" = "الكمية بسعر الوسم";
+"Qty Sold" = "الكمية المباعة";
+"Qty from over all sales" = "الكمية من إجمالي المبيعات";
+"Qty% from over all sales" = "نسبة الكمية من إجمالي المبيعات";
+"Quantity Separator" = "فاصل الكمية";
+"Quantity Updated" = "تم تحديث الكمية";
+"Quantity should be greater than 0" = "الكمية يجب أن تكون اكثر من صفر";
+"Quick Filters" = "مرشحات سريعة";
+"Quick Store" = "متجر سريع";
+"Quick Store Setup" = "إعداد المتجر السريع";
+"Quo No." = "رقم التسعيرة";
+"Quotation list" = "قائمة الاقتباس";
+"Quote" = "يقتبس";
+"REF-XXX" = "كود xxx";
+"REFRESH" = "تحديث";
+"REPAIR ORDER" = "طلبات التصليح";
+"REPORT" = "التقارير";
+"ROLES" = "الأدوار";
+"Rainbow" = "قوس قزح";
+"Re-Login" = "إعادة تسجيل الدخول";
+"Receive Date" = "تاريخ الإستلام";
+"Receive Payment" = "يستلم الراتب";
+"Received" = "تم الاستلام";
+"Recently viewed" = "شوهدت مؤخرا";
+"Red" = "أحمر";
+"Redeemed" = "مخلص";
+"Redeemed Amount" = "المبلغ المسترد";
+"Ref No" = "مصدر رقم";
+"Ref." = "المرجع.";
+"Reference Number" = "رقم المرجع";
+"Refund Report" = "تقرير الاسترداد";
+"Register (Outlet)" = "تسجيل (منفذ)";
+"Rejected" = "مرفوض";
+"Remaining Balance" = "الرصيد المتبقي";
+"Remark is Required!!" = "الملاحظة مطلوبة !!";
+"Remove" = "حذف";
+"Remove all" = "حذف الكل";
+"Remove from Wishlist" = "إزالة من قائمة الرغبات";
+"Remove image" = "إزالة الصورة";
+"Reorder" = "إعادة الطلب";
+"Reorder Point" = "مستوى إعادة الطلب";
+"Reorder Qty" = "كمية إعادة الطلب";
+"Reorder Quantity" = "كمية إعادة الطلب";
+"Repair Order Report" = "تقرير طلبات التصليح";
+"Repair Process" = "عملية الإصلاح";
+"Replenish" = "جدد";
+"Replenish Order" = "تجديد النظام";
+"Replenish POS" = "تجديد نقاط البيع";
+"Replenish xlxs sheet successfully export" = "قم بتجديد تصدير ورقة xlsx بنجاح";
+"Report" = "التقارير";
+"Reprint Filter" = "إعادة طباعة الفلتر";
+"Request Date" = "تاريخ الطلب";
+"Require an account" = "تتطلب حسابا";
+"Required" = "مطلوب";
+"Resend verification code" = "إعادة إرسال رمز التحقق";
+"Reserve Diamond" = "حجز الألماس";
+"Reserve Report" = "تقرير الحجوزات";
+"Reserve list" = "قائمة الحجوزات";
+"Reserved Order" = "أمر محجوز";
+"Reserved Qty" = "الكمية المحجوزة";
+"Reserved Remove..!!" = "محجوز إزالة..!!";
+"Reset Default" = "اعادة التشغيل الافتراضي";
+"Reset OTP sent successfully E-maill address" = "إعادة تعيين OTP تم إرسال عنوان البريد الإلكتروني بنجاح";
+"Reset link Expried or Forbidden Link" = "إعادة تعيين الرابط منتهية الصلاحية أو الرابط المحظور";
+"Reset link sent successfully E-maill address" = "تم إرسال رابط إعادة الضبط بنجاح إلى عنوان البريد الإلكتروني";
+"Retail price" = "سعر البيع";
+"Retail price (Ex. Tax)" = "سعر البيع (غير شامل الضريبة)";
+"Retail price (Inc. Tax)" = "سعر البيع (شامل الضريبة)";
+"Retired" = "متقاعد";
+"Return Customer" = "عميل عائد";
+"Return customer" = "عميل عائد";
+"Return to cart" = "العودة إلى السلة";
+"Revenue" = "ربح";
+"Ring" = "خاتم";
+"Role" = "دور";
+"Role Management" = "إدارة الدور";
+"Role Name" = "اسم الدور";
+"Roles" = "الأدوار";
+"Romantic" = "رومانسي";
+"Room, Floor" = "غرفة، طابق";
+"Rose" = "زهري";
+"Rose Gold" = "ذهب وردي";
+"Rotation of Week(week of supply)" = "دورة الأسبوع (أسبوع التوريد)";
+"Royal" = "ملكي";
+"Ruby" = "ياقوت أحمر";
+"Run" = "ابدأ";
+"SELECT THIS" = "حدد هذا";
+"SIGN IN" = "تسجيل الدخول";
+"SIGN UP" = "اشتراك";
+"SKU :" = "الكود";
+"SKU Count" = "عدد الكودات";
+"SKU Movement" = "حركة SKU";
+"SKU OR ID is unique" = "SKU أو المعرف فريد من نوعه";
+"SKU/Metal/Stone" = "كود / معدن / حجر";
+"SKU/StockID" = "رمز المنتج/معرف المخزون";
+"SKU/Supplier/Ship to ..." = "كود المنتج / المورد / الشحن إلى ...";
+"ST-XXX" = "ST-XXX";
+"STOCKID" = "ستوكيد";
+"STOCKID Movement" = "حركة STOCKID";
+"Sale" = "بيع";
+"Sale History" = "تاريخ البيع";
+"Sale Order" = "طلبات البيع";
+"Sale Overview" = "نظرة عامة على المبيعات";
+"Sale Person Performance" = "أداء مندوب المبيعات";
+"Sale by customer category" = "المبيعات حسب فئة العميل";
+"Sale person report" = "تقرير بيع الشخص";
+"SalePerson is Requried!" = "مطلوب مندوب مبيعات!";
+"SalePerson is Requried!!" = "بيع الشخص مطلوب !!";
+"Saleperson" = "مندوب مبيعات";
+"Sales" = "مبيعات";
+"Sales Amount" = "مبلغ المبيعات";
+"Sales By Salesperson" = "المبيعات عن طريق مندوب المبيعات";
+"Sales Invoice" = "فاتورة المبيعات";
+"Sales Order" = "طلب المبيعات";
+"Sales Summary" = "ملخص المبيعات";
+"Sales The Most" = "المبيعات الأكثر";
+"Sales by Collection" = "المبيعات حسب المجموعة";
+"Sales by Item" = "المبيعات حسب العنصر";
+"Sales by Location" = "المبيعات حسب الموقع";
+"Sales by Metal" = "المبيعات حسب المعدن";
+"Sales by Metal & Stone" = "المبيعات حسب المعدن والحجر";
+"Sales by Price Range" = "المبيعات حسب نطاق السعر";
+"Sales by SKU" = "المبيعات حسب رمز المنتج";
+"Sales by Salesperson" = "المبيعات حسب البائع";
+"Sales by Size" = "المبيعات حسب الحجم";
+"Sales by Stock Aging" = "المبيعات حسب تقادم المخزون";
+"Sales by Stone" = "المبيعات حسب الحجر";
+"Sales by Style" = "المبيعات حسب الأسلوب";
+"Sales person name" = "اسم البائع";
+"Sales weight" = "وزن المبيعات";
+"SalesPerson Create Successfully" = "تم إنشاء مندوب المبيعات بنجاح";
+"SalesPerson Edit Successfully" = "تم تحرير مندوب المبيعات بنجاح";
+"Salesperson" = "البائع";
+"Sapphire" = "ياقوت أزرق";
+"Saturday" = "السبت";
+"Scan barcode, Search SKU" = "مسح الباركود ، ابحث في كود المنتجات";
+"Search  by Ref number, voucher type, ..." = "البحث حسب رقم المرجع، نوع القسيمة، ...";
+"Search (Product name, Color, Type,...)" = "بحث (اسم المنتج، اللون، النوع,...)";
+"Search By Invoice/SKU/Stock ID/Location" = "البحث عن طريق الفاتورة / كود / معرف المخزون / الموقع";
+"Search Ref No." = "مرجع البحث";
+"Search Report ..." = "البحث في التقرير ...";
+"Search User" = "بحث المستخدم";
+"Search any image with Lens" = "ابحث بأي صورة باستخدام Lens";
+"Search by Ref number, voucher type, ..." = "البحث عن طريق رقم المرجع ، نوع القسيمة ، ...";
+"Search customer name, phone number, Email" = "ابحث عن اسم العميل ورقم الهاتف والبريد الإلكتروني";
+"Search examples" = "أمثلة البحث";
+"Search with image" = "البحث بالصورة";
+"Select Daimond" = "حدد الألماس";
+"Select Payment Method" = "اختار طريقة الدفع";
+"Select Product" = "حدد المنتج";
+"Select Sale Person" = "حدد موظف المبيعات";
+"Select Shipping Method" = "إختر طريقة الشحن";
+"Select Store" = "حدد المتجر";
+"Select This" = "حدد هذا";
+"Select privacy is required" = "حدد الخصوصية مطلوبة";
+"Select the Agent Option!!" = "حدد خيار الوكيل !!";
+"Select the box create choice." = "حدد المربع إنشاء خيار.";
+"Select the box create variant." = "حدد المربع إنشاء متغير";
+"Selected" = "المحدد";
+"Selected items: {{count}}" = "العناصر المحددة: {{count}}";
+"Selling Price" = "سعر البيع";
+"Send Email" = "ارسل بريد الكتروني";
+"Sep" = "سبتمبر";
+"September" = "سبتمبر";
+"Serial No." = "الرقم التسلسلي";
+"Service" = "خدمة";
+"ServiceLabour Create Successfully" = "تم إنشاء ServiceLabour بنجاح";
+"ServiceLabour Edit Successfully" = "تم تحرير ServiceLabour بنجاح";
+"Session Expried or Forbidden Link" = "الجلسة منتهية الصلاحية أو الرابط محظور";
+"Set" = "طقم";
+"Set New Password" = "تعيين كلمة مرور جديدة";
+"Setting Type" = "نوع الإعداد";
+"Settings" = "إعدادات";
+"Setup" = "التنصيب";
+"Ship Charges" = "رسوم الشحن";
+"Ship to home" = "السفينة إلى المنزل";
+"Shipping and Heading" = "الشحن والعنوان";
+"Shopping Cart" = "عربة التسوق";
+"Show" = "عرض";
+"Show All" = "عرض الكل";
+"Show Less" = "عرض أقل";
+"Show More" = "أظهر المزيد";
+"Show Now" = "اعرض الآن";
+"Show image preview" = "إظهار معاينة الصورة";
+"Showing" = "عرض";
+"Sign In" = "تسجيل الدخول";
+"Sign Up" = "اشتراك";
+"Sign-in" = "تسجيل الدخول";
+"Silver" = "فضة";
+"Single" = "أعزب";
+"Size Guide" = "دليل المقاسات";
+"Sku" = "الكود";
+"Sku Analysis" = "تحليل الكود";
+"Sliver" = "فضة";
+"Small" = "صغير";
+"Snapchat" = "سناب شات";
+"Social Media" = "وسائل التواصل الاجتماعي";
+"Sold Out" = "نفذ";
+"SomeThing Went Wrong" = "هناك خطأ ما";
+"Something Went Wrong!!" = "هناك خطأ ما!!";
+"Something went wrong" = "هناك خطأ ما";
+"Son" = "الابن";
+"Sorry, the old password is incorrect." = "عذرا، كلمة المرور القديمة غير صحيحة.";
+"Sort Ascending" = "فرز تصاعدي";
+"Sort Descending" = "ترتيب تنازلي";
+"Sorting Ascending" = "الترتيب تصاعديًا";
+"Sorting Descending" = "الترتيب التنازلي";
+"Speak to search" = "تحدث للبحث";
+"Specified Occasion" = "مناسبة محددة";
+"Speech-to-text key is not configured" = "لم يتم إعداد مفتاح تحويل الكلام إلى نص";
+"Standard Shipping" = "شحن قياسي";
+"Start No." = "ابدأ رقم";
+"Start your journey with us " = "ابدأ رحلتك معنا";
+"State" = "المقاطعه";
+"State is required" = "الدولة مطلوبة";
+"Statement" = "لافت";
+"Status Not Updated Successfully." = "لم يتم تحديث الحالة بنجاح.";
+"Status Updated Successfully." = "تم تحديث الحالة بنجاح.";
+"Still don't have something you want? Try checking out the new products in case you have something you like to add to your cart" = "لا يزال ليس لديك شيء تريده؟ حاول التحقق من المنتجات الجديدة في حال كان لديك شيء ترغب في إضافته إلى سلة التسوق الخاصة بك";
+"Stock ID Analysis" = "تحليل رقم المخزون";
+"Stock ID Found" = "تم العثور على معرف المخزون";
+"Stock ID Not Found" = "لم يتم العثور على معرف المخزون";
+"Stock Receive" = "استلام مخزون";
+"Stock Tag Price" = "سعر وسم المخزون";
+"Stock Take Created" = "تم إنشاء المخزون";
+"Stock Transfer" = "تحويل المخزن";
+"Stock Transfer Order Not Found" = "لم يتم العثور على أمر نقل المخزون";
+"Stock take" = "جرد المخزون";
+"StockID already exists !!" = "كود المخزون موجود مسبقاً!!";
+"StockID/SKU" = "كود المخزون / كود المنتج";
+"StockID/SKU/Metal/Stone" = "معرف المخزون / كود المنتج / معدن / حجر";
+"Stocks" = "المخزون";
+"Stone Group" = "مجموعة الحجر";
+"Stone Master" = "سيد الحجر";
+"Store / Outlet" = "مخزن / منفذ";
+"Store Hours" = "ساعات عمل المحل";
+"Store Name" = "اسم المتجر";
+"Store Pickup" = "متجر بيك اب";
+"Style" = "أسلوب";
+"Sub Table" = "الجدول الفرعي";
+"SubTotal" = "المجموع الفرعي";
+"Submit Filter" = "إرسال عامل التصفية";
+"Subtotal" = "المجموع الفرعي";
+"Succesfully Deleted..." = "تم الحذف بنجاح...";
+"Succesfully Diamond Sample Process Start ..." = "بدأت عملية عينة الماس بنجاح ...";
+"Succesfully Edit ST Post... " = "تم تعديل مشاركة ST بنجاح...";
+"Succesfully Export Process Start ..." = "بدء عملية التصدير بنجاح...";
+"Succesfully Get List" = "تم الحصول على القائمة بنجاح";
+"Succesfully Product Sample Process Start ..." = "بدأت عملية عينة المنتج بنجاح ...";
+"Succesfully Request Post For POS Order xlxs sheet Export. Wait a few min." = "تم بنجاح طلب النشر لتصدير ورقة xlsx لطلب POS. انتظر بضع دقائق.";
+"Succesfully Request Post For Replenish xlxs sheet Export. Wait a few min. " = "تم بنجاح طلب النشر لتجديد تصدير ورقة xlsx. انتظر بضع دقائق.";
+"Succesfully Request Post..." = "تم طلب النشر بنجاح...";
+"Succesfully Request Post... Wait a few min. " = "تم طلب النشر بنجاح... انتظر بضع دقائق.";
+"Succesfully Reserve Post..." = "تم حجز المشاركة بنجاح...";
+"Succesfully Reserve Product" = "تم حجز المنتج بنجاح";
+"Succesfully Reserve Remove..." = "تم حجز الإزالة بنجاح...";
+"Succesfully Updated" = "تم التحديث بنجاح";
+"Succesfully Uploaded..." = "تم الرفع بنجاح...";
+"Succesfully Uploaded... Please wait a few moments " = "تم الرفع بنجاح... الرجاء الانتظار بضع دقائق";
+"Succesfully deleted " = "تم الحذف بنجاح";
+"Success.." = "نجاح..";
+"Successfull.!!" = "ناجح.!!";
+"Successfully Add to Cart!!" = "تمت الإضافة الى عربة التسوق بنجاح !!";
+"Successfully Added..!!" = "أضيف بنجاح..!!";
+"Successfully Cart Clear..!!" = "تم مسح سلة التسوق بنجاح..!!";
+"Successfully Created!" = "تم إنشاؤه بنجاح!";
+"Successfully Email Sand" = "تم ارسال البريد الالكتروني بنجاح";
+"Successfully Priority Updated!!" = "تم تحديث الأولوية بنجاح";
+"Successfully Removed" = "تمت الإزالة بنجاح";
+"Successfully Run" = "تشغيل بنجاح";
+"Successfully Save" = "تم الحفظ بنجاح";
+"Successfully Save Permissions" = "نجح حفظ الأذونات";
+"Successfully Status Updated" = "تعم تحديث الحالة بنجاح";
+"Successfully Status Updated!!" = "تم تحديث الحالة بنجاح !!";
+"Successfully list Reserved!!" = "تم حجز القائمة بنجاح !!";
+"Successfully remove..!!" = "تمت الإزالة بنجاح..!!";
+"Successfully xlxs generated" = "تم إنشاء xlsx بنجاح";
+"Sucessfull" = "ناجح";
+"Sucessfully File Exported Request Sent!!" = "تم إرسال طلب تصدير الملف بنجاح !!";
+"Sucessfully Saved" = "تم الحفظ بنجاح";
+"Suffix" = "لاحقة";
+"Summary Order" = "أمر موجز";
+"Summary Purchase Order" = "ملخص طلب الشراء";
+"Summary not avelable" = "الملخص غير متوفر";
+"Sunday" = "الأحد";
+"Supplier" = "المورد";
+"Supplier Create Successfully" = "تم إنشاء المورد بنجاح";
+"Supplier Edit Successfully" = "تم تحرير المورد بنجاح";
+"Supplier is Requried!" = "خانة المورد مطلوبة!";
+"Support" = "يدعم";
+"TAX RULES" = "القواعد الضريبية";
+"TF No./From/Ship to..." = "رقم TF / من / الشحن إلى ...";
+"TF No./StockID/SKU/Metal/Stone" = "TF No./ كود المخزون / كود المنتج / المعدن / الحجر";
+"TOTAL SALE" = "إجمالي المبيعات";
+"Tablet" = "لوح";
+"Tag" = "بطاقة شعار";
+"Tag Price" = "سعر الوسم";
+"Tanzanite" = "تنزانيت";
+"Target" = "الهدف";
+"Task" = "مهمة";
+"Tasks" = "مهام";
+"Tax Amt" = "مبلغ الضريبة";
+"Tax ID" = "الرقم الضريبي";
+"Tax ID No.(optional)" = "الرقم الضريبي (اختياري)";
+"Tax List avalable inputs" = "قائمة الضرائب المدخلات المتاحة";
+"Tax Rate" = "نسبة الضريبة";
+"Tax Rules" = "القواعد الضريبية";
+"Tax Summary" = "ملخص الضريبة";
+"Tax created successfuly." = "تم إنشاء الضريبة بنجاح.";
+"Tax delete successfuly." = "تم حذف الضريبة بنجاح.";
+"Tax not create check inputs" = "الضريبة لا تخلق مدخلات الشيكات";
+"Tax not delete check inputs" = "الضريبة لا تحذف مدخلات الشيكات";
+"Tax total" = "إجمالي الضرائب";
+"Tax update successfuly." = "تم التحديث الضريبي بنجاح.";
+"Teen" = "في سن المراهقة";
+"Terms & Conditions" = "البنود و الظروف";
+"Terms of service" = "شروط الخدمة";
+"Thank you for your appointment!" = "شكرا لك على موعدك!";
+"Thank you for your order, you have successfully placed your order, you can track your order status" = "شكرًا لك على طلبك، لقد قمت بتقديم طلبك بنجاح، ويمكنك متابعة حالة طلبك";
+"Thank you for your purchase" = "شكرا لك على الشراء";
+"The Currency change was successful." = "تم تغيير العملة بنجاح.";
+"The Hands-on Method" = "طريقة التدريب العملي";
+"The Language change was successful." = "تم تغيير اللغة بنجاح.";
+"The Pin change was successful." = "تم تغيير الدبوس بنجاح.";
+"The SMTP change was successful." = "تم تغيير SMTP بنجاح.";
+"The Store  address was not found." = "لم يتم العثور على عنوان المتجر.";
+"The domain address was not found." = "لم يتم العثور على عنوان المجال.";
+"The email address was not found." = "لم يتم العثور على عنوان البريد الإلكتروني.";
+"The login PIN change was successful." = "تم تغيير رقم التعريف الشخصي لتسجيل الدخول بنجاح.";
+"The password change was successful." = "تم تغيير كلمة المرور بنجاح.";
+"The provided OTP is invalid or expired. Please try again." = "كلمة المرور لمرة واحدة المقدمة غير صالحة أو منتهية الصلاحية. حاول مرة اخرى.";
+"The provided Verification is invalid or expired. Please try again." = "التحقق المقدم غير صالح أو منتهي الصلاحية. حاول مرة اخرى.";
+"The provided accessToken is invalid or expired. Please try again." = "AccessToken المقدم غير صالح أو منتهية الصلاحية. حاول مرة اخرى.";
+"The setting change was successful." = "تم تغيير الإعداد بنجاح.";
+"Theme" = "الطابع";
+"This Month" = "هذا الشهر";
+"This Product Already in cart!!" = "هذا المنتج موجود بالفعل في عربة التسوق !!";
+"This Week" = "هذا الاسبوع";
+"This customer is tax exempt. All taxes to be removed when this customer profile is allocated to a sale" = "لا تنطبق الضريبة على هذا العميل. جميع الضرائب ستحذف لهذا العميل عند البيع";
+"This e-mail address already using." = "عنوان البريد الإلكتروني هذا يستخدم بالفعل.";
+"This list is empty" = "هذه القائمة فارغة";
+"This page could not be found" = "لا يمكن العثور على هذه الصفحة";
+"This will copy first varient and use it to add or replace" = "سيؤدي هذا إلى نسخ المتغير الأول واستخدامه للإضافة أو الاستبدال";
+"Thursday" = "يوم الخميس";
+"Time" = "وقت";
+"Time Period" = "فترة زمنية";
+"Time Zone" = "وحدة زمنية";
+"Time closed" = "الوقت مغلق";
+"Timed opened" = "تم فتح التوقيت";
+"Timeless" = "خالد";
+"Title is required" = "العنوان مطلوب";
+"Today" = "اليوم";
+"Top Aging Group by Sales" = "أفضل مجموعة عمرية بالمبيعات";
+"Top Location by Amount" = "أعلى موقع بالمبلغ";
+"Top Location by Qty" = "أعلى موقع بالكمية";
+"Top Metal by Qty" = "أفضل معدن حسب الكمية";
+"Top Selling Collection (by Amount)" = "المجموعة الأكثر مبيعاً (حسب المبلغ)";
+"Top Selling Collection (by Qty)" = "المجموعة الأكثر مبيعاً (حسب الكمية)";
+"Top Selling SKU (by Amount)" = "أعلى SKU مبيعاً (حسب المبلغ)";
+"Top Selling SKU (by Qty)" = "أعلى SKU مبيعاً (حسب الكمية)";
+"Top Selling Size (by Amount)" = "الحجم الأكثر مبيعاً (حسب المبلغ)";
+"Top Selling Size (by Qty)" = "الحجم الأكثر مبيعاً (حسب الكمية)";
+"Top Selling Style (by Amount)" = "الأسلوب الأكثر مبيعاً (حسب المبلغ)";
+"Top Selling Style (by Qty)" = "الأسلوب الأكثر مبيعاً (حسب الكمية)";
+"Top Stone by Qty" = "أفضل حجر حسب الكمية";
+"Top sales" = "أعلى المبيعات";
+"Topaz" = "توباز";
+"Total Account" = "إجمالي الحساب";
+"Total Cash Balence" = "إجمالي الرصيد النقدي";
+"Total Cashier" = "إجمالي أمين الصندوق";
+"Total Collected" = "الإجمالي المحصل";
+"Total Customers" = "إجمالي العملاء";
+"Total Invoices" = "إجمالي الفواتير";
+"Total Location" = "إجمالي الموقع";
+"Total Order" = "من أجل الكاملة";
+"Total Qty" = "إجمالي الكمية";
+"Total Qty Sold" = "إجمالي الكمية المباعة";
+"Total Register" = "إجمالي التسجيل";
+"Total Sale" = "إجمالي البيع";
+"Total Sales" = "إجمالي المبيعات";
+"Total Sales Amount" = "إجمالي مبلغ المبيعات";
+"Total Value" = "القيمة الاجمالية";
+"Total sale" = "إجمالي المبيعات";
+"Transaction Date is Required!!" = "تاريخ المعاملة مطلوب !!";
+"Transaction History" = "سجل العمليات";
+"TransactionDate is Requried!" = "تاريخ المعاملة مطلوب!";
+"Transcation Date is Required!!" = "تاريخ المعاملة مطلوب !!";
+"Transfer" = "تحويل";
+"Travel" = "سفر";
+"Trendy" = "رائج";
+"Try different words or describe the jewelry with AI." = "جرّب كلمات مختلفة أو صف المجوهرات باستخدام الذكاء الاصطناعي.";
+"Tuesday" = "يوم الثلاثاء";
+"Two-Tone" = "ثنائي اللون";
+"UPC No." = "رقم UPC";
+"US 5" = "US 5";
+"US 6" = "US 6";
+"US 7" = "US 7";
+"US 8" = "US 8";
+"US 9" = "US 9";
+"Unabel To Add Quantity" = "Unabel لإضافة الكمية";
+"Unable To Add" = "غير قادر على الإضافة";
+"Unable To Created Cash Ragister " = "غير قادر على إنشاء Cash Ragister";
+"Unable To Process Order !!!" = "غير قادر على معالجة الطلب!!!";
+"Unable To Save Changes!!" = "غير قادر على حفظ التغييرات!!";
+"Unable to add one or more items to cart. Please check variant selection." = "تعذرت إضافة عنصر أو أكثر إلى السلة. يرجى التحقق من اختيار المتغير.";
+"Unable to load the selected product in Quick View." = "تعذر تحميل المنتج المحدد في العرض السريع.";
+"Underachieving salesperson" = "بائع دون المستوى";
+"Unit Per Invoice - UPI" = "وحدة لكل فاتورة - UPI";
+"Update cart" = "تحديث العربة";
+"Updated Successfully." = "تم التحديث بنجاح.";
+"Updated Sucessfully" = "تم التحديث بنجاح";
+"Upload" = "رفع";
+"Upload ID card" = "رفع بطاقة الهوية";
+"Upload your own wallpaper" = "قم بتحميل ورق الحائط الخاص بك";
+"Use Quick Search for instant results, or tell faro AI about your ideal jewelry to receive personalized recommendations." = "استخدم البحث السريع للحصول على نتائج فورية، أو أخبر faro AI بمجوهراتك المثالية للحصول على توصيات مخصصة.";
+"Use individual image" = "استخدم صورة فردية";
+"Use same image" = "استخدم نفس الصورة";
+"Use same values as first variant for all?" = "استخدم نفس القيم مثل المتغير الأول للجميع؟";
+"Use the measurement chart above to match the size of your ring to the closet size in mm" = "استخدمي جدول القياس أعلاه لمطابقة حجم الخاتم الخاص بك مع حجم الخزانة بالملليمتر";
+"User Log" = "سجل المستخدم";
+"User Log Report" = "تقرير سجل المستخدم";
+"User not avelable" = "المستخدم غير متوفر";
+"Users" = "المستخدمون";
+"Users Log" = "سجل المستخدمين";
+"VR No." = "رقم القسيمة";
+"VR Type" = "نوع القسيمة";
+"Valentine's" = "عيد الحب";
+"Valid link" = "رابط صالح";
+"Value" = "القيمة";
+"Variant" = "متغير";
+"Variants" = "المتغيرات";
+"Varient" = "متغير";
+"Vendor" = "المورد";
+"Vendor Report" = "تقرير البائع";
+"Vendor Type" = "نوع البائع";
+"Verify OTP sent successfully E-maill address" = "تحقق من إرسال OTP لعنوان البريد الإلكتروني بنجاح";
+"View" = "منظر";
+"View Cart" = "عرض العربة";
+"View product details" = "عرض تفاصيل المنتج";
+"View product images" = "عرض صور المنتج";
+"View your data" = "عرض بياناتك";
+"Vintage" = "فينتاج";
+"Voice connection failed" = "فشل الاتصال الصوتي";
+"Voice input" = "إدخال صوتي";
+"Voucher Create Successfully" = "تم إنشاء القسيمة بنجاح";
+"Voucher Edit Successfully" = "تم تحرير القسيمة بنجاح";
+"Voucher Type" = "نوع القسيمة";
+"Voucher is Required!!" = "القسيمة مطلوبة !!";
+"W" = "دبليو";
+"WELCOME BACK" = "مرحبًا بعودتك";
+"WISHLIST" = "قائمة الرغبات";
+"Walk-in" = "ادخل";
+"Warehouse" = "مستودع";
+"We have just sent an email with a new verification code to" = "لقد أرسلنا للتو رسالة بريد إلكتروني تحتوي على رمز التحقق الجديد إلى";
+"We sent a code to" = "لقد أرسلنا رمزًا إلى";
+"Wear/Lifestyle" = "الارتداء/نمط الحياة";
+"Website" = "موقع إلكتروني";
+"Wedding" = "قِرَان";
+"Wednesday" = "الأربعاء";
+"Week" = "أسبوع";
+"Weekly" = "أسبوعي";
+"Welcome!" = "مرحباً!";
+"Where" = "أين";
+"White" = "أبيض";
+"White Gold" = "ذهب أبيض";
+"Who is it for?" = "لمن هذا؟";
+"Wife" = "الزوجة";
+"Wishlist Report" = "تقرير قائمة الرغبات";
+"Withdraw" = "ينسحب";
+"Wording Variants" = "لديك المتغيرات";
+"Wrap it around the finger you’ll wear your ring on - if you’re creating a ring stack" = "لفه حول الإصبع الذي سترتدي فيه الخاتم - إذا كنت تقوم بإنشاء مجموعة من الخواتم";
+"Write your text here" = "اكتب نصك هنا";
+"Yearly" = "سنوي";
+"Yellow" = "أصفر";
+"Yellow Gold" = "ذهب أصفر";
+"Yes" = "نعم";
+"Yesterday" = "امس";
+"You are about to change the drag step behavior to discard the original dragging path and use a calculated path to a new target element. ( this can not be undone )" = "أنت على وشك تغيير سلوك خطوة السحب لتجاهل مسار السحب الأصلي واستخدام مسار محسوب لعنصر هدف جديد. ( هذا لا يمكن التراجع عنها )";
+"Young Adult" = "الشباب البالغين";
+"Your Cash Register is currcntly Open" = "السجل النقدي الخاص بك مفتوح حاليًا";
+"Your PIN could not be verified" = "لا يمكن التحقق من رقم التعريف الشخصي الخاص بك";
+"Your PO reference no. will show:" = "الرقم المرجعي لأمر الشراء الخاص بك. سوف تظهر:";
+"Your Shopping Cart is empty" = "سلة التسوق الخاصة بك فارغة";
+"Your Store Address Name" = "اسم عنوان متجرك";
+"Your Store deactive Please contect to Support" = "متجرك معطل، يرجى الاتصال بالدعم";
+"Your session has expired" = "انتهت صلاحية جلسة العمل الخاصة بك";
+"Zipcode" = "الرمز البريدي";
+"Zipcode is required" = "الرمز البريدي مطلوب";
+"Zone" = "منطقة";
+"accessToken Verification Failed" = "فشل التحقق من AccessToken";
+"active" = "نشيط";
+"and Term and Conditions" = "والشروط والأحكام";
+"cancel" = "إلغاء";
+"check box" = "خانة الاختيار";
+"checkout" = "الدفع";
+"choose file" = "اختيار ملف";
+"clarity" = "الوضوح";
+"clear" = "واضح";
+"close order" = "أمر وثيق";
+"code" = "شفرة";
+"column" = "عمود";
+"connect Allocation" = "ربط التخصيص";
+"consider where on your finger the ring will sit and mask the place where it joins" = "فكر في المكان الذي ستوضع فيه الحلقة على إصبعك وتخفي المكان الذي تنضم إليه";
+"context_length_exceeded" = "context_length_exceeded";
+"cus-001" = "cus-001";
+"cut" = "التقطيعه";
+"data" = "بيانات";
+"date" = "التاريخ";
+"depth" = "العمق";
+"device created successfuly." = "تم إنشاء الجهاز بنجاح.";
+"device delete successfuly." = "تم حذف الجهاز بنجاح";
+"device not create check inputs" = "الجهاز لا يقوم بإنشاء مدخلات الاختيار";
+"device not delete check inputs" = "الجهاز لا يحذف مدخلات الاختيار";
+"device update successfuly." = "تم تحديث الجهاز بنجاح";
+"done" = "منتهي";
+"download completed" = "انتها التحميل";
+"download successfully" = "تم تنزيل الملف بنجاح";
+"due to inactivity" = "بسبب الخمول";
+"eCom-Categories" = "تصنيفات المتجر الالكتروني";
+"eCommerce" = "التجارة الإلكترونية";
+"eCommerce Category" = "تصنيف المتجر الالكتروني";
+"edit Purchase Order" = "تعديل امر شراء";
+"edit any one inputs" = "تحرير أي مدخلات واحدة";
+"email or password not correct" = "البريد الإلكتروني أو كلمة المرور غير صحيحة";
+"err" = "يخطئ";
+"error" = "خطأ";
+"errors" = "أخطاء";
+"export" = "تصدير";
+"facebook" = "فيسبوك";
+"faild Updated" = "تحديث فاشل";
+"faro" = "faro";
+"for faster checkout" = "لخروج أسرع";
+"get payment list successfully updated" = "الحصول على تحديث قائمة الدفع بنجاح";
+"gift-card" = "بطاقة الهدايا";
+"gmail" = "بريد جيميل";
+"graphAgeAndGender" = "العمر والجنس";
+"graphCashRegister" = "سجل النقد";
+"graphCreditNote" = "اشعار دائن";
+"graphCustomOrder" = "طلب مخصص";
+"graphCustomerGroup" = "مجموعة العملاء";
+"graphCustomerTrend" = "اتجاه العملاء";
+"graphDebitNote" = "اشعار مدين";
+"graphDeposit" = "وديعة";
+"graphExchange" = "استبدال";
+"graphItemCollectionSegment" = "تقسيم المنتج/المجموعة";
+"graphPaymentMethod" = "طريقة الدفع";
+"graphRefund" = "استرداد";
+"graphRepairOrder" = "طلب إصلاح";
+"graphReserve" = "حجز";
+"graphSaleByCustomerCategory" = "المبيعات حسب فئة العميل";
+"graphSaleOverview" = "نظرة عامة على المبيعات";
+"graphSalepersonPerformance" = "أداء مندوب المبيعات";
+"graphTopCustomer" = "أفضل العملاء";
+"graphTopProduct" = "أفضل المنتجات";
+"graphTotalSale" = "إجمالي المبيعات";
+"graphWishlist" = "قائمة الرغبات";
+"img." = "الصوةد";
+"import" = "يستورد";
+"invalid Credentials" = "بيانات الاعتماد غير صالحة";
+"invalid Email or Store Name" = "البريد الإلكتروني أو اسم المتجر غير صالح";
+"invalid OTP !!" = "كلمة المرور غير صالحة !!";
+"invalid Password " = "رمز مرور خاطئ";
+"invalid Quantity" = "كمية غير صالحة";
+"invalid Store" = "متجر غير صالح";
+"inventory xlxs sheet successfully export" = "تم تصدير ورقة مخزون XLXS بنجاح";
+"inventory_reports not avelable" = "تقارير_المخزون غير متوفرة";
+"it's Email Address is already taken." = "عنوان البريد الإلكتروني الخاص به مأخوذ بالفعل.";
+"it's Store name is already taken." = "إنه اسم المتجر مأخوذ بالفعل.";
+"login successfully" = "تسجيل الدخول بنجاح";
+"loginpin is only 6 digits" = "تسجيل الدخول يتكون من 6 أرقام فقط";
+"logout" = "تسجيل الخروج";
+"lowest sales" = "أدنى المبيعات";
+"messanger" = "مسنجر";
+"msg" = "msg";
+"no voucher!!" = "لا قسيمة !!";
+"note" = "ملاحظة";
+"notes" = "ملحوظات";
+"oops!" = "أُووبس!";
+"open order" = "فتح الطلب";
+"or" = "أو";
+"order" = "الطلبات";
+"other details" = "معلومات أخرى";
+"otp must be a number" = "يجب أن يكون otp رقمًا";
+"people" = "أشخاص";
+"person" = "شخص";
+"placeholder-up-input-field" = "عنصر نائب حتى حقل الإدخال";
+"pleace Enter Phonenumber" = "من فضلك أدخل رقم الهاتف";
+"please select Variants Options" = "الرجاء تحديد خيارات المتغيرات";
+"price" = "سعر";
+"print" = "طباعة";
+"product" = "المنتج";
+"product is out of stock" = "المنتج هو من المخزون";
+"pu-002" = "pu-002";
+"purchase_order not avelable" = "أمر الشراء غير متوفر";
+"refundCash" = "استرداد نقدي";
+"report" = "التقارير";
+"reserve" = "حجز";
+"reserve_list not avelable" = "قائمة_الاحتياطي غير متوفرة";
+"reset filter" = "تصفية إعادة تعيين";
+"results" = "النتائج";
+"save" = "حفظ";
+"save successfully" = "حفظ بنجاح";
+"sell" = "بيع";
+"share" = "مشاركة";
+"sku" = "الكود";
+"sku_analysis not avelable" = "sku_analysis غير متوفر";
+"skype" = "سكايب";
+"something went wrong please try again" = "حدث خطأ ما. أعد المحاولة من فضلك";
+"something went wrong please try again And Check your id" = "حدث خطأ ما، يرجى المحاولة مرة أخرى والتحقق من هويتك";
+"something went wrong please try again1" = "حدث خطأ ما، يرجى المحاولة مرة أخرى1";
+"stock_analysis not avelable" = "تحليل المخزون غير متوفر";
+"storeName address already exists" = "عنوان storeName موجود بالفعل";
+"sub" = "الفرعية";
+"successfully Add User" = "أضف المستخدم بنجاح";
+"successfully Deallocated" = "تم إلغاء التخصيص بنجاح";
+"successfully Delete" = "حذف بنجاح";
+"successfully upload image" = "تحميل الصورة بنجاح";
+"telegram" = "برقية";
+"testing...." = "اختبارات....";
+"that was sent to your email" = "الذي تم إرساله إلى البريد الإلكتروني الخاص بك";
+"to fill your information" = "لملء المعلومات الخاصة بك";
+"today" = "اليوم";
+"transfer" = "تحويل";
+"transit" = "عبور";
+"twitter" = "تويتر";
+"unable to save Quatation" = "غير قادر على حفظ Quotation";
+"unable to save park" = "غير قادر على حفظ الحديقة";
+"update successfully" = "التحديث بنجاح";
+"updated Successfully" = "تم التحديث بنجاح";
+"upload" = "رفع";
+"upload a file" = "قم بتحميل ملف";
+"values for all variants." = "القيم لجميع المتغيرات.";
+"vsPreviousPeriod" = "مقارنة بالفترة السابقة";
+"wechat" = "وي شات";
+"whatsapp" = "واتس اب";
+"yes" = "نعم";
+"{{count}} Item" = "{{count}} عنصر";
+"{{count}} Items" = "{{count}} عناصر";
+"© 2022. All rights reserved." = "© 2022. جميع الحقوق محفوظة.";
+
+/* Gemstone mobile labels absent from the supplied files. */
+"Color Stone" = "حجر ملون";
+"Color Stones" = "أحجار ملونة";
+"Diamonds" = "ألماس";
+"Search here..." = "بحث...";
+"Due date" = "تاريخ الاستحقاق";
+
+/* Stock Take summary and controls. */
+"stocktake.total" = "الإجمالي";
+"stocktake.scanned" = "تم المسح";
+"stocktake.conflict" = "تعارض";
+"stocktake.unknown" = "غير معروف";
+"stocktake.unscanned" = "لم يتم المسح";
+"stocktake.connect" = "اتصال";
+"stocktake.power" = "الطاقة";
+"stocktake.stop" = "إيقاف";
+"stocktake.clear" = "مسح";
+"stocktake.pieces_format" = "%@ قطعة";
+"stocktake.sold_format" = "تم بيع %@";
+"stocktake.sold_title" = "مُباع";
+"stocktake.search_placeholder" = "البحث حسب SKU / معرّف المخزون";
+
+/* Additional mobile screen messages. */
+"Suggestions" = "اقتراحات";
+"Device not found" = "لم يتم العثور على الجهاز";
+"Please check your connection and try again." = "يرجى التحقق من الاتصال والمحاولة مرة أخرى.";
+"No search results found" = "لم يتم العثور على نتائج";
+"Clear data without saving?" = "هل تريد مسح البيانات دون حفظ؟";
+"Preparing RFID reader…" = "جارٍ إعداد قارئ RFID…";
+"Product Detail" = "تفاصيل المنتج";
+"Stone Details" = "تفاصيل الحجر";
+"Searching by image..." = "جارٍ البحث بالصورة...";
+"AI is analyzing this image" = "يحلل الذكاء الاصطناعي الصورة";
+
+/* Existing translations for matching mobile spelling variants. */
+"Add To" = "اضف إليه";
+"EX. Urgent Order" = "السابق. امر طارئ";
+"Other Details" = "معلومات أخرى";
+"Please enter your Stock Id to track details" = "الرجاء إدخال معرف المخزون الخاص بك لتتبع التفاصيل";
+"Search By SKU / Product Name" = "البحث عن طريق SKU / اسم المنتج";
+"Search by Stock Id / Customer" = "البحث عن طريق معرف المخزون / العميل";
+
+/* Mobile labels not supplied in the shared translation files. */
+"Reserved Items" = "العناصر المحجوزة";
+"No items found!" = "لم يتم العثور على عناصر";
+"No items Found!" = "لم يتم العثور على عناصر";
+"Please select at least one item" = "يرجى اختيار عنصر واحد على الأقل";
+"SKU, product name" = "SKU، اسم المنتج";
+"SKU, stock ID, product name" = "SKU، معرف المخزون، اسم المنتج";
+"Search By SKU/Stock ID" = "البحث حسب SKU / معرف المخزون";
+"Order list" = "قائمة الطلبات";
+"Quotations" = "عروض الأسعار";
+"Select Certificate" = "اختر الشهادة";
+"Select Clarity" = "اختر النقاء";
+"Select Color" = "اختر اللون";
+"Select Cut" = "اختر القطع";
+"Select Size" = "اختر المقاس";
+"Select Stone" = "اختر الحجر";
+"Select Engraving" = "اختر النقش";
+"Scanning" = "جارٍ المسح";
+"Selected item is no longer available" = "العنصر المحدد لم يعد متاحاً";
+
+/* Remaining mobile interface labels. */
+"Block Id" = "معرّف الكتلة";
+"Choose Font" = "اختر الخط";
+"Choose font" = "اختر الخط";
+"Cloud Account" = "الحساب السحابي";
+"Edit Shipping Address" = "تعديل عنوان الشحن";
+"Ex: Customer will back in 10 mins" = "مثال: سيعود العميل خلال 10 دقائق";
+"Export Option" = "خيارات التصدير";
+"Happy Birthday" = "عيد ميلاد سعيد";
+"Jewelry Details" = "تفاصيل المجوهرات";
+"LAYBY" = "الدفع بالتقسيط";
+"Metal Details" = "تفاصيل المعدن";
+"Next Due" = "الاستحقاق التالي";
+"Not for the sale you want to park" = "ملاحظة للبيع المؤجل";
+"Order list is not available yet." = "قائمة الطلبات غير متاحة بعد.";
+"PARK SALE" = "تعليق البيع";
+"Product Information" = "معلومات المنتج";
+"Repair Items" = "عناصر الإصلاح";
+"Siri Permission" = "إذن Siri";
+"Tax ID No. (Optional)" = "الرقم الضريبي (اختياري)";
+"Track Stocks here" = "تتبع المخزون هنا";
+"select your template option to export" = "اختر قالباً للتصدير";
+
+"stock_id" = "معرّف المخزون";
+
+/* Additional mobile screen labels. */
+"No Device Connected" = "لا يوجد جهاز متصل";
+"No repair items yet!" = "لا توجد عناصر إصلاح بعد";
+"No Font!" = "لم يتم اختيار خط";
+"Out Of Stock" = "غير متوفر";
+"Out of stock" = "غير متوفر";
+"Resend" = "إعادة الإرسال";
+"No Stores Found" = "لم يتم العثور على متاجر";
+"Maybe Later" = "لاحقاً";
+"Choose Sale Person" = "اختر موظف المبيعات";
+"Search SKU or Stock ID" = "البحث حسب SKU أو معرف المخزون";
+"Processing image..." = "جارٍ معالجة الصورة...";
+"Library" = "المكتبة";
+"View all" = "عرض الكل";
+"No report data available" = "لا توجد بيانات للتقرير";
+"Select product to write." = "اختر منتجاً للكتابة.";
+"Loading link..." = "جارٍ تحميل الرابط...";
+"Open Link" = "فتح الرابط";
+"Search customer by Name & Phone no." = "البحث عن العميل بالاسم ورقم الهاتف";
+
+"Enter your url" = "أدخل الرابط";
+
+"Join Stock Take" = "الانضمام إلى الجرد";
+
+"Scan shared Stock Take QR" = "امسح رمز QR الخاص بالجرد";
+
+"Point the camera at the QR code from the host." = "وجّه الكاميرا نحو رمز QR الخاص بالمضيف.";
+
+"Room code" = "رمز الغرفة";
+
+"Helper scanning enabled" = "تم تفعيل المسح للمساعد";
+
+"Share the QR code or this room code with a helper. Everyone in this room will see the same scan results." = "شارك رمز QR أو رمز الغرفة مع المساعد. سيرى الجميع نتائج المسح نفسها.";
+
+"Scan this QR code in Stock Take, or enter:" = "امسح رمز QR في صفحة الجرد أو أدخل:";
+
+"Leave without saving?" = "هل تريد المغادرة دون حفظ؟";
+
+"OOP's something went wrong!" = "حدث خطأ. يرجى المحاولة مرة أخرى.";
+
+"Oops, something went wrong!" = "حدث خطأ. يرجى المحاولة مرة أخرى.";
+
+"Oops! Something went wrong." = "حدث خطأ. يرجى المحاولة مرة أخرى.";
+
+"Something went wrong!" = "حدث خطأ. يرجى المحاولة مرة أخرى.";
+
+"OOPS, Something went wrong." = "حدث خطأ. يرجى المحاولة مرة أخرى.";
+
+"No Internet Connection" = "لا يوجد اتصال بالإنترنت.";
+
+"No Internet Connection!" = "لا يوجد اتصال بالإنترنت.";
+
+"Please check your internet connection." = "لا يوجد اتصال بالإنترنت.";
+
+"Please fill valid amount!" = "يرجى إدخال مبلغ صحيح.";
+
+"Please fill valid amount" = "يرجى إدخال مبلغ صحيح.";
+
+"Please add valid amount!" = "يرجى إدخال مبلغ صحيح.";
+
+"Please enter valid amount!" = "يرجى إدخال مبلغ صحيح.";
+
+"Please fill a valid amount!" = "يرجى إدخال مبلغ صحيح.";
+
+"Please choose customer first!" = "يرجى اختيار العميل أولاً.";
+
+"Please choose customer" = "يرجى اختيار العميل أولاً.";
+
+"Please choose Customer!" = "يرجى اختيار العميل أولاً.";
+
+"Please fill amount!" = "يرجى إدخال المبلغ.";
+
+"No items in cart!" = "لا توجد عناصر في السلة.";
+
+"Already Added!" = "تمت الإضافة بالفعل.";
+
+"No links found!" = "لم يتم العثور على روابط.";
+
+"Payment Successful" = "تم الدفع بنجاح.";
+
+"Image uploaded successfully!" = "تم تحميل الصورة بنجاح.";
+
+"Trending" = "الرائج";
+
+"See all" = "عرض الكل";
+
+"Browse by category" = "تصفح حسب الفئة";
+
+"AI Picks" = "اختيارات الذكاء الاصطناعي";
+
+"Public link copied to your clipboard" = "تم نسخ الرابط العام";
+
+"Anyone with this link can see this product" = "يمكن لأي شخص لديه الرابط رؤية هذا المنتج";
+
+"Join shared Stock Take" = "الانضمام إلى الجرد المشترك";
+
+"Scan the shared QR code with the camera, or enter the room code." = "امسح رمز QR المشترك بالكاميرا أو أدخل رمز الغرفة.";
+
+"Your scanning name" = "اسمك للمسح";
+
+"This name will be visible to everyone in the shared Stock Take room." = "سيظهر هذا الاسم للجميع في غرفة الجرد المشتركة.";
+
+"Scan QR" = "مسح QR";
+
+"Leave" = "مغادرة";
+
+"Clear filters" = "مسح عوامل التصفية";
+
+"select all" = "تحديد الكل";
+
+"Add to cart" = "إضافة إلى السلة";
+
+"View cart" = "عرض السلة";
+
+"Comment*" = "التعليق*";
+
+"NFC Writer" = "كتابة NFC";
+
+"NEXT" = "التالي";
+
+"Loading more…" = "جارٍ تحميل المزيد…";
+
+"Loading reservations…" = "جارٍ تحميل الحجوزات…";
+
+"Check out" = "إتمام الشراء";
+
+"No items" = "لا توجد عناصر";
+
+"Certificate number" = "رقم الشهادة";
+
+"Camera" = "الكاميرا";
+
+"Gallery" = "المعرض";
+
+"Choose Image" = "اختر صورة";
+
+"Remove Image" = "إزالة الصورة";
+
+"Failed to parse response." = "تعذرت قراءة استجابة الخادم.";
+
+"Invalid response format." = "تعذرت قراءة استجابة الخادم.";
+
+"Unexpected server response" = "تعذرت قراءة استجابة الخادم.";
+
+"Amount added successfully" = "تمت إضافة المبلغ بنجاح.";
+
+"Amount Added Successfully!" = "تمت إضافة المبلغ بنجاح.";
+
+"Please add authorised bank!" = "يرجى إضافة بنك معتمد.";
+
+"Invalid Card!" = "البطاقة غير صالحة.";
+
+"Please choose date!" = "يرجى اختيار التاريخ.";
+
+"Please fill account number!" = "يرجى إدخال رقم الحساب.";
+
+"Please fill acoount holder name!" = "يرجى إدخال اسم صاحب الحساب.";
+
+"Please choose bank name!" = "يرجى اختيار البنك.";
+
+"Please choose a bank name!" = "يرجى اختيار البنك.";
+
+"Please fill reference number!" = "يرجى إدخال الرقم المرجعي.";
+
+"Please fill Inst number!" = "يرجى إدخال رقم المستند.";
+
+"Please fill valid details!" = "يرجى إدخال بيانات صحيحة.";
+
+"Gift Card Added Successfully" = "تمت إضافة بطاقة الهدية بنجاح.";
+
+"This item is already reserved!" = "هذا العنصر محجوز بالفعل.";
+
+"Add Billing and Shipping address" = "يرجى إضافة عنوان الفوترة وعنوان الشحن.";
+
+"Product info not available!" = "معلومات المنتج غير متاحة.";
+
+"Removed Successfully!" = "تمت الإزالة بنجاح.";
+
+"You have reached maximum limit." = "لقد وصلت إلى الحد الأقصى.";
+
+"Session Expired!! Please Re-login." = "انتهت الجلسة. يرجى تسجيل الدخول مجدداً.";
+
+"Invalid Item" = "العنصر غير صالح.";
+
+"Failed to Authenticate!" = "فشلت المصادقة.";
+
+"Please add items to cart!" = "يرجى إضافة عناصر إلى السلة.";
+
+"Quotation Added Successfully" = "تمت إضافة عرض السعر بنجاح.";
+
+"Please fill valid payment details" = "يرجى إدخال بيانات دفع صحيحة.";
+
+"Invalid Cregis payment session" = "جلسة الدفع في Cregis غير صالحة.";
+
+"Temporarily not available!" = "غير متاح مؤقتاً.";
+
+"Amount already added!" = "تمت إضافة المبلغ بالفعل.";
+
+"Submitted amount cannot be cleared." = "لا يمكن مسح المبلغ المقدم.";
+
+"Submitted amount cannot be edited." = "لا يمكن تعديل المبلغ المقدم.";
+
+"Please select items." = "يرجى تحديد العناصر.";
+
+"Image uploaded Failed!" = "فشل تحميل الصورة.";
+
+"Failed to decode QR code." = "تعذرت قراءة رمز QR.";
+
+"Payment Pending!" = "الدفع قيد الانتظار.";
+
+"Current store location is unavailable" = "موقع المتجر الحالي غير متاح.";
+
+"Unable to load Sales Person list" = "تعذر تحميل قائمة موظفي المبيعات.";
+
+"No Sales Person found" = "لم يتم العثور على موظفي مبيعات.";
+
+"Error parsing JSON" = "تعذرت قراءة بيانات الخادم.";
+
+"Please choose customer!" = "يرجى اختيار العميل.";
+
+"All records loaded." = "تم تحميل جميع السجلات.";
+
+"No Items Found!" = "لم يتم العثور على عناصر.";
+
+"Please add product!" = "يرجى إضافة منتج.";
+
+"Please scan valid QR/Bar code" = "يرجى مسح رمز QR أو باركود صالح.";
+
+"Balance due is not available!" = "الرصيد المستحق غير متاح.";
+
+"Please check your internet connection" = "يرجى التحقق من اتصال الإنترنت.";
+
+"Customer Added Successfully!" = "تمت إضافة العميل بنجاح.";
+
+"Email has been sent successfully!" = "تم إرسال البريد الإلكتروني بنجاح.";
+
+"Invalid OTP!" = "رمز OTP غير صالح.";
+
+"No Image Data Available" = "لا توجد صور متاحة.";
+
+"Please check your email!" = "يرجى التحقق من بريدك الإلكتروني.";
+
+"Please fill Date of Birth." = "يرجى إدخال تاريخ الميلاد.";
+
+"Please fill Phone code." = "يرجى إدخال رمز الهاتف.";
+
+"Please fill Phone number." = "يرجى إدخال رقم الهاتف.";
+
+"Please fill Shipping address." = "يرجى إدخال عنوان الشحن.";
+
+"Please fill email!" = "يرجى إدخال البريد الإلكتروني.";
+
+"Please fill first name." = "يرجى إدخال الاسم الأول.";
+
+"Please fill last name." = "يرجى إدخال اسم العائلة.";
+
+"Please login first !" = "يرجى تسجيل الدخول أولاً.";
+
+"Please pick installments" = "يرجى اختيار الأقساط.";
+
+"Unable to connect to device" = "تعذر الاتصال بالجهاز.";
+
+"Address field is required." = "يرجى إدخال العنوان.";
+
+"Country field is required." = "يرجى اختيار الدولة.";
+
+"Could not load the selected image." = "تعذر تحميل الصورة المحددة.";
+
+"Please choose valid amount" = "يرجى إدخال مبلغ صحيح.";
+
+"Please connect to internet." = "لا يوجد اتصال بالإنترنت.";
+
+"Please connect to the internet." = "لا يوجد اتصال بالإنترنت.";
+
+"Check Internt connection and try again." = "لا يوجد اتصال بالإنترنت.";
+
+"Please enter your email!" = "يرجى إدخال البريد الإلكتروني.";
+
+"Please enter your email" = "يرجى إدخال البريد الإلكتروني.";
+
+"Please fill Email address." = "يرجى إدخال البريد الإلكتروني.";
+
+"No Items in Cart" = "لا توجد عناصر في السلة.";
+
+"No Items in your Cart!" = "لا توجد عناصر في السلة.";
+
+"No items in your cart!" = "لا توجد عناصر في السلة.";
+
+"Please Choose Customer!" = "يرجى اختيار العميل أولاً.";
+
+"Please choose Customer" = "يرجى اختيار العميل أولاً.";
+
+"Please enter a valid OTP!" = "رمز OTP غير صالح.";
+
+"Image uploading failed!" = "فشل تحميل الصورة.";
+
+"Session Expired!" = "انتهت الجلسة. يرجى تسجيل الدخول مجدداً.";
+
+"Oop! Something went wrong!" = "حدث خطأ. يرجى المحاولة مرة أخرى.";
+
+"Cregis payment successful" = "تم الدفع بنجاح.";
+
+"Please check your mail!" = "يرجى التحقق من بريدك الإلكتروني.";
+
+"Please choose Billing Country." = "يرجى اختيار دولة عنوان الفوترة.";
+
+"Please choose Shipping Country." = "يرجى اختيار دولة الشحن.";
+
+"Please choose Customer and Sales Person." = "يرجى اختيار العميل وموظف المبيعات.";
+
+"Please enter valid email!" = "يرجى إدخال بريد إلكتروني صالح.";
+
+"Please enter valid email." = "يرجى إدخال بريد إلكتروني صالح.";
+
+"Please fill valid email!" = "يرجى إدخال بريد إلكتروني صالح.";
+
+"Please enter your valid email address" = "يرجى إدخال بريد إلكتروني صالح.";
+
+"Please enter your store name!" = "يرجى إدخال اسم المتجر.";
+
+"Please fill Billing address." = "يرجى إدخال عنوان الفوترة.";
+
+"Please choose Sales Person" = "يرجى اختيار موظف المبيعات.";
+
+"Please choose Sales Person!" = "يرجى اختيار موظف المبيعات.";
+
+"Please choose due date!" = "يرجى اختيار تاريخ الاستحقاق.";
+
+"Please enter your password!" = "يرجى إدخال كلمة المرور.";
+
+"Please fill password!" = "يرجى إدخال كلمة المرور.";
+
+"Please fill all fields." = "يرجى ملء جميع الحقول.";
+
+"Please select payment method" = "يرجى اختيار طريقة الدفع.";
+
+"Please wait..." = "يرجى الانتظار...";
+
+"Unable to select organization!" = "تعذر اختيار المؤسسة.";
+
+"Unable to select store!" = "تعذر اختيار المتجر.";
+
+"Please fill Billing City." = "يرجى إدخال مدينة عنوان الفوترة.";
+
+"Please fill Billing State." = "يرجى إدخال منطقة عنوان الفوترة.";
+
+"Please fill City." = "يرجى إدخال المدينة.";
+
+"Please fill Nationality." = "يرجى إدخال الجنسية.";
+
+"Please fill Province/State." = "يرجى إدخال المحافظة أو الولاية.";
+
+"Please fill Shipping State." = "يرجى إدخال منطقة الشحن.";
+
+"Please fill Shipping city." = "يرجى إدخال مدينة الشحن.";
+
+"Please fill Zip code." = "يرجى إدخال الرمز البريدي.";
+
+"Please fill Address." = "يرجى إدخال العنوان.";
+
+"Please fill card name!" = "يرجى إدخال الاسم على البطاقة.";
+
+"Please fill customer id." = "يرجى إدخال رقم العميل.";
+
+"Please Fill Coupon Amount!" = "يرجى إدخال قيمة القسيمة.";
+
+"Please Fill Coupon Name!" = "يرجى إدخال اسم القسيمة.";
+
+"Please Fill Coupon Number!" = "يرجى إدخال رقم القسيمة.";
+
+"Please Fill Coupon Remarks!" = "يرجى إدخال ملاحظة القسيمة.";
+
+"Please Fill Coupon Validity!" = "يرجى إدخال مدة صلاحية القسيمة.";
+
+"Please Fill Remarks" = "يرجى إدخال الملاحظات.";
+
+"Please fill Remarks!" = "يرجى إدخال الملاحظات.";
+
+"Please Fill Stock Id!" = "يرجى إدخال رقم المخزون.";
+
+"Please write a note!" = "يرجى إدخال ملاحظة.";
+
+"Please choose Country." = "يرجى اختيار الدولة.";
+
+"Please choose Gender." = "يرجى اختيار الجنس.";
+
+"Please choose Group." = "يرجى اختيار المجموعة.";
+
+"Please choose product" = "يرجى اختيار المنتج.";
+
+"Please choose title." = "يرجى اختيار اللقب.";
+
+"Added Successfuly!" = "تمت الإضافة بنجاح.";
+
+"Successfully Added!" = "تمت الإضافة بنجاح.";
+
+"Updated Successfuly!" = "تم التحديث بنجاح.";
+
+"Business card scanned. Please check the details." = "تم مسح بطاقة العمل. يرجى مراجعة التفاصيل.";
+
+"Cannot add stones to variant product!" = "لا يمكن إضافة الأحجار إلى منتج ذي متغيرات.";
+
+"Could not read the business card. Please try again in good light." = "تعذرت قراءة بطاقة العمل. حاول مجدداً في إضاءة جيدة.";
+
+"Cregis checkout URL is unavailable" = "رابط الدفع في Cregis غير متاح.";
+
+"Diamond details are incomplete. Please reload the item and try again." = "تفاصيل الألماس غير مكتملة. أعد تحميل العنصر وحاول مجدداً.";
+
+"Face Id is currently unavailable. Use PIN to login." = "Face ID غير متاح حالياً. استخدم رمز PIN لتسجيل الدخول.";
+
+"Fill UserName field" = "يرجى إدخال اسم المستخدم.";
+
+"Fill username and password first." = "يرجى إدخال اسم المستخدم وكلمة المرور أولاً.";
+
+"Please login with username and password first !" = "يرجى تسجيل الدخول باسم المستخدم وكلمة المرور أولاً.";
+
+"Invalid Pin!" = "رمز PIN غير صالح.";
+
+"Inventory is empty." = "المخزون فارغ.";
+
+"Login with username and password at least once." = "يرجى تسجيل الدخول باسم المستخدم وكلمة المرور مرة واحدة على الأقل.";
+
+"No data found in JSON response" = "لم يتم العثور على بيانات في استجابة الخادم.";
+
+"No print available!" = "لا توجد بيانات متاحة للطباعة.";
+
+"Order ID is missing" = "رقم الطلب مفقود.";
+
+"PayPal Client ID not found" = "لم يتم العثور على PayPal Client ID.";
+
+"PayPal Order ID not found" = "لم يتم العثور على PayPal Order ID.";
+
+"Please add items to exchange!" = "يرجى إضافة العناصر المراد استبدالها.";
+
+"Please check Contact Term." = "يرجى مراجعة شروط الاتصال.";
+
+"Please check Data Handling." = "يرجى مراجعة شروط معالجة البيانات.";
+
+"Please enter your store and user name!" = "يرجى إدخال اسم المتجر واسم المستخدم.";
+
+"Please fill Home." = "يرجى إدخال بيانات المنزل.";
+
+"Please remove already added pictures!" = "يرجى إزالة الصور المضافة مسبقاً.";
+
+"Please select and fill valid item" = "يرجى تحديد عنصر صالح وإكمال بياناته.";
+
+"Please select inventory items to export." = "يرجى تحديد عناصر المخزون للتصدير.";
+
+"Please select items to export." = "يرجى تحديد العناصر للتصدير.";
+
+"Please try again!" = "يرجى المحاولة مرة أخرى.";
+
+"Please use the new payment page for another currency." = "يرجى استخدام صفحة دفع جديدة لعملة أخرى.";
+
+"Please valid card number!" = "يرجى إدخال رقم بطاقة صالح.";
+
+"Product ID not available." = "رقم المنتج غير متاح.";
+
+"Reserve items and other items can't be checked out together." = "لا يمكن دفع العناصر المحجوزة مع العناصر الأخرى.";
+
+"Reserve order failed. Please try again." = "فشل طلب الحجز. يرجى المحاولة مرة أخرى.";
+
+"Selected items include an already reserved item. Please deselect it to continue." = "تتضمن العناصر المحددة عنصراً محجوزاً. ألغ تحديده للمتابعة.";
+
+"This module is not available for your account." = "هذه الوحدة غير متاحة لحسابك.";
+
+"This stock is already parked" = "هذا المخزون معلّق بالفعل.";
+
+"This stock is already parked." = "هذا المخزون معلّق بالفعل.";
+
+"Unable to create PDF" = "تعذر إنشاء ملف PDF.";
+
+"Unable to initialize AT388 reader" = "تعذر تهيئة قارئ AT388.";
+
+"Unable to load reservations." = "تعذر تحميل الحجوزات.";
+
+"Unable to open PIN screen." = "تعذر فتح شاشة PIN.";
+
+"Unable to restore linked cart status" = "تعذر استعادة حالة السلة المرتبطة.";
+
+"Unable to restore linked cart. Please try again." = "تعذر استعادة السلة المرتبطة. يرجى المحاولة مرة أخرى.";
+
+"Unable to set RFID region" = "تعذر تعيين منطقة RFID.";
+
+"Unable to set reader power" = "تعذر ضبط طاقة القارئ.";
+
+"Unsupported order type." = "نوع الطلب غير مدعوم.";
+
+"You can add only 4 pictures, Please remove already added pictures!" = "يمكن إضافة 4 صور فقط. يرجى إزالة الصور المضافة مسبقاً.";
+
+"Debit or Credit Card" = "بطاقة خصم أو ائتمان";
+
+"Reservation" = "الحجز";
+
+"Reserve this item?" = "هل تريد حجز هذا العنصر؟";
+
+"Unit price" = "سعر الوحدة";
+
+"This cannot be undone." = "لا يمكن التراجع عن هذا الإجراء.";
+
+"Invalid price" = "السعر غير صالح";
+
+"Invalid range" = "النطاق غير صالح";
+
+"Add Order" = "إضافة طلب";
+
+"Edit Order" = "تعديل الطلب";
+
+"Update Product" = "تحديث المنتج";
+
+"Remove selected reservations?" = "هل تريد إزالة الحجوزات المحددة؟";
+
+"A sample blue sapphire for preview purposes." = "ياقوت أزرق تجريبي للمعاينة.";
+
+"Add to sample cart" = "إضافة إلى السلة التجريبية";
+
+"Enter a valid non-negative amount." = "يرجى إدخال مبلغ صحيح غير سالب.";
+
+"No parked sample orders" = "لا توجد طلبات تجريبية معلقة";
+
+"No payment or order was submitted." = "لم يتم إرسال دفعة أو طلب.";
+
+"No sample item" = "لا يوجد عنصر تجريبي";
+
+"No sample items found." = "لم يتم العثور على عناصر تجريبية.";
+
+"Park or clear the current sample cart before restoring another." = "علّق السلة التجريبية الحالية أو أفرغها قبل استعادة أخرى.";
+
+"Preview complete" = "اكتملت المعاينة";
+
+"Preview only • no real reservation" = "للمعاينة فقط • لا يوجد حجز فعلي";
+
+"Restore" = "استعادة";
+
+"Sample POS cart • no changes to real orders" = "سلة POS تجريبية • لا تغييرات على الطلبات الفعلية";
+
+"Sample cart" = "سلة تجريبية";
+
+"Sample cart is not empty" = "السلة التجريبية ليست فارغة";
+
+"Sample catalog • no live cart changes" = "كتالوج تجريبي • لا تغييرات على السلة الفعلية";
+
+"Sample certificate" = "شهادة تجريبية";
+
+"Sample checkout" = "دفع تجريبي";
+
+"Sample checkout • no payment will be processed" = "دفع تجريبي • لن تتم معالجة أي دفعة";
+
+"Sample data" = "بيانات تجريبية";
+
+"Sample data • details will be supplied by the API." = "بيانات تجريبية • ستوفر واجهة API التفاصيل.";
+
+"Sample menu" = "قائمة تجريبية";
+
+"Sample menu • live orders are unchanged" = "قائمة تجريبية • الطلبات الفعلية لا تتغير";
+
+"Sample product details" = "تفاصيل منتج تجريبي";
+
+"The item is in the preview cart. No live cart was changed." = "العنصر في سلة المعاينة. لم تتغير السلة الفعلية.";
+
+"The report is not available in this preview. A real link or document will be shown when supplied by the API." = "التقرير غير متاح في المعاينة. سيظهر الرابط أو المستند عند توفره من API.";
+
+"This action is not part of the Gemstone preview. Use the existing POS flow for live orders." = "هذا الإجراء غير متاح في معاينة Gemstone. استخدم مسار POS للطلبات الفعلية.";
+
+"reserve.due" = "الاستحقاق";
+
+"Dimension" = "الأبعاد";
+
+"Origin" = "المنشأ";
+
+"Tap to retry" = "اضغط لإعادة المحاولة";
+
+"Stone is already reserved" = "الحجر محجوز بالفعل";
+
+"Stone not found" = "لم يتم العثور على الحجر";
+
+"No reserved jewelry on the server." = "لا توجد مجوهرات محجوزة على الخادم.";
+
+"No reserved diamonds on the server." = "لا توجد ألماسات محجوزة على الخادم.";
+
+"No reserved color stones on the server." = "لا توجد أحجار ملونة محجوزة على الخادم.";
+
+"No reservations match your search." = "لا توجد حجوزات تطابق بحثك.";
+
+"The server could not load Color Stones." = "تعذر على الخادم تحميل الأحجار الملونة.";
+
+"No items found." = "لم يتم العثور على منتجات.";
+
+"Select stones to compare." = "اختر الأحجار للمقارنة.";
+
+"Cart unavailable" = "السلة غير متاحة";
+
+"Item unavailable" = "العنصر غير متاح";
+
+"The cart API is not available yet for Color Stones." = "واجهة السلة للأحجار الملونة غير متاحة بعد.";
+
+"Only items with Stock status can be reserved or added to the cart." = "يمكن حجز العناصر المتوفرة في المخزون أو إضافتها إلى السلة فقط.";
+
+"Select customer" = "اختر العميل";
+
+"Select salesperson" = "اختر موظف المبيعات";
+
+"Reserving..." = "جارٍ الحجز...";

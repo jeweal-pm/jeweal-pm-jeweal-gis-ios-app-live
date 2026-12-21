@@ -2344,7 +2344,7 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
         restartHeyG(after: 0.8)
         if navigationController.topViewController !== self {
             let prompt = UIAlertController(title: "Open \(choice.0)?", message: "You may lose unsaved changes on this page.", preferredStyle: .alert)
-            prompt.addAction(UIAlertAction(title: "Cancel", style: .cancel) { [weak self] _ in
+            prompt.addAction(UIAlertAction(title: "Cancel".localizedString, style: .cancel) { [weak self] _ in
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self?.resumeHeyGForForeground() }
             })
             prompt.addAction(UIAlertAction(title: "Open", style: .default) { [weak self, weak navigationController] _ in
@@ -2442,7 +2442,7 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
         guard matches.count == 1, let button = matches.first else { return false }
         stopHeyG()
         let prompt = UIAlertController(title: "Press \(name)?", message: nil, preferredStyle: .alert)
-        prompt.addAction(UIAlertAction(title: "Cancel", style: .cancel) { [weak self] _ in
+        prompt.addAction(UIAlertAction(title: "Cancel".localizedString, style: .cancel) { [weak self] _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self?.resumeHeyGForForeground() }
         })
         prompt.addAction(UIAlertAction(title: "Press", style: .default) { [weak self, weak button, weak page] _ in
@@ -2556,12 +2556,12 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
                 }
                 let alert = UIAlertController(title: "Siri Permission", message: message, preferredStyle: .alert)
                 if status == .denied || status == .restricted {
-                    alert.addAction(UIAlertAction(title: "Settings", style: .default) { _ in
+                    alert.addAction(UIAlertAction(title: "Settings".localizedString, style: .default) { _ in
                         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
                         UIApplication.shared.open(url)
                     })
                 }
-                alert.addAction(UIAlertAction(title: "OK", style: .cancel))
+                alert.addAction(UIAlertAction(title: "OK".localizedString, style: .cancel))
                 guard self.presentedViewController == nil else { return }
                 self.present(alert, animated: true)
             }
@@ -2837,7 +2837,6 @@ class HomePage: UIViewController , UITableViewDelegate , UITableViewDataSource, 
                     
                     setLang()
                 }else if item.contains("Chinese"){
-                    setLang()
                     AppLanguage.shared.set(index: .chinese)
                     
                     setLang()
@@ -3136,15 +3135,18 @@ func openDiamondsPreview(from controller: UIViewController, isPOS: Bool) {
 private func openGemstonePreview(_ kind: GemKind, from controller: UIViewController, isPOS: Bool) {
     let store = ColorStonesMockStore.shared
     store.updateScope(token: UserDefaults.standard.string(forKey: "token") ?? "", location: UserDefaults.standard.string(forKey: "posLocation") ?? "")
-    let screen = UIHostingController(rootView: ColorStonesMockScreen(store: store, kind: kind, isPOS: isPOS, goBack: { [weak controller] in controller?.navigationController?.popViewController(animated: true) }, openDetails: { [weak controller] item in
-        let detail = UIHostingController(rootView: ColorStoneMockDetail(store: store, kind: kind, item: item, isPOS: isPOS, goBack: { [weak controller] in controller?.navigationController?.popViewController(animated: true) }))
-        detail.title = kind.title
-        detail.hidesBottomBarWhenPushed = isPOS
-        controller?.navigationController?.pushViewController(detail, animated: true)
-    }, openPOSTab: { [weak controller] index in
-        guard let controller = controller,
-              let tabs = controller.tabBarController ?? controller.navigationController?.tabBarController,
-              let controllers = tabs.viewControllers, controllers.indices.contains(index) else { return }
+    // Leaves the Color Stone pages and selects a POS tab (2 is the POS cart).
+    let switchTab: (Int) -> Void = { [weak controller] index in
+        guard let controller = controller else { return }
+        guard let tabs = (controller.tabBarController ?? controller.navigationController?.tabBarController) as? POSTabBarController,
+              let controllers = tabs.viewControllers, controllers.indices.contains(index) else {
+            let board = UIStoryboard(name: "posBoard", bundle: nil)
+            if let pos = board.instantiateViewController(withIdentifier: "POSTabBarController") as? POSTabBarController {
+                pos.mIndex = index
+                controller.navigationController?.pushViewController(pos, animated: true)
+            }
+            return
+        }
         if let navigation = controller.navigationController {
             var ancestor: UIViewController? = controller
             while let candidate = ancestor, !navigation.viewControllers.contains(where: { $0 === candidate }) {
@@ -3154,11 +3156,24 @@ private func openGemstonePreview(_ kind: GemKind, from controller: UIViewControl
             else { navigation.popViewController(animated: false) }
         }
         tabs.selectedIndex = index
-    }, openCustomers: { [weak controller] in
-        let board = UIStoryboard(name: "posBoard", bundle: nil)
-        if let page = board.instantiateViewController(withIdentifier: "PosCustomerSearch") as? PosCustomerSearch {
-            controller?.navigationController?.pushViewController(page, animated: true)
-        }
+    }
+    let screen = UIHostingController(rootView: ColorStonesMockScreen(store: store, kind: kind, isPOS: isPOS, goBack: { [weak controller] in controller?.navigationController?.popViewController(animated: true) }, openDetails: { [weak controller] item in
+        let detail = UIHostingController(rootView: ColorStoneMockDetail(store: store, kind: kind, item: item, isPOS: isPOS, goBack: { [weak controller] in controller?.navigationController?.popViewController(animated: true) }, openCart: { switchTab(2) }, openReserveCart: { [weak controller] in
+            let board = UIStoryboard(name: "reserveOrderBoard", bundle: nil)
+            if let cart = board.instantiateViewController(withIdentifier: "ReserveCart") as? ReserveCart {
+                controller?.navigationController?.pushViewController(cart, animated: true)
+            }
+        }))
+        detail.title = kind.title
+        detail.hidesBottomBarWhenPushed = isPOS
+        controller?.navigationController?.pushViewController(detail, animated: true)
+    }, openPOSTab: switchTab, openPreview: { [weak controller] in
+        // Same Preview (print) pages as the Inventory page: the diamond one for Diamonds, the item one for Color Stones.
+        let board = UIStoryboard(name: "Test", bundle: nil)
+        let page: UIViewController?
+        if kind == .diamonds { page = board.instantiateViewController(withIdentifier: "DiamondPrint") as? DiamondPrint }
+        else { page = board.instantiateViewController(withIdentifier: "PrintItem") as? PrintItem }
+        if let page = page { controller?.navigationController?.pushViewController(page, animated: true) }
     }))
     screen.title = kind.title
     screen.hidesBottomBarWhenPushed = isPOS
@@ -3254,6 +3269,10 @@ private struct MockColorStone: Identifiable {
     var certificates: [(String, String, String)] = []
     var channels: [String] = []
     var voucherID: String = ""
+    /// Reservation data of getDetails (customer, due date, order number); empty when the item is not reserved.
+    var reservedCustomer: String = ""
+    var reserveDueDate: String = ""
+    var reserveOrderNo: String = ""
     var isLive: Bool = false
     var attributes: ColorStoneMockAttributes? { liveAttributes ?? (isLive ? nil : colorStoneMockAttributes[id]) }
 }
@@ -3718,6 +3737,7 @@ private final class ColorStoneLiveAPI: ObservableObject {
     private func loadPage(skip: Int, collected: [MockColorStone], payload: [String: Any], generation: Int) {
         var pagePayload = payload
         pagePayload["limit"] = 100; pagePayload["skip"] = skip
+        pagePayload["length"] = 0
         Self.request("getList", pagePayload, kind: kind) { [weak self] result in
             guard let self = self, self.requestGeneration == generation else { return }
             switch result {
@@ -3750,7 +3770,8 @@ private final class ColorStoneLiveAPI: ObservableObject {
     }
     static func request(_ endpoint: String, _ payload: [String: Any], kind: GemKind = .colorStones, completion: @escaping (Result<[String: Any], Error>) -> Void) {
         // Read-only calls only (getFilters / getList / getDetails): Inventory/colorStone/* and Inventory/diamond/*.
-        requestAt("Inventory/" + (kind == .diamonds ? "diamond/" : "colorStone/") + endpoint, payload, label: kind.title, completion: completion)
+        let module = kind == .diamonds ? "diamond/" : "colorStone/"
+        requestAt("Inventory/" + module + endpoint, payload, label: kind.title, completion: completion)
     }
     /// Read-only call of any API path (the reserve lists).
     static func requestAt(_ path: String, _ payload: [String: Any], label: String, completion: @escaping (Result<[String: Any], Error>) -> Void) {
@@ -3808,6 +3829,9 @@ private final class ColorStoneLiveAPI: ObservableObject {
         }
         var item = MockColorStone(id: id, stockID: str("StockID"), name: str("ProductName"), stone: kind == .diamonds ? "Diamond" : str("StoneName"), size: kind == .diamonds && str("Size").isEmpty ? str("Measurement") : str("Size"), price: str("Price"), status: status)
         item.productID = str("ProductID"); item.liveAttributes = info; item.imageURLs = data["image"] as? [String] ?? []; item.description = str("Description"); item.certificates = certs.map { ("\($0["GradedBy"] ?? "")", "\($0["Certification"] ?? "")", "\($0["CertificationUrl"] ?? "")") }; item.channels = data["Channel"] as? [String] ?? []; item.voucherID = str("voucher_id"); item.isLive = true
+        item.reservedCustomer = str("reserved_customer_name").isEmpty ? str("customer") : str("reserved_customer_name")
+        item.reserveDueDate = str("dueDate").isEmpty ? str("DueDate") : str("dueDate")
+        item.reserveOrderNo = str("order_no")
         return item
     }
 }
@@ -3820,8 +3844,8 @@ private struct ColorStonesMockScreen: View {
     let goBack: () -> Void
     let openDetails: (MockColorStone) -> Void
     let openPOSTab: (Int) -> Void
-    /// The Customer icon of the glass bar opens the Customer page (the one behind the Home Customer tile).
-    let openCustomers: () -> Void
+    /// The Preview icon of the glass bar opens the Preview (print) page, as on the Inventory page.
+    let openPreview: () -> Void
     @State private var query = ""
     @State private var selected = Set<String>()
     @State private var comparison = false
@@ -3851,12 +3875,12 @@ private struct ColorStonesMockScreen: View {
     private let accent = Color(red: 0.36, green: 0.77, blue: 0.74)
     /// Ticked Free Stock (status 1) live diamonds: the only rows the server lets us delete.
     private var deletableIDs: [String] {
-        guard kind == .diamonds, isLive else { return [] }
+        guard isLive else { return [] }
         return api.items.filter { selected.contains($0.id) && status(for: $0) == .stock }.map { $0.id }.sorted()
     }
     /// Ticked Reserved (2) or Custom (3) live diamonds: the trash button frees them (Inventory/diamond/deallocation).
     private var freeableIDs: [String] {
-        guard kind == .diamonds, isLive else { return [] }
+        guard isLive else { return [] }
         return api.items.filter { selected.contains($0.id) && [.reserved, .custom].contains(status(for: $0)) }.map { $0.id }.sorted()
     }
     private var trashVisible: Bool { !deletableIDs.isEmpty || !freeableIDs.isEmpty }
@@ -3873,7 +3897,7 @@ private struct ColorStonesMockScreen: View {
         let ids = freeableIDs
         guard !ids.isEmpty, !freeing else { return }
         freeing = true
-        GemReserveListStore.deallocateRequest(ids: ids, comment: freeComment) { ok, message, _ in
+        GemReserveListStore.deallocateRequest(ids: ids, comment: freeComment, kind: kind) { ok, message, _ in
             freeing = false
             if ok { selected.subtract(ids); api.refresh(filters: filters, search: query) }
             deleteResult = message
@@ -3884,7 +3908,7 @@ private struct ColorStonesMockScreen: View {
         let ids = deletableIDs
         guard let payload = diamondDeletePayload(ids: ids), !deleting else { return }
         deleting = true
-        ColorStoneLiveAPI.sendObject("Inventory/diamond/deleteDiamond", payload) { code, message, object in
+        ColorStoneLiveAPI.sendObject(kind == .diamonds ? "Inventory/diamond/deleteDiamond" : "Inventory/colorStone/deleteColorStone", payload) { code, message, object in
             deleting = false
             if code == 200 {
                 let deleted = ((object?["data"] as? [String: Any])?["deleted"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }
@@ -3939,7 +3963,7 @@ private struct ColorStonesMockScreen: View {
                     Group { if api.fallbackToMock { Button("\(api.error ?? "Server not reachable") — showing sample data. Retry") { api.retry() } } else if api.loading { Text("Loading \(kind.title)…") } else if let error = api.error { Button("\(error) — Retry") { api.retry() } } }.font(.caption).foregroundColor(.secondary).padding(.top, 8).id("gemTop")
                     HStack {
                         Image(systemName: "magnifyingglass").foregroundColor(.gray)
-                        TextField("Search here...", text: $query).autocapitalization(.none)
+                        TextField("Search here...".localizedString, text: $query).autocapitalization(.none)
                         if !query.isEmpty { Button(action: { query = "" }) { Image(systemName: "xmark.circle.fill").foregroundColor(.gray) }.accessibilityLabel("Clear search") }
                         Button(action: { showingFilters = true }) { Image(systemName: "line.3.horizontal.decrease").foregroundColor(filters.isActive ? accent : .gray).padding(8) }.accessibilityLabel("Filters")
                         if isPOS {
@@ -3948,13 +3972,13 @@ private struct ColorStonesMockScreen: View {
                         }
                     }.padding(10).background(Color.white).cornerRadius(8).padding()
                     HStack(spacing: 0) {
-                        tab("Results (\(results.count))", active: !comparison) { comparison = false }
-                        tab("Comparison (\(selected.count))", active: comparison) { comparison = true }
+                        tab("\("Results".localizedString) (\(results.count))", active: !comparison) { comparison = false }
+                        tab("\("Comparison".localizedString) (\(selected.count))", active: comparison) { comparison = true }
                     }
                 HStack(alignment: .top, spacing: 0) {
                     VStack(spacing: 0) {
                         pinnedHeader
-                        HStack { Text("Total").font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.8); Spacer(minLength: 0) }.padding(.horizontal, 6).frame(height: 38).background(Color.white)
+                        HStack { Text("Total".localizedString).font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.8); Spacer(minLength: 0) }.padding(.horizontal, 6).frame(height: 38).background(Color.white)
                         ForEach(Array(pageItems.enumerated()), id: \.element.id) { index, item in
                             pinnedRow(item).frame(maxWidth: .infinity).frame(height: rowHeight(item)).background(index.isMultiple(of: 2) ? Color.white : Color(white: 0.97))
                         }
@@ -3981,7 +4005,7 @@ private struct ColorStonesMockScreen: View {
                     // Infinite scroll: the sentinel loads the next batch when it comes into view.
                     LazyVStack(spacing: 0) {
                         if shown < visible.count {
-                            HStack(spacing: 8) { ProgressView(); Text("Loading more…").font(.system(size: 12)).foregroundColor(.secondary) }
+                            HStack(spacing: 8) { ProgressView(); Text("Loading more…".localizedString).font(.system(size: 12)).foregroundColor(.secondary) }
                                 .frame(maxWidth: .infinity).frame(height: 56)
                                 .onAppear { sentinelVisible = true; loadMore() }.onDisappear { sentinelVisible = false }
                         }
@@ -3998,7 +4022,7 @@ private struct ColorStonesMockScreen: View {
             }
             }
             if visible.isEmpty && !(isLive && api.loading) && !(isLive && api.error != nil) {
-                Text(comparison ? kind.emptyComparison : "No items found.").font(.system(size: 12)).foregroundColor(.secondary).padding()
+                Text((comparison ? kind.emptyComparison : "No items found.").localizedString).font(.system(size: 12)).foregroundColor(.secondary).padding()
             }
         }.onReceive(NotificationCenter.default.publisher(for: .gisGemOpenProduct)) { note in
             // Voice: "2311098" / "CLS-11111112" opens that product (Product ID, record ID or Stock ID).
@@ -4010,14 +4034,14 @@ private struct ColorStonesMockScreen: View {
                 openDetails(item)
             }
         }.onReceive(NotificationCenter.default.publisher(for: .gisGemCommand)) { handleVoice($0) }
-        .onAppear { GISWorkState.gemListOpen = true; api.start(kind: kind) }.onDisappear { GISWorkState.gemListOpen = false }.onChange(of: query) { value in resetShown(); api.scheduleSearch(value, filters: filters) }.onChange(of: comparison) { _ in resetShown() }.background(Color(white: 0.97)).overlay(bottomBar.ignoresSafeArea(.container, edges: .bottom), alignment: .bottom).navigationBarTitle(kind.title, displayMode: .inline)
-        .alert(isPresented: $showStatusInfo) { Alert(title: Text(infoTitle), message: Text(statusInfo), dismissButton: .default(Text("OK"))) }
+        .onAppear { GISWorkState.gemListOpen = true; api.start(kind: kind) }.onDisappear { GISWorkState.gemListOpen = false }.onChange(of: query) { value in resetShown(); api.scheduleSearch(value, filters: filters) }.onChange(of: comparison) { _ in resetShown() }.background(Color(white: 0.97)).overlay(bottomBar.ignoresSafeArea(.container, edges: .bottom), alignment: .bottom).navigationBarTitle(kind.title.localizedString, displayMode: .inline)
+        .alert(isPresented: $showStatusInfo) { Alert(title: Text(infoTitle), message: Text(statusInfo), dismissButton: .default(Text("OK".localizedString))) }
         .alert(isPresented: $confirmDelete) {
-            Alert(title: Text("Delete \(deletableIDs.count) diamond(s)?"), message: Text("This cannot be undone."), primaryButton: .destructive(Text("Delete"), action: deleteTicked), secondaryButton: .cancel())
+            Alert(title: Text("Delete \(deletableIDs.count) \(kind == .diamonds ? "diamond(s)" : "color stone(s)")?"), message: Text("This cannot be undone.".localizedString), primaryButton: .destructive(Text("Delete".localizedString), action: deleteTicked), secondaryButton: .cancel())
         }
-        .background(Color.clear.alert(isPresented: $showDeleteResult) { Alert(title: Text("Diamonds"), message: Text(deleteResult), dismissButton: .default(Text("OK"))) })
+        .background(Color.clear.alert(isPresented: $showDeleteResult) { Alert(title: Text("Diamonds".localizedString), message: Text(deleteResult), dismissButton: .default(Text("OK".localizedString))) })
         .overlay(Group { if showFree { GemFreePopup(comment: $freeComment, onNo: { showFree = false }, onYes: { showFree = false; freeTicked() }) } })
-        .fullScreenCover(isPresented: $showReserveList, onDismiss: { if isLive { api.refresh(filters: filters, search: query) } }) { ColorStoneMockReserveList(store: store) }
+        .fullScreenCover(isPresented: $showReserveList, onDismiss: { if isLive { api.refresh(filters: filters, search: query) } }) { ColorStoneMockReserveList(store: store, initialCategory: kind == .diamonds ? 1 : 0) }
         .sheet(isPresented: $showMore, onDismiss: {
             if openReserveAfterMore { openReserveAfterMore = false; showReserveList = true }
         }) { ColorStoneMockMore(openReserve: { openReserveAfterMore = true; showMore = false }) }
@@ -4075,7 +4099,7 @@ private struct ColorStonesMockScreen: View {
                 } else {
                     gemTabButton("GemTabReserveList", label: "Reserve List") { showInventoryCard = false; showReserveList = true }
                     gemTabButton("GemTabInventory", label: "Inventory", active: showInventoryCard) { showInventoryCard.toggle() }
-                    gemTabButton("GemTabCustomer", label: "Customer") { showInventoryCard = false; openCustomers() }
+                    gemTabButton("bottom_print", label: "Preview") { showInventoryCard = false; openPreview() }
                 }
             }.font(.caption).foregroundColor(.gray).padding(.vertical, 6).padding(.horizontal, 8).gemGlassBar().padding(.horizontal, 16).padding(.bottom, 24)
     }
@@ -4149,9 +4173,14 @@ private struct ColorStonesMockScreen: View {
     }
     private func headerColumn(_ text: String, width: CGFloat, trailing: Bool = false) -> some View {
         let lines = text.components(separatedBy: "\n")
+        func localizedLine(_ line: String) -> String {
+            line.components(separatedBy: " · ").map { part in
+                (part == "Product name" ? "Product Name" : part).localizedString
+            }.joined(separator: " · ")
+        }
         return VStack(alignment: trailing ? .trailing : .leading, spacing: 2) {
-            Text(lines[0]).font(.system(size: 12, weight: .medium)).foregroundColor(Color(white: 0.15)).lineLimit(1)
-            if lines.count > 1 { Text(lines[1]).font(.system(size: 10)).foregroundColor(Color(white: 0.55)).lineLimit(1) }
+            Text(localizedLine(lines[0])).font(.system(size: 12, weight: .medium)).foregroundColor(Color(white: 0.15)).lineLimit(1).minimumScaleFactor(0.7)
+            if lines.count > 1 { Text(localizedLine(lines[1])).font(.system(size: 10)).foregroundColor(Color(white: 0.55)).lineLimit(1).minimumScaleFactor(0.7) }
         }.frame(width: width, alignment: trailing ? .trailing : .leading)
     }
     private func displayValue(_ text: String?) -> String {
@@ -4273,28 +4302,65 @@ private struct ColorStonesMockScreen: View {
             column(info?.origin, width: 90); column(info.map { "\($0.quantity)" }, width: 40, trailing: true)
         }.padding(.horizontal, 8)
     }
-    /// Icon-only tab bar button (Figma: no text under the icons).
-    private func gemTabButton(_ asset: String, label: String, active: Bool = false, action: @escaping () -> Void) -> some View {
+    /// Tab bar button: the icon (cropped so all icons look equally big) with its name under it.
+    private func gemTabButton(_ asset: String, label: String, active: Bool = false, tint: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(asset).renderingMode(active ? .template : .original).resizable().scaledToFit().frame(width: 22, height: 22)
-                .foregroundColor(Color(red: 0.36, green: 0.78, blue: 0.76))
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(Capsule().fill(active ? Color(white: 0.5).opacity(0.12) : Color.clear))
+            VStack(spacing: 3) {
+                Group {
+                    if let icon = gemTabIcon(asset, template: active || tint) { Image(uiImage: icon) } else { Image(asset).renderingMode(active || tint ? .template : .original).resizable().scaledToFit().frame(width: 22, height: 22) }
+                }.foregroundColor(Color(red: 0.36, green: 0.78, blue: 0.76))
+                Text(label.localizedString).font(.system(size: 10, weight: .semibold)).foregroundColor(Color(white: 0.42)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(Capsule().fill(active ? Color(white: 0.5).opacity(0.12) : Color.clear))
         }.accessibilityLabel(label)
     }
     /// The POS bar of the Figma design inside the Color Stones page: icons only, the current tab teal on a faint pill.
     private func posNavigationButton(_ title: String, symbol: String, active: Bool, action: @escaping () -> Void) -> some View {
         let asset = ["POS": "PosTabPOS", "Catalog": "PosTabCatalog", "Inventory": "PosTabInventory", "More": "PosTabMore"][title] ?? "PosTabMore"
         return Button(action: action) {
-            Image(asset).renderingMode(.template).resizable().scaledToFit().frame(width: 22, height: 22)
-                .foregroundColor(active ? Color(red: 0.36, green: 0.78, blue: 0.76) : Color(white: 0.62))
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(Capsule().fill(active ? Color(red: 0.36, green: 0.78, blue: 0.76).opacity(0.12) : Color.clear))
+            VStack(spacing: 3) {
+                Group {
+                    if let icon = gemTabIcon(asset, template: true) { Image(uiImage: icon) } else { Image(asset).renderingMode(.template).resizable().scaledToFit().frame(width: 22, height: 22) }
+                }
+                Text(title.localizedString).font(.system(size: 10, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundColor(active ? Color(red: 0.36, green: 0.78, blue: 0.76) : Color(white: 0.62))
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(Capsule().fill(active ? Color(red: 0.36, green: 0.78, blue: 0.76).opacity(0.12) : Color.clear))
         }.accessibilityLabel(title)
     }
     private func tab(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) { VStack(spacing: 10) { Text(title).font(.subheadline).foregroundColor(active ? .primary : .secondary); Rectangle().fill(active ? accent : Color.clear).frame(height: 2) }.frame(maxWidth: .infinity) }.buttonStyle(PlainButtonStyle())
     }
+}
+
+/// A tab bar icon cropped to its visible pixels and fitted into a 22 x 22 box, so icons whose files have different padding look the same size.
+func gemTabIcon(_ asset: String, template: Bool) -> UIImage? {
+    guard let source = UIImage(named: asset), let cg = source.cgImage else { return nil }
+    var box = CGRect(x: 0, y: 0, width: cg.width, height: cg.height)
+    if let data = cg.dataProvider?.data, let bytes = CFDataGetBytePtr(data), cg.bitsPerPixel == 32 {
+        let rowBytes = cg.bytesPerRow
+        var minX = cg.width, minY = cg.height, maxX = -1, maxY = -1
+        let alphaFirst = [.first, .premultipliedFirst, .noneSkipFirst].contains(cg.alphaInfo)
+        for y in 0..<cg.height {
+            for x in 0..<cg.width where bytes[y * rowBytes + x * 4 + (alphaFirst ? 0 : 3)] > 40 {
+                minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+            }
+        }
+        if maxX >= minX, maxY >= minY { box = CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1) }
+    }
+    guard let cropped = cg.cropping(to: box) else { return nil }
+    let picture = UIImage(cgImage: cropped, scale: source.scale, orientation: .up)
+    let side = CGSize(width: 22, height: 22)
+    let fitted = CGSize(width: picture.size.width, height: picture.size.height)
+    // Equal visual weight: scale by the area so a square icon does not look bigger than a wide one.
+    let ratio = min(side.width / fitted.width, side.height / fitted.height, 20 / (fitted.width * fitted.height).squareRoot())
+    let target = CGSize(width: fitted.width * ratio, height: fitted.height * ratio)
+    let drawn = UIGraphicsImageRenderer(size: side).image { _ in
+        picture.draw(in: CGRect(x: (side.width - target.width) / 2, y: (side.height - target.height) / 2, width: target.width, height: target.height))
+    }
+    return drawn.withRenderingMode(template ? .alwaysTemplate : .alwaysOriginal)
 }
 
 // Local outline drawings are placeholders until the shape-image API is supplied.
@@ -4313,7 +4379,7 @@ private struct GemInventoryCard: View {
     private let tiles = [("greencrown", "Jewelry"), ("GemstonesDiamond", "Diamond"), ("GemstonesColor", "Color Stone")]
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Inventory").font(.system(size: 15, weight: .semibold)).foregroundColor(Color(white: 0.15))
+            Text("Inventory".localizedString).font(.system(size: 15, weight: .semibold)).foregroundColor(Color(white: 0.15))
             HStack(spacing: 0) {
                 ForEach(tiles, id: \.1) { tile in
                     Button(action: { select(tile.1) }) {
@@ -4500,9 +4566,9 @@ private struct ColorStoneMockFilters: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("Filters").font(.system(size: 18, weight: .semibold))
+                Text("Filters".localizedString).font(.system(size: 18, weight: .semibold))
                 Spacer()
-                Button("Clear filters") { draft = ColorStoneFilterState() }.font(.system(size: 13)).foregroundColor(.primary)
+                Button("Clear filters".localizedString) { draft = ColorStoneFilterState() }.font(.system(size: 13)).foregroundColor(.primary)
                 Button(action: { presentation.wrappedValue.dismiss() }) { Image(systemName: "xmark").font(.system(size: 13)).foregroundColor(.primary).padding(.leading, 12) }.accessibilityLabel("Close filters")
             }.padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 46)
             ScrollView {
@@ -4519,14 +4585,14 @@ private struct ColorStoneMockFilters: View {
             Button(action: {
                 if let error = draft.validationError { validationMessage = error; showError = true }
                 else { apply(draft) }
-            }) { Text("Apply Filters").font(.system(size: 15)).foregroundColor(.white).frame(maxWidth: .infinity).frame(height: 38).background(Color(red: 0.44, green: 0.79, blue: 0.75)).cornerRadius(6) }
+            }) { Text("Apply Filters".localizedString).font(.system(size: 15)).foregroundColor(.white).frame(maxWidth: .infinity).frame(height: 38).background(Color(red: 0.44, green: 0.79, blue: 0.75)).cornerRadius(6) }
                 .padding(.horizontal, 16).padding(.vertical, 10)
         }.background(Color.white)
             // The Carat / Price thumbs are dragged near the right edge: the voice pull must not start from there while this sheet is open.
             .onAppear { GISVoiceControl.edgePullBlocked = true; GISWorkState.gemFilterOpen = true }
             .onDisappear { GISVoiceControl.edgePullBlocked = false; GISWorkState.gemFilterOpen = false }
             .onReceive(NotificationCenter.default.publisher(for: .gisGemCommand)) { handleVoice($0) }
-            .alert(isPresented: $showError) { Alert(title: Text("Invalid range"), message: Text(validationMessage), dismissButton: .default(Text("OK"))) }
+            .alert(isPresented: $showError) { Alert(title: Text("Invalid range".localizedString), message: Text(validationMessage), dismissButton: .default(Text("OK".localizedString))) }
     }
     /// Voice: "set carat from 1 to 2", "price under 5000", "select all shape", "clear filters", "apply".
     private func handleVoice(_ note: Notification) {
@@ -4564,7 +4630,7 @@ private struct ColorStoneMockFilters: View {
             Text(title).font(.system(size: 13, weight: .medium)).foregroundColor(Color(white: 0.3))
             Spacer()
             if let field = field {
-                Button("select all") { draft.selections[field] = Set(choices(field)) }.font(.system(size: 13)).foregroundColor(accent)
+                Button("select all".localizedString) { draft.selections[field] = Set(choices(field)) }.font(.system(size: 13)).foregroundColor(accent)
             }
             Button(action: { if collapsed.contains(title) { collapsed.remove(title) } else { collapsed.insert(title) } }) {
                 Image(systemName: collapsed.contains(title) ? "chevron.down" : "chevron.up").font(.system(size: 11)).foregroundColor(Color(white: 0.4)).padding(.leading, 6)
@@ -4690,7 +4756,7 @@ private struct ColorStoneHeader: View {
     let goBack: () -> Void
     var body: some View {
         ZStack {
-            Text(title).font(.headline)
+            Text(title.localizedString).font(.headline)
             HStack {
                 Button(action: goBack) { Image(systemName: "chevron.left").foregroundColor(.primary).padding() }.accessibilityLabel("Back")
                 Spacer()
@@ -4714,6 +4780,9 @@ private struct ColorStoneMockDetail: View {
     @State var item: MockColorStone
     let isPOS: Bool
     let goBack: () -> Void
+    /// Opens the POS cart tab (the real cart that reads getCartItems).
+    var openCart: (() -> Void)? = nil
+    var openReserveCart: (() -> Void)? = nil
     @State private var detailError: String?
     @State private var showReserve = false
     @State private var showLiveReserve = false
@@ -4721,6 +4790,11 @@ private struct ColorStoneMockDetail: View {
     @State private var selectedMedia = 0
     @State private var certificate: ColorStoneMockCertificate?
     @State private var showUnavailable = false
+    @State private var addingToCart = false
+    @State private var cartMessage = ""
+    @State private var cartAdded = false
+    @State private var showCartResult = false
+    @State private var addedToReserveCart = false
     private let accent = Color(red: 0.36, green: 0.77, blue: 0.74)
     var body: some View {
         VStack(spacing: 0) {
@@ -4746,7 +4820,7 @@ private struct ColorStoneMockDetail: View {
                     Text(item.name).font(.headline)
                     field("Product ID", item.isLive ? item.productID : item.id)
                     HStack {
-                        Text("Stock ID").foregroundColor(.secondary).frame(width: 110, alignment: .leading)
+                        Text("Stock ID".localizedString).foregroundColor(.secondary).frame(width: 110, alignment: .leading)
                         Text(item.stockID)
                         Circle().fill(store.status(for: item).color).frame(width: 9, height: 9).accessibilityLabel(store.status(for: item).rawValue)
                         Spacer()
@@ -4759,7 +4833,7 @@ private struct ColorStoneMockDetail: View {
                     if item.isLive { optionalField("Channel", item.channels.joined(separator: ", ")) } else { field("Channel", "POS, eCommerce") }
                     if kind == .diamonds, !item.isLive, let aging = colorStoneMockAttributes[item.id]?.aging { field("Aging", "\(aging) days") }
                     field("Status", store.status(for: item).rawValue)
-                    Text(kind == .diamonds ? "Diamond Details" : "Stone Details").font(.headline).padding(.top, 8)
+                    Text((kind == .diamonds ? "Diamond Details" : "Stone Details").localizedString).font(.headline).padding(.top, 8)
                     if let attributes = item.attributes {
                         optionalField("Category", attributes.category)
                         field("Stone", item.stone)
@@ -4777,7 +4851,7 @@ private struct ColorStoneMockDetail: View {
                         if !attributes.custom.isEmpty { field("Custom", attributes.custom.joined(separator: ", ")) }
                         if item.id == "2211098" {
                             HStack(alignment: .top) {
-                                Text("Lab").foregroundColor(.secondary).frame(width: 110, alignment: .leading)
+                                Text("Lab".localizedString).foregroundColor(.secondary).frame(width: 110, alignment: .leading)
                                 VStack(alignment: .leading, spacing: 8) {
                                     certificateButton(issuer: "GIA", number: "84479630927")
                                     certificateButton(issuer: "Bellerophon", number: "12345678776")
@@ -4794,20 +4868,26 @@ private struct ColorStoneMockDetail: View {
                     } else {
                         field("Stone", item.stone); field("Size", item.size)
                     }
-                    if item.isLive && !item.description.isEmpty { Text("Description").font(.headline); Text(item.description).font(.subheadline) }
-                    if item.id == "2211098" {
-                        Text("Description").font(.headline).padding(.top, 8)
-                        Text("A sample blue sapphire for preview purposes.").font(.subheadline).foregroundColor(.secondary)
+                    if item.isLive && !item.description.isEmpty { Text("Description".localizedString).font(.headline); Text(item.description).font(.subheadline) }
+                    if item.isLive && store.status(for: item) == .reserved && !(item.reservedCustomer + item.reserveDueDate + item.reserveOrderNo).isEmpty {
+                        Text("Reservation".localizedString).font(.headline)
+                        if !item.reservedCustomer.isEmpty { field("Customer", item.reservedCustomer) }
+                        if !item.reserveDueDate.isEmpty { field("Due date", gemDisplayDate(item.reserveDueDate)) }
+                        if !item.reserveOrderNo.isEmpty { field("Order no.", item.reserveOrderNo) }
                     }
-                    if !item.isLive { Text("Sample data • details will be supplied by the API.").font(.caption).foregroundColor(.secondary) }
+                    if item.id == "2211098" {
+                        Text("Description".localizedString).font(.headline).padding(.top, 8)
+                        Text("A sample blue sapphire for preview purposes.".localizedString).font(.subheadline).foregroundColor(.secondary)
+                    }
+                    if !item.isLive { Text("Sample data • details will be supplied by the API.".localizedString).font(.caption).foregroundColor(.secondary) }
                     if let error = detailError { Text(error).font(.caption).foregroundColor(.red) }
                 }.padding()
             }
             VStack { HStack { Spacer(); Text(item.price).bold() }; HStack {
-                Button(action: { if store.status(for: item) != .stock { showUnavailable = true } else if item.isLive { showLiveReserve = true } else { showReserve = true } }) { Text("Reserve").bold().foregroundColor(.white).frame(maxWidth: .infinity).padding(12).background(accent).cornerRadius(6) }
-                if isPOS { Button(action: { if item.isLive && kind == .colorStones { showUnavailable = true } else if store.status(for: item) == .stock { store.addToCart(item); showCart = true } else { showUnavailable = true } }) { Text("Add to cart").bold().frame(maxWidth: .infinity).padding(12).overlay(RoundedRectangle(cornerRadius: 6).stroke(accent)).foregroundColor(accent) } }
+                Button(action: { if store.status(for: item) != .stock { showUnavailable = true } else if item.isLive { if isPOS && kind == .colorStones { addColorStoneToCart(reserve: true) } else if isPOS && kind == .diamonds { addDiamondToCart(reserve: true) } else { showLiveReserve = true } } else { showReserve = true } }) { Text("Reserve".localizedString).bold().foregroundColor(.white).frame(maxWidth: .infinity).padding(12).background(accent).cornerRadius(6) }
+                if isPOS || kind == .colorStones { Button(action: { if store.status(for: item) != .stock { showUnavailable = true } else if item.isLive { if kind == .colorStones { addColorStoneToCart() } else { addDiamondToCart() } } else { store.addToCart(item); showCart = true } }) { Text("Add to cart".localizedString).bold().frame(maxWidth: .infinity).padding(12).overlay(RoundedRectangle(cornerRadius: 6).stroke(accent)).foregroundColor(accent) } }
             } }.padding().background(Color.white)
-        }.navigationBarTitle(kind.title, displayMode: .inline)
+        }.navigationBarTitle(kind.title.localizedString, displayMode: .inline)
         .onAppear {
             guard item.isLive else { return }
             ColorStoneLiveAPI.request("getDetails", ["id": item.id], kind: kind) { result in
@@ -4823,7 +4903,77 @@ private struct ColorStoneMockDetail: View {
         .sheet(isPresented: $showLiveReserve) { GemLiveReserve(store: store, item: item, kind: kind) }
         .sheet(isPresented: $showCart) { ColorStoneMockCart(store: store) }
         .sheet(item: $certificate) { value in ColorStoneMockCertificateView(certificate: value) }
-        .alert(isPresented: $showUnavailable) { Alert(title: Text(store.status(for: item) == .stock ? "Cart unavailable" : "Item unavailable"), message: Text(store.status(for: item) == .stock ? "The cart API is not available yet for Color Stones." : "Only items with Stock status can be reserved or added to the cart."), dismissButton: .default(Text("OK"))) }
+        .alert(isPresented: $showUnavailable) { Alert(title: Text((store.status(for: item) == .stock ? "Cart unavailable" : "Item unavailable").localizedString), message: Text((store.status(for: item) == .stock ? "The cart API is not available yet for Color Stones." : "Only items with Stock status can be reserved or added to the cart.").localizedString), dismissButton: .default(Text("OK".localizedString))) }
+        .background(Color.clear.alert(isPresented: $showCartResult) {
+            if cartAdded && addedToReserveCart, let openReserveCart = openReserveCart {
+                return Alert(title: Text("Added to cart".localizedString), message: Text(cartMessage), primaryButton: .default(Text("View cart".localizedString), action: openReserveCart), secondaryButton: .cancel(Text("Continue".localizedString)))
+            }
+            if cartAdded, let openCart = openCart {
+                return Alert(title: Text("Added to cart".localizedString), message: Text(cartMessage), primaryButton: .default(Text("View cart".localizedString), action: openCart), secondaryButton: .cancel(Text("Continue".localizedString)))
+            }
+            return Alert(title: Text((cartAdded ? "Added to cart" : "Add to cart").localizedString), message: Text(cartMessage.localizedString), dismissButton: .default(Text("OK".localizedString)))
+        })
+    }
+    /// Uses the same Diamond cart endpoint and order types as the existing POS flow.
+    private func addDiamondToCart(reserve: Bool = false) {
+        guard !addingToCart else { return }
+        addedToReserveCart = reserve
+        let customerID = UserDefaults.standard.string(forKey: "DEFAULTCUSTOMER") ?? ""
+        guard !customerID.isEmpty else { cartAdded = false; cartMessage = "Please choose customer first!"; showCartResult = true; return }
+        if SalesPersonSelector.selectedId.isEmpty {
+            let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+            guard let controller = (windows.first { $0.isKeyWindow } ?? windows.first)?.rootViewController else {
+                cartAdded = false; cartMessage = "Please select a salesperson first."; showCartResult = true
+                return
+            }
+            guard SalesPersonSelector.requireSelection(on: controller, retry: { self.addDiamondToCart(reserve: reserve) }) else { return }
+        }
+        let payload: [String: Any] = [
+            "diamond_id": item.id,
+            "customer_id": customerID,
+            "sales_person_id": SalesPersonSelector.selectedId,
+            "order_type": reserve ? "reserve" : "pos_order",
+            "product_type": "inventory"
+        ]
+        addingToCart = true
+        ColorStoneLiveAPI.sendObject("Mobile/pos/customOrders/addDiamondToCart", payload) { code, text, _ in
+            addingToCart = false
+            cartAdded = code == 200
+            cartMessage = text
+            showCartResult = true
+        }
+    }
+    /// Adds this Color Stone to the real POS cart (POS/customOrder/addColorStoneToCart); the cart tab then lists it through getCartItems.
+    /// With `reserve` it is the POS reserve instead (Mobile/pos/reserve/reservedcolorstoneToCart: sets byMobile and the due date, today + 1, itself), which also lands in the POS cart.
+    private func addColorStoneToCart(reserve: Bool = false) {
+        guard !addingToCart else { return }
+        addedToReserveCart = false
+        let customerID = UserDefaults.standard.string(forKey: "DEFAULTCUSTOMER") ?? ""
+        guard !customerID.isEmpty else { cartAdded = false; cartMessage = "Please choose customer first!"; showCartResult = true; return }
+        if SalesPersonSelector.selectedId.isEmpty {
+            let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+            guard let controller = (windows.first { $0.isKeyWindow } ?? windows.first)?.rootViewController else {
+                cartAdded = false; cartMessage = "Please select a salesperson first."; showCartResult = true
+                return
+            }
+            guard SalesPersonSelector.requireSelection(on: controller, retry: { self.addColorStoneToCart(reserve: reserve) }) else { return }
+        }
+        // Same payload for both calls (backend, 2026-12-18); the server marks the cart line "reserve_colorstone" for the reserve
+        // and sets the due date itself (today + 1 day; backend, 2026-12-19), so none is sent.
+        let payload: [String: Any] = [
+            "colorstone_id": item.id,
+            "order_type": "pos_order",
+            "customer_id": customerID,
+            "product_type": "inventory",
+            "sales_person_id": SalesPersonSelector.selectedId
+        ]
+        addingToCart = true
+        ColorStoneLiveAPI.sendObject(reserve ? "Mobile/pos/reserve/reservedcolorstoneToCart" : "POS/customOrder/addColorStoneToCart", payload) { code, text, _ in
+            addingToCart = false
+            cartAdded = code == 200
+            cartMessage = text
+            showCartResult = true
+        }
     }
     private func certificateButton(issuer: String, number: String) -> some View {
         Button(action: { certificate = ColorStoneMockCertificate(issuer: issuer, number: number) }) {
@@ -4845,15 +4995,31 @@ private struct ColorStoneMockCertificateView: View {
     var body: some View {
         NavigationView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Sample certificate").font(.headline)
-                HStack { Text("Lab").foregroundColor(.secondary); Spacer(); Text(certificate.issuer) }
-                HStack { Text("Certificate number").foregroundColor(.secondary); Spacer(); Text(certificate.number) }
-                Text("The report is not available in this preview. A real link or document will be shown when supplied by the API.").font(.caption).foregroundColor(.secondary)
+                Text("Sample certificate".localizedString).font(.headline)
+                HStack { Text("Lab".localizedString).foregroundColor(.secondary); Spacer(); Text(certificate.issuer) }
+                HStack { Text("Certificate number".localizedString).foregroundColor(.secondary); Spacer(); Text(certificate.number) }
+                Text("The report is not available in this preview. A real link or document will be shown when supplied by the API.".localizedString).font(.caption).foregroundColor(.secondary)
                 Spacer()
-            }.padding().navigationBarTitle("Certificate", displayMode: .inline)
-                .navigationBarItems(trailing: Button("Close") { presentation.wrappedValue.dismiss() })
+            }.padding().navigationBarTitle("Certificate".localizedString, displayMode: .inline)
+                .navigationBarItems(trailing: Button("Close".localizedString) { presentation.wrappedValue.dismiss() })
         }
     }
+}
+
+/// Switch on only after the backend confirms the updated Inventory API is deployed.
+let diamondReserveUpdatedPayloadEnabled = false
+
+/// The updated Inventory Diamond API requires the voucher from this stone's getDetails response.
+func updatedDiamondReservePayload(id: String, customerID: String, salespersonID: String, voucherID: String, dueDate: Date, note: String, today: Date = Date()) -> [String: Any]? {
+    guard !id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+          !customerID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+          !salespersonID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+          !voucherID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return ["id": id, "customer_id": customerID, "salesPerson_id": salespersonID,
+            "date": formatter.string(from: today), "dueDate": formatter.string(from: dueDate),
+            "remark": note, "voucher_id": voucherID]
 }
 
 /// Inventory/diamond/deallocation (Reserved / Custom diamond back to Free Stock): ids is an ARRAY, comment is required.
@@ -4891,7 +5057,7 @@ func gemDisplayDate(_ text: String) -> String {
 
 /// The one place that builds the Inventory createReserve body.
 /// Diamonds (confirmed by the backend): {id, customer_id, salesPerson_id, date, dueDate (ISO 8601 UTC, milliseconds, Z), remark, voucher_id}; no byMobile.
-/// Color Stones keep the previous body (the backend confirmed only the Diamond contract).
+/// Color Stones use the same body (Inventory/colorStone/createReserve, confirmed by the backend on 16 Dec 2026).
 func gemReservePayload(id: String, customerID: String, dueDate: Date, note: String, voucherID: String = "", diamond: Bool = true, today: Date = Date()) -> [String: Any] {
     let salesperson = SalesPersonSelector.selectedId
     if diamond {
@@ -4943,14 +5109,14 @@ private struct GemLiveReserve: View {
                         Button(action: { showCustomers = true }) {
                             HStack {
                                 Image(systemName: "person.crop.circle.fill").font(.title).foregroundColor(.gray)
-                                VStack(alignment: .leading) { Text("Customer").font(.caption).foregroundColor(.secondary); Text(customer.isEmpty ? "Select customer" : customer).foregroundColor(.primary) }
+                                VStack(alignment: .leading) { Text("Customer".localizedString).font(.caption).foregroundColor(.secondary); Text(customer.isEmpty ? "Select customer".localizedString : customer).foregroundColor(.primary) }
                                 Spacer(); Image(systemName: "person.badge.plus").foregroundColor(accent)
                             }
                         }.padding().background(Color.white)
                         Button(action: pickSalesPerson) {
                             HStack {
                                 Image(systemName: "person.text.rectangle").font(.title).foregroundColor(.gray)
-                                VStack(alignment: .leading) { Text("Salesperson").font(.caption).foregroundColor(.secondary); Text(salesPerson.isEmpty ? "Select salesperson" : salesPerson).foregroundColor(.primary) }
+                                VStack(alignment: .leading) { Text("Salesperson".localizedString).font(.caption).foregroundColor(.secondary); Text(salesPerson.isEmpty ? "Select salesperson".localizedString : salesPerson).foregroundColor(.primary) }
                                 Spacer(); Image(systemName: "chevron.right").foregroundColor(accent)
                             }
                         }.padding().background(Color.white)
@@ -4958,42 +5124,57 @@ private struct GemLiveReserve: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(item.name).font(.subheadline).bold()
                             Text("\(item.productID.isEmpty ? item.id : item.productID) · \(item.stockID)").font(.caption).foregroundColor(.secondary)
-                            DatePicker("Due date", selection: $dueDate, in: Date()..., displayedComponents: .date).font(.subheadline)
+                            DatePicker("Due date".localizedString, selection: $dueDate, in: Date()..., displayedComponents: .date).font(.subheadline)
                         }.padding().background(Color.white)
                         TextField("Note (optional)", text: $note).textFieldStyle(RoundedBorderTextFieldStyle())
                     }.padding()
                 }
                 Button(action: {
                     if customerID.isEmpty { message = "Please choose customer!"; succeeded = false; showMessage = true } else { confirming = true }
-                }) { Text(sending ? "Reserving..." : "Reserve").bold().foregroundColor(.white).frame(maxWidth: .infinity).padding(12).background(accent).cornerRadius(6) }
+                }) { Text((sending ? "Reserving..." : "Reserve").localizedString).bold().foregroundColor(.white).frame(maxWidth: .infinity).padding(12).background(accent).cornerRadius(6) }
                     .disabled(sending || store.status(for: item) != .stock).opacity(sending || store.status(for: item) != .stock ? 0.5 : 1).padding().background(Color.white)
-            }.background(Color(white: 0.97)).navigationBarTitle("Reserve", displayMode: .inline)
-                .navigationBarItems(trailing: Button("Close") { presentation.wrappedValue.dismiss() })
+            }.background(Color(white: 0.97)).navigationBarTitle("Reserve".localizedString, displayMode: .inline)
+                .navigationBarItems(trailing: Button("Close".localizedString) { presentation.wrappedValue.dismiss() })
                 .sheet(isPresented: $showCustomers) {
                     ColorStoneMockCustomers(selected: customer) { selected in
-                        customer = selected; customerID = UserDefaults.standard.string(forKey: "DEFAULTCUSTOMER") ?? ""; showCustomers = false
+                        customer = selected; customerID = UserDefaults.standard.string(forKey: "DEFAULTCUSTOMER") ?? ""
+                        // The picker dismisses itself (UIKit); closing the sheet here as well also closed this Reserve sheet.
                     }
                 }
                 .alert(isPresented: $confirming) {
-                    Alert(title: Text("Reserve this item?"), message: Text("\(item.stockID) for \(customer)"), primaryButton: .default(Text("Reserve"), action: submit), secondaryButton: .cancel())
+                    Alert(title: Text("Reserve this item?".localizedString), message: Text("\(item.stockID) for \(customer)"), primaryButton: .default(Text("Reserve".localizedString), action: submit), secondaryButton: .cancel())
                 }
                 .background(Color.clear.alert(isPresented: $showMessage) {
-                    Alert(title: Text(succeeded ? "Reserved" : "Reserve"), message: Text(message), dismissButton: .default(Text("OK"), action: { if succeeded { presentation.wrappedValue.dismiss() } }))
+                    Alert(title: Text((succeeded ? "Reserved" : "Reserve").localizedString), message: Text(message.localizedString), dismissButton: .default(Text("OK".localizedString), action: { if succeeded { presentation.wrappedValue.dismiss() } }))
                 })
         }
     }
     private func submit() {
-        guard kind == .diamonds else {
-            succeeded = false; message = "Color Stone reservations are not available yet."; showMessage = true
-            return
-        }
         guard store.status(for: item) == .stock else {
             succeeded = false; message = "This item is already reserved or unavailable."; showMessage = true
             return
         }
+        if SalesPersonSelector.selectedId.isEmpty {
+            let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+            guard let controller = (windows.first { $0.isKeyWindow } ?? windows.first)?.rootViewController else {
+                succeeded = false; message = "Please select a salesperson before reserving."; showMessage = true
+                return
+            }
+            guard SalesPersonSelector.requireSelection(on: controller, retry: { self.submit() }) else { return }
+        }
+        let payload: [String: Any]
+        if diamondReserveUpdatedPayloadEnabled {
+            guard let updated = updatedDiamondReservePayload(id: item.id, customerID: customerID, salespersonID: SalesPersonSelector.selectedId, voucherID: item.voucherID, dueDate: dueDate, note: note) else {
+                succeeded = false; message = "Diamond details are incomplete. Please reload the item and try again."; showMessage = true
+                return
+            }
+            payload = updated
+        } else {
+            payload = gemReservePayload(id: item.id, customerID: customerID, dueDate: dueDate, note: note, voucherID: item.voucherID, diamond: true)
+        }
         sending = true
         let path = "Inventory/" + (kind == .diamonds ? "diamond/" : "colorStone/") + "createReserve"
-        ColorStoneLiveAPI.sendObject(path, gemReservePayload(id: item.id, customerID: customerID, dueDate: dueDate, note: note, voucherID: item.voucherID, diamond: kind == .diamonds)) { code, text, object in
+        ColorStoneLiveAPI.sendObject(path, payload) { code, text, object in
             sending = false
             if code == 200 {
                 store.reserve(item, customer: customer, dueDate: dueDate, note: note, quantity: 1, unitPrice: mockPrice(item.price))
@@ -5034,18 +5215,18 @@ private struct ColorStoneMockReserve: View {
     var body: some View {
         NavigationView {
             VStack(spacing: 0) {
-                Text("Preview only • no real reservation").font(.caption).foregroundColor(.secondary).padding(8)
+                Text("Preview only • no real reservation".localizedString).font(.caption).foregroundColor(.secondary).padding(8)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         Button(action: { showCustomers = true }) {
                             HStack {
                                 Image(systemName: "person.crop.circle.fill").font(.title).foregroundColor(.gray)
-                                VStack(alignment: .leading) { Text("Customer").font(.caption).foregroundColor(.secondary); Text(customer.isEmpty ? "Select customer" : customer).foregroundColor(.primary) }
+                                VStack(alignment: .leading) { Text("Customer".localizedString).font(.caption).foregroundColor(.secondary); Text(customer.isEmpty ? "Select customer".localizedString : customer).foregroundColor(.primary) }
                                 Spacer(); Image(systemName: "person.badge.plus").foregroundColor(Color(red: 0.36, green: 0.77, blue: 0.74))
                             }
                         }.padding().background(Color.white)
                         if itemRemoved {
-                            HStack { Text("No sample item").foregroundColor(.secondary); Spacer(); Button("Restore") { itemRemoved = false } }.padding().background(Color.white)
+                            HStack { Text("No sample item".localizedString).foregroundColor(.secondary); Spacer(); Button("Restore".localizedString) { itemRemoved = false } }.padding().background(Color.white)
                         } else {
                             HStack(alignment: .top, spacing: 12) {
                                 ColorStoneThumbnail(item: item).frame(width: 64, height: 64).clipped().cornerRadius(4)
@@ -5053,8 +5234,8 @@ private struct ColorStoneMockReserve: View {
                                     HStack { Text(item.name).font(.subheadline).bold(); Spacer(); Button(action: { itemRemoved = true }) { Image(systemName: "trash").foregroundColor(.red) }.accessibilityLabel("Remove sample item") }
                                     Text("\(item.id) · \(item.stockID)").font(.caption).foregroundColor(.secondary)
                                     Stepper("Quantity: \(quantity)", value: $quantity, in: 1...maximumQuantity)
-                                    HStack { Text("Unit price"); TextField("Price", text: $unitPrice).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
-                                    DatePicker("Due date", selection: $dueDate, displayedComponents: .date).font(.caption)
+                                    HStack { Text("Unit price".localizedString); TextField("Price".localizedString, text: $unitPrice).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
+                                    DatePicker("Due date".localizedString, selection: $dueDate, displayedComponents: .date).font(.caption)
                                 }
                             }.padding().background(Color.white)
                         }
@@ -5063,14 +5244,14 @@ private struct ColorStoneMockReserve: View {
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     HStack { Text("\(itemRemoved ? 0 : quantity) Item(s)").font(.caption).foregroundColor(.secondary); Spacer() }
-                    HStack { Text("Grand Total").bold(); Spacer(); Text(mockMoney(amount)).bold() }
+                    HStack { Text("Grand Total".localizedString).bold(); Spacer(); Text(mockMoney(amount)).bold() }
                     if isPOS {
                         HStack {
-                            Text("Deposit").bold()
+                            Text("Deposit".localizedString).bold()
                             Picker("Deposit", selection: $deposit) { ForEach([25, 50, 75, 100], id: \.self) { Text("\($0)%").tag($0) } }.labelsHidden()
                             Spacer(); Text(mockMoney(amount * Double(deposit) / 100))
                         }
-                        HStack { Text("Outstanding Balance").bold(); Spacer(); Text(mockMoney(amount * Double(deposit) / 100)).foregroundColor(.red).bold() }
+                        HStack { Text("Outstanding Balance".localizedString).bold(); Spacer(); Text(mockMoney(amount * Double(deposit) / 100)).foregroundColor(.red).bold() }
                     }
                     Button(action: {
                         saved = false
@@ -5081,13 +5262,13 @@ private struct ColorStoneMockReserve: View {
                         saved = true
                         validationMessage = isPOS ? "Continue to the sample checkout. No reservation has been sent to the server." : "Saved in this preview only. No reservation was sent to the server."
                         showNotice = true
-                    }) { Text("Submit").bold().foregroundColor(.white).frame(maxWidth: .infinity).padding(12).background(Color(red: 0.36, green: 0.77, blue: 0.74)).cornerRadius(6) }.disabled(itemRemoved).opacity(itemRemoved ? 0.5 : 1)
+                    }) { Text("Submit".localizedString).bold().foregroundColor(.white).frame(maxWidth: .infinity).padding(12).background(Color(red: 0.36, green: 0.77, blue: 0.74)).cornerRadius(6) }.disabled(itemRemoved).opacity(itemRemoved ? 0.5 : 1)
                 }.padding().background(Color.white)
-            }.background(Color(white: 0.97)).navigationBarTitle("Reserve", displayMode: .inline)
+            }.background(Color(white: 0.97)).navigationBarTitle("Reserve".localizedString, displayMode: .inline)
                 .onAppear { if customer.isEmpty { customer = store.customer }; if unitPrice.isEmpty { unitPrice = String(format: "%.2f", mockPrice(item.price)) } }
-                .navigationBarItems(trailing: Button("Close") { presentation.wrappedValue.dismiss() })
+                .navigationBarItems(trailing: Button("Close".localizedString) { presentation.wrappedValue.dismiss() })
                 .alert(isPresented: $showNotice) {
-                    Alert(title: Text("Sample data"), message: Text(validationMessage), dismissButton: .default(Text("OK"), action: {
+                    Alert(title: Text("Sample data".localizedString), message: Text(validationMessage), dismissButton: .default(Text("OK".localizedString), action: {
                         if saved { if isPOS { showCheckout = true } else { presentation.wrappedValue.dismiss() } }
                     }))
                 }
@@ -5149,9 +5330,9 @@ private struct ColorStoneMockCatalog: View {
     var body: some View {
         NavigationView {
             VStack {
-                Text("Sample catalog • no live cart changes").font(.caption).foregroundColor(.secondary).padding(.top, 8)
-                TextField("Search by SKU / Product name", text: $query).textFieldStyle(RoundedBorderTextFieldStyle()).padding()
-                if results.isEmpty { Text("No sample items found.").font(.caption).foregroundColor(.secondary).padding() }
+                Text("Sample catalog • no live cart changes".localizedString).font(.caption).foregroundColor(.secondary).padding(.top, 8)
+                TextField("Search by SKU / Product name".localizedString, text: $query).textFieldStyle(RoundedBorderTextFieldStyle()).padding()
+                if results.isEmpty { Text("No sample items found.".localizedString).font(.caption).foregroundColor(.secondary).padding() }
                 List(results) { item in
                     Button(action: { selected = item }) {
                         HStack(spacing: 12) {
@@ -5165,8 +5346,8 @@ private struct ColorStoneMockCatalog: View {
                         }.foregroundColor(.primary)
                     }
                 }.listStyle(PlainListStyle())
-            }.navigationBarTitle("Catalog", displayMode: .inline)
-                .navigationBarItems(trailing: Button("Close") { presentation.wrappedValue.dismiss() })
+            }.navigationBarTitle("Catalog".localizedString, displayMode: .inline)
+                .navigationBarItems(trailing: Button("Close".localizedString) { presentation.wrappedValue.dismiss() })
                 .sheet(item: $selected) { item in ColorStoneMockCatalogDetail(store: store, item: item) }
         }
     }
@@ -5183,18 +5364,18 @@ private struct ColorStoneMockCatalogDetail: View {
                     VStack(alignment: .leading, spacing: 14) {
                         ColorStoneThumbnail(item: item).frame(maxWidth: .infinity).frame(height: 200).clipped()
                         Text(item.name).font(.headline)
-                        HStack { Text("SKU").foregroundColor(.secondary); Spacer(); Text(item.id.replacingOccurrences(of: "catalog-", with: "")) }
-                        HStack { Text("Stock ID").foregroundColor(.secondary); Spacer(); Text(item.stockID) }
-                        HStack { Text("Metal").foregroundColor(.secondary); Spacer(); Text("18KW") }
-                        HStack { Text("Stone").foregroundColor(.secondary); Spacer(); Text(item.stone) }
-                        HStack { Text("Size").foregroundColor(.secondary); Spacer(); Text(item.size) }
-                        Text("Sample product details").font(.caption).foregroundColor(.secondary)
+                        HStack { Text("SKU".localizedString).foregroundColor(.secondary); Spacer(); Text(item.id.replacingOccurrences(of: "catalog-", with: "")) }
+                        HStack { Text("Stock ID".localizedString).foregroundColor(.secondary); Spacer(); Text(item.stockID) }
+                        HStack { Text("Metal".localizedString).foregroundColor(.secondary); Spacer(); Text("18KW") }
+                        HStack { Text("Stone".localizedString).foregroundColor(.secondary); Spacer(); Text(item.stone) }
+                        HStack { Text("Size".localizedString).foregroundColor(.secondary); Spacer(); Text(item.size) }
+                        Text("Sample product details".localizedString).font(.caption).foregroundColor(.secondary)
                     }.padding()
                 }
-                VStack { HStack { Spacer(); Text(item.price).bold() }; Button(action: { store.addToCart(item); added = true }) { Text("Add to sample cart").bold().foregroundColor(.white).frame(maxWidth: .infinity).padding(12).background(Color(red: 0.36, green: 0.77, blue: 0.74)).cornerRadius(6) } }.padding().background(Color.white)
-            }.navigationBarTitle("Product Details", displayMode: .inline)
-                .navigationBarItems(trailing: Button("Close") { presentation.wrappedValue.dismiss() })
-                .alert(isPresented: $added) { Alert(title: Text("Sample cart"), message: Text("The item is in the preview cart. No live cart was changed."), dismissButton: .default(Text("OK"), action: { presentation.wrappedValue.dismiss() })) }
+                VStack { HStack { Spacer(); Text(item.price).bold() }; Button(action: { store.addToCart(item); added = true }) { Text("Add to sample cart".localizedString).bold().foregroundColor(.white).frame(maxWidth: .infinity).padding(12).background(Color(red: 0.36, green: 0.77, blue: 0.74)).cornerRadius(6) } }.padding().background(Color.white)
+            }.navigationBarTitle("Product Details".localizedString, displayMode: .inline)
+                .navigationBarItems(trailing: Button("Close".localizedString) { presentation.wrappedValue.dismiss() })
+                .alert(isPresented: $added) { Alert(title: Text("Sample cart".localizedString), message: Text("The item is in the preview cart. No live cart was changed.".localizedString), dismissButton: .default(Text("OK".localizedString), action: { presentation.wrappedValue.dismiss() })) }
         }
     }
 }
@@ -5206,7 +5387,7 @@ private struct ColorStoneMockMore: View {
     var body: some View {
         NavigationView {
             ScrollView {
-                Text("Sample menu • live orders are unchanged").font(.caption).foregroundColor(.secondary).padding()
+                Text("Sample menu • live orders are unchanged".localizedString).font(.caption).foregroundColor(.secondary).padding()
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 18) {
                     ForEach(Array(items.enumerated()), id: \.offset) { _, entry in
                         Button(action: { if entry.0 == "Reserve" { openReserve() } else { unavailable = true } }) {
@@ -5215,9 +5396,9 @@ private struct ColorStoneMockMore: View {
                         }
                     }
                 }.padding()
-            }.navigationBarTitle("More", displayMode: .inline)
-                .navigationBarItems(trailing: Button("Close") { presentation.wrappedValue.dismiss() })
-                .alert(isPresented: $unavailable) { Alert(title: Text("Sample menu"), message: Text("This action is not part of the Gemstone preview. Use the existing POS flow for live orders."), dismissButton: .default(Text("OK"))) }
+            }.navigationBarTitle("More".localizedString, displayMode: .inline)
+                .navigationBarItems(trailing: Button("Close".localizedString) { presentation.wrappedValue.dismiss() })
+                .alert(isPresented: $unavailable) { Alert(title: Text("Sample menu".localizedString), message: Text("This action is not part of the Gemstone preview. Use the existing POS flow for live orders.".localizedString), dismissButton: .default(Text("OK".localizedString))) }
         }
     }
 }
@@ -5234,13 +5415,13 @@ private struct ColorStoneMockCart: View {
     var body: some View {
         NavigationView {
             VStack(spacing: 0) {
-                Text("Sample POS cart • no changes to real orders").font(.caption).foregroundColor(.secondary).padding(8)
+                Text("Sample POS cart • no changes to real orders".localizedString).font(.caption).foregroundColor(.secondary).padding(8)
                 ScrollView {
                     VStack(spacing: 12) {
                         Button(action: { showCustomers = true }) {
-                            HStack { Image(systemName: "person.crop.circle"); Text(store.customer.isEmpty ? "Select customer" : store.customer); Spacer(); Image(systemName: "person.badge.plus") }
+                            HStack { Image(systemName: "person.crop.circle"); Text(store.customer.isEmpty ? "Select customer".localizedString : store.customer); Spacer(); Image(systemName: "person.badge.plus") }
                         }.padding().background(Color.white).cornerRadius(8)
-                        if store.cart.isEmpty { Text("No items").foregroundColor(.secondary).padding() }
+                        if store.cart.isEmpty { Text("No items".localizedString).foregroundColor(.secondary).padding() }
                         ForEach(store.cart) { line in
                             HStack(alignment: .top, spacing: 12) {
                                 ColorStoneThumbnail(item: line.item).frame(width: 55, height: 55).clipped().cornerRadius(4)
@@ -5249,8 +5430,8 @@ private struct ColorStoneMockCart: View {
                                     Text("\(line.item.id) · \(line.item.stockID)").font(.caption).foregroundColor(.secondary)
                                     Text("\(line.quantity) × \(mockMoney(line.unitPrice)) = \(mockMoney(line.total))").font(.caption)
                                     HStack {
-                                        Button("Edit") { editLine = line }
-                                        Button("Remove") { store.cart.removeAll { $0.id == line.id } }.foregroundColor(.red)
+                                        Button("Edit".localizedString) { editLine = line }
+                                        Button("Remove".localizedString) { store.cart.removeAll { $0.id == line.id } }.foregroundColor(.red)
                                     }.buttonStyle(BorderlessButtonStyle())
                                 }
                                 Spacer()
@@ -5262,13 +5443,13 @@ private struct ColorStoneMockCart: View {
                 }
                 VStack(spacing: 12) {
                     HStack { Text("\(store.cart.count) Items").font(.caption).foregroundColor(.secondary); Spacer() }
-                    HStack { Text("Grand Total").bold(); Spacer(); Text(mockMoney(total)).bold() }
+                    HStack { Text("Grand Total".localizedString).bold(); Spacer(); Text(mockMoney(total)).bold() }
                     HStack {
-                        Button("Park") { store.parkCart() }.padding().foregroundColor(.white).background(Color.orange).cornerRadius(6).disabled(store.cart.isEmpty)
-                        Button(action: { showCheckout = true }) { Text("Check out").bold().foregroundColor(.white).frame(maxWidth: .infinity).padding().background(accent).cornerRadius(6) }.disabled(store.cart.isEmpty)
+                        Button("Park".localizedString) { store.parkCart() }.padding().foregroundColor(.white).background(Color.orange).cornerRadius(6).disabled(store.cart.isEmpty)
+                        Button(action: { showCheckout = true }) { Text("Check out".localizedString).bold().foregroundColor(.white).frame(maxWidth: .infinity).padding().background(accent).cornerRadius(6) }.disabled(store.cart.isEmpty)
                     }
                 }.padding().background(Color.white)
-            }.background(Color(white: 0.97)).navigationBarTitle("POS", displayMode: .inline).navigationBarItems(trailing: Button("Close") { presentation.wrappedValue.dismiss() })
+            }.background(Color(white: 0.97)).navigationBarTitle("POS".localizedString, displayMode: .inline).navigationBarItems(trailing: Button("Close".localizedString) { presentation.wrappedValue.dismiss() })
                 .sheet(isPresented: $showCustomers) { ColorStoneMockCustomers(selected: store.customer) { selected in store.customer = selected; showCustomers = false } }
                 .sheet(isPresented: $showParked) { ColorStoneMockParkedOrders(store: store) }
                 .sheet(item: $editLine) { line in
@@ -5288,7 +5469,7 @@ private struct ColorStoneMockParkedOrders: View {
     var body: some View {
         NavigationView {
             List {
-                if store.parkedOrders.isEmpty { Text("No parked sample orders").foregroundColor(.secondary) }
+                if store.parkedOrders.isEmpty { Text("No parked sample orders".localizedString).foregroundColor(.secondary) }
                 ForEach(store.parkedOrders) { order in
                     Button(action: {
                         if store.restoreParked(order.id) { presentation.wrappedValue.dismiss() }
@@ -5302,8 +5483,8 @@ private struct ColorStoneMockParkedOrders: View {
                     }
                 }
             }.navigationBarTitle("Parked samples", displayMode: .inline)
-                .navigationBarItems(trailing: Button("Close") { presentation.wrappedValue.dismiss() })
-                .alert(isPresented: $showNotice) { Alert(title: Text("Sample cart is not empty"), message: Text("Park or clear the current sample cart before restoring another."), dismissButton: .default(Text("OK"))) }
+                .navigationBarItems(trailing: Button("Close".localizedString) { presentation.wrappedValue.dismiss() })
+                .alert(isPresented: $showNotice) { Alert(title: Text("Sample cart is not empty".localizedString), message: Text("Park or clear the current sample cart before restoring another.".localizedString), dismissButton: .default(Text("OK".localizedString))) }
         }
     }
 }
@@ -5325,13 +5506,13 @@ private struct ColorStoneMockEditCartLine: View {
                 Text(line.item.name)
                 Stepper("Quantity: \(quantity)", value: $quantity, in: 1...max(1, colorStoneMockAttributes[line.id]?.quantity ?? 1))
                 TextField("Unit price", text: $unitPrice).keyboardType(.decimalPad)
-                Button("Save") {
+                Button("Save".localizedString) {
                     guard let price = Double(unitPrice), price.isFinite, price >= 0 else { showError = true; return }
                     save(ColorStoneMockCartLine(item: line.item, quantity: quantity, unitPrice: price))
                 }
             }.navigationBarTitle("Edit sample item", displayMode: .inline)
-                .navigationBarItems(trailing: Button("Cancel") { presentation.wrappedValue.dismiss() })
-                .alert(isPresented: $showError) { Alert(title: Text("Invalid price"), message: Text("Enter a valid non-negative amount."), dismissButton: .default(Text("OK"))) }
+                .navigationBarItems(trailing: Button("Cancel".localizedString) { presentation.wrappedValue.dismiss() })
+                .alert(isPresented: $showError) { Alert(title: Text("Invalid price".localizedString), message: Text("Enter a valid non-negative amount.".localizedString), dismissButton: .default(Text("OK".localizedString))) }
         }
     }
 }
@@ -5360,13 +5541,13 @@ private struct ColorStoneMockCheckout: View {
                 if completed {
                     VStack(spacing: 16) {
                         Image(systemName: "checkmark.circle").font(.system(size: 52)).foregroundColor(accent)
-                        Text("Preview complete").font(.headline)
-                        Text("No payment or order was submitted.").foregroundColor(.secondary)
-                        Button("Done") { presentation.wrappedValue.dismiss() }.padding()
+                        Text("Preview complete".localizedString).font(.headline)
+                        Text("No payment or order was submitted.".localizedString).foregroundColor(.secondary)
+                        Button("Done".localizedString) { presentation.wrappedValue.dismiss() }.padding()
                     }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     VStack(spacing: 0) {
-                        Text("Sample checkout • no payment will be processed").font(.caption).foregroundColor(.secondary).padding(8)
+                        Text("Sample checkout • no payment will be processed".localizedString).font(.caption).foregroundColor(.secondary).padding(8)
                         ScrollView {
                             VStack(spacing: 14) {
                                 HStack(spacing: 6) {
@@ -5394,8 +5575,8 @@ private struct ColorStoneMockCheckout: View {
                                         }
                                     }
                                     VStack(spacing: 6) {
-                                        Button("Clear") { amount = "" }.font(.caption).frame(width: 64, height: 42).background(Color.red).foregroundColor(.white).cornerRadius(5)
-                                        Button("SUB") { submitPayment() }.font(.caption).frame(width: 64, height: 138).background(Color.orange).foregroundColor(.white).cornerRadius(5)
+                                        Button("Clear".localizedString) { amount = "" }.font(.caption).frame(width: 64, height: 42).background(Color.red).foregroundColor(.white).cornerRadius(5)
+                                        Button("SUB".localizedString) { submitPayment() }.font(.caption).frame(width: 64, height: 138).background(Color.orange).foregroundColor(.white).cornerRadius(5)
                                     }
                                 }
                                 HStack(spacing: 4) {
@@ -5403,7 +5584,7 @@ private struct ColorStoneMockCheckout: View {
                                         VStack(spacing: 4) {
                                             Text(method).font(.system(size: 9)).lineLimit(1).minimumScaleFactor(0.7)
                                             Text(mockMoney(payments[method] ?? 0)).font(.system(size: 10, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                                            if payments[method] != nil { Button("Remove") { payments.removeValue(forKey: method) }.font(.system(size: 9)) }
+                                            if payments[method] != nil { Button("Remove".localizedString) { payments.removeValue(forKey: method) }.font(.system(size: 9)) }
                                         }.frame(maxWidth: .infinity).frame(minHeight: 48).background(Color(white: 0.95)).cornerRadius(4)
                                     }
                                 }
@@ -5411,16 +5592,16 @@ private struct ColorStoneMockCheckout: View {
                         }
                         VStack(spacing: 10) {
                             HStack { Text("\(lines.count) Items").font(.caption).foregroundColor(.secondary); Spacer() }
-                            HStack { Text("Grand Total").bold(); Spacer(); Text(mockMoney(total)).bold() }
+                            HStack { Text("Grand Total".localizedString).bold(); Spacer(); Text(mockMoney(total)).bold() }
                             if depositPercent != 100 { HStack { Text("Deposit (\(depositPercent)%)"); Spacer(); Text(mockMoney(due)) } }
-                            HStack { Text("Balance Due").bold(); Spacer(); Text(mockMoney(max(0, due - paid))).foregroundColor(.red).bold() }
-                            Button(action: completeCheckout) { Text("Check out").bold().foregroundColor(.white).frame(maxWidth: .infinity).padding(12).background(accent).cornerRadius(6) }
+                            HStack { Text("Balance Due".localizedString).bold(); Spacer(); Text(mockMoney(max(0, due - paid))).foregroundColor(.red).bold() }
+                            Button(action: completeCheckout) { Text("Check out".localizedString).bold().foregroundColor(.white).frame(maxWidth: .infinity).padding(12).background(accent).cornerRadius(6) }
                         }.padding().background(Color.white)
                     }.background(Color(white: 0.97))
                 }
-            }.navigationBarTitle("Checkout", displayMode: .inline)
-                .navigationBarItems(trailing: Button("Close") { presentation.wrappedValue.dismiss() })
-                .alert(isPresented: $showNotice) { Alert(title: Text("Sample checkout"), message: Text(message), dismissButton: .default(Text("OK"))) }
+            }.navigationBarTitle("Checkout".localizedString, displayMode: .inline)
+                .navigationBarItems(trailing: Button("Close".localizedString) { presentation.wrappedValue.dismiss() })
+                .alert(isPresented: $showNotice) { Alert(title: Text("Sample checkout".localizedString), message: Text(message), dismissButton: .default(Text("OK".localizedString))) }
         }
     }
     private func keyButton(_ key: String) -> some View {
@@ -5501,7 +5682,7 @@ private struct GemReserveRow: Identifiable {
         let carat = (r["Carat"] as? NSNumber).map { String(format: "%.2f", $0.doubleValue) } ?? ""
         let shapeName0 = shape.hasPrefix("http") ? "" : shape
         let fallbackName = category == 1 ? [carat.isEmpty ? "" : carat + " ct", shape.hasPrefix("http") ? "" : shape, "diamond"].filter { !$0.isEmpty }.joined(separator: " ") : [carat.isEmpty ? "" : carat + " ct", shapeName0, "stone"].filter { !$0.isEmpty }.joined(separator: " ")
-        let name = first("ProductName").isEmpty ? fallbackName : first("ProductName")
+        let name = first("ProductName", "name").isEmpty ? fallbackName : first("ProductName", "name")
         let stock = first("StockID")
         let productID = first("ProductID")
         let shapeName = shape.hasPrefix("http") ? "" : shape
@@ -5509,7 +5690,7 @@ private struct GemReserveRow: Identifiable {
             ? [("Shape", shapeName), ("Colour", first("Colour")), ("Carat", carat), ("Clarity", first("Clarity"))]
             : [("Stone", firstStone(first("StoneName"))), ("Colour", first("Colour")), ("Weight", carat.isEmpty ? "" : carat + " ct"), ("Shape", shapeName)]
         return GemReserveRow(id: id, category: category, customer: first("customer"), sku: productID.isEmpty ? stock : productID, stockID: productID.isEmpty ? "" : stock, name: name, location: first("Location", "Location_name"),
-                             dueText: first("DueDate", "reserveDueDate"), quantity: (r["Pcs"] as? NSNumber)?.intValue ?? 1, price: first("Price"), imageURL: (r["image"] as? [String])?.first ?? "", status: status(),
+                             dueText: first("DueDate", "reserveDueDate", "reserveDate"), quantity: (r["Pcs"] as? NSNumber)?.intValue ?? 1, price: first("Price"), imageURL: (r["image"] as? [String])?.first ?? "", status: status(),
                              pairs: pairs, details: [("Stock ID", stock), ("Price", first("Price")), ("Size", first("Size", "Measurement")), ("Cut", first("Cut")), ("Lab", first("GradedBy")), ("Location", first("Location", "Location_name"))], raw: r)
     }
 }
@@ -5522,8 +5703,9 @@ private final class GemReserveListStore: ObservableObject {
     private var generation = 0
     private var currentSearch = ""
     private var pendingSearch: DispatchWorkItem?
-    static let listPaths = ["Inventory/my/getReserveList", "Inventory/diamond/getReserveList", "Inventory/colorstone/getReserveList"]
-    static let deallocationPath = "Inventory/diamond/deallocation"
+    // Keep the currently used Jewelry endpoint until the updated API is deployed.
+    static let listPaths = ["Mobile/my/getReserveList", "Inventory/diamond/getReserveList", "Inventory/colorstone/getReserveList"]
+    static func deallocationPath(for kind: GemKind) -> String { "Inventory/" + (kind == .diamonds ? "diamond/" : "colorStone/") + "deallocation" }
     static let freeReasons = ["Customer cancelled", "Reserve expired", "Released to stock", "Order cancelled"]
     static let removePaths = ["Mobile/my/removeReserve", "Inventory/diamond/removeReserve", "Inventory/colorStone/removeReserve"]
     func load() {
@@ -5533,17 +5715,35 @@ private final class GemReserveListStore: ObservableObject {
         let current = generation
         loading = true
         var pending = 3
+        let search = currentSearch
         for category in 0..<3 {
-            // Jewelry keeps its existing local customer search, which its API does not support.
-            let payload: [String: Any] = category == 0 || currentSearch.isEmpty ? [:] : ["search": currentSearch]
+            let payload: [String: Any] = category == 0 ? ["": ""] : (search.isEmpty ? [:] : ["search": search])
+            errors[category] = nil
             ColorStoneLiveAPI.requestAt(Self.listPaths[category], payload, label: "the reserve list") { [weak self] result in
                 guard let self = self, self.generation == current else { return }
                 switch result {
                 case .success(let object):
-                    let list = object["data"] as? [[String: Any]] ?? []
-                    self.rows[category] = list.compactMap { GemReserveRow.make($0, category: category) }
-                    self.errors[category] = nil
-                case .failure(let error): self.errors[category] = error.localizedDescription
+                    if let list = object["data"] as? [[String: Any]] {
+                        var parsed = list.compactMap { GemReserveRow.make($0, category: category) }
+                        if !list.isEmpty && parsed.isEmpty {
+                            self.rows[category] = nil
+                            self.errors[category] = "The reserve list response could not be displayed"
+                        } else {
+                            if category == 0 {
+                                if !search.isEmpty {
+                                    parsed = parsed.filter { ($0.sku + " " + $0.stockID + " " + $0.name + " " + $0.customer).localizedCaseInsensitiveContains(search) }
+                                }
+                            }
+                            self.rows[category] = parsed
+                            self.errors[category] = nil
+                        }
+                    } else {
+                        self.rows[category] = nil
+                        self.errors[category] = "Invalid reserve list response"
+                    }
+                case .failure(let error):
+                    self.rows[category] = nil
+                    self.errors[category] = error.localizedDescription
                 }
                 pending -= 1
                 if pending == 0 { self.loading = false }
@@ -5554,23 +5754,23 @@ private final class GemReserveListStore: ObservableObject {
         pendingSearch?.cancel()
         currentSearch = query.trimmingCharacters(in: .whitespacesAndNewlines)
         generation += 1
-        rows[1] = nil; rows[2] = nil
+        rows.removeAll()
         loading = true
         let work = DispatchWorkItem { [weak self] in self?.load() }
         pendingSearch = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
     }
     /// Diamonds: Reserved / Custom back to Free Stock with ONE Inventory/diamond/deallocation call for all ids. The comment is required.
-    func deallocate(ids: [String], comment: String, completion: @escaping (Bool, String, [String]) -> Void) {
-        Self.deallocateRequest(ids: ids, comment: comment) { [weak self] ok, text, stockIDs in
+    func deallocate(ids: [String], comment: String, kind: GemKind = .diamonds, completion: @escaping (Bool, String, [String]) -> Void) {
+        Self.deallocateRequest(ids: ids, comment: comment, kind: kind) { [weak self] ok, text, stockIDs in
             if ok { self?.load() }
             completion(ok, text, stockIDs)
         }
     }
     /// The deallocation call alone (the Diamonds page uses it too): the message includes the Released StockIDs.
-    static func deallocateRequest(ids: [String], comment: String, completion: @escaping (Bool, String, [String]) -> Void) {
+    static func deallocateRequest(ids: [String], comment: String, kind: GemKind = .diamonds, completion: @escaping (Bool, String, [String]) -> Void) {
         guard let payload = diamondDeallocationPayload(ids: ids, comment: comment) else { completion(false, "A comment is required.", []); return }
-        ColorStoneLiveAPI.sendObject(Self.deallocationPath, payload) { code, message, object in
+        ColorStoneLiveAPI.sendObject(Self.deallocationPath(for: kind), payload) { code, message, object in
             if code == 200 {
                 let data = object?["data"] as? [String: Any]
                 var released: [[String: Any]] = data?["released"] as? [[String: Any]] ?? []
@@ -5588,7 +5788,7 @@ private final class GemReserveListStore: ObservableObject {
         }
     }
     func remove(ids: [String], category: Int, completion: @escaping (Bool, String) -> Void) {
-        if category == 1 { completion(false, "Diamonds are released with a comment."); return }
+        if category != 0 { completion(false, "Diamonds and Color Stones are released with a comment."); return }
         ColorStoneLiveAPI.send(Self.removePaths[category], ["id": ids]) { [weak self] code, message in
             if code == 200 { self?.load() }
             completion(code == 200, message)
@@ -5608,9 +5808,9 @@ private struct GemFreePopup: View {
             Color.black.opacity(0.4).ignoresSafeArea().onTapGesture { onNo() }
             VStack(spacing: 14) {
                 Image(systemName: "exclamationmark.circle").font(.system(size: 44)).foregroundColor(coral).accessibility(hidden: true)
-                Text("Are you sure you want to Free this item ?").font(.system(size: 16, weight: .medium)).multilineTextAlignment(.center).foregroundColor(Color(white: 0.15))
+                Text("Are you sure you want to Free this item ?".localizedString).font(.system(size: 16, weight: .medium)).multilineTextAlignment(.center).foregroundColor(Color(white: 0.15))
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Comment*").font(.system(size: 12)).foregroundColor(Color(white: 0.4))
+                    Text("Comment*".localizedString).font(.system(size: 12)).foregroundColor(Color(white: 0.4))
                     TextField("Comment", text: $comment).font(.system(size: 14)).padding(.horizontal, 10).frame(height: 40).overlay(RoundedRectangle(cornerRadius: 20).stroke(Color(white: 0.75))).accessibilityLabel("Comment")
                     VStack(spacing: 0) {
                         ForEach(GemReserveListStore.freeReasons, id: \.self) { reason in
@@ -5623,11 +5823,11 @@ private struct GemFreePopup: View {
                 }
                 HStack(spacing: 14) {
                     Button(action: onNo) {
-                        Text("No").font(.system(size: 15)).foregroundColor(coral).frame(maxWidth: .infinity).frame(height: 40).overlay(RoundedRectangle(cornerRadius: 20).stroke(coral))
+                        Text("No".localizedString).font(.system(size: 15)).foregroundColor(coral).frame(maxWidth: .infinity).frame(height: 40).overlay(RoundedRectangle(cornerRadius: 20).stroke(coral))
                     }.accessibilityLabel("No")
                     let ready = !comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     Button(action: onYes) {
-                        Text("Yes").font(.system(size: 15, weight: .medium)).foregroundColor(.white).frame(maxWidth: .infinity).frame(height: 40).background(ready ? coral : Color(white: 0.75)).cornerRadius(20)
+                        Text("Yes".localizedString).font(.system(size: 15, weight: .medium)).foregroundColor(.white).frame(maxWidth: .infinity).frame(height: 40).background(ready ? coral : Color(white: 0.75)).cornerRadius(20)
                     }.disabled(!ready).accessibilityLabel("Yes")
                 }
             }.padding(20).background(Color.white).cornerRadius(12).padding(.horizontal, 24)
@@ -5661,9 +5861,7 @@ private struct ColorStoneMockReserveList: View {
     @State private var summaryID: String?
     private static let tabs = ["Jewelry", "Diamond", "Color"]
     private var rows: [GemReserveRow] {
-        let values = list.rows[category] ?? []
-        guard category == 0, !query.isEmpty else { return values }
-        return values.filter { ($0.sku + " " + $0.stockID + " " + $0.name + " " + $0.customer).localizedCaseInsensitiveContains(query) }
+        list.rows[category] ?? []
     }
     private let teal = Color(red: 0.36, green: 0.78, blue: 0.76)
     var body: some View {
@@ -5675,7 +5873,7 @@ private struct ColorStoneMockReserveList: View {
                         ForEach(0..<3, id: \.self) { index in
                             Button(action: { category = index }) {
                                 VStack(spacing: 10) {
-                                    Text(Self.tabs[index]).font(.system(size: 15, weight: category == index ? .medium : .regular)).foregroundColor(category == index ? Color(white: 0.15) : Color(white: 0.55))
+                                    Text(Self.tabs[index].localizedString).font(.system(size: 15, weight: category == index ? .medium : .regular)).foregroundColor(category == index ? Color(white: 0.15) : Color(white: 0.55))
                                     Rectangle().fill(category == index ? teal : Color.clear).frame(height: 2)
                                 }.frame(maxWidth: .infinity)
                             }.buttonStyle(PlainButtonStyle())
@@ -5683,18 +5881,18 @@ private struct ColorStoneMockReserveList: View {
                     }.padding(.horizontal, 16).background(Color.white).overlay(Rectangle().fill(Color(white: 0.85)).frame(height: 1), alignment: .bottom)
                     HStack(spacing: 10) {
                         Image(systemName: "magnifyingglass").foregroundColor(Color(white: 0.45))
-                        TextField("Search By SKU/Stock ID/Customer", text: $query).font(.system(size: 14)).autocapitalization(.none)
+                        TextField("Search By SKU/Stock ID/Customer".localizedString, text: $query).font(.system(size: 14)).autocapitalization(.none)
                     }.padding(.horizontal, 14).frame(height: 40).background(Color.white).overlay(RoundedRectangle(cornerRadius: 20).stroke(Color(white: 0.8))).padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 0).background(Color.white)
                     if let preview = rows.first(where: { $0.id == summaryID }) ?? rows.first { summary(preview) }
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                         reserveRow(row, shade: index % 2 == 1)
                     }
                     if let error = list.errors[category] {
-                        Button("\(error) — Retry") { list.load() }.font(.caption).foregroundColor(.secondary).padding()
+                        Button("\(error.localizedString) — \("Tap to retry".localizedString)") { list.load() }.font(.caption).foregroundColor(.secondary).padding()
                     } else if list.loading && list.rows[category] == nil {
-                        Text("Loading reservations…").font(.caption).foregroundColor(.secondary).padding()
+                        Text("Loading reservations…".localizedString).font(.caption).foregroundColor(.secondary).padding()
                     } else if rows.isEmpty {
-                        Text(query.isEmpty ? "No reserved \(["jewelry", "diamonds", "color stones"][category]) on the server." : "No reservations match your search.").font(.caption).foregroundColor(.secondary).padding()
+                        Text((query.isEmpty ? ["No reserved jewelry on the server.", "No reserved diamonds on the server.", "No reserved color stones on the server."][category] : "No reservations match your search.").localizedString).font(.caption).foregroundColor(.secondary).padding()
                     }
                     Color.clear.frame(height: 110)
                 }
@@ -5716,9 +5914,9 @@ private struct ColorStoneMockReserveList: View {
             }
             .sheet(item: $detailRow) { row in GemProductDetailsSheet(row: row) }
             .alert(isPresented: $confirmRemove) {
-                Alert(title: Text("Remove selected reservations?"), message: Text("\(selectedIDs.count) selected reservation(s) will be released."), primaryButton: .destructive(Text("Remove"), action: removeSelected), secondaryButton: .cancel())
+                Alert(title: Text("Remove selected reservations?".localizedString), message: Text("\(selectedIDs.count) selected reservation(s) will be released."), primaryButton: .destructive(Text("Remove".localizedString), action: removeSelected), secondaryButton: .cancel())
             }
-            .background(Color.clear.alert(isPresented: $showResult) { Alert(title: Text("Reserve List"), message: Text(resultMessage), dismissButton: .default(Text("OK"))) })
+            .background(Color.clear.alert(isPresented: $showResult) { Alert(title: Text("Reserve List".localizedString), message: Text(resultMessage), dismissButton: .default(Text("OK".localizedString))) })
             .overlay(Group { if showFree { freePopup } })
     }
     /// Web-style popup of the Diamond tab (shared with the Diamonds page): the diamonds go back to Free Stock only with a comment.
@@ -5729,7 +5927,7 @@ private struct ColorStoneMockReserveList: View {
         let ids = Array(selectedIDs).sorted()
         removing = true
         let localStockIDs = rows.filter { ids.contains($0.id) }.map { GemReserveRow.text($0.raw["StockID"]) }.filter { !$0.isEmpty }
-        list.deallocate(ids: ids, comment: freeComment) { ok, message, stockIDs in
+        list.deallocate(ids: ids, comment: freeComment, kind: category == 1 ? .diamonds : .colorStones) { ok, message, stockIDs in
             removing = false
             if ok {
                 ids.forEach { store.release($0) }
@@ -5752,17 +5950,24 @@ private struct ColorStoneMockReserveList: View {
     private var reserveBarRow: some View {
         VStack(spacing: 10) {
             if !selectedIDs.isEmpty {
-                Button(removing ? "Removing…" : "Remove selected (\(selectedIDs.count))") { if category == 1 { freeComment = ""; showFree = true } else { confirmRemove = true } }.disabled(removing).font(.system(size: 14)).foregroundColor(.white).frame(maxWidth: .infinity).frame(height: 38).background(teal).cornerRadius(6).padding(.horizontal, 16)
+                Button(removing ? "Removing…" : "Remove selected (\(selectedIDs.count))") { if category != 0 { freeComment = ""; showFree = true } else { confirmRemove = true } }.disabled(removing).font(.system(size: 14)).foregroundColor(.white).frame(maxWidth: .infinity).frame(height: 38).background(teal).cornerRadius(6).padding(.horizontal, 16)
             }
             HStack(spacing: 0) {
-                Image("GemTabReserveList").renderingMode(.template).resizable().scaledToFit().frame(width: 22, height: 22).foregroundColor(teal)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                VStack(spacing: 3) {
+                    Image("GemTabReserveList").renderingMode(.template).resizable().scaledToFit().frame(width: 22, height: 22).foregroundColor(teal)
+                    Text("Reserve List".localizedString).font(.system(size: 10, weight: .semibold)).foregroundColor(Color(white: 0.42)).lineLimit(1).minimumScaleFactor(0.8)
+                }.frame(maxWidth: .infinity, minHeight: 50)
                 Button(action: { showInventoryCard.toggle() }) {
-                    Image("GemTabInventory").renderingMode(showInventoryCard ? .template : .original).resizable().scaledToFit().frame(width: 22, height: 22)
-                        .foregroundColor(teal).frame(maxWidth: .infinity, minHeight: 44)
+                    VStack(spacing: 3) {
+                        Image("GemTabInventory").renderingMode(showInventoryCard ? .template : .original).resizable().scaledToFit().frame(width: 22, height: 22).foregroundColor(teal)
+                        Text("Inventory".localizedString).font(.system(size: 10, weight: .semibold)).foregroundColor(Color(white: 0.42)).lineLimit(1).minimumScaleFactor(0.8)
+                    }.frame(maxWidth: .infinity, minHeight: 50)
                         .background(Capsule().fill(showInventoryCard ? Color(white: 0.5).opacity(0.12) : Color.clear))
                 }.accessibilityLabel("Inventory")
-                Image("GemTabCustomer").resizable().scaledToFit().frame(width: 22, height: 22).frame(maxWidth: .infinity, minHeight: 44)
+                VStack(spacing: 3) {
+                    Image("GemTabCustomer").resizable().scaledToFit().frame(width: 22, height: 22)
+                    Text("Customer".localizedString).font(.system(size: 10, weight: .semibold)).foregroundColor(Color(white: 0.42)).lineLimit(1).minimumScaleFactor(0.8)
+                }.frame(maxWidth: .infinity, minHeight: 50)
             }.padding(.vertical, 6).padding(.horizontal, 8).gemGlassBar().padding(.horizontal, 16).padding(.bottom, 24)
         }
     }
@@ -5787,7 +5992,7 @@ private struct ColorStoneMockReserveList: View {
                         if let url = URL(string: row.imageURL), !row.imageURL.isEmpty { AsyncImage(url: url) { image in image.resizable().scaledToFit() } placeholder: { Color.gray.opacity(0.12) } }
                         else { Image(row.category == 0 ? "ReserveSampleJewelry" : (row.category == 1 ? "GemstonesDiamond" : "GemstonesColor")).resizable().scaledToFit().padding(8) }
                     }.frame(width: 110, height: 110)
-                    HStack(spacing: 4) { Circle().fill(row.status.color).frame(width: 8, height: 8); Text(row.status == .custom ? "Custom" : "Reserve").font(.system(size: 11)).foregroundColor(row.status.color) }
+                    HStack(spacing: 4) { Circle().fill(row.status.color).frame(width: 8, height: 8); Text((row.status == .custom ? "Custom" : "Reserve").localizedString).font(.system(size: 11)).foregroundColor(row.status.color) }
                 }.frame(width: 110).padding(.top, 9)
                 VStack(alignment: .leading, spacing: 0) {
                     Button(action: { detailRow = row }) { Text(row.sku).font(.custom("SegoeUI-Bold", size: 14)).foregroundColor(Color("themeColor")).lineLimit(1) }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("Product Details \(row.sku)")
@@ -5829,9 +6034,10 @@ private struct ColorStoneMockReserveList: View {
                     }.buttonStyle(BorderlessButtonStyle()).accessibilityLabel("Product Details \(row.sku)")
                 }.frame(maxHeight: .infinity, alignment: .top).padding(.top, 3.5)
                 Spacer(minLength: 4)
+                Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 9) {
-                    (Text("Due ").foregroundColor(Color(white: 0.45)) + Text(row.dueText.isEmpty ? "-" : gemDisplayDate(row.dueText)).foregroundColor(Color(white: 0.2))).font(.system(size: 11))
-                    (Text("\(row.quantity)").fontWeight(.semibold).foregroundColor(Color(white: 0.15)) + Text(" pcs").foregroundColor(Color(white: 0.2))).font(.system(size: 12))
+                    (Text("reserve.due".localizedString + " ").foregroundColor(Color(white: 0.45)) + Text(row.dueText.isEmpty ? "-" : gemDisplayDate(row.dueText)).foregroundColor(Color(white: 0.2))).font(.system(size: 11))
+                    (Text("\(row.quantity)").fontWeight(.semibold).foregroundColor(Color(white: 0.15)) + Text(" " + "pcs".localizedString).foregroundColor(Color(white: 0.2))).font(.system(size: 12))
                     Text(row.price.isEmpty ? "-" : row.price).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15)).lineLimit(1)
                 }.frame(maxHeight: .infinity, alignment: .top).padding(.top, 3.5)
                 Circle().fill(row.status.color).frame(width: 9, height: 9).padding(.leading, 4)
@@ -5928,7 +6134,7 @@ private struct GemProductDetailsSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("Product Details").font(.system(size: 20, weight: .bold)).foregroundColor(ink).accessibilityAddTraits(.isHeader)
+                Text("Product Details".localizedString).font(.system(size: 20, weight: .bold)).foregroundColor(ink).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button(action: { presentation.wrappedValue.dismiss() }) { Image(systemName: "xmark").font(.system(size: 17)).foregroundColor(Color(white: 0.3)).frame(width: 44, height: 44) }.accessibilityLabel("Close")
             }.padding(.leading, 24).padding(.trailing, 12).padding(.top, 14)
@@ -5947,7 +6153,7 @@ private struct GemProductDetailsSheet: View {
                         let certs = certificates
                         if !certs.isEmpty {
                             HStack(alignment: .top, spacing: 0) {
-                                Text("Certificate").font(.system(size: 16, weight: .semibold)).foregroundColor(ink).frame(width: labelWidth, alignment: .leading)
+                                Text("Certificate".localizedString).font(.system(size: 16, weight: .semibold)).foregroundColor(ink).frame(width: labelWidth, alignment: .leading)
                                 VStack(alignment: .leading, spacing: 8) {
                                     ForEach(Array(certs.enumerated()), id: \.offset) { _, c in
                                         HStack(spacing: 5) {
@@ -6065,7 +6271,7 @@ private struct GemReserveJewelryDetail: View {
     private var collection: String { let v = pick("Collection_name"); return v.isEmpty ? fromRow("Collection") : v }
     var body: some View {
         VStack(spacing: 0) {
-            HStack { Spacer(); Button("Close") { presentation.wrappedValue.dismiss() }.foregroundColor(teal) }.padding(.horizontal, 16).padding(.vertical, 12)
+            HStack { Spacer(); Button("Close".localizedString) { presentation.wrappedValue.dismiss() }.foregroundColor(teal) }.padding(.horizontal, 16).padding(.vertical, 12)
             ScrollView {
                 VStack(spacing: 0) {
                     card
@@ -6170,7 +6376,7 @@ private struct GemProductDetailsPanel: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Product Details").font(.system(size: 15, weight: .bold)).foregroundColor(ink)
+            Text("Product Details".localizedString).font(.system(size: 15, weight: .bold)).foregroundColor(ink)
             let material = isJewelry ? metal : ""
             line("Material", material.isEmpty ? "-" : material, weight.isEmpty ? "-" : weight)
             VStack(alignment: .leading, spacing: 8) {
@@ -6184,7 +6390,7 @@ private struct GemProductDetailsPanel: View {
             let cert = certificate
             if !(cert.type.isEmpty && cert.number.isEmpty && cert.url == nil) {
                 HStack(alignment: .center, spacing: 0) {
-                    Text("Certificate").font(.system(size: 14)).foregroundColor(ink).frame(width: 120, alignment: .leading)
+                    Text("Certificate".localizedString).font(.system(size: 14)).foregroundColor(ink).frame(width: 120, alignment: .leading)
                     HStack(spacing: 5) {
                         Text(cert.type.isEmpty ? "-" : cert.type).font(.system(size: 14)).foregroundColor(Color(white: 0.4))
                         if let url = cert.url {

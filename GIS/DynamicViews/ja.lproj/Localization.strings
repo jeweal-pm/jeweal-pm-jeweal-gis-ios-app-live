@@ -704,3 +704,1596 @@
 "Items selected" = "件選択済み";
 "WareHouse" = "倉庫";
 "Transit" = "輸送中";
+
+/* Additional translations supplied by the GIS team. Existing mobile translations take precedence. */
+"$1K–3K" = "$1K–3K";
+"$3K–5K" = "$3K–5K";
+"$500–1K" = "$500–1K";
+"$5K+" = "$5K+";
+"% Achievement" = "% 達成率";
+"%Achievement" = "達成率%";
+"1 item selected" = "１アイテムを選ぶ";
+"14K" = "14K";
+"18K" = "18K";
+"7-20 Digit" = "7-20桁";
+"<$500" = "<$500";
+"A/c Name." = "口座名";
+"A/c No." = "口座番号";
+"ADD TO" = "追加";
+"ALL" = "全て";
+"AVG spent" = "平均消費額";
+"AWB no." = "ABKの番号";
+"Accounting" = "会計";
+"Action" = "命令";
+"Activate Faro" = "Faroを有効化";
+"Active" = "アクティブ";
+"Actual" = "実際";
+"Actual float" = "Actual float";
+"Add" = "追加";
+"Add Customer" = "顧客を追加";
+"Add Deposit" = "前金を追加";
+"Add Note ?" = "メモを追加";
+"Add Warranty Card" = "保証カードを追加";
+"Add more stones" = "宝石を追加";
+"Add new filter" = "新しいフィルタを追加";
+"Add product" = "商品を追加";
+"Add to Order" = "注文を追加";
+"Add to PU" = "購入に追加";
+"Add to your search" = "検索に追加";
+"Added successfully!!" = "正常に追加されました！！";
+"Added to order: {{count}}" = "注文に追加済み: {{count}}";
+"Additional Information" = "追加情報";
+"Additional product image" = "もっと製品画像";
+"Adjustable" = "サイズ調整可能";
+"Advanced" = "上級";
+"Advanced Options" = "詳細オプション";
+"Advanced filters" = "高度なフィルタ";
+"Age and Gender" = "年齢と性別";
+"Agent" = "代理人";
+"Aging" = "年齢";
+"All Customers" = "全顧客";
+"All Locations" = "全店舗";
+"All Transcation" = "全ての取引";
+"Allocated List" = "アロケーションリスト";
+"Allocation" = "Allocation/アロケーション";
+"Allocation PO" = "発注書のAllocation/アロケーション";
+"Allocation connection success!!" = "Allocation/アロケーションの接続は成功です！！";
+"Amount *" = "数量*";
+"Amount from over all sales" = "総売上からの金額";
+"Amount is not Valid" = "金額が間違っている";
+"Amount must be lesser than" = "売上は～以下でなければなりません";
+"Amount sell-through %" = "販売消化率 %";
+"Amount% from over all sales" = "総売上からの金額%";
+"Analytics" = "分析";
+"Anniversary" = "周年";
+"Approved" = "承認した";
+"Apr" = "四月";
+"April" = "4月";
+"Aquamarine" = "アクアマリン";
+"Are you sure you want to Free this item" = "このリストからは選びたくないですか";
+"Are you sure you want to Free this item ?" = "このアイテムを削除しますか？";
+"Are you sure you want to Reserve this item ?" = "選択したアイテムを予約しますか";
+"Are you sure you want to connect Allocation ?" = "Allocation/アロケーションを接続しますか？";
+"Are you sure you want to delete selected product from reserve list ?" = "予約したアイテムから製品を削除しますか？";
+"Are you sure you want to delete the" = "削除しますか";
+"Art Deco" = "アールデコ";
+"Ask faro about your style, occasion, budget, or preferences, or use the suggestions below to get started." = "スタイル、シーン、予算、好みについてfaroに聞くか、下の提案から始めてください。";
+"Ask faro anything" = "faroになんでも聞いてください";
+"Audio recording is not supported in this browser" = "このブラウザは録音に対応していません";
+"Aug" = "八月";
+"August" = "8月";
+"Available Stock" = "有効在庫";
+"Average % Profit" = "平均利益率";
+"Average Item Value - AIV" = "平均商品価値 - AIV";
+"Average Sale per Item" = "商品あたり平均売上";
+"Average Sales Value" = "平均売上高";
+"Avoid" = "避けたいもの";
+"Back" = "裏面";
+"Back Card Title" = "裏面カードタイトル";
+"Back Side" = "裏面";
+"Balance due" = "未回収残高";
+"Bangle" = "バングル";
+"Barcode/QR code" = "Barcode/QR code";
+"Birthday" = "誕生日";
+"Black" = "黒";
+"Blood Type" = "血液型";
+"Blue" = "青";
+"Bold" = "大胆";
+"Bold Designs" = "大胆なデザイン";
+"Boyfriend" = "彼氏";
+"Bracelet" = "ブレスレット";
+"Bride" = "花嫁";
+"Brief Summary" = "簡易サマリー";
+"Brooch" = "ブローチ";
+"Budget" = "予算";
+"But keep checking this section from time to time." = "時にはこの節を調べて下さい";
+"Butterfly" = "蝶";
+"CLOSE CASH REGISTER" = "CLOSE CASH REGISTER";
+"CLOSE REGISTER" = "登録受付終了";
+"CONFLCT/UNKNOWN" = "コンフリクト/アンノウン";
+"CONNECT" = "コネクト";
+"CUSTOM ORDER" = "特別注文";
+"CUSTOMER" = "顧客";
+"Calandar" = "カレンダー";
+"Canceled" = "キャンセルした";
+"Cancle" = "キャンセル";
+"Carats" = "カラット";
+"Card Preview" = "カードプレビュー";
+"Cash Amt" = "現金";
+"Cash Out" = "キャッシュアウト";
+"Cash Registar" = "金銭登録";
+"Cash Transfer to HOD" = "本社に送金";
+"Cash in" = "キャッシュイン";
+"Cash register report" = "金銭登録のレポート";
+"Cashier" = "レジ";
+"Casual" = "カジュアル";
+"Celebration" = "お祝い";
+"Celestial" = "天体";
+"Center Diamond" = "センターダイヤ";
+"Champagne" = "シャンパン";
+"Change image" = "画像を変更";
+"Channel" = "チャンネル";
+"Chic" = "シック";
+"Choice" = "チョイス";
+"Choose Voucher!" = "バウチャーを選んでください！";
+"Choose file!" = "ファイルを選択！";
+"Christmas" = "クリスマス";
+"Citizen ID" = "身分証明書の番号";
+"Classic" = "クラシック";
+"Clear search" = "検索をクリア";
+"Client" = "クライアント";
+"Close" = "閉じる";
+"Close FARO" = "FAROを閉じる";
+"Close Order" = "クローズオーダー";
+"Closing Amount" = "残高照会";
+"Closing QTY" = "最終数量";
+"Color Gems" = "カラーストーン";
+"Color. Pick your favorite." = "色。お気に入りを選んでください。";
+"Column" = "コラム";
+"Comparision" = "比較";
+"Completed" = "完了した";
+"Computer" = "コンピューター";
+"Confirm" = "確認";
+"Confirm selection" = "選択を確認";
+"Conflict/Unknown" = "コンフリクト/アンノウン";
+"Connecting…" = "接続中…";
+"Contemporary" = "コンテンポラリー";
+"Copy to all" = "全てにコピー";
+"Cost" = "コスト";
+"Cost Price" = "原価";
+"Could not read the selected image" = "選択した画像を読み込めませんでした";
+"Counted" = "counted";
+"Countries" = "国";
+"Country Name" = "国名";
+"Create" = "作成";
+"Create Choice" = "チョイスを作成";
+"Create Gift card" = "割引券を作る";
+"Create PO" = "注文を作成";
+"Create PU" = "購入を作成";
+"Create Purchase" = "発注書を作成";
+"Create Purchase Order" = "発注書を作成";
+"Create Reserve" = "予約を作成";
+"Create Variants" = "バリアントを作成";
+"Create transfer" = "譲渡を作成";
+"Created" = "作成";
+"Created successfully!!" = "正常に作成されました！！";
+"Credit Amt" = "クレジットカード";
+"Credit Note Report" = "Credit Noteのレポート";
+"Ct" = "カラット";
+"Currency" = "通貨";
+"Current Balance" = "経常収支";
+"Current Stock" = "現在の在庫";
+"Custom Order Report" = "特別注文のレポート";
+"Custom Order/ Repair Order" = "特別注文/修繕指図書";
+"Custom Range" = "時期を決める";
+"Custom Search" = "Custom Search";
+"Customer ID" = "顧客ID";
+"Customer Report" = "顧客のレポート";
+"Customer Summary" = "顧客サマリー";
+"Customer group" = "顧客グループ";
+"Customer has opted to receive offers, updates, marketing and promotion by Email" = "お客様は、E-メールでオファー、アップデート、マーケティング、プロモーションを受けることを選びました";
+"Customer is Requried!!" = "顧客を記入して下さい！！";
+"Customer name" = "顧客名";
+"Customer name/StockID/Location/sales ..." = "顧客名/ストックID/ロケーション/販売員";
+"Customer search" = "顧客を探す";
+"Customers" = "顧客";
+"Customize Panel" = "パネルのカスタマイズ";
+"Daily sale report" = "営業日報";
+"Dashboard" = "ダッシュボード";
+"Data Purge" = "データクレンジング";
+"Data show successfully!" = "正常にデータが示されました！！";
+"Date of Purchase" = "購入日";
+"Daughter" = "娘";
+"Deallocate" = "Deallocate";
+"Deallocation successes!!" = "Deallocationをキャンセルされました！！";
+"Debit Note" = "デビットノート";
+"Dec" = "十二月";
+"December" = "12月";
+"Default" = "デフォルト";
+"Delete" = "削除";
+"Delete item" = "アイテムを削除";
+"Delicate" = "繊細";
+"Delivered Date is Required!!" = "配達日は必要！！";
+"Delivery Date" = "配達日";
+"DeliveryDate is Requried!" = "配達日は必要です！";
+"Deposit Report" = "前金のレポート";
+"Describe the jewelry you're looking for..." = "探しているジュエリーを説明してください...";
+"Describe what you're looking for" = "探しているものを説明してください";
+"Design" = "デザイン";
+"Design no." = "デザイン番号";
+"Designation" = "名称";
+"Detail" = "詳細";
+"Details" = "詳細";
+"Device" = "デバイス";
+"Difference" = "差異";
+"Diffrence" = "diffrence";
+"Dis Amt" = "Dis Amt";
+"Dis(Amt)" = "割引 (数量)";
+"Discount Amount should be less than" = "割引金額は～未満であるべき";
+"Discount Tax should be less than 100" = "割引税は100未満であるべき";
+"Discover" = "探す";
+"Discovery" = "ディスカバリー";
+"Displaying" = "表示";
+"Do you want to check out ?" = "チェックアウトしますか？";
+"Do you want to delete the row." = "この行を削除しますか？";
+"Done speaking" = "話し終えました";
+"Download Sample" = "例をダウンロード";
+"Dr/Cr" = "デビット/クレジット";
+"Drag & Drop your pictures here" = "ここに写真をドラックとドロップをします";
+"Drag an image here or" = "画像をここにドラッグするか";
+"Driving License" = "運転免許証";
+"Drop your Image here or" = "ここに写真をドラックとドロップをします";
+"Due Days" = "期日";
+"Earrings" = "イヤリング";
+"Edit Purchase" = "購入を編集";
+"Edit item" = "アイテムを編集";
+"Edit transfer" = "譲渡を編集";
+"Elegant" = "エレガント";
+"Emerald" = "エメラルド";
+"Engagement" = "婚約";
+"Enter AWB No. is here" = "AWBの番号を記入";
+"Enter PIN" = "PINに入力";
+"Enter a search text or pick an image" = "検索テキストを入力するか画像を選択してください";
+"Enter the AWB NO.!!" = "AWBの番号を記入して下さい！！";
+"Evening" = "イブニング";
+"Event" = "イベント";
+"Everyday" = "普段使い";
+"Exchange & Refund" = "交換と返金";
+"Exchange / Refund" = "交換/返金";
+"Exchange Report" = "交換のレポート";
+"Exchange rate" = "為替レート";
+"Exchange/Refund" = "交換/返金";
+"Expected" = "予想";
+"Expeted" = "Expeted";
+"Expire" = "期限切れ";
+"Export" = "提出";
+"Export Request" = "提出するよう要求";
+"FARO Search" = "FARO検索";
+"Facebook" = "Facebook";
+"Father" = "父";
+"Feb" = "二月";
+"February" = "2月";
+"Fiancé" = "婚約者（男性）";
+"Fiancée" = "婚約者（女性）";
+"File Sucessfully Uploaded Please wait!!" = "お待ちください！！ファイルがアップロードされました！！";
+"Flexible" = "柔軟";
+"Float" = "フロート";
+"Floral" = "フローラル";
+"Footer Subtitle" = "フッターサブタイトル";
+"Footer Title Line 1" = "フッタータイトル行 1";
+"Footer Title Line 2" = "フッタータイトル行 2";
+"Formal" = "フォーマル";
+"Free Stock" = "Free Stock";
+"Friend" = "友人";
+"Friends & Famliy" = "友達と家族";
+"From" = "～から";
+"Front" = "表面";
+"Front Side" = "前面";
+"Front Subtitle" = "表面サブタイトル";
+"Front Title Line 1" = "表面タイトル行 1";
+"Front Title Line 2" = "表面タイトル行 2";
+"Gemstone" = "宝石";
+"General Info" = "一般情報";
+"Generate Date" = "作成日";
+"Geometric" = "幾何学";
+"Gift" = "贈り物";
+"Gift Card Report" = "割引券のレポート";
+"Gift Card name" = "割引券の名前";
+"Gift card" = "割引券";
+"Gift card name" = "割引券の名前";
+"Gift card name *" = "割引券の名前*";
+"Gift card number" = "割引券の番号";
+"Gift card number *" = "割引券の番号*";
+"Girlfriend" = "彼女";
+"Go Back to Home" = "ホームページを戻る";
+"Gold" = "金";
+"Graduation" = "卒業";
+"Green" = "緑";
+"Groom" = "花婿";
+"Gross Sale" = "総売上高";
+"Gross sale" = "総売上高";
+"Halo" = "ヘイロー";
+"Heart" = "ハート";
+"Heavy" = "重い";
+"Hidden Dis" = "Hidden Dis";
+"Hide image preview" = "画像プレビューを非表示";
+"High" = "高";
+"High Maintenance" = "お手入れが大変";
+"Husband" = "夫";
+"ID Number" = "身分証明書の番号";
+"Image {{n}}" = "画像 {{n}}";
+"Img" = "画像";
+"Import Inventory" = "在庫インポート";
+"In" = "入";
+"In stock only" = "在庫ありのみ";
+"Inactivate" = "非アクティブ";
+"Infinity" = "インフィニティ";
+"Information" = "情報";
+"Inst No" = "Inst No";
+"Inventory Price" = "在庫価格";
+"Invoice Summary" = "請求書サマリー";
+"Invoices" = "請求書";
+"Inward QTY" = "対内の数量";
+"Item Price Range" = "商品価格帯";
+"Item added to order." = "商品を注文に追加しました。";
+"Jan" = "一月";
+"January" = "1月";
+"Jewelry Type" = "ジュエリーの種類";
+"July" = "七月";
+"Jun" = "六月";
+"June" = "6月";
+"KANBAN" = "看板";
+"LIst Export Complete Your Data" = "データーを提出した";
+"Labor" = "労働費";
+"Large" = "大";
+"Large Stones" = "大きな石";
+"Last" = "名字";
+"Last 30 days" = "30日前";
+"Last 7 days" = "7日前";
+"Last Modified Date" = "最終更新日";
+"Last Month" = "先月";
+"Last Used" = "最後に使用された";
+"Last Week" = "先週";
+"Laybour" = "労働費";
+"LifeStage" = "ライフステージ";
+"List 1" = "リスト1";
+"List 2" = "リスト2";
+"List 3" = "リスト3";
+"List 4" = "リスト4";
+"List 5" = "リスト5";
+"Loading more items..." = "他のアイテムをローディング";
+"Loading..." = "ローディング …";
+"Location is Required!!" = "ロケーションは必要！！";
+"Location's" = "ロケーション";
+"Location's From" = "～から";
+"Location's To" = "～まで";
+"Locations" = "ロケーション";
+"Low" = "低";
+"Low Stock Planning" = "在庫計画";
+"Lowest Performing Location" = "最低実績店舗";
+"Loyalty points" = "Loyalty points";
+"Luxury" = "ラグジュアリー";
+"MENU" = "メニュー";
+"MFG Stock" = "製造した";
+"Magazine" = "雑誌";
+"Mar" = "三月";
+"March" = "3月";
+"Master" = "マスター";
+"Masters" = "マスター";
+"May" = "五月";
+"Microphone access was denied" = "マイクへのアクセスが拒否されました";
+"Microphone is not supported in this browser" = "このブラウザはマイクに対応していません";
+"Middle" = "ミドルネーム";
+"Minimal" = "ミニマル";
+"Miss" = "ミシーズ";
+"Mix and Match" = "Mix and Match";
+"Mobile number" = "携帯番号";
+"Model No." = "型番";
+"Modern" = "モダン";
+"Modified" = "修正";
+"Monthly" = "月次";
+"More actions" = "その他の操作";
+"Morganite" = "モルガナイト";
+"Mother" = "母";
+"Mother's Day" = "母の日";
+"Mr." = "ミスター";
+"Mrs" = "ミセス";
+"Ms" = "ミセス/ミシーズ";
+"My profile" = "プロフィール";
+"Myself" = "自分";
+"NO voucher Add!!" = "バウチャーを追加しない！！";
+"Nature" = "自然";
+"Necklace" = "ネックレス";
+"Net" = "正味";
+"Net Sale" = "純売上高";
+"Net Seles" = "純売上高";
+"New Customer" = "新規顧客";
+"New customer" = "新規顧客";
+"Next image" = "次の画像";
+"No" = "いいえ";
+"No Gemstone" = "宝石なし";
+"No Notifications Here" = "通知はない";
+"No Product yet" = "まだ製品がない";
+"No Reserved Product" = "予約された製品がない";
+"No item Selected!!" = "アイテムが選択されていません！！";
+"No matches found" = "一致する結果がありません";
+"No strong matches — try rephrasing your search." = "強い一致がありません — 検索を言い換えてみてください。";
+"No. of Customer" = "顧客数";
+"No. of Invoice" = "請求書数";
+"Not Available" = "使用不能";
+"Not Editable!" = "編集できません！";
+"Notes" = "ノート";
+"Notifications" = "通知";
+"Nov" = "十一月";
+"November" = "11月";
+"Number of Customer" = "顧客の数量";
+"Number of Transaction" = "取引の数量";
+"Ocean" = "海";
+"Oct" = "十月";
+"October" = "10月";
+"Office" = "オフィス";
+"Opal" = "オパール";
+"Open Order" = "オープンオーダー";
+"Open Register" = "登録受付開始";
+"Opening" = "開く";
+"Opening float" = "opening float";
+"Opening time" = "営業時間";
+"Order Close" = "オーダーをキャンセル";
+"Order in Progress" = "進行中の注文";
+"Order no." = "注文番号";
+"Orders The Most" = "最多注文";
+"Org" = "組織";
+"Other" = "他";
+"Out" = "出";
+"Outleet" = "アウトレット";
+"Outstanding" = "未決算";
+"Outward QTY" = "対外の数量";
+"Overachieving salesperson" = "目標超過販売員";
+"Oversized" = "オーバーサイズ";
+"PAID" = "支払った";
+"PAYMENT METHOD" = "支払い方法";
+"PDF" = "PDF";
+"PO No." = "発注番号";
+"PO No./StockID/SKU/Metal/Stone" = "発注番号/ストックID/SKU/金属/宝石";
+"PO No./Supplier/Ship to ..." = "発注番号/サプライヤー/〜に送信";
+"PO Outstanding" = "受注残";
+"POS No." = "店頭の番号";
+"POS No./StockID/Metal ..." = "店頭の番号/ストックID/金属…";
+"POS Order" = "店頭の注文";
+"POWER" = "パワー";
+"PRODUCT" = "製品";
+"PU No." = "購入番号";
+"PU No./PO No./Supplier/Ship to/StockID" = "購入番号/発注番号/サプライヤー/～に送信/ストックID";
+"PU-XXX" = "PU-XXX";
+"PURCHASE HISTORY" = "購買履歴";
+"Park this sale?" = "販売をとめる";
+"Partial Payment History" = "一部の支払歴";
+"Party" = "パーティー";
+"Passport" = "パスポート";
+"Payment Report" = "支払いのレポート";
+"Payment Summary" = "現金収支";
+"Payments Methods" = "支払い方法";
+"Pearl" = "パール";
+"Pendant" = "ペンダント";
+"Pending" = "未解決";
+"Pending for Stock" = "在庫待ち";
+"People" = "人";
+"Personal" = "個人";
+"Pink" = "ピンク";
+"Platinum" = "白金";
+"Please Check Stock Id !!" = "ストックIDを選んでください！！";
+"Please Select Installment!" = "分割払いを選んで下さい";
+"Please Try Again!!" = "もう一度やり直してください！！";
+"Please Wait or try again later!!" = "後でやり直してください！！";
+"Please choose an image file" = "画像ファイルを選択してください";
+"Please login again." = "再度ログインして下さい";
+"Please select Delivery Date" = "配達日を選んでください";
+"Please select Transaction Date" = "期日を選んでください";
+"Please select Warehouse!!" = "倉庫を選んでください！！";
+"Please select at least one item to order." = "注文する商品を少なくとも1つ選択してください。";
+"Please select location" = "ロケーションを選んでください";
+"Please select voucher" = "バウチャーを選んでください";
+"Po" = "発注書";
+"Point" = "ポイント";
+"Point of Sale" = "販売所";
+"Previous image" = "前の画像";
+"Pricing" = "価格";
+"Print Preview" = "印刷プレビュー";
+"Priority" = "優先順位";
+"Prize" = "賞品";
+"Processing" = "処理中";
+"Processing Wait..." = "処理中";
+"Product Analysis" = "製品分析";
+"Product Counts" = "製品数";
+"Product Export" = "データを提出";
+"Product Image" = "製品画像";
+"Product Import" = "データを取り込む";
+"Product Masters" = "製品マスタ";
+"Product Movement" = "製品の動き";
+"Product Name" = "製品名";
+"Product Name, SKU..." = "製品名, SKU…";
+"Product edit complete .." = "製品を解決された";
+"Product images" = "商品画像";
+"Product name/Stock Id/SKU/Customer/Barcode" = "製品名/ストックID/SKU/顧客/バーコード";
+"Product name/StockID/SKU/Metal/Stone" = "製品名/ストックID/SKU/金属/宝石";
+"Production" = "生産";
+"Profit" = "利益";
+"Profit %" = "利益率";
+"Prompt chips" = "プロンプトチップ";
+"Provience/State" = "県/州";
+"Purchase" = "購入";
+"Purchase Date" = "購入日";
+"Purchase Order" = "発注書";
+"Purchase Order Outstanding" = "受注残";
+"Push Present" = "出産祝い";
+"QUOTATION" = "見積書";
+"Qty In" = "入庫数量";
+"Qty In Tag Price" = "タグ価格別入庫数量";
+"Qty Sold" = "販売数量";
+"Qty from over all sales" = "総売上からの数量";
+"Qty% from over all sales" = "総売上からの数量%";
+"Quantity should be greater than 0" = "数値は0より大きくなければなりません！！";
+"Quo No." = "見積書番号";
+"Quotation list" = "引用リスト";
+"Quote" = "見積";
+"REF-XXX" = "REF-XXX";
+"REFRESH" = "リフレッシュ";
+"REPAIR ORDER" = "修繕指図書";
+"REPORT" = "レポート";
+"Rainbow" = "レインボー";
+"Re-Login" = "再ログインが必要";
+"Recall" = "リコール";
+"Receive Date" = "受け取った日";
+"Receive Payment" = "支払を受ける";
+"Received" = "受け取った";
+"Red" = "赤";
+"Redeemed" = "Redeemed";
+"Redeemed Amount" = "累計ポイント数";
+"Ref No" = "参考資料の番号";
+"Ref." = "参考";
+"Reference Number" = "参照番号";
+"Refund Report" = "返金のレポート";
+"Rejected" = "却下";
+"Remaining Balance" = "残高";
+"Remark is Required!!" = "備考を記入して下さい！！";
+"Remove" = "削除";
+"Remove image" = "画像を削除";
+"Reorder" = "再注文";
+"Reorder Point" = "最低数量";
+"Reorder Qty" = "再注文の数量";
+"Reorder Quantity" = "再注文の数量";
+"Repair Order Report" = "修繕指図書のレポート";
+"Repair Process" = "修復プロセス";
+"Replenish" = "日付";
+"Replenish Order" = "補充オーダー";
+"Replenish POS" = "店頭を補充";
+"Report" = "レポート";
+"Reprint Filter" = "印刷フィルター再印刷";
+"Request Date" = "要求日";
+"Reserve Diamond" = "金剛石を予約";
+"Reserve Report" = "予約のレポート";
+"Reserve list" = "予約リスト";
+"Reserved Qty" = "予約の数量";
+"Retail price" = "小売価格";
+"Retail price (Ex. Tax)" = "小売価格(税抜き)";
+"Retail price (Inc. Tax)" = "小売価格(税込み)";
+"Return Customer" = "リピーター";
+"Return customer" = "リピーター";
+"Revenue" = "収入";
+"Ring" = "指輪";
+"Romantic" = "ロマンチック";
+"Rose" = "ローズ";
+"Rose Gold" = "ローズゴールド";
+"Rotation of Week(week of supply)" = "週回転数（供給週数）";
+"Royal" = "ロイヤル";
+"Ruby" = "ルビー";
+"Run" = "スタート";
+"SELECT THIS" = "これにする";
+"SKU :" = "SKU :";
+"SKU Count" = "SKUの数量";
+"SKU/Metal/Stone" = "SKU/金属/宝石";
+"SKU/StockID" = "SKU/在庫ID";
+"SKU/Supplier/Ship to ..." = "SKU/サプライヤー/～に送信";
+"ST-XXX" = "ST-XXX";
+"Sale" = "販売";
+"Sale History" = "販売履歴";
+"Sale Order" = "販売オーダー";
+"Sale Overview" = "売上概要";
+"Sale Person Performance" = "販売員パフォーマンス";
+"Sale by customer category" = "顧客カテゴリ別売上";
+"Sale person report" = "販売員のレポート";
+"SalePerson is Requried!" = "販売員は必要です！";
+"SalePerson is Requried!!" = "販売員を記入して下さい！！";
+"Sales" = "販売";
+"Sales Amount" = "売上金額";
+"Sales By Salesperson" = "販売員別売上";
+"Sales Invoice" = "販売請求書";
+"Sales Order" = "受注オーダ";
+"Sales Summary" = "売上サマリー";
+"Sales The Most" = "最高売上";
+"Sales by Collection" = "コレクション別売上";
+"Sales by Item" = "商品別売上";
+"Sales by Location" = "場所別売上";
+"Sales by Metal" = "金属別売上";
+"Sales by Metal & Stone" = "金属・宝石別売上";
+"Sales by Price Range" = "価格帯別売上";
+"Sales by SKU" = "SKU別売上";
+"Sales by Salesperson" = "販売員別売上";
+"Sales by Size" = "サイズ別売上";
+"Sales by Stock Aging" = "在庫経年別売上";
+"Sales by Stone" = "宝石別売上";
+"Sales by Style" = "スタイル別売上";
+"Sales person" = "販売員";
+"Sales person name" = "販売員名";
+"Sales weight" = "売上ウェイト";
+"Salesperson" = "販売員";
+"Sapphire" = "サファイア";
+"Scan barcode, Search SKU" = "バーコードをスキャンする/SKUをさがす探す";
+"Search (Product name, Color, Type,...)" = "検索（商品名、色、種類,...）";
+"Search By Invoice/SKU/Stock ID/Location" = "請求書/SKU/ストックID/ロケーションから探す";
+"Search Ref No." = "参考資料の番号を探す";
+"Search Report ..." = "レポートを検索 ...";
+"Search any image with Lens" = "Lensで画像を検索";
+"Search by Ref number, voucher type, ..." = "参照番号、バウチャーの種類から探す";
+"Search customer name, phone number, Email" = "顧客の名前/携帯番号/Eメールを探す";
+"Search examples" = "検索例";
+"Search with image" = "画像で検索";
+"Select Daimond" = "金剛石を選択";
+"Select Product" = "製品を選択";
+"Select Sale Person" = "販売員を選択";
+"Select Store" = "ストアを選択";
+"Select This" = "これにする";
+"Select the Agent Option!!" = "配信会社を選んで下さい！！";
+"Select the box create choice." = "チョイスを作成ために箱を選択します";
+"Select the box create variant." = "バリアントを作成ために箱を選択します";
+"Selected items: {{count}}" = "選択したアイテム: {{count}}";
+"Selling Price" = "販売価格";
+"Send Email" = "Eメールを送信";
+"Sep" = "九月";
+"September" = "9月";
+"Serial No." = "シリアル番号";
+"Set" = "セット";
+"Settings" = "設定";
+"Setup" = "セットアップ";
+"Ship Charges" = "配送料";
+"Show" = "表示";
+"Show image preview" = "画像プレビューを表示";
+"Show more" = "詳細を表示";
+"Showing" = "表示中";
+"Silver" = "シルバー";
+"Sku" = "SKU";
+"Sku Analysis" = "SKUを分析";
+"Sliver" = "銀";
+"Small" = "小";
+"Snapchat" = "Snapchat";
+"Social Media" = "ソーシャルメディア";
+"Sold Out" = "完売";
+"Something Went Wrong!!" = "何かがうまくいかなかったです！！";
+"Something went wrong" = "問題が発生しました";
+"Son" = "息子";
+"Speak to search" = "話して検索";
+"Specified Occasion" = "特定の場合";
+"Speech-to-text key is not configured" = "音声認識キーが設定されていません";
+"State" = "州";
+"Statement" = "ステートメント";
+"Stock ID Analysis" = "ストックIDを分析";
+"Stock Receive" = "ストックを受け取る";
+"Stock Tag Price" = "在庫タグ価格";
+"Stock Transfer" = "株式移転";
+"Stock take" = "棚卸しをする";
+"StockID already exists !!" = "ストックIDが既に存在しています！！";
+"StockID/SKU" = "ストックID/SKU";
+"StockID/SKU/Metal/Stone" = "ストックID/SKU/金属/宝石";
+"Stocks" = "ストック";
+"Style" = "スタイル";
+"Sub Table" = "小計";
+"Submit Filter" = "保存";
+"Successfully Add to Cart!!" = "カートに追加した！！";
+"Successfully Created!" = "正常に作成された！";
+"Successfully Email Sand" = "Eメール送信に成功";
+"Successfully Priority Updated!!" = "優先順位が正常に更新されました！！";
+"Successfully Run" = "正常に完了した";
+"Successfully Status Updated" = "正常にステータスを更新されました";
+"Successfully Status Updated!!" = "正常にステータス更新成功！！";
+"Sucessfully File Exported Request Sent!!" = "正常に輸出要求のファイルを送信されました！！";
+"Summary Order" = "オーダー要約";
+"Summary Purchase Order" = "発注書サマリー";
+"Supplier" = "サプライヤー";
+"Supplier is Requried!" = "サプライヤーを記入してください！！";
+"TF No." = "譲渡の番号";
+"TF No./From/Ship to..." = "譲渡の番号/～から/～に送信";
+"TF No./StockID/SKU/Metal/Stone" = "譲渡の番号/ストックID/SKU/金属/金剛石";
+"TOTAL SALE" = "総売上";
+"Tablet" = "タブレット";
+"Tag Price" = "タグ価格";
+"Tanzanite" = "タンザナイト";
+"Target" = "目標";
+"Tax Amt" = "税額";
+"Tax ID No.(optional)" = "納税者番号（任意）";
+"Tax Rate" = "税率";
+"Tax Summary" = "税金";
+"Tax total" = "税金合計";
+"Theme" = "テーマ";
+"This Month" = "今月";
+"This Product Already in cart!!" = "カートに製品があります！！";
+"This Week" = "今週";
+"This customer is tax exempt. All taxes to be removed when this customer profile is allocated to a sale" = "このお客様は非課税です。 この顧客プロファイルが販売に割り当てられると、すべての税金が削除されます";
+"This page could not be found" = "このページは表示できません";
+"This will copy first varient and use it to add or replace" = "この最初のバリアントをコピーし、追加または置き換えをします";
+"Time" = "時間";
+"Time closed" = "終了時間";
+"Timed opened" = "開始時間";
+"Timeless" = "タイムレス";
+"Today" = "今日";
+"Top Aging Group by Sales" = "売上別トップ経年グループ";
+"Top Location by Amount" = "金額別トップ店舗";
+"Top Location by Qty" = "数量別トップ店舗";
+"Top Metal by Qty" = "数量別トップ金属";
+"Top Selling Collection (by Amount)" = "最売れ筋コレクション（金額別）";
+"Top Selling Collection (by Qty)" = "最売れ筋コレクション（数量別）";
+"Top Selling SKU (by Amount)" = "最売れ筋SKU（金額別）";
+"Top Selling SKU (by Qty)" = "最売れ筋SKU（数量別）";
+"Top Selling Size (by Amount)" = "最売れ筋サイズ（金額別）";
+"Top Selling Size (by Qty)" = "最売れ筋サイズ（数量別）";
+"Top Selling Style (by Amount)" = "最売れ筋スタイル（金額別）";
+"Top Selling Style (by Qty)" = "最売れ筋スタイル（数量別）";
+"Top Stone by Qty" = "数量別トップ宝石";
+"Top sales" = "トップセールス";
+"Topaz" = "トパーズ";
+"Total Cash Balence" = "トータルキャッシュバランス";
+"Total Cashier" = "全てのレジの数量";
+"Total Collected" = "合計の収集";
+"Total Customers" = "顧客総数";
+"Total Invoices" = "請求書総数";
+"Total Location" = "全てのロケーションの数量";
+"Total Order" = "総注文";
+"Total Qty" = "合計数量";
+"Total Qty Sold" = "総販売数量";
+"Total Register" = "全ての登録の数量";
+"Total Sale" = "Total Sale";
+"Total Sales" = "総売上";
+"Total Sales Amount" = "総売上金額";
+"Total Value" = "総価格";
+"Total sale" = "総売上";
+"Transaction Date is Required!!" = "取引日を記入して下さい！！";
+"Transaction History" = "取引履歴";
+"TransactionDate is Requried!" = "期日は必要です！";
+"Transcation Date is Required!!" = "取引日は必要！！";
+"Transfer" = "譲渡";
+"Travel" = "旅行";
+"Trendy" = "トレンド";
+"Try different words or describe the jewelry with AI." = "別の言葉を試すか、AIでジュエリーを説明してください。";
+"Two-Tone" = "ツートン";
+"US 5" = "US 5";
+"US 6" = "US 6";
+"US 7" = "US 7";
+"US 8" = "US 8";
+"US 9" = "US 9";
+"Unable to add one or more items to cart. Please check variant selection." = "一部の商品をカートに追加できませんでした。バリエーションの選択を確認してください。";
+"Unable to load the selected product in Quick View." = "選択した商品をクイックビューで読み込めませんでした。";
+"Underachieving salesperson" = "目標未達販売員";
+"Unit Per Invoice - UPI" = "請求書あたり単位 - UPI";
+"Upload" = "アップロード";
+"Upload ID card" = "身分証明書をアップロード";
+"Use Quick Search for instant results, or tell faro AI about your ideal jewelry to receive personalized recommendations." = "クイック検索で即座に結果を得るか、理想のジュエリーをfaro AIに伝えてパーソナライズされたおすすめを受け取りましょう。";
+"Use individual image" = "個別の画像を使用";
+"Use same image" = "同じ画像を使用";
+"Use same values as first variant for all?" = "全てのバリアントに最初の同じバリアントを使いますか？";
+"VR No." = "バウチャー番号";
+"VR Type" = "バウチャーの種類";
+"Valentine's" = "バレンタイン";
+"Value" = "価値";
+"Variant" = "バリアント";
+"Variants" = "バリアント";
+"Vendor" = "ベンダー";
+"Vendor Report" = "ベンダーのレポート";
+"View product details" = "商品詳細を見る";
+"View product images" = "商品画像を見る";
+"View your data" = "データを見る";
+"Vintage" = "ヴィンテージ";
+"Voice connection failed" = "音声接続に失敗しました";
+"Voice input" = "音声入力";
+"Voucher is Required!!" = "バウチャーを記入して下さい！！";
+"WISHLIST" = "WISHLIST";
+"Walk-in" = "Walk-in";
+"Warehouse" = "倉庫";
+"Wear/Lifestyle" = "着用/ライフスタイル";
+"Wedding" = "結婚";
+"Where" = "どこ";
+"White" = "白";
+"White Gold" = "ホワイトゴールド";
+"Who is it for?" = "誰のためのものですか？";
+"Wife" = "妻";
+"Wishlist Report" = "Wishlistのレポート";
+"Withdraw" = "引く";
+"Write your text here" = "ここにメッセージを書く";
+"Yellow" = "黄";
+"Yellow Gold" = "イエローゴールド";
+"Yes" = "はい";
+"Yesterday" = "昨日";
+"Your Cash Register is currcntly Open" = "Your Cash Register is currcntly Open";
+"Your session has expired" = "ログインが時間切れになりました";
+"cancel" = "キャンセル";
+"check box" = "check box";
+"checkout" = "支払い";
+"choose file" = "ファイルの選択";
+"clarity" = "明瞭さ";
+"clear" = "クリア";
+"close order" = "クローズオーダー";
+"column" = "コラム";
+"connect Allocation" = "Allocation/アロケーションを接続";
+"cus-001" = "cus-001";
+"cut" = "研削";
+"date" = "日付";
+"depth" = "深さ";
+"done" = "完了";
+"download successfully" = "正常にダウンロードされました";
+"eCom-Categories" = "eコマースのカテゴリー";
+"eCommerce Category" = "eコマースのカテゴリー";
+"edit Purchase Order" = "発注書を編集";
+"error" = "エラー";
+"export" = "提出";
+"facebook" = "Facebook";
+"faro" = "faro";
+"gift-card" = "割引券";
+"gmail" = "gmail";
+"graphAgeAndGender" = "年齢と性別";
+"graphCashRegister" = "レジ";
+"graphCreditNote" = "クレジットノート";
+"graphCustomOrder" = "カスタムオーダー";
+"graphCustomerGroup" = "顧客グループ";
+"graphCustomerTrend" = "顧客トレンド";
+"graphDebitNote" = "デビットノート";
+"graphDeposit" = "預金";
+"graphExchange" = "交換";
+"graphItemCollectionSegment" = "アイテム/コレクション セグメント";
+"graphPaymentMethod" = "支払い方法";
+"graphRefund" = "返金";
+"graphRepairOrder" = "修理注文";
+"graphReserve" = "予約";
+"graphSaleByCustomerCategory" = "顧客カテゴリ別売上";
+"graphSaleOverview" = "売上概要";
+"graphSalepersonPerformance" = "販売員パフォーマンス";
+"graphTopCustomer" = "トップ顧客";
+"graphTopProduct" = "トップ製品";
+"graphTotalSale" = "総売上";
+"graphWishlist" = "ウィッシュリスト";
+"img." = "画像";
+"logout" = "ログアウト";
+"lowest sales" = "ロウエストセールス";
+"messanger" = "messenger";
+"not ok" = "not ok";
+"note" = "ノート";
+"oops!" = "しまった！";
+"open order" = "オープンオーダー";
+"or" = "それとも";
+"order" = "注文";
+"other details" = "その他の詳細";
+"park" = "とめる";
+"people" = "人";
+"person" = "人";
+"price" = "価格";
+"print" = "印刷";
+"product" = "製品";
+"pu-002" = "pu-002";
+"refundCash" = "返金現金";
+"report" = "リポート";
+"reserve" = "予約";
+"reset filter" = "リセット";
+"results" = "結果";
+"save" = "保存";
+"sell" = "販売";
+"share" = "シェア";
+"sku" = "SKU";
+"skype" = "skype";
+"sub" = "sub";
+"telegram" = "telegram";
+"transfer" = "譲渡";
+"transit" = "トランジット";
+"twitter" = "Twitter";
+"upload a file" = "ファイルをアップロード";
+"values for all variants." = "全てのバリアントの価値";
+"vsPreviousPeriod" = "前期比";
+"wechat" = "wechat";
+"whatsapp" = "whatsapp";
+"yes" = "はい";
+"{{count}} Item" = "{{count}} 点";
+"{{count}} Items" = "{{count}} 点";
+"© 2022. All rights reserved." = "著作権を全て保持しています";
+
+/* Gemstone mobile labels absent from the supplied files. */
+"Color Stone" = "カラーストーン";
+"Color Stones" = "カラーストーン";
+"Diamonds" = "ダイヤモンド";
+"Search here..." = "検索...";
+"Due date" = "期限日";
+
+/* Stock Take summary and controls. */
+"stocktake.total" = "合計";
+"stocktake.scanned" = "スキャン済み";
+"stocktake.conflict" = "不一致";
+"stocktake.unknown" = "不明";
+"stocktake.unscanned" = "未スキャン";
+"stocktake.connect" = "接続";
+"stocktake.power" = "出力";
+"stocktake.stop" = "停止";
+"stocktake.clear" = "クリア";
+"stocktake.pieces_format" = "%@ 個";
+"stocktake.sold_format" = "販売済み %@";
+"stocktake.sold_title" = "販売済み";
+"stocktake.search_placeholder" = "SKU / 在庫IDで検索";
+
+/* Additional mobile screen messages. */
+"Suggestions" = "候補";
+"Device not found" = "デバイスが見つかりません";
+"Please check your connection and try again." = "接続を確認して、もう一度お試しください。";
+"No search results found" = "検索結果が見つかりません";
+"Clear data without saving?" = "保存せずにデータを消去しますか？";
+"Preparing RFID reader…" = "RFIDリーダーを準備中…";
+"Product Detail" = "商品詳細";
+"Stone Details" = "宝石の詳細";
+"Searching by image..." = "画像で検索中...";
+"AI is analyzing this image" = "AIが画像を解析しています";
+
+/* Existing translations for matching mobile spelling variants. */
+"Add To" = "追加";
+"EX. Urgent Order" = "例・緊急注文";
+"Other Details" = "その他の詳細";
+"Please enter your Stock Id to track details" = "情報を追跡にはストックIDを入力する";
+"Province / State" = "県";
+"Search By SKU / Product Name" = "SKU/製品名から探す";
+"Search by Stock Id / Customer" = "ストックID/顧客から探す";
+
+/* Mobile labels not supplied in the shared translation files. */
+"Reserved Items" = "予約済み商品";
+"No items found!" = "商品が見つかりません";
+"No items Found!" = "商品が見つかりません";
+"Please select at least one item" = "商品を1点以上選択してください";
+"SKU, product name" = "SKU、商品名";
+"SKU, stock ID, product name" = "SKU、在庫ID、商品名";
+"Search By SKU/Stock ID" = "SKU / 在庫IDで検索";
+"Order list" = "注文一覧";
+"Quotations" = "見積書";
+"Select Certificate" = "鑑定書を選択";
+"Select Clarity" = "クラリティを選択";
+"Select Color" = "色を選択";
+"Select Cut" = "カットを選択";
+"Select Size" = "サイズを選択";
+"Select Stone" = "宝石を選択";
+"Select Engraving" = "刻印を選択";
+"Scanning" = "スキャン中";
+"Confirmation" = "確認";
+"Continue" = "続ける";
+"OK" = "OK";
+"Selected item is no longer available" = "選択した商品は利用できなくなりました";
+
+/* Remaining mobile interface labels. */
+"Block Id" = "ブロックID";
+"Choose Font" = "フォントを選択";
+"Choose font" = "フォントを選択";
+"Cloud Account" = "クラウドアカウント";
+"Edit Shipping Address" = "配送先住所を編集";
+"Ex: Customer will back in 10 mins" = "例：お客様は10分後に戻ります";
+"Export Option" = "エクスポート設定";
+"Happy Birthday" = "お誕生日おめでとうございます";
+"Jewelry Details" = "ジュエリーの詳細";
+"LAYBY" = "取り置き";
+"Metal Details" = "金属の詳細";
+"Next Due" = "次回期限";
+"Not for the sale you want to park" = "保留する販売のメモ";
+"Order list is not available yet." = "注文一覧はまだ利用できません。";
+"PARK SALE" = "販売を保留";
+"Product Information" = "商品情報";
+"Repair Items" = "修理項目";
+"Siri Permission" = "Siriの権限";
+"Tax ID No. (Optional)" = "納税者番号（任意）";
+"Track Stocks here" = "ここで在庫を追跡";
+"select your template option to export" = "エクスポートするテンプレートを選択";
+
+"stock_id" = "在庫ID";
+
+/* Additional mobile screen labels. */
+"No Device Connected" = "デバイスが接続されていません";
+"No repair items yet!" = "修理項目はまだありません";
+"No Font!" = "フォントがありません";
+"Out Of Stock" = "在庫切れ";
+"Out of stock" = "在庫切れ";
+"Resend" = "再送信";
+"No Stores Found" = "店舗が見つかりません";
+"Maybe Later" = "後で";
+"Choose Sale Person" = "担当者を選択";
+"Search SKU or Stock ID" = "SKUまたは在庫IDで検索";
+"Processing image..." = "画像を処理中...";
+"Library" = "ライブラリ";
+"View all" = "すべて表示";
+"No report data available" = "レポートデータがありません";
+"Select product to write." = "書き込む商品を選択してください。";
+"Loading link..." = "リンクを読み込み中...";
+"Open Link" = "リンクを開く";
+"Search customer by Name & Phone no." = "名前と電話番号で顧客を検索";
+
+"Enter your url" = "URLを入力";
+
+"Join Stock Take" = "棚卸に参加";
+
+"Scan shared Stock Take QR" = "共有された棚卸QRをスキャン";
+
+"Point the camera at the QR code from the host." = "ホストのQRコードにカメラを向けてください。";
+
+"Room code" = "ルームコード";
+
+"Helper scanning enabled" = "ヘルパーによるスキャンが有効です";
+
+"Share the QR code or this room code with a helper. Everyone in this room will see the same scan results." = "QRコードまたはルームコードをヘルパーに共有してください。ルーム内の全員に同じスキャン結果が表示されます。";
+
+"Scan this QR code in Stock Take, or enter:" = "棚卸画面でこのQRコードをスキャンするか、入力してください：";
+
+"Leave without saving?" = "保存せずに終了しますか？";
+
+"OOP's something went wrong!" = "エラーが発生しました。もう一度お試しください。";
+
+"Oops, something went wrong!" = "エラーが発生しました。もう一度お試しください。";
+
+"Oops! Something went wrong." = "エラーが発生しました。もう一度お試しください。";
+
+"Something went wrong!" = "エラーが発生しました。もう一度お試しください。";
+
+"OOPS, Something went wrong." = "エラーが発生しました。もう一度お試しください。";
+
+"No Internet Connection" = "インターネットに接続されていません。";
+
+"No Internet Connection!" = "インターネットに接続されていません。";
+
+"Please check your internet connection." = "インターネットに接続されていません。";
+
+"Please fill valid amount!" = "正しい金額を入力してください。";
+
+"Please fill valid amount" = "正しい金額を入力してください。";
+
+"Please add valid amount!" = "正しい金額を入力してください。";
+
+"Please enter valid amount!" = "正しい金額を入力してください。";
+
+"Please fill a valid amount!" = "正しい金額を入力してください。";
+
+"Please choose customer first!" = "先にお客様を選択してください。";
+
+"Please choose customer" = "先にお客様を選択してください。";
+
+"Please choose Customer!" = "先にお客様を選択してください。";
+
+"Please fill amount!" = "金額を入力してください。";
+
+"No items in cart!" = "カートに商品がありません。";
+
+"Already Added!" = "追加済みです。";
+
+"No links found!" = "リンクが見つかりません。";
+
+"Payment Successful" = "お支払いが完了しました。";
+
+"Image uploaded successfully!" = "画像をアップロードしました。";
+
+"Trending" = "人気の商品";
+
+"See all" = "すべて見る";
+
+"Browse by category" = "カテゴリから探す";
+
+"AI Picks" = "AIのおすすめ";
+
+"Public link copied to your clipboard" = "公開リンクをコピーしました";
+
+"Anyone with this link can see this product" = "このリンクを持つ人は誰でも商品を見ることができます";
+
+"Join shared Stock Take" = "共有された棚卸に参加";
+
+"Scan the shared QR code with the camera, or enter the room code." = "共有されたQRコードをスキャンするか、ルームコードを入力してください。";
+
+"Your scanning name" = "スキャン時の名前";
+
+"This name will be visible to everyone in the shared Stock Take room." = "この名前は共有棚卸ルームの全員に表示されます。";
+
+"Scan QR" = "QRをスキャン";
+
+"Leave" = "退出";
+
+"Clear filters" = "フィルターをクリア";
+
+"select all" = "すべて選択";
+
+"Add to cart" = "カートに追加";
+
+"Added to cart" = "カートに追加しました";
+
+"View cart" = "カートを見る";
+
+"Comment*" = "コメント*";
+
+"NFC Writer" = "NFC書き込み";
+
+"NEXT" = "次へ";
+
+"Loading more…" = "読み込み中…";
+
+"Loading reservations…" = "予約を読み込み中…";
+
+"Check out" = "チェックアウト";
+
+"No items" = "商品がありません";
+
+"Certificate number" = "鑑定書番号";
+
+"Camera" = "カメラ";
+
+"Gallery" = "ギャラリー";
+
+"Choose Image" = "画像を選択";
+
+"Remove Image" = "画像を削除";
+
+"Failed to parse response." = "サーバーの応答を読み取れませんでした。";
+
+"Invalid response format." = "サーバーの応答を読み取れませんでした。";
+
+"Unexpected server response" = "サーバーの応答を読み取れませんでした。";
+
+"Amount added successfully" = "金額を追加しました。";
+
+"Amount Added Successfully!" = "金額を追加しました。";
+
+"Please add authorised bank!" = "承認された銀行を追加してください。";
+
+"Invalid Card!" = "カードが無効です。";
+
+"Please choose date!" = "日付を選択してください。";
+
+"Please fill account number!" = "口座番号を入力してください。";
+
+"Please fill acoount holder name!" = "口座名義を入力してください。";
+
+"Please choose bank name!" = "銀行を選択してください。";
+
+"Please choose a bank name!" = "銀行を選択してください。";
+
+"Please fill reference number!" = "参照番号を入力してください。";
+
+"Please fill Inst number!" = "証書番号を入力してください。";
+
+"Please fill valid details!" = "正しい情報を入力してください。";
+
+"Gift Card Added Successfully" = "ギフトカードを追加しました。";
+
+"This item is already reserved!" = "この商品は予約済みです。";
+
+"Add Billing and Shipping address" = "請求先住所と配送先住所を追加してください。";
+
+"Product info not available!" = "商品情報がありません。";
+
+"Removed Successfully!" = "削除しました。";
+
+"You have reached maximum limit." = "上限に達しました。";
+
+"Session Expired!! Please Re-login." = "セッションの有効期限が切れました。再度ログインしてください。";
+
+"Invalid Item" = "商品が無効です。";
+
+"Failed to Authenticate!" = "認証に失敗しました。";
+
+"Please add items to cart!" = "カートに商品を追加してください。";
+
+"Quotation Added Successfully" = "見積書を追加しました。";
+
+"Please fill valid payment details" = "正しい支払い情報を入力してください。";
+
+"Invalid Cregis payment session" = "Cregisの支払いセッションが無効です。";
+
+"Temporarily not available!" = "一時的に利用できません。";
+
+"Amount already added!" = "金額は追加済みです。";
+
+"Submitted amount cannot be cleared." = "送信済みの金額は消去できません。";
+
+"Submitted amount cannot be edited." = "送信済みの金額は編集できません。";
+
+"Please select items." = "商品を選択してください。";
+
+"Image uploaded Failed!" = "画像のアップロードに失敗しました。";
+
+"Failed to decode QR code." = "QRコードを読み取れませんでした。";
+
+"Payment Pending!" = "支払い待ちです。";
+
+"Current store location is unavailable" = "現在の店舗情報を取得できません。";
+
+"Unable to load Sales Person list" = "担当者リストを読み込めません。";
+
+"No Sales Person found" = "担当者が見つかりません。";
+
+"Error parsing JSON" = "サーバーデータを読み取れませんでした。";
+
+"Please choose customer!" = "お客様を選択してください。";
+
+"All records loaded." = "すべてのデータを読み込みました。";
+
+"No Items Found!" = "商品が見つかりません。";
+
+"Please add product!" = "商品を追加してください。";
+
+"Please scan valid QR/Bar code" = "有効なQRコードまたはバーコードをスキャンしてください。";
+
+"Balance due is not available!" = "未払い残高を取得できません。";
+
+"Please check your internet connection" = "インターネット接続を確認してください。";
+
+"Customer Added Successfully!" = "お客様を追加しました。";
+
+"Email has been sent successfully!" = "メールを送信しました。";
+
+"Invalid OTP!" = "OTPコードが無効です。";
+
+"No Image Data Available" = "画像がありません。";
+
+"Please check your email!" = "メールをご確認ください。";
+
+"Please fill Date of Birth." = "生年月日を入力してください。";
+
+"Please fill Phone code." = "電話番号の国番号を入力してください。";
+
+"Please fill Phone number." = "電話番号を入力してください。";
+
+"Please fill Shipping address." = "配送先住所を入力してください。";
+
+"Please fill email!" = "メールアドレスを入力してください。";
+
+"Please fill first name." = "名を入力してください。";
+
+"Please fill last name." = "姓を入力してください。";
+
+"Please login first !" = "先にログインしてください。";
+
+"Please pick installments" = "支払い回を選択してください。";
+
+"Unable to connect to device" = "デバイスに接続できません。";
+
+"Address field is required." = "住所を入力してください。";
+
+"Country field is required." = "国を選択してください。";
+
+"Could not load the selected image." = "選択した画像を読み込めませんでした。";
+
+"Please choose valid amount" = "正しい金額を入力してください。";
+
+"Please connect to internet." = "インターネットに接続されていません。";
+
+"Please connect to the internet." = "インターネットに接続されていません。";
+
+"Check Internt connection and try again." = "インターネットに接続されていません。";
+
+"Please enter your email!" = "メールアドレスを入力してください。";
+
+"Please enter your email" = "メールアドレスを入力してください。";
+
+"Please fill Email address." = "メールアドレスを入力してください。";
+
+"No Items in Cart" = "カートに商品がありません。";
+
+"No Items in your Cart!" = "カートに商品がありません。";
+
+"No items in your cart!" = "カートに商品がありません。";
+
+"Please Choose Customer!" = "先にお客様を選択してください。";
+
+"Please choose Customer" = "先にお客様を選択してください。";
+
+"Please enter a valid OTP!" = "OTPコードが無効です。";
+
+"Image uploading failed!" = "画像のアップロードに失敗しました。";
+
+"Session Expired!" = "セッションの有効期限が切れました。再度ログインしてください。";
+
+"Oop! Something went wrong!" = "エラーが発生しました。もう一度お試しください。";
+
+"Cregis payment successful" = "お支払いが完了しました。";
+
+"Please check your mail!" = "メールをご確認ください。";
+
+"Please choose Billing Country." = "請求先の国を選択してください。";
+
+"Please choose Shipping Country." = "配送先の国を選択してください。";
+
+"Please choose Customer and Sales Person." = "お客様と担当者を選択してください。";
+
+"Please enter valid email!" = "正しいメールアドレスを入力してください。";
+
+"Please enter valid email." = "正しいメールアドレスを入力してください。";
+
+"Please fill valid email!" = "正しいメールアドレスを入力してください。";
+
+"Please enter your valid email address" = "正しいメールアドレスを入力してください。";
+
+"Please enter your store name!" = "店舗名を入力してください。";
+
+"Please fill Billing address." = "請求先住所を入力してください。";
+
+"Please choose Sales Person" = "担当者を選択してください。";
+
+"Please choose Sales Person!" = "担当者を選択してください。";
+
+"Please choose due date!" = "期限日を選択してください。";
+
+"Please enter your password!" = "パスワードを入力してください。";
+
+"Please fill password!" = "パスワードを入力してください。";
+
+"Please fill all fields." = "すべての項目を入力してください。";
+
+"Please select payment method" = "支払い方法を選択してください。";
+
+"Please wait..." = "お待ちください...";
+
+"Unable to select organization!" = "組織を選択できません。";
+
+"Unable to select store!" = "店舗を選択できません。";
+
+"Please fill Billing City." = "請求先の市区町村を入力してください。";
+
+"Please fill Billing State." = "請求先の都道府県を入力してください。";
+
+"Please fill City." = "市区町村を入力してください。";
+
+"Please fill Nationality." = "国籍を入力してください。";
+
+"Please fill Province/State." = "都道府県を入力してください。";
+
+"Please fill Shipping State." = "配送先の都道府県を入力してください。";
+
+"Please fill Shipping city." = "配送先の市区町村を入力してください。";
+
+"Please fill Zip code." = "郵便番号を入力してください。";
+
+"Please fill Address." = "住所を入力してください。";
+
+"Please fill card name!" = "カード名義を入力してください。";
+
+"Please fill customer id." = "顧客IDを入力してください。";
+
+"Please Fill Coupon Amount!" = "クーポン金額を入力してください。";
+
+"Please Fill Coupon Name!" = "クーポン名を入力してください。";
+
+"Please Fill Coupon Number!" = "クーポン番号を入力してください。";
+
+"Please Fill Coupon Remarks!" = "クーポンの備考を入力してください。";
+
+"Please Fill Coupon Validity!" = "クーポンの有効期間を入力してください。";
+
+"Please Fill Remarks" = "備考を入力してください。";
+
+"Please fill Remarks!" = "備考を入力してください。";
+
+"Please Fill Stock Id!" = "在庫IDを入力してください。";
+
+"Please write a note!" = "メモを入力してください。";
+
+"Please choose Country." = "国を選択してください。";
+
+"Please choose Gender." = "性別を選択してください。";
+
+"Please choose Group." = "グループを選択してください。";
+
+"Please choose product" = "商品を選択してください。";
+
+"Please choose title." = "敬称を選択してください。";
+
+"Added Successfuly!" = "追加しました。";
+
+"Successfully Added!" = "追加しました。";
+
+"Updated Successfuly!" = "更新しました。";
+
+"Business card scanned. Please check the details." = "名刺をスキャンしました。内容を確認してください。";
+
+"Cannot add stones to variant product!" = "バリエーション商品に石を追加できません。";
+
+"Could not read the business card. Please try again in good light." = "名刺を読み取れませんでした。明るい場所で再試行してください。";
+
+"Cregis checkout URL is unavailable" = "Cregisの決済URLを取得できません。";
+
+"Diamond details are incomplete. Please reload the item and try again." = "ダイヤモンド情報が不完全です。再読み込みしてお試しください。";
+
+"Face Id is currently unavailable. Use PIN to login." = "Face IDを利用できません。PINでログインしてください。";
+
+"Fill UserName field" = "ユーザー名を入力してください。";
+
+"Fill username and password first." = "先にユーザー名とパスワードを入力してください。";
+
+"Please login with username and password first !" = "先にユーザー名とパスワードでログインしてください。";
+
+"Invalid Pin!" = "PINが無効です。";
+
+"Inventory is empty." = "在庫がありません。";
+
+"Login with username and password at least once." = "ユーザー名とパスワードで一度ログインしてください。";
+
+"No data found in JSON response" = "サーバーの応答にデータがありません。";
+
+"No print available!" = "印刷できるデータがありません。";
+
+"Order ID is missing" = "注文IDがありません。";
+
+"PayPal Client ID not found" = "PayPal Client IDが見つかりません。";
+
+"PayPal Order ID not found" = "PayPal Order IDが見つかりません。";
+
+"Please add items to exchange!" = "交換する商品を追加してください。";
+
+"Please check Contact Term." = "連絡条件を確認してください。";
+
+"Please check Data Handling." = "データ取扱条件を確認してください。";
+
+"Please enter your store and user name!" = "店舗名とユーザー名を入力してください。";
+
+"Please fill Home." = "自宅情報を入力してください。";
+
+"Please remove already added pictures!" = "追加済みの画像を削除してください。";
+
+"Please select and fill valid item" = "有効な項目を選択して入力してください。";
+
+"Please select inventory items to export." = "エクスポートする在庫商品を選択してください。";
+
+"Please select items to export." = "エクスポートする項目を選択してください。";
+
+"Please try again!" = "もう一度お試しください。";
+
+"Please use the new payment page for another currency." = "別の通貨には新しい支払い画面を使用してください。";
+
+"Please valid card number!" = "正しいカード番号を入力してください。";
+
+"Product ID not available." = "商品IDがありません。";
+
+"Reserve items and other items can't be checked out together." = "予約商品と他の商品は同時に決済できません。";
+
+"Reserve order failed. Please try again." = "予約注文に失敗しました。再試行してください。";
+
+"Selected items include an already reserved item. Please deselect it to continue." = "予約済みの商品が含まれています。選択を解除して続行してください。";
+
+"This module is not available for your account." = "この機能はお使いのアカウントでは利用できません。";
+
+"This stock is already parked" = "この在庫は既に保留されています。";
+
+"This stock is already parked." = "この在庫は既に保留されています。";
+
+"Unable to create PDF" = "PDFを作成できません。";
+
+"Unable to initialize AT388 reader" = "AT388リーダーを初期化できません。";
+
+"Unable to load reservations." = "予約を読み込めません。";
+
+"Unable to open PIN screen." = "PIN画面を開けません。";
+
+"Unable to restore linked cart status" = "関連カートの状態を復元できません。";
+
+"Unable to restore linked cart. Please try again." = "関連カートを復元できません。再試行してください。";
+
+"Unable to set RFID region" = "RFID地域を設定できません。";
+
+"Unable to set reader power" = "リーダー出力を設定できません。";
+
+"Unsupported order type." = "この注文種別はサポートされていません。";
+
+"You can add only 4 pictures, Please remove already added pictures!" = "画像は4枚までです。追加済みの画像を削除してください。";
+
+"Debit or Credit Card" = "デビットカードまたはクレジットカード";
+
+"Reservation" = "予約";
+
+"Reserve this item?" = "この商品を予約しますか？";
+
+"Unit price" = "単価";
+
+"This cannot be undone." = "この操作は取り消せません。";
+
+"Invalid price" = "価格が無効です";
+
+"Invalid range" = "範囲が無効です";
+
+"Add Order" = "注文を追加";
+
+"Edit Order" = "注文を編集";
+
+"Update Product" = "商品を更新";
+
+"Remove selected reservations?" = "選択した予約を解除しますか？";
+
+"A sample blue sapphire for preview purposes." = "プレビュー用のブルーサファイアのサンプルです。";
+
+"Add to sample cart" = "サンプルカートに追加";
+
+"Enter a valid non-negative amount." = "0以上の正しい金額を入力してください。";
+
+"No parked sample orders" = "保留中のサンプル注文はありません";
+
+"No payment or order was submitted." = "決済や注文は送信されていません。";
+
+"No sample item" = "サンプル商品がありません";
+
+"No sample items found." = "サンプル商品が見つかりません。";
+
+"Park or clear the current sample cart before restoring another." = "別のカートを復元する前に現在のサンプルカートを保留または空にしてください。";
+
+"Preview complete" = "プレビュー完了";
+
+"Preview only • no real reservation" = "プレビューのみ・実際の予約は行われません";
+
+"Restore" = "復元";
+
+"Sample POS cart • no changes to real orders" = "サンプルPOSカート・実際の注文は変更されません";
+
+"Sample cart" = "サンプルカート";
+
+"Sample cart is not empty" = "サンプルカートに商品が残っています";
+
+"Sample catalog • no live cart changes" = "サンプルカタログ・実際のカートは変更されません";
+
+"Sample certificate" = "サンプル鑑定書";
+
+"Sample checkout" = "サンプル決済";
+
+"Sample checkout • no payment will be processed" = "サンプル決済・実際の支払いは行われません";
+
+"Sample data" = "サンプルデータ";
+
+"Sample data • details will be supplied by the API." = "サンプルデータ・詳細はAPIから提供されます。";
+
+"Sample menu" = "サンプルメニュー";
+
+"Sample menu • live orders are unchanged" = "サンプルメニュー・実際の注文は変更されません";
+
+"Sample product details" = "サンプル商品詳細";
+
+"The item is in the preview cart. No live cart was changed." = "商品をプレビューカートに追加しました。実際のカートは変更されていません。";
+
+"The report is not available in this preview. A real link or document will be shown when supplied by the API." = "このプレビューではレポートを利用できません。APIから提供されたリンクまたは書類が表示されます。";
+
+"This action is not part of the Gemstone preview. Use the existing POS flow for live orders." = "この操作はGemstoneプレビューに含まれません。実際の注文は既存のPOSフローを使用してください。";
+
+"reserve.due" = "期限";
+
+"Dimension" = "寸法";
+
+"Origin" = "原産地";
+
+"Tap to retry" = "タップして再試行";
+
+"Stone is already reserved" = "この石は既に予約されています";
+
+"Stone not found" = "石が見つかりません";
+
+"No reserved jewelry on the server." = "サーバーに予約済みジュエリーはありません。";
+
+"No reserved diamonds on the server." = "サーバーに予約済みダイヤモンドはありません。";
+
+"No reserved color stones on the server." = "サーバーに予約済みカラーストーンはありません。";
+
+"No reservations match your search." = "検索条件に一致する予約はありません。";
+
+"The server could not load Color Stones." = "サーバーからカラーストーンを読み込めませんでした。";
+
+"No items found." = "商品が見つかりません。";
+
+"Select stones to compare." = "比較する石を選択してください。";
+
+"Cart unavailable" = "カートを利用できません";
+
+"Item unavailable" = "商品を利用できません";
+
+"The cart API is not available yet for Color Stones." = "カラーストーンのカート API はまだ利用できません。";
+
+"Only items with Stock status can be reserved or added to the cart." = "在庫状態の商品だけを予約またはカートに追加できます。";
+
+"Select customer" = "顧客を選択";
+
+"Select salesperson" = "担当者を選択";
+
+"Reserving..." = "予約中...";

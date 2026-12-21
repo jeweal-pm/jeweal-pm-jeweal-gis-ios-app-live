@@ -482,7 +482,7 @@ class SKUProductSummary: UIViewController , UITableViewDelegate, UITableViewData
 
         let titleLabel = UILabel()
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
-        titleLabel.text = "Product Detail"
+        titleLabel.text = "Product Detail".localizedString
         titleLabel.font = .systemFont(ofSize: 17, weight: .semibold)
         titleLabel.textColor = UIColor(named: "themeText") ?? .darkGray
         view.addSubview(titleLabel)
@@ -691,7 +691,7 @@ class SKUProductSummary: UIViewController , UITableViewDelegate, UITableViewData
 
         let title = UILabel()
         title.translatesAutoresizingMaskIntoConstraints = false
-        title.text = "Share"
+        title.text = "Share".localizedString
         title.textAlignment = .center
         title.font = .systemFont(ofSize: 17, weight: .semibold)
         card.addSubview(title)
@@ -921,14 +921,16 @@ class SKUProductSummary: UIViewController , UITableViewDelegate, UITableViewData
 
         let title = UILabel()
         title.translatesAutoresizingMaskIntoConstraints = false
-        title.text = "Public link copied to your clipboard"
+        title.text = "Public link copied to your clipboard".localizedString
+        title.numberOfLines = 0
         title.font = .systemFont(ofSize: 13, weight: .semibold)
         title.textColor = .white
         toast.addSubview(title)
 
         let subtitle = UILabel()
         subtitle.translatesAutoresizingMaskIntoConstraints = false
-        subtitle.text = "Anyone with this link can see this product"
+        subtitle.text = "Anyone with this link can see this product".localizedString
+        subtitle.numberOfLines = 0
         subtitle.font = .systemFont(ofSize: 11)
         subtitle.textColor = .white
         toast.addSubview(subtitle)
@@ -939,15 +941,18 @@ class SKUProductSummary: UIViewController , UITableViewDelegate, UITableViewData
             toast.leadingAnchor.constraint(equalTo: toastHost.leadingAnchor, constant: 16),
             toast.trailingAnchor.constraint(equalTo: toastHost.trailingAnchor, constant: -16),
             toast.bottomAnchor.constraint(equalTo: toastHost.safeAreaLayoutGuide.bottomAnchor, constant: -18),
-            toast.heightAnchor.constraint(equalToConstant: 58),
+            toast.heightAnchor.constraint(greaterThanOrEqualToConstant: 58),
             closeIcon.leadingAnchor.constraint(equalTo: toast.leadingAnchor, constant: 14),
             closeIcon.centerYAnchor.constraint(equalTo: toast.centerYAnchor),
             closeIcon.widthAnchor.constraint(equalToConstant: 20),
             closeIcon.heightAnchor.constraint(equalToConstant: 20),
             title.leadingAnchor.constraint(equalTo: closeIcon.trailingAnchor, constant: 10),
             title.topAnchor.constraint(equalTo: toast.topAnchor, constant: 12),
+            title.trailingAnchor.constraint(equalTo: toast.trailingAnchor, constant: -14),
             subtitle.leadingAnchor.constraint(equalTo: title.leadingAnchor),
-            subtitle.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 2)
+            subtitle.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 2),
+            subtitle.trailingAnchor.constraint(equalTo: toast.trailingAnchor, constant: -14),
+            subtitle.bottomAnchor.constraint(equalTo: toast.bottomAnchor, constant: -12)
         ])
         UIView.animate(withDuration: 0.2) { toast.alpha = 1 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {

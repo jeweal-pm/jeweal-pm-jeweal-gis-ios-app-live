@@ -1,10 +1,7 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {
-
-    },
-    "–" : {
+    "-" : {
 
     },
     "%@" : {
@@ -30,8 +27,15 @@
         }
       }
     },
-    "%@ ▾" : {
-
+    "%@ for %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ for %2$@"
+          }
+        }
+      }
     },
     "%@ Item" : {
 
@@ -39,10 +43,32 @@
     "%@ Item(s)" : {
 
     },
+    "%@ Items" : {
+
+    },
+    "%@ items · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ items · %2$@"
+          }
+        }
+      }
+    },
     "%@ Items Selected" : {
 
     },
+    "%@ selected reservation(s) will be released." : {
+
+    },
     "%@%%" : {
+
+    },
+    "+%@" : {
+
+    },
+    "🇺🇸 USD" : {
 
     },
     "$2,450" : {
@@ -51,7 +77,7 @@
     "฿ %@" : {
 
     },
-    "A sample blue sapphire for preview purposes." : {
+    "18KW" : {
 
     },
     "Act on a Catalog Item" : {
@@ -194,9 +220,6 @@
         }
       }
     },
-    "Add Order" : {
-
-    },
     "Add Shipping Address" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -231,9 +254,6 @@
           }
         }
       }
-    },
-    "Add to cart" : {
-
     },
     "Add to Cart" : {
       "extractionState" : "manual",
@@ -375,15 +395,6 @@
         }
       }
     },
-    "Aging (days)" : {
-
-    },
-    "AI is analyzing this image" : {
-
-    },
-    "AI Picks" : {
-
-    },
     "All Quotations" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -453,12 +464,6 @@
           }
         }
       }
-    },
-    "Ask faro anything" : {
-
-    },
-    "Balance Due" : {
-
     },
     "Billing Addresses" : {
       "extractionState" : "manual",
@@ -530,9 +535,6 @@
         }
       }
     },
-    "Browse by category" : {
-
-    },
     "Button" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -567,9 +569,6 @@
           }
         }
       }
-    },
-    "Carats (ct)" : {
-
     },
     "Catalog" : {
       "extractionState" : "manual",
@@ -745,9 +744,6 @@
           }
         }
       }
-    },
-    "Certificate" : {
-
     },
     "Change Wishlist" : {
       "extractionState" : "manual",
@@ -1274,12 +1270,6 @@
         }
       }
     },
-    "Color" : {
-
-    },
-    "Color Stones" : {
-
-    },
     "Concept" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1351,9 +1341,6 @@
       }
     },
     "Confirm" : {
-
-    },
-    "Continue" : {
 
     },
     "Create Customer" : {
@@ -1741,9 +1728,6 @@
         }
       }
     },
-    "Debit or Credit Card" : {
-
-    },
     "Decrease Quantity" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1779,8 +1763,15 @@
         }
       }
     },
-    "Delete" : {
-
+    "Delete %@ %@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Delete %1$@ %2$@?"
+          }
+        }
+      }
     },
     "Deposit" : {
       "extractionState" : "manual",
@@ -2415,13 +2406,7 @@
         }
       }
     },
-    "Diamonds" : {
-
-    },
     "Discover jewelry\nselected for you" : {
-
-    },
-    "Discovery" : {
 
     },
     "Draw a Ring Sketch" : {
@@ -2493,9 +2478,6 @@
           }
         }
       }
-    },
-    "Edit Order" : {
-
     },
     "Edit Service Labour" : {
       "extractionState" : "manual",
@@ -2604,9 +2586,6 @@
           }
         }
       }
-    },
-    "Enter a valid non-negative amount." : {
-
     },
     "Enter Custom Design Text" : {
       "extractionState" : "manual",
@@ -3273,12 +3252,6 @@
         }
       }
     },
-    "Grams (g)" : {
-
-    },
-    "Grand Total" : {
-
-    },
     "Hide Inventory Product Summary" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3699,9 +3672,6 @@
         }
       }
     },
-    "In stock only" : {
-
-    },
     "Increase Quantity" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3736,12 +3706,6 @@
           }
         }
       }
-    },
-    "Invalid price" : {
-
-    },
-    "Invalid range" : {
-
     },
     "Inventory" : {
       "extractionState" : "manual",
@@ -4128,9 +4092,6 @@
         }
       }
     },
-    "Item added to order." : {
-
-    },
     "Item Card" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4446,9 +4407,6 @@
         }
       }
     },
-    "Library" : {
-
-    },
     "Limit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4554,7 +4512,7 @@
         }
       }
     },
-    "Loading link..." : {
+    "Loading %@…" : {
 
     },
     "Locations" : {
@@ -4907,9 +4865,6 @@
         }
       }
     },
-    "Month" : {
-
-    },
     "My Inventory" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4945,27 +4900,6 @@
         }
       }
     },
-    "NEXT" : {
-
-    },
-    "NFC Writer" : {
-
-    },
-    "No Data Found!" : {
-
-    },
-    "No items" : {
-
-    },
-    "No payment or order was submitted." : {
-
-    },
-    "No report data available" : {
-
-    },
-    "No sample %@ reservations in this preview." : {
-
-    },
     "Note" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5000,12 +4934,6 @@
           }
         }
       }
-    },
-    "OK" : {
-
-    },
-    "Only sample items with Stock status can be reserved or added to the preview cart." : {
-
     },
     "Open a GIS Page Tool" : {
       "extractionState" : "manual",
@@ -5392,9 +5320,6 @@
         }
       }
     },
-    "Open Link" : {
-
-    },
     "Open Module" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5640,26 +5565,7 @@
         }
       }
     },
-    "Order" : {
-
-    },
-    "Outstanding Balance" : {
-
-    },
-    "Page %@ of %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Page %1$@ of %2$@"
-          }
-        }
-      }
-    },
     "PayPal" : {
-
-    },
-    "pcs" : {
 
     },
     "Pendant" : {
@@ -6152,9 +6058,6 @@
         }
       }
     },
-    "POS (%@)" : {
-
-    },
     "POS Action" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6371,18 +6274,6 @@
         }
       }
     },
-    "Preview complete" : {
-
-    },
-    "Preview only • no real reservation" : {
-
-    },
-    "Preview reservations only • not sent to server" : {
-
-    },
-    "Price" : {
-
-    },
     "Price Limit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6417,12 +6308,6 @@
           }
         }
       }
-    },
-    "Processing image..." : {
-
-    },
-    "Product Detail" : {
-
     },
     "Product Image" : {
       "extractionState" : "manual",
@@ -6494,9 +6379,6 @@
         }
       }
     },
-    "Profile" : {
-
-    },
     "Province" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6531,12 +6413,6 @@
           }
         }
       }
-    },
-    "Qty" : {
-
-    },
-    "Quantity" : {
-
     },
     "Quick View" : {
       "extractionState" : "manual",
@@ -6853,9 +6729,6 @@
         }
       }
     },
-    "Reserve List" : {
-
-    },
     "Reset Diamond Filters" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6890,36 +6763,6 @@
           }
         }
       }
-    },
-    "Rows per page" : {
-
-    },
-    "Sample checkout" : {
-
-    },
-    "Sample checkout — no payment will be processed" : {
-
-    },
-    "Sample customer" : {
-
-    },
-    "Sample data" : {
-
-    },
-    "Sample data • API not connected" : {
-
-    },
-    "Sample data • details will be supplied by the API." : {
-
-    },
-    "Sample filter options. Final values and units depend on the API." : {
-
-    },
-    "Sample item unavailable" : {
-
-    },
-    "Sample POS cart — no changes to real orders" : {
-
     },
     "Scan Business Card" : {
       "extractionState" : "manual",
@@ -7271,9 +7114,6 @@
         }
       }
     },
-    "Searching by image..." : {
-
-    },
     "Searching in GIS." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7553,9 +7393,6 @@
           }
         }
       }
-    },
-    "Select product to write." : {
-
     },
     "Selection" : {
       "extractionState" : "manual",
@@ -8467,9 +8304,6 @@
         }
       }
     },
-    "Stone Details" : {
-
-    },
     "Stones" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8504,9 +8338,6 @@
           }
         }
       }
-    },
-    "Submit" : {
-
     },
     "Text" : {
       "extractionState" : "manual",
@@ -8686,9 +8517,6 @@
         }
       }
     },
-    "Total" : {
-
-    },
     "Trace" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8794,9 +8622,6 @@
         }
       }
     },
-    "Trending" : {
-
-    },
     "Type in a GIS Field" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8866,12 +8691,6 @@
           }
         }
       }
-    },
-    "Unit price" : {
-
-    },
-    "Update Product" : {
-
     },
     "Updated the filter selection. Review it before applying." : {
       "extractionState" : "manual",
@@ -9048,9 +8867,6 @@
         }
       }
     },
-    "Use Quick Search for instant results, or tell faro AI about\nyour ideal jewelry to receive personalized recommendations." : {
-
-    },
     "Value" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9085,9 +8901,6 @@
           }
         }
       }
-    },
-    "View all" : {
-
     },
     "View Details" : {
       "extractionState" : "manual",
@@ -9228,12 +9041,6 @@
           }
         }
       }
-    },
-    "Weight" : {
-
-    },
-    "Weight ranges only match items in the selected unit." : {
-
     },
     "What filter value?" : {
       "extractionState" : "manual",
@@ -10004,9 +9811,6 @@
           }
         }
       }
-    },
-    "Who is it for?" : {
-
     },
     "Wishlist" : {
       "extractionState" : "manual",

@@ -58,6 +58,10 @@ enum GISVoiceAction: Equatable {
     case checkoutMethod(String)
     /// "choose sales person", "sales person Anna": opens the sales person list (and picks the name when one is said).
     case salesPerson(String?)
+    /// "choose customer born": opens the Choose Customer sheet of the POS and picks the customer with that name.
+    case chooseCustomer(String)
+    /// "add the first one", "เพิ่มอันแรก": the "+" of that row of the POS Catalog list (1-based, -1 = the last).
+    case addItem(Int)
     /// "no sales person": GIS does not clear it (a sale needs one) and says so.
     case noSalesPerson
     /// "create an invoice": the invoice is made by the app when the payment is completed; GIS says so and points to "print".
@@ -69,6 +73,10 @@ enum GISVoiceAction: Equatable {
     case page(GISPageMove)
     /// "close", "done", "ปิด": closes the pop-up in front (help, an alert), or presses a visible Close / Done button.
     case closeTop
+    /// "how much is this", "what is the price", "ราคาเท่าไร": GIS reads the price that is on the page (a bare "price" stays a button / filter name).
+    case askPrice
+    /// "what is the total", "how much do I owe", "ยอดรวมเท่าไร": GIS reads the total (and the balance due) of the POS cart / Check Out page.
+    case askTotal
     case help
     case logout
     case changeStore
@@ -494,7 +502,9 @@ enum GISVoiceCommandParser {
         ["go", "to"], ["go", "back"], ["go", "home"], ["back", "home"], ["open"], ["select"], ["deselect"], ["pass"], ["press"], ["tap"], ["click"],
         ["add", "to", "cart"], ["add", "to", "order"], ["checkout"], ["check", "out"], ["print"], ["undo"], ["clear"], ["remove"], ["delete"], ["scroll"],
         ["create", "your", "own"], ["mix", "and", "match"], ["log", "out"], ["change", "store"], ["change", "language"],
-        ["search"], ["sketch"], ["draw"], ["write"], ["type"], ["enter"], ["put"], ["new", "sketch"], ["redraw"], ["help"], ["estimate"], ["quote"], ["quotation"]
+        ["search"], ["sketch"], ["draw"], ["write"], ["type"], ["enter"], ["put"], ["new", "sketch"], ["redraw"], ["help"], ["estimate"], ["quote"], ["quotation"],
+        // Said without commas ("open pos choose catalog choose customer born add ring checkout"): the verbs that begin a step, English and Thai.
+        ["choose"], ["pick"], ["add"], ["pay"], ["reserve"], ["how", "much"], ["what", "is", "the", "price"], ["whats", "the", "price"], ["what", "is", "the", "total"], ["what", "is", "the", "balance"], ["whats", "the", "total"], ["เปิด"], ["เลือก"], ["เพิ่ม"], ["ไปที่"], ["กด"], ["ค้นหา"], ["ชำระ"]
     ]
     private static let makeVerbs: Set<String> = ["make", "create", "design", "draw", "build"]
     private static let jewelryWords: Set<String> = ["ring", "bracelet", "bangle", "pendant", "necklace", "brooch", "earring", "earrings", "cufflink", "cufflinks"]
@@ -508,6 +518,8 @@ enum GISVoiceCommandParser {
         if GISChinese.isChinese(t) { t = GISChinese.separateSteps(t) }
         t = t.replacingOccurrences(of: "(?i)mix\\s*(?:&|and)\\s*match", with: "mix_match", options: .regularExpression)
         t = t.replacingOccurrences(of: "(?i)\\b(?:and then|after that|then|and)\\b", with: ",", options: .regularExpression)
+        // Thai "then": แล้ว / แล้วก็ / จากนั้น / หลังจากนั้น between steps (a word of its own).
+        t = t.replacingOccurrences(of: "(?:^|\\s)(?:แล้วก็|แล้ว|จากนั้น|หลังจากนั้น|ต่อจากนั้น)(?=\\s|$)", with: ",", options: .regularExpression)
         var parts: [String] = []
         for piece in t.split(whereSeparator: { ",;.".contains($0) }) {
             let cleaned = piece.replacingOccurrences(of: "mix_match", with: "mix match").trimmingCharacters(in: .whitespaces)
@@ -542,6 +554,20 @@ enum GISVoiceCommandParser {
         func startsCommand(at i: Int) -> Bool {
             // "make / create / draw a gold ring ...": a drawing starts here when a piece of jewelry follows within a few words.
             if makeVerbs.contains(words[i].lowercased()), words[(i + 1)..<min(words.count, i + 5)].contains(where: { jewelryWords.contains($0.lowercased()) }) { return true }
+            // A Thai verb is often glued to its object ("เลือกลูกค้า", "เปิดpos"): it starts a step as the beginning of the word.
+            let thaiVerbs = ["เปิด", "เลือก", "เพิ่ม", "ไปที่", "ค้นหา", "ชำระ", "จอง", "กลับ", "ย้อนกลับ"]
+            if thaiVerbs.contains(where: { words[i].hasPrefix($0) }) { return true }
+            // "open pos customer born" / "choose catalog customer born": a customer is being named right after the page.
+            if words[i].lowercased() == "customer", i >= 1, ["pos", "catalog"].contains(words[i - 1].lowercased()) { return true }
+            // "open gemstone color stone": the kind of gemstone is named right after the Gemstone page.
+            if ["color", "colour", "diamond", "diamonds"].contains(words[i].lowercased()), i >= 1, ["gemstone", "gemstones"].contains(words[i - 1].lowercased()) { return true }
+            // "open color stone page 2": a page number is a step of its own.
+            if words[i].lowercased() == "page", i + 1 < words.count, Int(words[i + 1]) != nil { return true }
+            // "checkout cash full payment pay now": what follows Check Out is the payment, a step of its own (not part of "checkout").
+            let before = words[i - 1].lowercased()
+            if before == "checkout" || (before == "out" && i >= 2 && words[i - 2].lowercased() == "check") {
+                switch parse(words[i...].joined(separator: " ")) { case .payment, .checkoutMethod, .payNow: return true; default: break }
+            }
             return stepStarts.contains { phrase in
                 i + phrase.count <= words.count && (0..<phrase.count).allSatisfy { words[i + $0].lowercased() == phrase[$0] }
             }
@@ -551,7 +577,24 @@ enum GISVoiceCommandParser {
         var i = 1
         while i < words.count {
             let rest = words[begin...].joined(separator: " ")
-            switch parse(rest) { case .sketch, .redraw, .openSearch, .designText: i = words.count; continue; default: break }
+            // A drawing / search text stays in one piece, except that "checkout" is never part of one: the sale chain "... add ring checkout" ends there.
+            func isCheckoutStart(_ k: Int) -> Bool {
+                let word = words[k].lowercased()
+                if word == "checkout" || (word == "check" && k + 1 < words.count && words[k + 1].lowercased() == "out") { return true }
+                if words[k].hasPrefix("เพิ่มอัน") || words[k].hasPrefix("ใส่ตะกร้าอัน") || (words[k] == "เพิ่ม" && k + 1 < words.count && words[k + 1].hasPrefix("อัน")) { return true }
+                // "add the first one": a row of the list is being added, not a ring being drawn.
+                if word == "add", k + 1 < words.count {
+                    let next = words[k + 1].lowercased() == "the" && k + 2 < words.count ? words[k + 2].lowercased() : words[k + 1].lowercased()
+                    return ["first", "1st", "second", "2nd", "third", "3rd", "fourth", "4th", "fifth", "5th", "last"].contains(next)
+                }
+                return false
+            }
+            switch parse(rest) {
+            case .sketch, .redraw, .openSearch, .designText:
+                guard let j = (i..<words.count).first(where: isCheckoutStart) else { i = words.count; continue }
+                i = j
+            default: break
+            }
             if startsCommand(at: i) {
                 let left = words[begin..<i].joined(separator: " ")
                 if case .unknown = parse(left) {} else {
@@ -637,6 +680,15 @@ enum GISVoiceCommandParser {
         return 0
     }
 
+    /// Only suggest an abbreviation when it is not already an exact visible label.
+    static func suggestsVisibleAbbreviation(_ heard: String, visibleNames: Set<String>) -> Bool {
+        let token = heard.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard (2...6).contains(token.count), !token.contains(" "),
+              token.unicodeScalars.allSatisfy({ $0.isASCII && CharacterSet.letters.contains($0) }),
+              !visibleNames.contains(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == token }) else { return false }
+        return visibleNames.contains { abbreviationScore(heard: token, name: $0) > 0 }
+    }
+
     /// Spellings that only ever come from mis-hearing a GIS command ("cat a log", "go bake", "quick you", "poss"). They are fixed before the sentence is read,
     /// in the instruction only: whatever comes after search / type / sketch words is the user's own text and is left as it was said.
     private static let phraseFixes: [(pattern: String, with: String)] = [
@@ -715,6 +767,34 @@ enum GISVoiceCommandParser {
         if ["bank", "bank transfer", "transfer", "wire", "wire transfer", "bank cheque", "bank check", "โอน", "โอนเงิน", "โอนผ่านธนาคาร", "ธนาคาร", "การโอน", "การโอนเงิน"].contains(t) { return "bank" }
         if ["credit note", "credit notes", "creditnote", "เครดิตโน้ต", "ใบลดหนี้"].contains(t) { return "creditNote" }
         return nil
+    }
+
+    /// "add the first one", "add the second item", "add the last one", "เพิ่มอันแรก", "ใส่ตะกร้าอันที่สอง": which row of the list to add.
+    static func addItemCommand(_ text: String) -> GISVoiceAction? {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        let words = ["first": 1, "1st": 1, "second": 2, "2nd": 2, "third": 3, "3rd": 3, "fourth": 4, "4th": 4, "fifth": 5, "5th": 5, "last": -1,
+                     "แรก": 1, "สอง": 2, "สาม": 3, "สี่": 4, "ห้า": 5, "สุดท้าย": -1]
+        let pattern = "^(?:please )?(?:add|put|เพิ่ม|ใส่ตะกร้า|หยิบ)\\s*(?:the |อัน|รายการ|ตัว|ชิ้น)*\\s*(?:ที่\\s*)?(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|last|แรก|สอง|สาม|สี่|ห้า|สุดท้าย)(?:\\s*(?:one|item|result|row|product|ring|stone|diamond|gem|piece))?$"
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)),
+              let range = Range(match.range(at: 1), in: t), let n = words[String(t[range])] else { return nil }
+        return .addItem(n)
+    }
+
+    /// "choose customer born", "select customer Anna", "เลือกลูกค้า born": a customer picked by name (without a name it is the Choose Customer button).
+    static func customerChoiceCommand(_ text: String) -> GISVoiceAction? {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        let verbs = "(?:please |can you |i want to |i would like to |let me )?(?:choose|select|pick|set|change|เลือก|เปลี่ยน|ตั้ง)\\s*(?:the |a |my )?"
+        let word = "(?:customer|ลูกค้า)"
+        let pattern = "^" + verbs + word + "(?:\\s+|(?<=[\u{0E00}-\u{0E7F}]))(?:to |is |as |name |ชื่อ |เป็น )?(.+)$"
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)),
+              match.numberOfRanges > 1, let range = Range(match.range(at: 1), in: t) else { return nil }
+        let name = String(t[range]).trimmingCharacters(in: .whitespaces)
+        // Words that are not a name: the Choose Customer button, a list or a page.
+        let notNames: Set<String> = ["list", "picker", "page", "button", "search", "directory", "please", "รายการ", "ปุ่ม", "หน้า", "ค้นหา"]
+        guard !name.isEmpty, !notNames.contains(name.lowercased()) else { return nil }
+        return .chooseCustomer(name)
     }
 
     /// "choose sales person", "select sales person Anna", "sales person Anna", "เลือกพนักงานขาย", "no sales person".
@@ -859,6 +939,12 @@ enum GISVoiceCommandParser {
         let words = rest.split(separator: " ").map(String.init)
         var core = words.filter { !fillers.contains($0) }
         if core.count >= 2, core.last == "one" || core.last == "ones" { core.removeLast() }
+        // "select the first stone" / "tick the last diamond": the noun after the ordinal names the row (counts like "two diamonds" are not rows).
+        let rowNouns: Set<String> = ["stone", "stones", "diamond", "diamonds", "gem", "gems", "jewelry", "jewellery"]
+        let counts: Set<String> = ["one", "two", "three", "four", "five"]
+        if core.count == 2, rowNouns.contains(core[1]), !counts.contains(core[0]), let n = ordinals[core[0]], n == -1 || (1...50).contains(n) {
+            return .selectItem(.ordinal(n), selected)
+        }
         if core.isEmpty { return .selectItem(.only, selected) }
         if core.count == 1, let n = ordinals[core[0]] ?? Int(core[0]), n == -1 || (1...50).contains(n) { return .selectItem(.ordinal(n), selected) }
         // Anything with a code in it (letters and digits, or spoken digits) is a stock id / SKU.
@@ -957,6 +1043,16 @@ enum GISVoiceCommandParser {
         if GISChinese.isChinese(text) { return GISChinese.hasOpenVerb(text) }
         let t = normalize(text)
         return firstOf(t, GISVoiceLexicon.open + GISVoiceLexicon.press) != nil
+    }
+
+    /// "reserve this stone" / "reserve it" / "จองอันนี้" on an item page mean the Reserve button. A page name ("reserve list", "open reserve"),
+    /// an open verb or a question ("who reserved this") does not.
+    static func meansReserveButton(_ text: String) -> Bool {
+        if hasOpenVerb(text) { return false }
+        let t = normalize(text)
+        let notAButton = ["list", "รายการ", "who ", "what ", "when ", "which ", "how ", "ใคร", "อะไร", "เมื่อไร", "เท่าไร", "?"]
+        if notAButton.contains(where: { t.contains($0) }) { return false }
+        return true
     }
 
     /// How many words of a jewelry description are in the sentence (kinds, metals, colours, shapes, stones, settings, patterns, counts).
@@ -1122,6 +1218,8 @@ enum GISVoiceCommandParser {
         if text.isEmpty { return .unknown(raw) }
         if let reply = shortReply(text) { return reply }
         if let sales = salesPersonCommand(text) { return sales }
+        if let customer = customerChoiceCommand(text) { return customer }
+        if let add = addItemCommand(text) { return add }
         if let work = GISWorkParser.parse(raw) { return .work(work) }
         if ["park", "park sale", "park this sale", "park the sale", "park order", "park it", "park cart", "park this", "พักบิล", "พักรายการ", "พักออเดอร์"].contains(text) { return .press("park") }
         if ["เช็คเอาท์", "เช็กเอาต์", "เช็คเอาต์"].contains(text) { return .press("check out") }
@@ -1139,12 +1237,16 @@ enum GISVoiceCommandParser {
         if ["open more", "open more menu", "show more menu", "more menu", "open the more menu", "เปิด more", "เปิดเมนู more"].contains(text) { return .press("more") }
         // Words the staff say for a button of the sale page: "checkout", "print invoice", "remove" / "delete".
         if ["checkout", "check out", "go to checkout", "go to check out", "proceed to checkout", "proceed to check out"].contains(text) { return .press("check out") }
-        if ["add to cart", "add to order", "add it", "add to bag", "add this to the cart", "add it to the cart", "add this to cart", "put this in the cart", "put it in the cart"].contains(text) { return .press("add to cart") }
+        if ["add to cart", "add to order", "add it", "add to bag", "add this to the cart", "add it to the cart", "add this to cart", "put this in the cart", "put it in the cart", "add this", "add this item", "add to basket", "add this to my cart", "put this in my cart",
+                                  "ใส่ตะกร้า", "ใส่ตะกร้าเลย", "หยิบใส่ตะกร้า", "เพิ่มลงตะกร้า", "เพิ่มใส่ตะกร้า", "เพิ่มเข้าตะกร้า", "เพิ่มในตะกร้า", "เพิ่มลงในตะกร้า"].contains(text) { return .press("add to cart") }
+        if ["what is the total", "whats the total", "what s the total", "what is the grand total", "how much is the total", "how much in total", "total price", "what is the balance", "what is the balance due", "whats the balance due", "what s the balance due", "balance due", "how much is left", "how much do i owe", "how much to pay", "how much should i pay",
+             "ยอดรวมเท่าไร", "ยอดรวมเท่าไหร่", "ยอดรวมเท่าไหร", "รวมทั้งหมดเท่าไร", "รวมทั้งหมดเท่าไหร่", "ต้องจ่ายเท่าไร", "ต้องจ่ายเท่าไหร่", "ต้องจ่ายอีกเท่าไร", "เหลือเท่าไร", "เหลือเท่าไหร่"].contains(text) { return .askTotal }
+        if ["how much is this", "how much is it", "how much is that", "how much", "how much does this cost", "how much does it cost", "what is the price", "what is its price", "what is the price of this", "whats the price", "what s the price", "what's the price", "what does this cost", "what does it cost", "price of this", "ราคาเท่าไร", "ราคาเท่าไหร่", "ราคาเท่าไหร", "อันนี้ราคาเท่าไร", "อันนี้ราคาเท่าไหร่", "ราคาอันนี้เท่าไร", "ราคาอันนี้เท่าไหร่", "ราคาอันนี้", "กี่บาท", "อันนี้กี่บาท"].contains(text) { return .askPrice }
         if ["scan", "scan now", "scan barcode", "scan a barcode", "start scan", "start scanning", "สแกน", "สแกนเลย", "สแกนบาร์โค้ด"].contains(text) { return .press(text.hasPrefix("start") ? "start scan" : (text.hasPrefix("ส") ? "scan" : text)) }
-        if ["print", "print invoice", "print it", "print receipt"].contains(text) { return .press("print") }
+        if ["print", "print invoice", "print it", "print receipt", "print this", "print this page", "พิมพ์", "ปริ้น", "ปริ้นท์"].contains(text) { return .press("print") }
         if ["remove", "delete", "remove item", "delete item", "remove this item", "delete this item"].contains(text) { return .press("delete") }
         // The names of the choice buttons and tabs, said on their own ("create your own", "mix and match").
-        if ["create your own", "mix match", "mix and match", "my inventory", "reserve list", "summary", "history", "preview", "next", "next step"].contains(text) { return .press(text == "mix and match" ? "mix match" : text) }
+        if ["create your own", "mix match", "mix and match", "my inventory", "reserve list", "summary", "history", "preview", "next", "next step", "previous", "previous step"].contains(text) { return .press(text == "mix and match" ? "mix match" : text) }
         // Home before back: "กลับหน้าแรก" contains "กลับ".
         if GISVoiceLexicon.home.contains(where: { text == $0 || (index(of: $0, in: text) != nil && text.count <= $0.count + 8) }) { return .goHome }
         if ["take me back", "go back one page", "return to the previous page"].contains(text) { return .goBack }
@@ -1270,7 +1372,7 @@ enum GISVoiceHelp {
         case .quickView: here = ["搜索 AVEN-R1(SKU 或库存编号)"]
         case .checkout: here = ["现金 · 刷卡 · 银行转账(选择付款方式)", "金额五千 · 付五千 · 全额", "付款:GIS 会问“现在付款吗?请说是或否”,只有您说“是”才会按 PAY NOW", "选择销售员 · 销售员 安娜 · 第一个"]
         case .pos: here = ["输入 note 加急订单 · 按 park · 结账", "按 catalog · 按 inventory · 按 customer · 按 more", "搜索 AVEN-R1 · 购物车 · 删除第一个 · 数量两个 · 折扣百分之十"]
-        case .catalog: here = ["按 walk-in-customer(先选择客户)", "搜索 戒指 · 或直接说编号:RG025", "加入购物车"]
+        case .catalog: here = ["按 walk-in-customer(先选择客户)", "选择客户 born · 搜索 戒指 后说 add the first one(加入第一个)", "搜索 戒指 · 或直接说编号:RG025", "加入购物车"]
         case .trace: here = ["搜索 <库存编号> · 扫描"]
         case .wishlist: here = ["搜索 <SKU> · 按 most wishlist"]
         case .quotations: here = ["搜索 <单号 / 客户> · 按 all · 按 repair"]
@@ -1304,18 +1406,18 @@ enum GISVoiceHelp {
         case .checkout: here = thai
             ? ["ชำระเงินสด  ·  บัตร  ·  โอนเงิน  (เลือกวิธีชำระ)", "จำนวน 5000  ·  จ่าย 5000  ·  เต็มจำนวน (exact amount)", "จ่ายเลย: GIS ถาม “ชำระเงิน ... ตอนนี้ใช่ไหม?” กด PAY NOW เฉพาะเมื่อตอบ ใช่ / ตกลง", "เลือกพนักงานขาย  ·  เลือกพนักงานขาย <ชื่อ>  ·  อันแรก"]
             : ["pay by cash  ·  card  ·  bank transfer  (choose the method)", "amount 5000  ·  pay five thousand  ·  exact amount", "pay now: GIS asks “Pay ... now? Say yes or no” and presses PAY NOW only after your yes", "choose sales person  ·  sales person <name>  ·  select <name>  ·  first one"]
-        case .pos: here = thai ? ["พิมพ์ note urgent order", "กด park  ·  กด check out", "กด catalog  ·  กด inventory  ·  กด customer  ·  กด more", "ค้นหา AVEN-R1"] : ["type note urgent order", "press park  ·  press check out", "press catalog  ·  press inventory  ·  press customer  ·  press more", "search AVEN-R1"]
-        case .catalog: here = thai ? ["กด walk-in-customer (เลือกลูกค้าก่อน)", "ค้นหา ring  ·  พูดรหัสสินค้า เช่น RG025"] : ["press walk-in-customer (choose the customer first)", "search ring  ·  or just a code: RG025"]
+        case .pos: here = thai ? ["พิมพ์ note urgent order", "กด park  ·  กด check out", "กด catalog  ·  กด inventory  ·  กด customer  ·  กด more", "choose customer born (เลือกลูกค้าตามชื่อ)", "ค้นหา AVEN-R1"] : ["type note urgent order", "press park  ·  press check out", "press catalog  ·  press inventory  ·  press customer  ·  press more", "choose customer born (picks the customer by name)", "search AVEN-R1"]
+        case .catalog: here = thai ? ["เลือกลูกค้าก่อน: choose customer born  ·  กด walk-in-customer", "ค้นหา ring แล้วพูด add the first one (เพิ่มแถวแรกลงตะกร้า)", "add the second one  ·  add the last one  ·  พูดรหัสสินค้า เช่น RG025"] : ["choose the customer first: choose customer born  ·  press walk-in-customer", "search ring, then say add the first one (adds that row to the cart)", "add the second one  ·  add the last one  ·  or just a code: RG025"]
         case .trace: here = thai ? ["ค้นหา <Stock ID>", "กด scan now"] : ["search <stock ID>", "press scan now"]
         case .wishlist: here = thai ? ["ค้นหา <SKU>", "กด most wishlist"] : ["search <SKU>", "press most wishlist"]
         case .quotations: here = thai ? ["ค้นหา <เลขที่ใบ / ลูกค้า>", "กด all  ·  กด repair"] : ["search <invoice / customer>", "press all  ·  press repair"]
         case .design: here = thai ? ["ล้างสเก็ตช์  ·  undo  ·  วาดใหม่ sketch a gold ring", "sketch a gold ring with three round blue diamonds", "พิมพ์ concept Platinum solitaire ring", "เปิด concept  ·  เปิด sketch  ·  เปิด picture  ·  เปิด engraving", "กด next  ·  กด back"] : ["clear sketch  ·  undo  ·  new sketch a gold ring", "sketch a gold ring with three round blue diamonds", "enter design text concept Platinum solitaire ring", "open concept  ·  open sketch  ·  open picture  ·  open engraving", "press next  ·  press back"]
-        case .gemstones: here = thai ? ["พูดรหัสสินค้า เช่น 2311098 เพื่อเปิดรายละเอียด", "กด filters  ·  กด comparison  ·  กด results  ·  กด page 2", "ค้นหา sapphire  ·  กด reserve list  ·  กด customer"] : ["say a product code such as 2311098 to open it", "press filters  ·  press comparison  ·  press results  ·  press page 2", "search sapphire  ·  press reserve list  ·  press customer", "a short word (cust, res) is offered against the buttons of this page"]
+        case .gemstones: here = thai ? ["พูดรหัสสินค้า เช่น 2311098 เพื่อเปิดรายละเอียด", "กด filters  ·  กด comparison  ·  กด results  ·  กด page 2", "ค้นหา sapphire  ·  กด reserve list  ·  กด customer", "select the first stone  ·  tick the second diamond  ·  clear the filter", "หน้ารายละเอียด: reserve this stone (ถามยืนยันก่อน)  ·  add to cart  ·  how much is this (บอกราคา)"] : ["say a product code such as 2311098 to open it", "press filters  ·  press comparison  ·  press results  ·  press page 2", "search sapphire  ·  press reserve list  ·  press customer", "select the first stone  ·  tick the second diamond  ·  clear the filter", "on a stone page: reserve this stone (asks to confirm)  ·  add to cart  ·  how much is this (reads the price)", "a short word (cust, res) is offered against the buttons of this page"]
         case .other: here = []
         }
         let more = thai
-            ? ["พูดหลายคำสั่งต่อกันได้: go to custom order create your own open inventory", "select first item  ·  select RG025  ·  pass RG025  ·  press share  ·  press reserve", "scroll down  ·  scroll to top  ·  next page  ·  page 2  ·  close  ·  help", "log out  ·  change store  ·  change language to thai", "ตอบ popup ด้วยเสียง: yes  ·  cancel  ·  the second one", "พูดไม่ชัดก็ได้ GIS จะถามว่า “หมายถึง … ใช่ไหม?”", "พูดแล้วกด Send (เครื่องบินกระดาษ) ถึงจะทำงาน"]
-            : ["Several commands in a row: go to custom order create your own open inventory", "select first item  ·  select RG025  ·  pass RG025  ·  press share  ·  press reserve", "scroll down  ·  scroll to top  ·  next page  ·  page 2  ·  close  ·  help", "log out  ·  change store  ·  change language to thai", "answer a pop-up by voice: yes  ·  cancel  ·  the second one", "Not clear? GIS asks “Did you mean …?”", "Speak, then press Send (the paper plane): nothing runs before"]
+            ? ["พูดหลายคำสั่งต่อกันได้: go to custom order create your own open inventory", "select first item  ·  select RG025  ·  pass RG025  ·  press share  ·  press reserve", "scroll down  ·  scroll to top  ·  next page  ·  page 2  ·  close  ·  help", "log out  ·  change store  ·  change language to thai", "ขายต่อเนื่องไม่ต้องหยุดพัก: open pos choose catalog choose customer born add ring add the first one checkout pay by cash full payment pay now (ถามยืนยันก่อนจ่ายจริง)", "ถามราคา: how much is this  ·  ราคาเท่าไร  ·  ถามยอดรวม: what is the total  ·  ยอดรวมเท่าไร  ·  ใส่ตะกร้า  ·  ติ๊กทั้งหมด  ·  print this  ·  previous", "ตอบ popup ด้วยเสียง: yes  ·  cancel  ·  the second one", "พูดไม่ชัดก็ได้ GIS จะถามว่า “หมายถึง … ใช่ไหม?”", "พูดแล้วกด Send (เครื่องบินกระดาษ) ถึงจะทำงาน"]
+            : ["Several commands in a row: go to custom order create your own open inventory", "select first item  ·  select RG025  ·  pass RG025  ·  press share  ·  press reserve", "scroll down  ·  scroll to top  ·  next page  ·  page 2  ·  close  ·  help", "log out  ·  change store  ·  change language to thai", "A whole sale without pausing: open pos choose catalog choose customer born add ring add the first one checkout pay by cash full payment pay now (asks yes / no before paying)", "Questions and short words: how much is this  ·  what is the total  ·  add to cart  ·  select all  ·  print this  ·  previous", "answer a pop-up by voice: yes  ·  cancel  ·  the second one", "Not clear? GIS asks “Did you mean …?”", "Speak, then press Send (the paper plane): nothing runs before"]
         // This page first: the list scrolls, and the first lines are what is read.
         var lines: [String] = []
         if !here.isEmpty { lines += [thai ? "หน้านี้:" : "On this page:"] + here.map { "• " + $0 } + [""] }
@@ -1346,6 +1448,7 @@ enum GISVoiceText {
         "itemSelected": ["Item selected", "เลือกรายการแล้ว", "選択しました", "已选择", "Выбрано", "تم الاختيار"],
         "itemDeselected": ["Item unselected", "ยกเลิกการเลือกแล้ว", "選択を解除しました", "已取消选择", "Выбор снят", "تم إلغاء الاختيار"],
         "whichRow": ["Which item? Say “select first item”, “select second item” or its SKU", "รายการไหน? พูด “select first item”, “select second item” หรือบอก SKU", "どの商品ですか?「select first item」のように言うか SKU を言ってください", "选哪一个?请说“选择第一个”或说出 SKU", "Какой товар? Скажите «select first item» или SKU", "أي صنف؟ قل «select first item» أو رمز SKU"],
+        "noCustomerFound": ["No customer found with that name or number", "ไม่พบลูกค้าตามชื่อหรือเบอร์นี้", "その名前または番号のお客様が見つかりません", "找不到该姓名或号码的客户", "Клиент с таким именем или номером не найден", "لم يتم العثور على عميل بهذا الاسم أو الرقم"],
         "noRowToSelect": ["No item to select here. Open Inventory and search first, e.g. “inventory RG025”", "ไม่มีรายการให้เลือก เปิด Inventory และค้นหาก่อน เช่น “inventory RG025”", "選択できる商品がありません。まず「inventory RG025」で検索してください", "没有可选项。请先打开库存并搜索,例如“库存 RG025”", "Нечего выбирать. Сначала откройте Inventory и найдите, например «inventory RG025»", "لا يوجد صنف للاختيار. افتح Inventory وابحث أولاً"],
         "whichOne": ["Which one for “%@”?", "“%@” อันไหน?", "「%@」はどれですか?", "“%@”是哪一个?", "Какой вариант для «%@»?", "أي واحد لـ «%@»؟"],
         "didYouMean": ["Did you mean “%@”?", "หมายถึง “%@” ใช่ไหม?", "「%@」のことですか?", "您是想说“%@”吗?", "Вы имели в виду «%@»?", "هل تقصد «%@»؟"],
@@ -1487,6 +1590,19 @@ enum GISVoiceSafety {
             if token.hasPrefix("delet") || token.hasPrefix("remov") || token.hasPrefix("submit") || token.hasPrefix("discard") || token == "void" || token == "pay" { return true }
         }
         return false
+    }
+
+    /// Menu tiles open a screen; the same words on transaction screens may submit work.
+    static func requiresTransactionConfirmation(_ name: String, onMenuPage: Bool, filterContext: Bool = false) -> Bool {
+        if isDestructive(name) { return true }
+        guard !onMenuPage, !filterContext else { return false }
+        let text = words(name).joined(separator: " ")
+        let actions: Set<String> = ["checkout", "check out", "reserve", "reserve now", "create reserve",
+                                    "confirm reserve", "confirm reservation", "complete reservation",
+                                    "refund", "refund now", "confirm refund", "process refund",
+                                    "exchange", "exchange now", "confirm exchange", "process exchange",
+                                    "ยืนยันการจอง", "จองเลย", "ยืนยันคืนเงิน", "ยืนยันการแลกเปลี่ยน"]
+        return actions.contains(text)
     }
 
     /// True for the PAY NOW button. It is pressed by voice only on the Check Out page and only after the spoken yes to "Pay ... now?".
@@ -1634,10 +1750,10 @@ enum GISWorkParser {
 
         // MARK: filters
         if ["open filter", "open filters", "show filters", "show filter", "filters", "filter", "open the filters", "open the filter", "show the filters", "go to filters", "เปิดตัวกรอง", "ตัวกรอง", "เปิดฟิลเตอร์", "ฟิลเตอร์", "แสดงตัวกรอง"].contains(t) { return .openFilter }
-        if ["clear filters", "clear filter", "clear all filters", "reset filters", "reset filter", "reset all filters", "clear the filters", "reset the filters",
+        if ["clear filters", "clear filter", "clear all filters", "reset filters", "reset filter", "reset all filters", "clear the filters", "reset the filters", "clear the filter", "reset the filter", "remove filters", "remove all filters", "remove the filters",
             "clear all", "reset all", "ล้างตัวกรอง", "ล้างฟิลเตอร์", "รีเซ็ตตัวกรอง", "ล้างตัวกรองทั้งหมด", "ล้างทั้งหมด"].contains(t) { return .clearFilters }
         if ["apply", "apply filters", "apply filter", "apply the filters", "apply now", "use filters", "apply these filters", "ใช้ตัวกรอง", "นำไปใช้", "ใช้ฟิลเตอร์", "ใช้ตัวกรองเลย"].contains(t) { return .applyFilters }
-        if let c = captures("^(?:select|choose|tick|check|mark|เลือก)(?:\\s+all|ทั้งหมด)(?:\\s+(?:of |in |on |for )?(?:the )?(.+))?$", in: t) {
+        if let c = captures("^(?:select|choose|tick|check|mark|เลือก|ติ๊กเลือก|ติ๊ก|ทำเครื่องหมาย)(?:\\s+all|ทั้งหมด)(?:\\s+(?:of |in |on |for )?(?:the )?(.+))?$", in: t) {
             return .selectAll(sectionName(c[1]), true)
         }
         if let c = captures("^(?:deselect|unselect|untick|uncheck|clear|ยกเลิกเลือก|ไม่เลือก)(?:\\s+all|ทั้งหมด)(?:\\s+(?:of |in |on |for )?(?:the )?(.+))?$", in: t) {

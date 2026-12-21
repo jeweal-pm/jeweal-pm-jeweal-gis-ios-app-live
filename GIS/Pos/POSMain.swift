@@ -150,7 +150,7 @@ class POSMain: UIViewController ,UITableViewDelegate , UITableViewDataSource {
         mTDiscountLABEL.text = "Discount".localizedString
         mTSubTotalLABEL.text = "Sub Total".localizedString
         mTExchangeLABEL.text = "Exchange".localizedString
-        mCheckoutButton.setTitle("CHECK OUT", for: .normal)
+        mCheckoutButton.setTitle("CHECK OUT".localizedString, for: .normal)
         mAmountData = NSMutableArray()
         mCartData = NSArray()
         

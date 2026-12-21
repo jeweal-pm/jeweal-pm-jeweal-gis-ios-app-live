@@ -746,7 +746,7 @@ struct FaroProductCard: View {
 
             } label: {
 
-                Text("Add Order")
+                Text("Add Order".localizedString)
 
                     .font(
 

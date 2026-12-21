@@ -562,8 +562,7 @@ struct FaroScannerView: View {
                                 showDescription: showDescription
                             )
                         }
-                        .frame(height: 196, alignment: .top)
-                        .clipped()
+                        .frame(minHeight: 196, alignment: .top)
                     }
 
                     // This is intentionally mounted in both modes so the
@@ -897,12 +896,12 @@ struct FaroScannerView: View {
 
                 HStack {
 
-                    Text("Trending")
+                    Text("Trending".localizedString)
                         .font(.system(size: 28, weight: .bold))
 
                     Spacer()
 
-                    Button("See all") { }
+                    Button("See all".localizedString) { }
                         .font(.system(size: 16))
                         .foregroundColor(.gray)
 
@@ -935,7 +934,7 @@ struct FaroScannerView: View {
 
             VStack(alignment: .leading, spacing: 14) {
 
-                Text("Browse by category")
+                Text("Browse by category".localizedString)
                     .font(.system(size: 22, weight: .bold))
 
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -1049,7 +1048,7 @@ struct FaroScannerView: View {
 
                 VStack(alignment: .leading, spacing: 10) {
 
-                    Text("AI Picks")
+                    Text("AI Picks".localizedString)
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundColor(.white.opacity(0.9))
 
@@ -1076,7 +1075,7 @@ struct FaroScannerView: View {
 
         VStack {
 
-            Text("Discovery")
+            Text("Discovery".localizedString)
                 .font(.title)
 
             Rectangle()
@@ -1096,7 +1095,7 @@ struct FaroScannerView: View {
 
         HStack {
 
-            Text("Discovery")
+            Text("Discovery".localizedString)
 
                 .font(
                     .system(
@@ -1364,7 +1363,7 @@ struct FaroScannerView: View {
         HStack(spacing: 10) {
 
             TextField(
-                "Search (Product name, Color, Type,...)",
+                "Search (Product name, Color, Type,...)".localizedString,
                 text: $searchText
             )
             .focused($isFocused)
@@ -1593,7 +1592,7 @@ struct FaroScannerView: View {
             }
 
             TextField(
-                "Add to your search",
+                "Add to your search".localizedString,
                 text: $searchText
             )
             .focused($imageSearchFocused)
@@ -1686,8 +1685,8 @@ struct FaroScannerView: View {
 
         TextField(
             isImageSearch
-            ? "Add to your search"
-            : "Search (Product name, Color, Type,...)",
+            ? "Add to your search".localizedString
+            : "Search (Product name, Color, Type,...)".localizedString,
 
             text: $searchText
         )
@@ -1733,10 +1732,10 @@ struct FaroScannerView: View {
 
             VStack(alignment:.leading,spacing:8){
 
-                Text("Searching by image...")
+                Text("Searching by image...".localizedString)
                     .font(.headline)
 
-                Text("AI is analyzing this image")
+                Text("AI is analyzing this image".localizedString)
                     .font(.caption)
                     .foregroundColor(.gray)
 
@@ -2314,10 +2313,20 @@ struct FaroScannerView: View {
                 
             }label:{
 
-                Image("faro_search")
-                    .resizable()
-                    .scaledToFit()
+                if (UserDefaults.standard.string(forKey: "LANG") ?? "EN") == "EN" {
+                    Image("faro_search")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 88, height: 34)
+                } else {
+                    HStack(spacing: 4) {
+                        Image(systemName: "sparkle.magnifyingglass")
+                        Text("Discovery".localizedString).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .font(.system(size: 11))
+                    .foregroundColor(.gray)
                     .frame(width: 88, height: 34)
+                }
 
             }
             .offset(x: showSend ? -38 : 0)

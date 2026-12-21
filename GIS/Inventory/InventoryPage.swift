@@ -834,6 +834,7 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
         mBottomReserveListLABEL.text = "Reserve List".localizedString
         mBottomCustomerLABEL.text = "Customer".localizedString
         mBottomPreviewLABEL.text = "Preview".localizedString
+        installGlassBottomBar()
         mSummaryStockLABEL.text = "Stock".localizedString
         mSummaryReservedLABEL.text = "Reserved".localizedString
         mSummaryAvailableLABEL.text = "Available".localizedString
@@ -2154,12 +2155,8 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
     
     @IBAction func mReserve(_ sender: Any) {
         print("InventoryPage.swift mReserve")
-        let storyBoard: UIStoryboard = UIStoryboard(name: "reserveBoard", bundle: nil)
-        if let mInventoryPage = storyBoard.instantiateViewController(withIdentifier: "InventoryReservedItems") as? InventoryReservedItems {
-            mInventoryPage.mType = "Inventory"
-            
-            self.navigationController?.pushViewController(mInventoryPage, animated:true)
-        }
+        // The new Reserve List (tabs Jewelry / Diamond / Color), starting on Jewelry like the old Inventory one.
+        openGemReserveList(from: self, category: 0)
     }
     
     
@@ -2175,6 +2172,170 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
     }
     
     
+    // MARK: - Glass bottom bar (same look as the Color Stones page: Reserve List, Inventory, Preview)
+
+    private var glassBarTag: Int { 9301 }
+    private var inventoryCardTag: Int { 9302 }
+
+    /// Replaces the old three-button bar (Reserve List / Customer / Preview) with the floating glass bar of the Gemstone pages:
+    /// Reserve List, Inventory (opens the card with the three inventories) and Preview. There is no Customer button.
+    private func installGlassBottomBar() {
+        guard let container = mBottomPreviewLABEL.superview?.superview?.superview, container.viewWithTag(glassBarTag) == nil else { return }
+        mBottomPreviewLABEL.superview?.superview?.isHidden = true
+        container.backgroundColor = .clear
+
+        let bar: UIVisualEffectView
+        if #available(iOS 26.0, *) {
+            bar = UIVisualEffectView(effect: UIGlassEffect())
+        } else {
+            bar = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
+        }
+        bar.tag = glassBarTag
+        bar.layer.cornerRadius = 28
+        bar.layer.cornerCurve = .continuous
+        bar.clipsToBounds = true
+        bar.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(bar)
+
+        let teal = UIColor(red: 0.36, green: 0.78, blue: 0.76, alpha: 1)
+        func button(_ asset: String, label: String, template: Bool, action: Selector) -> UIButton {
+            var config = UIButton.Configuration.plain()
+            config.image = gemTabIcon(asset, template: template)
+            config.imagePlacement = .top
+            config.imagePadding = 3
+            config.contentInsets = .zero
+            config.baseForegroundColor = teal
+            config.attributedTitle = AttributedString(label.localizedString, attributes: AttributeContainer([
+                .font: UIFont.systemFont(ofSize: 10, weight: .semibold), .foregroundColor: UIColor(white: 0.42, alpha: 1)]))
+            let item = UIButton(configuration: config)
+            item.accessibilityLabel = label
+            item.addTarget(self, action: action, for: .touchUpInside)
+            return item
+        }
+        let stack = UIStackView(arrangedSubviews: [
+            button("GemTabReserveList", label: "Reserve List", template: false, action: #selector(glassReserveTapped)),
+            button("GemTabInventory", label: "Inventory", template: false, action: #selector(glassInventoryTapped)),
+            button("bottom_print", label: "Preview", template: false, action: #selector(glassPreviewTapped))
+        ])
+        stack.distribution = .fillEqually
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        bar.contentView.addSubview(stack)
+        NSLayoutConstraint.activate([
+            bar.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
+            bar.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -16),
+            bar.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -18),
+            bar.heightAnchor.constraint(equalToConstant: 60),
+            stack.leadingAnchor.constraint(equalTo: bar.contentView.leadingAnchor, constant: 8),
+            stack.trailingAnchor.constraint(equalTo: bar.contentView.trailingAnchor, constant: -8),
+            stack.topAnchor.constraint(equalTo: bar.contentView.topAnchor, constant: 6),
+            stack.bottomAnchor.constraint(equalTo: bar.contentView.bottomAnchor, constant: -6)
+        ])
+    }
+
+    @objc private func glassReserveTapped() { hideInventoryCard(); mReserve(self) }
+    @objc private func glassPreviewTapped() { hideInventoryCard(); mPreview(self) }
+    @objc private func glassInventoryTapped() {
+        if view.viewWithTag(inventoryCardTag) != nil { hideInventoryCard() } else { showInventoryCard() }
+    }
+
+    private func hideInventoryCard() { view.viewWithTag(inventoryCardTag)?.removeFromSuperview() }
+
+    /// The card above the bar (Figma "Reserve Menubar"): Jewelry (this page), Diamond and Color Stone.
+    private func showInventoryCard() {
+        guard let bar = view.viewWithTag(glassBarTag) else { return }
+        let cover = UIControl()
+        cover.tag = inventoryCardTag
+        cover.translatesAutoresizingMaskIntoConstraints = false
+        cover.addTarget(self, action: #selector(glassInventoryTapped), for: .touchUpInside)
+        view.addSubview(cover)
+        NSLayoutConstraint.activate([
+            cover.leadingAnchor.constraint(equalTo: view.leadingAnchor), cover.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            cover.topAnchor.constraint(equalTo: view.topAnchor), cover.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+
+        let card = UIView()
+        card.backgroundColor = .white
+        card.layer.cornerRadius = 28
+        card.layer.shadowColor = UIColor.black.cgColor
+        card.layer.shadowOpacity = 0.14
+        card.layer.shadowRadius = 14
+        card.layer.shadowOffset = CGSize(width: 0, height: 4)
+        card.translatesAutoresizingMaskIntoConstraints = false
+        cover.addSubview(card)
+
+        let title = UILabel()
+        title.text = "Inventory".localizedString
+        title.font = .systemFont(ofSize: 15, weight: .semibold)
+        title.textColor = UIColor(white: 0.15, alpha: 1)
+        let tiles = UIStackView()
+        tiles.distribution = .fillEqually
+        for (index, tile) in [("greencrown", "Jewelry"), ("GemstonesDiamond", "Diamond"), ("GemstonesColor", "Color Stone")].enumerated() {
+            let picture = UIImageView(image: UIImage(named: tile.0)?.withRenderingMode(index == 0 ? .alwaysTemplate : .alwaysOriginal))
+            picture.tintColor = UIColor(white: 0.4, alpha: 1)
+            picture.contentMode = .scaleAspectFit
+            picture.isUserInteractionEnabled = false
+            let box = UIView()
+            box.backgroundColor = UIColor(white: 0.965, alpha: 1)
+            box.layer.cornerRadius = 14
+            box.isUserInteractionEnabled = false
+            box.translatesAutoresizingMaskIntoConstraints = false
+            picture.translatesAutoresizingMaskIntoConstraints = false
+            box.addSubview(picture)
+            NSLayoutConstraint.activate([
+                box.widthAnchor.constraint(equalToConstant: 56), box.heightAnchor.constraint(equalToConstant: 56),
+                picture.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 12), picture.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -12),
+                picture.topAnchor.constraint(equalTo: box.topAnchor, constant: 12), picture.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -12)
+            ])
+            let name = UILabel()
+            name.text = tile.1.localizedString
+            name.font = .systemFont(ofSize: 12)
+            name.textColor = UIColor(white: 0.45, alpha: 1)
+            name.isUserInteractionEnabled = false
+            let column = UIStackView(arrangedSubviews: [box, name])
+            column.axis = .vertical
+            column.alignment = .center
+            column.spacing = 6
+            column.isUserInteractionEnabled = false
+            let hit = UIButton()
+            hit.accessibilityLabel = tile.1
+            hit.tag = index
+            hit.addTarget(self, action: #selector(glassInventoryTileTapped(_:)), for: .touchUpInside)
+            hit.translatesAutoresizingMaskIntoConstraints = false
+            let holder = UIView()
+            column.translatesAutoresizingMaskIntoConstraints = false
+            holder.addSubview(column); holder.addSubview(hit)
+            NSLayoutConstraint.activate([
+                column.topAnchor.constraint(equalTo: holder.topAnchor), column.bottomAnchor.constraint(equalTo: holder.bottomAnchor),
+                column.centerXAnchor.constraint(equalTo: holder.centerXAnchor),
+                hit.leadingAnchor.constraint(equalTo: holder.leadingAnchor), hit.trailingAnchor.constraint(equalTo: holder.trailingAnchor),
+                hit.topAnchor.constraint(equalTo: holder.topAnchor), hit.bottomAnchor.constraint(equalTo: holder.bottomAnchor)
+            ])
+            tiles.addArrangedSubview(holder)
+        }
+        let content = UIStackView(arrangedSubviews: [title, tiles])
+        content.axis = .vertical
+        content.spacing = 14
+        content.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(content)
+        NSLayoutConstraint.activate([
+            card.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
+            card.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+            card.bottomAnchor.constraint(equalTo: bar.topAnchor, constant: -8),
+            content.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 20), content.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -20),
+            content.topAnchor.constraint(equalTo: card.topAnchor, constant: 20), content.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -20)
+        ])
+        view.bringSubviewToFront(bar.superview ?? bar)
+    }
+
+    @objc private func glassInventoryTileTapped(_ sender: UIButton) {
+        hideInventoryCard()
+        switch sender.tag {
+        case 1: openDiamondsPreview(from: self, isPOS: false)
+        case 2: openColorStonesPreview(from: self, isPOS: false)
+        default: break   // Jewelry is this page
+        }
+    }
+
     @IBAction func mPreview(_ sender: Any) {
  
         let storyBoard: UIStoryboard = UIStoryboard(name: "Test", bundle: nil)
@@ -3232,7 +3393,7 @@ class InventoryPage: UIViewController , UITableViewDelegate , UITableViewDataSou
         }
         let button = UIButton(type: .system)
         button.frame = CGRect(x: 0, y: 0, width: mSummaryTableView.bounds.width, height: 44)
-        button.setTitle("Show More", for: .normal)
+        button.setTitle("Show More".localizedString, for: .normal)
         button.tintColor = #colorLiteral(red: 0.2392156863, green: 0.7019607843, blue: 0.6196078431, alpha: 1)
         button.titleLabel?.font = UIFont.systemFont(ofSize: 14)
         button.addTarget(self, action: #selector(mShowMoreSummary), for: .touchUpInside)

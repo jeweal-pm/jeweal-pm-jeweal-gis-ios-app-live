@@ -23,6 +23,8 @@ class DiamondReservedList : UITableViewCell {
 }
 
 class DiamondReservedItems: UIViewController , UITableViewDelegate , UITableViewDataSource {
+    private var searchWork: DispatchWorkItem?
+    private var searchGeneration = 0
   
     
     @IBOutlet weak var mNoDataFound: UILabel!
@@ -108,38 +110,28 @@ class DiamondReservedItems: UIViewController , UITableViewDelegate , UITableView
     }
     
     @IBAction func mSearchFilters(_ sender: UITextField) {
-        
-        if sender.text == "" {
-            
-            mIndex = 0
-            self.mData = NSMutableArray(array: mDefaultData)
-            mReserveTable.reloadData()
-            
-        }else {
-            mIndex = 0
-            mData = NSMutableArray()
-            for i in mDefaultData {
-                
-                if let mData = i as? NSDictionary {
-                    
-                    let mValue = "\(mData.value(forKey: "customer") ?? "")"
-                    let mStockId = "\(mData.value(forKey: "StockID") ?? "")"
-                    
-                    let serchkey = sender.text ?? ""
-                    if mValue.lowercased().contains(serchkey.lowercased()) || mStockId.contains(serchkey)  {
-                        self.mData.add(mData)
-                        mReserveTable.reloadData()
-                    }else{
-                        mReserveTable.reloadData()
-                    }
+        searchWork?.cancel()
+        searchGeneration += 1
+        let generation = searchGeneration
+        let query = (sender.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        mSelectedItems.removeAll()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self = self else { return }
+            let payload: [String: Any] = query.isEmpty ? [:] : ["search": query]
+            mGetData(url: mDiamondReservedListAPI, headers: sGisHeaders, params: payload) { [weak self] response, status in
+                guard let self = self, self.searchGeneration == generation else { return }
+                guard status, "\(response.value(forKey: "code") ?? "")" == "200", let rows = response.value(forKey: "data") as? NSArray else {
+                    CommonClass.showSnackBar(message: "Unable to load reservations.")
+                    return
                 }
-                
+                self.mIndex = 0
+                self.mDefaultData = rows
+                self.mData = NSMutableArray(array: rows)
+                self.mReserveTable.reloadData()
             }
-            
-            
         }
-        
-        
+        searchWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
     }
     
     
@@ -246,13 +238,18 @@ class DiamondReservedItems: UIViewController , UITableViewDelegate , UITableView
     
     override
     func viewWillAppear(_ animated: Bool) {
-        
+        searchWork?.cancel()
+        searchGeneration += 1
+        let generation = searchGeneration
         
         CommonClass.showFullLoader(view: self.view)
         
         
-        mGetData(url: mDiamondReservedListAPI ,headers: sGisHeaders,  params: ["":""]) { response , status in
+        let query = (mSearchField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let payload: [String: Any] = query.isEmpty ? [:] : ["search": query]
+        mGetData(url: mDiamondReservedListAPI ,headers: sGisHeaders,  params: payload) { response , status in
             CommonClass.stopLoader()
+            guard self.searchGeneration == generation else { return }
             if status {
                 self.mData =  NSMutableArray()
                 self.mDefaultData = NSArray()
@@ -333,12 +330,14 @@ class DiamondReservedItems: UIViewController , UITableViewDelegate , UITableView
         
         if let mData = mData[indexPath.row] as? NSDictionary {
             cell.mCheckUnckeckButton.tag = indexPath.row
-            cell.mDueDate.text = "\(mData.value(forKey: "DueDate") ?? "--")"
+            let dueDate = ["DueDate", "reserveDueDate", "reserveDate"].compactMap { mData[$0] as? String }.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            cell.mDueDate.text = dueDate ?? "--"
             cell.mCustomerName.text = "\(mData.value(forKey: "customer") ?? "--")"
             
             cell.mAmount.text = "\(mData.value(forKey: "Price") ?? "--")"
             
-            cell.mProductName.text = "\(mData.value(forKey: "Carat") ?? "--") Carat, \(mData.value(forKey: "Shape") ?? "--") - \(mData.value(forKey: "Colour") ?? "--")/\(mData.value(forKey: "Clarity") ?? "--")"
+            let productName = ["ProductName", "name"].compactMap { mData[$0] as? String }.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            cell.mProductName.text = productName ?? "\(mData.value(forKey: "Carat") ?? "--") Carat, \(mData.value(forKey: "Shape") ?? "--") - \(mData.value(forKey: "Colour") ?? "--")/\(mData.value(forKey: "Clarity") ?? "--")"
             
             cell.mStockId.text = "\(mData.value(forKey: "StockID") ?? "--")"
             

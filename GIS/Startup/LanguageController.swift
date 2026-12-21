@@ -301,7 +301,6 @@ class LanguageController: UIViewController , UITableViewDelegate ,  UITableViewD
                 
                 setLang()
             }else if item.contains("Chinese"){
-                setLang()
                 AppLanguage.shared.set(index: .chinese)
                 mLanguage.text = "CH"
                 

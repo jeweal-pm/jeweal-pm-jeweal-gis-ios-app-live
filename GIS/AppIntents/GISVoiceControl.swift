@@ -21,8 +21,8 @@ private final class GISVoicePassthroughWindow: UIWindow {
 
 /// Things the voice control explains in its own words (six languages), not through an App Intents error.
 enum GISVoiceError: Error {
-    case addItemFirst, nothingToUndo, noVoiceSketch, cancelled, noRowToSelect, whichRow, nothingToScroll, payByHand, notOnCheckout, nothingToPay, chooseCustomerFirst
-    var key: String { switch self { case .chooseCustomerFirst: return "chooseCustomerFirst"; case .addItemFirst: return "addItemFirst"; case .nothingToUndo: return "nothingToUndo"; case .noVoiceSketch: return "noVoiceSketch"; case .cancelled: return ""; case .noRowToSelect: return "noRowToSelect"; case .whichRow: return "whichRow"; case .nothingToScroll: return "nothingToScroll"; case .payByHand: return "payByHand"; case .notOnCheckout: return "notOnCheckout"; case .nothingToPay: return "nothingToPay" } }
+    case addItemFirst, nothingToUndo, noVoiceSketch, cancelled, noRowToSelect, whichRow, nothingToScroll, payByHand, notOnCheckout, nothingToPay, chooseCustomerFirst, noCustomerFound
+    var key: String { switch self { case .noCustomerFound: return "noCustomerFound"; case .chooseCustomerFirst: return "chooseCustomerFirst"; case .addItemFirst: return "addItemFirst"; case .nothingToUndo: return "nothingToUndo"; case .noVoiceSketch: return "noVoiceSketch"; case .cancelled: return ""; case .noRowToSelect: return "noRowToSelect"; case .whichRow: return "whichRow"; case .nothingToScroll: return "nothingToScroll"; case .payByHand: return "payByHand"; case .notOnCheckout: return "notOnCheckout"; case .nothingToPay: return "nothingToPay" } }
 }
 
 @MainActor
@@ -69,6 +69,9 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         default: return "en-US"
         }
     }
+
+    /// Steps of a spoken chain that are waiting for the person to pick an item ("... add ring checkout" stops after the search; "add the first one" then carries on with these).
+    private var pendingSteps: [String] = []
 
     func install(in scene: UIWindowScene) {
         guard window == nil else { return }
@@ -589,6 +592,8 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
 
     /// Runs a spoken sentence; the result (or what went wrong) is shown in the spoken language.
     func execute(_ sentence: String, locale spokenLocale: String, alternatives: [String] = []) async {
+        // Waiting steps only belong to the very next thing said when it is "add the first one" (or an answer to a question on screen).
+        switch GISVoiceCommandParser.parse(sentence) { case .addItem, .answer: break; default: pendingSteps = [] }
         // A Chinese sentence is answered in Chinese: Simplified or Traditional characters (the panel language breaks a tie).
         let spoken = GISChinese.replyLocale(spoken: spokenLocale, sentence: sentence)
         // The recogniser's first guess is not always the best fit: of its guesses, take the one that makes a real command on this page
@@ -602,7 +607,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             // the whole sentence here would silently turn a guess into a command.
             if GISVoiceCommandParser.splitSteps(candidate) != nil { return candidate }
             switch GISVoiceCommandParser.parse(candidate) {
-            case .press, .suggestOpen: return candidate
+            case .press, .suggestOpen, .unknown: return candidate
             default: return GISVoiceCommandParser.fixHeard(candidate, visibleNames: screenNames)
             }
         }
@@ -650,10 +655,8 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             // A short abbreviation ("cust") that fits an action of THIS page is offered against the page first; it is not a misspelled
             // page name that would open another page ("cust" -> Custom Order).
             let token = sentence.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            let abbreviatesPageAction = !token.contains(" ") && (3...6).contains(token.count)
-                && token.unicodeScalars.allSatisfy { $0.isASCII && CharacterSet.lowercaseLetters.contains($0) }
-                && GISVoiceCommandParser.findModule(token) == nil
-                && screenNames.contains { GISVoiceCommandParser.abbreviationScore(heard: token, name: $0) > 0 }
+            let abbreviatesPageAction = GISVoiceCommandParser.findModule(token) == nil
+                && GISVoiceCommandParser.suggestsVisibleAbbreviation(token, visibleNames: screenNames)
             let action = abbreviatesPageAction ? GISVoiceAction.unknown(sentence) : GISVoiceCommandParser.parse(sentence)
             let message = try await run(action, sentence: sentence, locale: spoken)
             if !message.isEmpty { show(message) }
@@ -690,10 +693,31 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             var attempt = 0
             while true {
                 do {
-                    let action = GISVoiceCommandParser.parse(step)
+                    var action = GISVoiceCommandParser.parse(step)
+                    // In a sale ("open pos, customer born, ...") a customer named after the POS was opened is the customer of this sale (the Choose Customer
+                    // sheet), not the Customer page.
+                    if case .openSearch(.customer, let name) = action {
+                        let openedPOS = steps.prefix(index).contains { if case .open(.pos) = GISVoiceCommandParser.parse($0) { return true } else { return false } }
+                        let onSalePage = await GISIntentRouter.isOnPOSSalePage()
+                        if openedPOS || onSalePage { action = .chooseCustomer(name) }
+                    }
                     if case .unknown = action { throw GISIntentError.wrongPage }   // GIS cannot do this step: stop here and say so
                     let message = try await run(action, sentence: step, locale: spoken)
                     show("\(index + 1)/\(steps.count)  \(step)")
+                    // After a row is added the cart opens and loads its lines: the next step (Check Out ...) waits for it, or it finds an empty cart.
+                    if case .addItem = action, index + 1 < steps.count { try? await Task.sleep(nanoseconds: 4_500_000_000) }
+                    // A search that is followed by "add the first one": the list must show the result of the search before a row is picked.
+                    if case .search = action, index + 1 < steps.count, case .addItem = GISVoiceCommandParser.parse(steps[index + 1]) { await GISIntentRouter.waitForCatalogSearch() }
+                    // "... add ring, checkout": a word looked for (not a drawing) waits here; the person picks the row ("add the first one"), then goes on.
+                    if case .sketch(let word) = action, !word.contains(" "), index + 1 < steps.count, message == GISVoiceText.text("searching", locale: spoken, word) {
+                        // The next step already says which row to add: go on (the list is given time to load). Otherwise wait for the person.
+                        if case .addItem = GISVoiceCommandParser.parse(steps[index + 1]) { try? await Task.sleep(nanoseconds: 1_500_000_000); break }
+                        let rest = Array(steps.dropFirst(index + 1))
+                        pendingSteps = rest
+                        let tail = rest.joined(separator: ", ")
+                        show(message + (spoken.hasPrefix("th") ? " — พูด “add the first one” เพื่อเพิ่มรายการแรก แล้วผมจะทำต่อ: \(tail)" : " — say “add the first one” to add it, then I will carry on with: \(tail)"))
+                        return
+                    }
                     // A press that opened a confirmation ("Press check out?") or a pop-up ends the sequence: the person decides.
                     if message.isEmpty, case .press = action {
                         // Waiting for "Press ...?": the rest of the sentence goes on when that is confirmed.
@@ -722,7 +746,25 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
                 }
             }
         }
-        show(GISVoiceText.text("stepsDone", locale: spoken))
+        let done = GISVoiceText.text("stepsDone", locale: spoken)
+        show(done)
+        // A longer chain says it is finished aloud too, so nobody has to watch the screen to know it reached the end.
+        if steps.count >= 3 {
+            // A chain that ends on the cart or Check Out also says the total, so the sale can be confirmed by ear.
+            if let totals = await totalsSentence(locale: spoken) { Self.speak(done + ". " + totals, locale: spoken); show(done + " — " + totals) }
+            else { Self.speak(done, locale: spoken) }
+        }
+    }
+
+    /// "Total $7,739.68. Balance due $7,739.68." from the POS cart / Check Out page (nil elsewhere): what the page shows, read aloud.
+    private func totalsSentence(locale spoken: String) async -> String? {
+        guard let totals = await GISIntentRouter.saleTotals(), let total = totals.total else { return nil }
+        let thai = spoken.hasPrefix("th")
+        var parts: [String] = []
+        if let items = totals.items { parts.append(thai ? "\(items) รายการ" : "\(items) items") }
+        parts.append((thai ? "ยอดรวม " : "Total ") + total)
+        if totals.onCheckout, let due = totals.balanceDue { parts.append((thai ? "ยอดคงเหลือ " : "Balance due ") + due) }
+        return parts.joined(separator: thai ? " " : ". ")
     }
 
     /// 42000 -> "42,000", 1250.5 -> "1,250.50"
@@ -819,9 +861,9 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         // A short abbreviation that fits an on-screen action is offered for
         // confirmation before treating it as a search; keep short names such
         // as "Om" on the existing customer-search path.
-        if words.count == 1, (3...6).contains(name.count) {
+        if words.count == 1, (2...6).contains(name.count) {
             let names = await GISIntentRouter.visibleNameSet()
-            if names.contains(where: { GISVoiceCommandParser.abbreviationScore(heard: name, name: $0) > 0 }) {
+            if GISVoiceCommandParser.suggestsVisibleAbbreviation(name, visibleNames: names) {
                 do {
                     if try await GISIntentRouter.confirmVisibleButton(name) { return GISVoiceText.text("pressed", locale: spoken, name) }
                     return ""
@@ -848,6 +890,20 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             do {
                 if try await GISIntentRouter.confirmVisibleButton(name, navigationOnly: true) { return GISVoiceText.text("pressed", locale: spoken, name) }
             } catch let several as GISAmbiguousTargets { throw several } catch {}
+        }
+        // On a page with a search field, a clear near-match for an action
+        // should still be offered before interpreting the phrase as a name.
+        // The router presents the suggestion and never activates a guess here.
+        if (1...3).contains(words.count), name.count >= 4, name.count <= 40,
+           name.rangeOfCharacter(from: .decimalDigits) == nil {
+            let names = await GISIntentRouter.visibleNameSet()
+            let heard = name.lowercased()
+            if names.contains(where: { $0 != heard && GISVoiceCommandParser.similarity(heard: heard, name: $0) >= 0.82 }) {
+                do {
+                    if try await GISIntentRouter.confirmVisibleButton(name) { return GISVoiceText.text("pressed", locale: spoken, name) }
+                    return ""
+                } catch let several as GISAmbiguousTargets { throw several } catch {}
+            }
         }
         // Anything of a few words that fits no command may still name (or sound like) a button, tab or row of this page.
         if words.count > 3, words.count <= 6, name.count <= 60 {
@@ -1086,6 +1142,14 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
                 if pressed { return GISVoiceText.text("chooseCustomer", locale: spoken) }
                 if await GISIntentRouter.chooseCustomerOnPage() { return GISVoiceText.text("chooseCustomer", locale: spoken) }
             }
+            // "reserve this stone" on an item page is its Reserve button (it asks for confirmation first, like every button that changes data);
+            // with no such button on the page it still opens the Reserve page.
+            if target == .reserve, GISVoiceCommandParser.meansReserveButton(sentence) {
+                do {
+                    let pressed = try await GISIntentRouter.confirmVisibleButton("reserve")
+                    return pressed ? GISVoiceText.text("pressed", locale: spoken, "reserve") : ""
+                } catch let several as GISAmbiguousTargets { throw several } catch {}
+            }
             try await openPage(target)
             return GISVoiceText.text("opening", locale: spoken, GISVoiceText.pageName(GISVoiceLexicon.pressName(target), locale: spoken))
         case .openSearch(let target, let query):
@@ -1100,6 +1164,35 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
                 } catch GISIntentError.wrongPage { lastError = GISIntentError.wrongPage }
             }
             throw lastError
+        case .addItem(let ordinal):
+            guard try await GISIntentRouter.addCatalogItem(ordinal: ordinal) else { throw GISIntentError.wrongPage }
+            // A chain that stopped at the search ("... add ring checkout") goes on with its remaining steps now that the row is added.
+            let rest = pendingSteps
+            pendingSteps = []
+            if !rest.isEmpty { Task { @MainActor in try? await Task.sleep(nanoseconds: 1_500_000_000); await self.runSteps(rest, locale: spoken) } }
+            return GISVoiceText.text("pressed", locale: spoken, "add")
+        case .chooseCustomer(let name):
+            // The POS cart or Catalog has the Choose Customer sheet: open it, then pick the customer with that name.
+            guard await GISIntentRouter.chooseCustomerOnPage() else { throw GISIntentError.openPOS }
+            let chosen = try await GISIntentRouter.pickCustomer(named: name)
+            return GISVoiceText.text("pressed", locale: spoken, chosen)
+        case .askTotal:
+            guard let sentence = await totalsSentence(locale: spoken) else {
+                return spoken.hasPrefix("th") ? "เปิดตะกร้า POS หรือหน้า Check Out ก่อน แล้วถามยอดรวมอีกครั้ง" : "Open the POS cart or the Check Out page first, then ask for the total."
+            }
+            Self.speak(sentence, locale: spoken)
+            return sentence
+        case .askPrice:
+            let thai = spoken.hasPrefix("th")
+            let found = await GISIntentRouter.visiblePrices()
+            switch found.count {
+            case 0: return thai ? "ไม่เห็นราคาบนหน้านี้ ลองเปิดรายการที่ต้องการก่อน" : "I can't see a price on this page. Open the item first."
+            case 1:
+                let answer = thai ? "ราคา \(found[0])" : "The price is \(found[0])"
+                Self.speak(answer, locale: spoken)
+                return answer
+            default: return thai ? "มีหลายราคาบนหน้านี้ ลองเปิดรายการที่ต้องการก่อน" : "There are several prices on this page. Open the item first."
+            }
         case .goHome:
             if await GISIntentRouter.isOnImportantPage(), !(await askYesNo(GISVoiceText.text("leaveHome", locale: spoken), locale: spoken)) { return "" }
             try await GISIntentRouter.navigate("goHome")

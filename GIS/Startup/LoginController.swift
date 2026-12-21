@@ -1819,7 +1819,7 @@ final class StoreSetupEmptyStateController: UIViewController {
         iconRow.addSubview(icon)
 
         let title = UILabel()
-        title.text = "No Stores Found"
+        title.text = "No Stores Found".localizedString
         title.font = .systemFont(ofSize: 23, weight: .semibold)
         title.textColor = .label
 
@@ -2139,7 +2139,7 @@ private final class StoreSetupGuideController: UIViewController {
         secondaryButton.layer.borderColor = UIColor.systemGray5.cgColor
         secondaryButton.setTitleColor(.darkGray, for: .normal)
         secondaryButton.titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
-        secondaryButton.setTitle("Maybe Later", for: .normal)
+        secondaryButton.setTitle("Maybe Later".localizedString, for: .normal)
         secondaryButton.addTarget(self, action: #selector(maybeLater), for: .touchUpInside)
         secondaryButton.translatesAutoresizingMaskIntoConstraints = false
 

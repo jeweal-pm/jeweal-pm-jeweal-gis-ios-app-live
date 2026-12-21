@@ -38,7 +38,7 @@ struct WhoIsItForSection: View {
 
         VStack(alignment: .leading, spacing: 18) {
 
-            Text("Who is it for?")
+            Text("Who is it for?".localizedString)
                 .font(.system(size: 28, weight: .bold))
 
             WrappingHStack(people, spacing: 12) { person in

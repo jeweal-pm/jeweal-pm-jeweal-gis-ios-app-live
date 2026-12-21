@@ -99,7 +99,7 @@ struct GISProductDetailView: View {
             .padding(20)
         }
         .background(Color(.systemGroupedBackground).ignoresSafeArea())
-        .navigationTitle("Product Detail")
+        .navigationTitle("Product Detail".localizedString)
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .toolbar {
@@ -180,7 +180,7 @@ struct GISProductDetailView: View {
 
     private var stonesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Stone Details")
+            Text("Stone Details".localizedString)
                 .font(.headline)
             ForEach(product.stones) { stone in
                 VStack(alignment: .leading, spacing: 10) {

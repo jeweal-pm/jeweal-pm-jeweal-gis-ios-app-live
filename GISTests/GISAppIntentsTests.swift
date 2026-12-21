@@ -25,6 +25,149 @@ final class GISAppIntentsTests: XCTestCase {
     }
 
     // MARK: - Recent items
+    func testEverydayPhrasesForCartFiltersTickAndPrint() {
+        // Thai "put in the cart" is the Add to cart button, not text typed into a field.
+        for phrase in ["ใส่ตะกร้า", "เพิ่มลงตะกร้า", "add this", "add to basket"] {
+            XCTAssertEqual(GISVoiceCommandParser.parse(phrase), .press("add to cart"), phrase)
+        }
+        XCTAssertEqual(GISVoiceCommandParser.parse("clear the filter"), .work(.clearFilters))
+        XCTAssertEqual(GISVoiceCommandParser.parse("remove all filters"), .work(.clearFilters))
+        XCTAssertEqual(GISVoiceCommandParser.parse("ติ๊กทั้งหมด"), .work(.selectAll(nil, true)))
+        XCTAssertEqual(GISVoiceCommandParser.parse("previous"), .press("previous"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("next"), .press("next"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("print this"), .press("print"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("พิมพ์"), .press("print"))
+    }
+
+    func testReserveThisMeansTheReserveButtonButReserveListIsAPage() {
+        for phrase in ["reserve this stone", "reserve it", "reserve this", "จองอันนี้"] {
+            XCTAssertTrue(GISVoiceCommandParser.meansReserveButton(phrase), phrase)
+        }
+        for phrase in ["open reserve list", "show the reserve list", "go to reserve list", "reserve list", "ไปที่รายการจอง", "who reserved this", "open reserve"] {
+            XCTAssertFalse(GISVoiceCommandParser.meansReserveButton(phrase), phrase)
+        }
+    }
+
+    func testSelectOrdinalWithAStoneOrDiamondNoun() {
+        XCTAssertEqual(GISVoiceCommandParser.parse("select the first stone"), .selectItem(.ordinal(1), true))
+        XCTAssertEqual(GISVoiceCommandParser.parse("tick the second diamond"), .selectItem(.ordinal(2), true))
+        XCTAssertEqual(GISVoiceCommandParser.parse("select the last stone"), .selectItem(.ordinal(-1), true))
+        XCTAssertEqual(GISVoiceCommandParser.parse("deselect the first stone"), .selectItem(.ordinal(1), false))
+        // A count is not a row, and a page name stays a page name.
+        XCTAssertNotEqual(GISVoiceCommandParser.parse("select two diamonds"), .selectItem(.ordinal(2), true))
+        XCTAssertEqual(GISVoiceCommandParser.parse("open diamonds"), .open(.diamond))
+    }
+
+    func testPriceQuestionsAreAnsweredFromThePage() {
+        for phrase in ["how much is this", "what is the price", "what's the price", "how much does it cost", "ราคาเท่าไร", "อันนี้ราคาเท่าไหร่", "กี่บาท"] {
+            XCTAssertEqual(GISVoiceCommandParser.parse(phrase), .askPrice, phrase)
+        }
+        // A bare "price" is a button / filter name, not a question.
+        XCTAssertNotEqual(GISVoiceCommandParser.parse("price"), .askPrice)
+        // The prices are picked out of the texts of a page; the same price twice is one price.
+        let texts = ["Emerald Oval", "Price", "ANG 6,449.74", "ANG 6,449.74", "Stock ID", "CS0001", "$2,000.00", "฿1,250", "USD 580"]
+        XCTAssertEqual(GISIntentRouter.prices(in: texts), ["ANG 6,449.74", "$2,000.00", "฿1,250", "USD 580"])
+        XCTAssertEqual(GISIntentRouter.prices(in: ["Carat 2.5", "Round cut"]), [])
+    }
+
+    func testSaleChainSaidWithoutCommasIsSplitIntoSteps() {
+        let steps = GISVoiceCommandParser.splitSteps("open pos choose catalog choose customer born add ring checkout")
+        XCTAssertEqual(steps, ["open pos", "choose catalog", "choose customer born", "add ring", "checkout"])
+        XCTAssertEqual(GISVoiceCommandParser.parse("choose customer born"), .chooseCustomer("born"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("select customer Anna Lee"), .chooseCustomer("anna lee"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("เลือกลูกค้า born"), .chooseCustomer("born"))
+        // With commas or "then" it is the same chain.
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("open pos, choose catalog, choose customer born, add ring, checkout"), steps)
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("open pos then choose catalog then choose customer born then add ring then checkout"), steps)
+        // Without a name it is still the Choose Customer button, and "customer search" stays a page search.
+        XCTAssertNotEqual(GISVoiceCommandParser.parse("choose customer"), .chooseCustomer(""))
+        XCTAssertEqual(GISVoiceCommandParser.parse("customer search born"), .openSearch(.customer, "born"))
+    }
+
+    func testAddTheFirstOneAddsARowOfTheCatalogList() {
+        XCTAssertEqual(GISVoiceCommandParser.parse("add the first one"), .addItem(1))
+        XCTAssertEqual(GISVoiceCommandParser.parse("add first one"), .addItem(1))
+        XCTAssertEqual(GISVoiceCommandParser.parse("add the second item"), .addItem(2))
+        XCTAssertEqual(GISVoiceCommandParser.parse("add the last one"), .addItem(-1))
+        XCTAssertEqual(GISVoiceCommandParser.parse("เพิ่มอันแรก"), .addItem(1))
+        XCTAssertEqual(GISVoiceCommandParser.parse("ใส่ตะกร้าอันที่สอง"), .addItem(2))
+        // Everything else with "add" keeps its meaning.
+        XCTAssertEqual(GISVoiceCommandParser.parse("add it"), .press("add to cart"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("add to cart"), .press("add to cart"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("add ring"), .sketch("ring"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("ใส่ตะกร้า"), .press("add to cart"))
+    }
+
+    func testLongerChainsAreCutIntoSteps() {
+        let sale = ["open pos", "choose catalog", "choose customer born", "add ring", "add the first one", "checkout"]
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("open pos choose catalog choose customer born add ring add the first one checkout"), sale)
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("add the first one checkout"), ["add the first one", "checkout"])
+        // Thai, spoken with spaces and no commas, and with the Thai "then" words.
+        let thai = ["เปิด pos", "เลือก catalog", "เลือกลูกค้า born", "เพิ่ม ring", "checkout"]
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("เปิด pos เลือก catalog เลือกลูกค้า born เพิ่ม ring checkout"), thai)
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("เปิด pos แล้ว เลือก catalog แล้ว เลือกลูกค้า born แล้ว เพิ่ม ring แล้ว checkout"), thai)
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("เปิด pos จากนั้น เลือก catalog จากนั้น checkout"), ["เปิด pos", "เลือก catalog", "checkout"])
+    }
+
+    func testSaleChainsRunToThePaymentPage() {
+        // The payment is part of the same sentence: Check Out, how to pay, the amount, and Pay Now (which still asks yes / no).
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("checkout pay by cash full payment pay now"), ["checkout", "pay by cash full payment", "pay now"])   // one payment command: cash, the full amount
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("checkout pay by card pay now"), ["checkout", "pay by card", "pay now"])
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("open pos then customer born then add ring then add the first one then checkout then pay by cash then full payment"),
+                       ["open pos", "customer born", "add ring", "add the first one", "checkout", "pay by cash", "full payment"])
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("open pos customer born add the first ring checkout cash full payment"),
+                       ["open pos", "customer born", "add the first ring", "checkout", "cash full payment"])
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("go to pos select customer born add ring add first one check out pay cash"),
+                       ["go to pos", "select customer born", "add ring", "add first one", "check out", "pay cash"])
+        // Thai: the row is named right after the ring.
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("เปิด pos เลือกลูกค้า born เพิ่ม ring เพิ่มอันแรก checkout"), ["เปิด pos", "เลือกลูกค้า born", "เพิ่ม ring", "เพิ่มอันแรก", "checkout"])
+        // Every payment step is still its own command, and "pay now" is the one that asks yes / no.
+        XCTAssertEqual(GISVoiceCommandParser.parse("pay by card"), .checkoutMethod("card"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("pay now"), .payNow)
+        // A single payment sentence stays one command.
+        XCTAssertNil(GISVoiceCommandParser.splitSteps("cash full payment"))
+        XCTAssertNil(GISVoiceCommandParser.splitSteps("pay cash 5000"))
+        // More ways to name the row.
+        XCTAssertEqual(GISVoiceCommandParser.parse("add the second stone"), .addItem(2))
+        XCTAssertEqual(GISVoiceCommandParser.parse("add first diamond"), .addItem(1))
+        XCTAssertEqual(GISVoiceCommandParser.parse("add the first ring"), .addItem(1))
+    }
+
+    func testChainsOfOtherWorkAreCutToo() {
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("open gemstone color stone select the first stone reserve this stone"),
+                       ["open gemstone", "color stone", "select the first stone", "reserve this stone"])
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("open diamond select the first diamond how much is this"), ["open diamond", "select the first diamond", "how much is this"])
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("open color stone search sapphire open the first one how much is this"),
+                       ["open color stone", "search sapphire", "open the first one", "how much is this"])
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("open inventory search RG025 select first item reserve"), ["open inventory", "search RG025", "select first item", "reserve"])
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("open color stone page 2 select the second stone add to cart"), ["open color stone", "page 2", "select the second stone", "add to cart"])
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("เปิด gemstone เลือก color stone เลือกอันแรก จอง"), ["เปิด gemstone", "เลือก color stone", "เลือกอันแรก", "จอง"])
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("เปิดลูกค้า ค้นหา born กลับหน้าแรก"), ["เปิดลูกค้า", "ค้นหา born", "กลับหน้าแรก"])
+        // One command that merely contains these words stays one command.
+        XCTAssertNil(GISVoiceCommandParser.splitSteps("open reserve list"))
+        XCTAssertNil(GISVoiceCommandParser.splitSteps("how much is this"))
+        XCTAssertNil(GISVoiceCommandParser.splitSteps("reserve this stone"))
+        XCTAssertNil(GISVoiceCommandParser.splitSteps("go to page 2"))
+    }
+
+    func testTotalQuestionsAreAnsweredFromTheSalePages() {
+        for phrase in ["what is the total", "what's the total", "how much is the total", "how much do I owe", "balance due", "how much is left", "ยอดรวมเท่าไร", "ต้องจ่ายเท่าไหร่", "เหลือเท่าไร"] {
+            XCTAssertEqual(GISVoiceCommandParser.parse(phrase), .askTotal, phrase)
+        }
+        // The price of one item is a different question, and a bare "total" is a label / button name.
+        XCTAssertEqual(GISVoiceCommandParser.parse("how much is this"), .askPrice)
+        XCTAssertNotEqual(GISVoiceCommandParser.parse("total"), .askTotal)
+        // The question can end a sale chain.
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("checkout pay by cash full payment what is the balance due"), ["checkout", "pay by cash full payment", "what is the balance due"])
+    }
+
+    func testCustomerCanBeChosenByPhoneNumberToo() {
+        XCTAssertEqual(GISVoiceCommandParser.parse("choose customer 0812345678"), .chooseCustomer("0812345678"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("select customer 081 234 5678"), .chooseCustomer("081 234 5678"))
+        XCTAssertEqual(GISVoiceCommandParser.parse("เลือกลูกค้า 0812345678"), .chooseCustomer("0812345678"))
+        XCTAssertEqual(GISVoiceCommandParser.splitSteps("open pos choose customer 0812345678 add ring"), ["open pos", "choose customer 0812345678", "add ring"])
+    }
+
     func testCutOffWordIsNotTurnedIntoAPage() {
         // "cust" fits Customer and Custom Order alike: it must not silently open one of them.
         XCTAssertNotEqual(GISVoiceCommandParser.parse("cust"), .open(.customOrder))
@@ -606,6 +749,47 @@ final class GISAppIntentsTests: XCTestCase {
     }
 
     @MainActor
+    func testVoiceNearActionIsConfirmedBeforeSearchingOnSimulator() async throws {
+        guard let delegate = UIApplication.shared.connectedScenes.compactMap({ $0.delegate as? SceneDelegate }).first,
+              let window = delegate.window, let previousRoot = window.rootViewController else {
+            throw XCTSkip("The app has no active scene")
+        }
+        let page = UIViewController()
+        page.view.backgroundColor = .white
+        let field = UITextField(frame: CGRect(x: 40, y: 100, width: 200, height: 44))
+        field.placeholder = "Search"
+        page.view.addSubview(field)
+        var pressed = false
+        let button = UIButton(type: .system)
+        button.frame = CGRect(x: 40, y: 180, width: 200, height: 60)
+        button.setTitle("Filters", for: .normal)
+        button.addAction(UIAction { _ in pressed = true }, for: .touchUpInside)
+        page.view.addSubview(button)
+        let navigation = UINavigationController(rootViewController: page)
+        window.rootViewController = navigation
+        window.makeKeyAndVisible()
+        navigation.view.layoutIfNeeded()
+        defer { window.rootViewController = previousRoot; window.makeKeyAndVisible() }
+
+        let command = Task { @MainActor in await GISVoiceControl.shared.execute("filtrs", locale: "en-US") }
+        for _ in 0..<30 {
+            if navigation.presentedViewController is UIAlertController { break }
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        guard let alert = navigation.presentedViewController as? UIAlertController else {
+            command.cancel()
+            XCTFail("A near action should be confirmed before searching")
+            return
+        }
+        XCTAssertTrue((alert.message ?? "").lowercased().contains("filters"))
+        XCTAssertTrue((field.text ?? "").isEmpty)
+        XCTAssertFalse(pressed)
+        await GISVoiceControl.shared.execute("no", locale: "en-US")
+        await command.value
+        XCTAssertFalse(pressed)
+    }
+
+    @MainActor
     func testVoiceAnswersActionConfirmationOnSimulator() async throws {
         guard let delegate = UIApplication.shared.connectedScenes.compactMap({ $0.delegate as? SceneDelegate }).first,
               let window = delegate.window, let previousRoot = window.rootViewController else {
@@ -1182,6 +1366,65 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertTrue(GISVoiceSafety.isPayNow("PAY NOW"))
         XCTAssertTrue(GISVoiceSafety.isPayNow("pay now"))
         XCTAssertFalse(GISVoiceSafety.isPayNow("Pay"))
+    }
+
+    func testTransactionButtonsRequireConfirmationOutsideMenus() {
+        for name in ["Check out", "checkout", "Reserve", "Reserve now", "Refund", "Exchange", "Confirm refund"] {
+            XCTAssertTrue(GISVoiceSafety.requiresTransactionConfirmation(name, onMenuPage: false), name)
+        }
+        for name in ["Reserve", "Refund", "Exchange"] {
+            XCTAssertFalse(GISVoiceSafety.requiresTransactionConfirmation(name, onMenuPage: true), name)
+        }
+        XCTAssertFalse(GISVoiceSafety.requiresTransactionConfirmation("Reserve", onMenuPage: false, filterContext: true))
+        XCTAssertTrue(GISVoiceSafety.requiresTransactionConfirmation("Delete", onMenuPage: true))
+    }
+
+    func testVisibleAbbreviationsAreSuggestedWithoutOverridingExactNames() {
+        let names: Set<String> = ["quick view", "custom order", "customer"]
+        XCTAssertTrue(GISVoiceCommandParser.suggestsVisibleAbbreviation("qv", visibleNames: names))
+        XCTAssertTrue(GISVoiceCommandParser.suggestsVisibleAbbreviation("cust", visibleNames: names))
+        XCTAssertFalse(GISVoiceCommandParser.suggestsVisibleAbbreviation("qv", visibleNames: names.union(["QV"])))
+        XCTAssertFalse(GISVoiceCommandParser.suggestsVisibleAbbreviation("A1", visibleNames: names))
+        XCTAssertFalse(GISVoiceCommandParser.suggestsVisibleAbbreviation("om", visibleNames: ["Om"]))
+    }
+
+    @MainActor
+    func testTransactionButtonsWaitForConfirmationOnSimulator() async throws {
+        guard let delegate = UIApplication.shared.connectedScenes.compactMap({ $0.delegate as? SceneDelegate }).first,
+              let window = delegate.window, let previousRoot = window.rootViewController else {
+            throw XCTSkip("The app has no active scene")
+        }
+        let page = UIViewController()
+        page.view.backgroundColor = .white
+        var presses = 0
+        let button = UIButton(type: .system)
+        button.frame = CGRect(x: 40, y: 160, width: 200, height: 60)
+        button.addAction(UIAction { _ in presses += 1 }, for: .touchUpInside)
+        page.view.addSubview(button)
+        let navigation = UINavigationController(rootViewController: page)
+        window.rootViewController = navigation
+        window.makeKeyAndVisible()
+        navigation.view.layoutIfNeeded()
+        defer { window.rootViewController = previousRoot; window.makeKeyAndVisible() }
+
+        for name in ["Reserve", "Check out"] {
+            button.setTitle(name, for: .normal)
+            let before = presses
+            let immediate = try await GISIntentRouter.confirmVisibleButton(name)
+            XCTAssertFalse(immediate, name)
+            XCTAssertEqual(presses, before, name)
+            XCTAssertTrue(GISIntentRouter.answerButtonConfirmation(false), name)
+            // The confirmation pop-up needs a moment to go away on newer iOS versions: wait until it is gone, not a fixed time.
+            for _ in 0..<40 where navigation.presentedViewController != nil || page.presentedViewController != nil { try await Task.sleep(nanoseconds: 100_000_000) }
+            XCTAssertEqual(presses, before, name)
+
+            let confirmed = try await GISIntentRouter.confirmVisibleButton(name)
+            XCTAssertFalse(confirmed, name)
+            XCTAssertTrue(GISIntentRouter.answerButtonConfirmation(true), name)
+            for _ in 0..<60 where presses == before { try await Task.sleep(nanoseconds: 100_000_000) }
+            XCTAssertEqual(presses, before + 1, name)
+            for _ in 0..<40 where navigation.presentedViewController != nil || page.presentedViewController != nil { try await Task.sleep(nanoseconds: 100_000_000) }
+        }
     }
 
     func testAreYouSureAcceptsOnlyYesOrNo() {

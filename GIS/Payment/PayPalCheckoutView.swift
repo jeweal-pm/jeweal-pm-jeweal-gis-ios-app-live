@@ -46,7 +46,7 @@ struct PayPalCheckoutView: View {
 
                         Image(systemName: "creditcard")
 
-                        Text("Debit or Credit Card")
+                        Text("Debit or Credit Card".localizedString)
 
                     }
                     .foregroundColor(.white)

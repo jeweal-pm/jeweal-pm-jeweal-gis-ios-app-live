@@ -279,7 +279,7 @@ class DiamondReserveCart: UIViewController , GetCustomerDataDelegate , UIViewCon
             width: popupWidth - 32,
             height: headerHeight
         ))
-        title.text = "Suggestions"
+        title.text = "Suggestions".localizedString
         title.font = UIFont.systemFont(ofSize: 13, weight: .semibold)
         title.textColor = .label
         popup.addSubview(title)
@@ -433,13 +433,16 @@ class DiamondReserveCart: UIViewController , GetCustomerDataDelegate , UIViewCon
         
         if mCustomerId == "" {
             CommonClass.showSnackBar(message: "Please choose customer!")
-            
+            return
         }
         
         if mDueDate.text?.count == 0 {
             CommonClass.showSnackBar(message: "Please choose due date!")
             return
         }
+        guard SalesPersonSelector.requireSelection(on: self, retry: { [weak self] in
+            self?.mCreateReseveNow(sender)
+        }) else { return }
 //        if mNotes.text == "Eg. Urgent Order" {
 //            CommonClass.showSnackBar(message: "Please fill notes!")
 //            return
@@ -453,7 +456,19 @@ class DiamondReserveCart: UIViewController , GetCustomerDataDelegate , UIViewCon
         let formattedDate =  currentDateTime.getFormattedDate(format: "MM/dd/yyyy")
         
         
-        let params:[String: Any] = ["id" : mData.value(forKey: "id") as? String ?? "" , "customer_id": self.mCustomerId, "date":formattedDate,"dueDate":self.mDueDate.text ?? "", "remark":self.mNotes.text ?? "", "byMobile": true]
+        var params:[String: Any] = ["id" : mData.value(forKey: "id") as? String ?? "" , "customer_id": self.mCustomerId, "date":formattedDate,"dueDate":self.mDueDate.text ?? "", "remark":self.mNotes.text ?? "", "byMobile": true]
+        let salesperson = SalesPersonSelector.selectedId
+        if !salesperson.isEmpty { params["sales_person_id"] = salesperson }
+        if diamondReserveUpdatedPayloadEnabled {
+            let voucherID = mData["voucher_id"] as? String ?? ""
+            guard let updated = updatedDiamondReservePayload(id: mData["id"] as? String ?? "", customerID: mCustomerId,
+                                                             salespersonID: salesperson, voucherID: voucherID,
+                                                             dueDate: mDatePicker.date, note: mNotes.text ?? "") else {
+                CommonClass.showSnackBar(message: "Diamond details are incomplete. Please reload the item and try again.")
+                return
+            }
+            params = updated
+        }
         
         CommonClass.showFullLoader(view: self.view)
         
@@ -474,6 +489,9 @@ class DiamondReserveCart: UIViewController , GetCustomerDataDelegate , UIViewCon
                     }
                 }else if "\(response.value(forKey: "code") ?? "")" == "403" {
                     CommonClass.sessionExpired(isExpired: true, navigation: self.navigationController)
+                } else {
+                    let message = response.value(forKey: "message") as? String ?? "Unable to reserve this stone."
+                    CommonClass.showSnackBar(message: message)
                 }
             }
         }

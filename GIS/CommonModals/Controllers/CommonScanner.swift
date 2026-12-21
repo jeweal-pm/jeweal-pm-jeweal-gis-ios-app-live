@@ -1226,7 +1226,7 @@ class CommonScanner: UIViewController,
         case .noData:
             let label = UILabel()
             label.translatesAutoresizingMaskIntoConstraints = false
-            label.text = "No search results found"
+            label.text = "No search results found".localizedString
             label.textColor = UIColor(hex: "#555555")
             label.font = UIFont.systemFont(ofSize: 12, weight: .regular)
             label.textAlignment = .center

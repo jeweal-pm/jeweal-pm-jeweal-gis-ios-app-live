@@ -34,7 +34,7 @@ enum SalesPersonSelector {
         let alert = UIAlertController(title: "Salesperson Required",
                                       message: "Please select a Salesperson before continuing.",
                                       preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Cancel".localizedString, style: .cancel))
         alert.addAction(UIAlertAction(title: "Select Salesperson", style: .default) { [weak vc] _ in
             guard let vc = vc else { return }
             presentPicker(on: vc, onSelected: retry)

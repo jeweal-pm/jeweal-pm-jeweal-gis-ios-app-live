@@ -221,6 +221,8 @@ enum GISIntentRouter {
         let actions = alert.actions.filter { $0.isEnabled }
         guard !w.isEmpty else { return nil }
         if let exact = actions.first(where: { alertNorm($0.title ?? "") == w }) { return exact }
+        let translated = [wanted.localizedString, wanted.capitalized.localizedString].map(alertNorm)
+        if let localized = actions.first(where: { translated.contains(alertNorm($0.title ?? "")) }) { return localized }
         let agrees = agreeWords.contains(w), declines = declineWords.contains(w)
         if agrees || declines {
             if let byWord = actions.first(where: { let t = alertNorm($0.title ?? ""); return agrees ? agreeWords.contains(t) : declineWords.contains(t) }) { return byWord }
@@ -290,6 +292,76 @@ enum GISIntentRouter {
         if let tabs = (top as? UITabBarController) ?? host.tabBarController { for item in tabs.tabBar.items ?? [] { if let t = item.title { names.insert(norm(t)) } } }
         names.remove("")
         return names
+    }
+
+    /// Every text of a SwiftUI page, read through the accessibility tree of its hosting view (buttons and plain text alike).
+    static func hostedTexts(_ root: UIView) -> [String] {
+        func subtree(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap { subtree($0) } }
+        func texts(_ object: NSObject, depth: Int) -> [String] {
+            guard depth < 10 else { return [] }
+            var children: [NSObject] = []
+            let count = object.accessibilityElementCount()
+            if count != NSNotFound, count > 0 { for index in 0..<count { if let element = object.accessibilityElement(at: index) as? NSObject { children.append(element) } } }
+            else if let list = object.accessibilityElements { children = list.compactMap { $0 as? NSObject } }
+            var out: [String] = []
+            for child in children {
+                if let label = child.accessibilityLabel, !label.isEmpty { out.append(label) }
+                out += texts(child, depth: depth + 1)
+            }
+            return out
+        }
+        return subtree(root).flatMap { texts($0, depth: 0) }
+    }
+
+    /// Prices written in the text: "ANG 6,449.74", "$2,000.00", "฿1,250", "USD 580".
+    nonisolated static func prices(in texts: [String]) -> [String] {
+        let pattern = "(?:\\b[A-Z]{3}\\s?|[$€£¥฿]\\s?)\\d[\\d,]*(?:\\.\\d+)?"
+        var found: [String] = []
+        for text in texts {
+            var searchRange = text.startIndex..<text.endIndex
+            while let r = text.range(of: pattern, options: .regularExpression, range: searchRange) {
+                let price = String(text[r]).trimmingCharacters(in: .whitespaces)
+                if !found.contains(price) { found.append(price) }
+                searchRange = r.upperBound..<text.endIndex
+            }
+        }
+        return found
+    }
+
+    /// The totals shown on the POS cart or the Check Out page: what the page itself displays (with its currency).
+    struct SaleTotals { let items: String?; let total: String?; let balanceDue: String?; let onCheckout: Bool }
+    static func saleTotals() async -> SaleTotals? {
+        guard topAlert() == nil, let scene = try? await readySceneDelegate(), let nav = scene.window?.rootViewController as? UINavigationController,
+              let top = nav.topViewController else { return nil }
+        func clean(_ text: String?) -> String? { let t = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines); return t.isEmpty ? nil : t }
+        if let checkout = top as? POSCheckout, checkout.isViewLoaded {
+            return SaleTotals(items: nil, total: clean(checkout.mTOTALAMOUNT.text), balanceDue: clean(checkout.mBALANCEDUE.text), onCheckout: true)
+        }
+        // The "Create your own" cart (a sale that starts from the Catalog lands here) shows the same totals.
+        if let cart = ((top as? UITabBarController)?.selectedViewController ?? top) as? CustomCart, cart.isViewLoaded, nav.presentedViewController == nil {
+            return SaleTotals(items: clean(cart.mTotalItems.text), total: clean(cart.mGrandTotal.text), balanceDue: nil, onCheckout: false)
+        }
+        if let cart = ((top as? UITabBarController)?.selectedViewController ?? top) as? PosCart, cart.isViewLoaded, nav.presentedViewController == nil {
+            return SaleTotals(items: clean(cart.mTotalItems.text), total: clean(cart.mGrandTotal.text), balanceDue: nil, onCheckout: false)
+        }
+        return nil
+    }
+
+    /// The distinct prices that are on the page in front (an item page has one; a list has many).
+    static func visiblePrices() async -> [String] {
+        guard topAlert() == nil, let scene = try? await readySceneDelegate(), let nav = scene.window?.rootViewController as? UINavigationController, let top = nav.topViewController else { return [] }
+        var host: UIViewController = (top as? UITabBarController)?.selectedViewController ?? top
+        while let next = host.presentedViewController, !(next is UIAlertController) { host = next }
+        guard host.isViewLoaded else { return [] }
+        var texts: [String] = []
+        func visit(_ view: UIView) {
+            guard !view.isHidden, view.alpha > 0.01 else { return }
+            if let label = view as? UILabel, let t = label.text, !t.isEmpty { texts.append(t) }
+            if String(describing: type(of: view)).contains("HostingView") { texts += hostedTexts(view) }
+            view.subviews.forEach(visit)
+        }
+        visit(host.view)
+        return prices(in: texts)
     }
 
     /// The labels of the buttons of a SwiftUI page, read through the accessibility tree of its hosting view.
@@ -534,6 +606,107 @@ enum GISIntentRouter {
         return false
     }
 
+    /// True on the POS cart or the POS Catalog (the pages of a sale), with nothing in front of them.
+    static func isOnPOSSalePage() async -> Bool {
+        guard let scene = try? await readySceneDelegate(), let nav = scene.window?.rootViewController as? UINavigationController,
+              nav.presentedViewController == nil, let top = nav.topViewController else { return false }
+        let page = (top as? UITabBarController)?.selectedViewController ?? top
+        return page is PosCart || page is POSCatalog
+    }
+
+    /// After "search ...": waits (up to 20 seconds) until the list of the Catalog shows the answer to the search (the AI search can take ~10 s), so the next step sees it.
+    static func waitForCatalogSearch() async {
+        func state() async -> (count: Int, firstRow: String)? {
+            guard let scene = try? await readySceneDelegate(), let nav = scene.window?.rootViewController as? UINavigationController, let top = nav.topViewController,
+                  let catalog = ((top as? UITabBarController)?.selectedViewController ?? top) as? POSCatalog else { return nil }
+            return (catalog.mCatalogData.count, "\(String(describing: catalog.mCatalogData.firstObject))".lowercased())
+        }
+        try? await Task.sleep(nanoseconds: 700_000_000)   // the search starts a moment after the request
+        let before = await state()?.firstRow
+        for _ in 0..<56 {   // up to about 28 seconds: the AI search takes around 10
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            guard let now = await state(), now.count > 0 else { continue }
+            // The list may first be cleared or show the old rows: go on once the first row is no longer the one that was there before.
+            if now.firstRow != before { break }
+        }
+        try? await Task.sleep(nanoseconds: 1_000_000_000)   // the list draws its rows
+    }
+
+    /// "add the first one" on the POS Catalog list: presses the "+" of that row (the page adds the item and opens the cart itself).
+    /// Returns false when the page in front is not the POS Catalog or its list is empty.
+    static func addCatalogItem(ordinal: Int) async throws -> Bool {
+        // The Catalog may still be opening or loading the result of the search that came just before: wait for it (up to about 8 seconds).
+        var sawCatalog = false
+        for _ in 0..<16 {
+            if let scene = try? await readySceneDelegate(), let nav = scene.window?.rootViewController as? UINavigationController,
+               nav.presentedViewController == nil, let top = nav.topViewController,
+               let catalog = ((top as? UITabBarController)?.selectedViewController ?? top) as? POSCatalog, catalog.isViewLoaded, catalog.view.window != nil {
+                sawCatalog = true
+                let count = catalog.mCatalogData.count
+                if count > 0 {
+                    let index = ordinal == -1 ? count - 1 : ordinal - 1
+                    guard (0..<count).contains(index) else { throw GISVoiceError.noRowToSelect }
+                    let plus = UIButton(type: .system)
+                    plus.tag = index
+                    catalog.mAddToCart(plus)
+                    return true
+                }
+            }
+            try await Task.sleep(nanoseconds: 500_000_000)
+        }
+        if sawCatalog { throw GISVoiceError.noRowToSelect }
+        return false
+    }
+
+    /// In the open Choose Customer sheet: types the name into its search box, waits for the list, and picks the customer.
+    /// One match is chosen; several matches are asked; none says so. Returns the name that was chosen.
+    static func pickCustomer(named spoken: String) async throws -> String {
+        // The sheet is still sliding up and loading.
+        var sheet: CustomerPicker?
+        for _ in 0..<20 {
+            if let scene = try? await readySceneDelegate(), let nav = scene.window?.rootViewController as? UINavigationController,
+               let found = nav.presentedViewController as? CustomerPicker, found.isViewLoaded, found.mSearchField != nil { sheet = found; break }
+            try await Task.sleep(nanoseconds: 300_000_000)
+        }
+        guard let sheet else { throw GISIntentError.wrongPage }
+        func label(_ row: Any) -> String {
+            guard let d = row as? [String: Any] else { return "" }
+            if let name = d["name"] as? String, !name.isEmpty { return name }
+            return "\(d["fname"] ?? "")\(d["lname"] ?? "")"
+        }
+        /// The digits of the customer's phone number(s), so "choose customer 0812345678" finds the customer by number.
+        func phoneDigits(_ row: Any) -> String {
+            guard let d = row as? [String: Any] else { return "" }
+            var texts: [String] = []
+            if let phone = d["phone"] as? String { texts.append(phone) }
+            for contact in (d["contacts"] as? [[String: Any]]) ?? [] { texts.append("\(contact["phoneCode"] ?? "")\(contact["number"] ?? "")") }
+            return texts.joined().filter { $0.isNumber }
+        }
+        let wantedDigits = spoken.filter { $0.isNumber }
+        let spokenIsNumber = wantedDigits.count >= 4 && wantedDigits.count >= spoken.filter { !$0.isWhitespace && $0 != "-" && $0 != "+" }.count - 1
+        // Compared without case, spaces and punctuation: the spoken "walk in" is the customer "Walk-In-Customer".
+        func squash(_ text: String) -> String { text.lowercased().filter { $0.isLetter || $0.isNumber } }
+        let wanted = squash(spoken)
+        sheet.mSearchField.text = spoken
+        sheet.mSearchCustomer(sheet.mSearchField)
+        // The search waits a moment and then asks the server: poll until rows that fit the name are there (up to about 9 seconds).
+        var rows: [(index: Int, name: String)] = []
+        for _ in 0..<30 {
+            try await Task.sleep(nanoseconds: 300_000_000)
+            rows = (0..<sheet.mCustomerData.count).map { ($0, label(sheet.mCustomerData[$0])) }.filter { row in
+                (!wanted.isEmpty && squash(row.name).contains(wanted)) || (spokenIsNumber && phoneDigits(sheet.mCustomerData[row.0]).contains(wantedDigits))
+            }
+            if !rows.isEmpty { break }
+        }
+        guard !rows.isEmpty else { throw GISVoiceError.noCustomerFound }
+        let choose: (Int) -> Void = { index in sheet.tableView(sheet.mCustomerTableView, didSelectRowAt: IndexPath(row: rows[index].index, section: 0)) }
+        if rows.count == 1 { choose(0); return rows[0].name }
+        // An exact name wins over longer names that only contain it ("Born" and "Born Sha").
+        let exact = rows.enumerated().filter { squash($0.element.name) == wanted }
+        if exact.count == 1 { choose(exact[0].offset); return exact[0].element.name }
+        throw GISAmbiguousTargets(names: Array(rows.prefix(6).map { $0.name }), pick: { index in choose(index) })
+    }
+
     static func performPOSAction(_ action: String) async throws {
         let scene = try await readySceneDelegate()
         guard let nav = scene.window?.rootViewController as? UINavigationController,
@@ -734,7 +907,11 @@ enum GISIntentRouter {
             return false
         }
         pendingButtonConfirmation = nil
-        pending.alert.dismiss(animated: true) { pending.resolve(accepted) }
+        // The answer is carried out when the pop-up has gone; if its dismissal stalls (an animation that never finishes), after a second anyway.
+        var answered = false
+        let finish = { if !answered { answered = true; pending.resolve(accepted) } }
+        pending.alert.dismiss(animated: true) { finish() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { finish() }
         return true
     }
 
@@ -982,11 +1159,17 @@ enum GISIntentRouter {
             case .accessible(let element): return element.accessibilityLabel ?? ""
             }
         }
+        let filterContext = GISWorkState.gemFilterOpen || String(describing: type(of: page)).contains("Filter")
+        let menuNames = Set(GISVoiceLexicon.modules.flatMap { $0.1 }.filter { $0.unicodeScalars.allSatisfy { $0.isASCII } }.map { norm($0) })
+        let onMenuPage = Set(labels.map { $0.text }).intersection(menuNames).count >= 6
+        func requiresConfirmation(_ name: String) -> Bool {
+            GISVoiceSafety.requiresTransactionConfirmation(name, onMenuPage: onMenuPage, filterContext: filterContext)
+        }
         /// Anything that deletes, removes, submits, pays or logs out asks "Are you sure?" (yes / no only) before it is pressed, wherever it was matched.
         func activateGuarded(_ target: Target) {
             let label = title(target)
             if GISVoiceSafety.isPayNow(label) { return }
-            guard GISVoiceSafety.isDestructive(label) else { activateTarget(target); return }
+            guard requiresConfirmation(label) else { activateTarget(target); return }
             presentStrictPrompt(on: page, message: "\(label)?") { activateTarget(target) }
         }
         func matchedLabelBeside(_ toggle: UISwitch) -> String {
@@ -1063,12 +1246,9 @@ enum GISIntentRouter {
 
         // Moving around (tabs, tiles, steps, list rows) is done at once. Anything that can change data or take money asks first.
         // A filter page (chips, Select all, Clear, Apply) only changes what is shown: every control there is pressed at once.
-        let filterContext = GISWorkState.gemFilterOpen || String(describing: type(of: page)).contains("Filter")
         let riskyLabel = title(target)
         if GISVoiceSafety.isPayNow(riskyLabel) || GISVoiceSafety.isPayNow(name) { throw GISVoiceError.payByHand }
-        let risky = GISVoiceSafety.isDestructive(riskyLabel) || GISVoiceSafety.isDestructive(name)
-        let menuNames = Set(GISVoiceLexicon.modules.flatMap { $0.1 }.filter { $0.unicodeScalars.allSatisfy { $0.isASCII } }.map { norm($0) })
-        let onMenuPage = Set(labels.map { $0.text }).intersection(menuNames).count >= 6      // Home, POS More: every button is a page tile
+        let risky = requiresConfirmation(riskyLabel) || requiresConfirmation(name)
         let navigationNames: Set<String> = ["next", "next step", "forward", "concept", "sketch", "picture", "engraving", "summary", "my inventory", "all", "layby",
                                             "installments", "history", "preview", "reserve list", "customer", "catalog", "inventory", "more", "search", "reset",
                                             "most wishlist", "quotations", "create your own", "mix match", "custom order", "repair", "share", "reserve",

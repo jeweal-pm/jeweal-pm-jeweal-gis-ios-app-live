@@ -4,9 +4,52 @@
 //
 
 import XCTest
+import UIKit
 @testable import GIS
 
 final class APIConfigurationTests: XCTestCase {
+
+    @MainActor
+    func testChangingLanguageLocalizesCommonMessages() async {
+        let original = UserDefaults.standard.string(forKey: "LANG") ?? "EN"
+        defer {
+            switch original {
+            case "TH": AppLanguage.shared.set(index: .thai)
+            case "JA": AppLanguage.shared.set(index: .japanese)
+            case "CH": AppLanguage.shared.set(index: .chinese)
+            case "RU": AppLanguage.shared.set(index: .russian)
+            case "AR": AppLanguage.shared.set(index: .arabic)
+            default: AppLanguage.shared.set(index: .english)
+            }
+        }
+        let languages: [Languages] = [.thai, .japanese, .chinese, .russian, .arabic]
+        for language in languages {
+            AppLanguage.shared.set(index: language)
+            XCTAssertNotEqual("No Internet Connection".localizedString, "No Internet Connection")
+            XCTAssertNotEqual("Join Stock Take".localizedString, "Join Stock Take")
+            for key in ["Tap to retry", "Stone is already reserved", "Stone not found", "No reserved jewelry on the server.", "No reserved diamonds on the server.", "No reserved color stones on the server.", "No reservations match your search."] {
+                XCTAssertNotEqual(key.localizedString, key)
+            }
+            XCTAssertEqual("Unknown backend diagnostic 8675309".localizedString, "Unknown backend diagnostic 8675309")
+            let alert = UIAlertController(title: nil, message: nil, preferredStyle: .alert)
+            let camera = UIAlertAction(title: "Camera".localizedString, style: .default)
+            let gallery = UIAlertAction(title: "Gallery".localizedString, style: .default)
+            alert.addAction(camera)
+            alert.addAction(gallery)
+            XCTAssertTrue(GISIntentRouter.alertAction(for: "camera", in: alert) === camera)
+            XCTAssertTrue(GISIntentRouter.alertAction(for: "gallery", in: alert) === gallery)
+            for key in ["Cancel", "Confirm", "Remove", "Yes", "No", "Settings"] {
+                let single = UIAlertController(title: nil, message: nil, preferredStyle: .alert)
+                let action = UIAlertAction(title: key.localizedString, style: .default)
+                single.addAction(UIAlertAction(title: "Unrelated action", style: .default))
+                single.addAction(action)
+                XCTAssertTrue(GISIntentRouter.alertAction(for: key.lowercased(), in: single) === action)
+            }
+        }
+        AppLanguage.shared.set(index: .english)
+        XCTAssertEqual("No Internet Connection".localizedString, "No Internet Connection")
+        XCTAssertEqual("A missing translation key".localizedString, "A missing translation key")
+    }
 
     func testBaseUrlIsHttpsAndEndsWithSlash() {
         XCTAssertTrue(BaseUrl.hasPrefix("https://"))

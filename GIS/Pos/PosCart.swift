@@ -135,14 +135,15 @@ final class POSSalesPersonPickerView: UIView, UITableViewDataSource, UITableView
         card.addSubview(handleView)
 
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
-        titleLabel.text = "Choose Sale Person"
+        titleLabel.text = "Choose Sale Person".localizedString
         titleLabel.textAlignment = .center
         titleLabel.textColor = .black
         titleLabel.font = UIFont.systemFont(ofSize: 18, weight: .medium)
         card.addSubview(titleLabel)
 
         searchField.translatesAutoresizingMaskIntoConstraints = false
-        searchField.placeholder = "Search customer by Name & Phone no."
+        searchField.placeholder = "Search customer by Name & Phone no.".localizedString
+        searchField.accessibilityIdentifier = "Search customer by Name & Phone no."
         searchField.font = UIFont.systemFont(ofSize: 12)
         searchField.textColor = .black
         searchField.tintColor = UIColor.systemTeal
@@ -528,14 +529,14 @@ final class POSSalesPersonFilterView: UIView {
 
         let title = UILabel()
         title.translatesAutoresizingMaskIntoConstraints = false
-        title.text = "Filter"
+        title.text = "Filter".localizedString
         title.font = .systemFont(ofSize: 22, weight: .bold)
         title.textAlignment = .center
         card.addSubview(title)
 
         let clearButton = UIButton(type: .system)
         clearButton.translatesAutoresizingMaskIntoConstraints = false
-        clearButton.setTitle("Clear All", for: .normal)
+        clearButton.setTitle("Clear All".localizedString, for: .normal)
         clearButton.titleLabel?.font = .systemFont(ofSize: 17, weight: .medium)
         clearButton.addTarget(self, action: #selector(clearAll), for: .touchUpInside)
         card.addSubview(clearButton)
@@ -555,7 +556,7 @@ final class POSSalesPersonFilterView: UIView {
 
         let applyButton = UIButton(type: .system)
         applyButton.translatesAutoresizingMaskIntoConstraints = false
-        applyButton.setTitle("Apply Filters", for: .normal)
+        applyButton.setTitle("Apply Filters".localizedString, for: .normal)
         applyButton.titleLabel?.font = .systemFont(ofSize: 20, weight: .medium)
         applyButton.setTitleColor(.white, for: .normal)
         applyButton.backgroundColor = UIColor(hex: "#5AC8C6")
@@ -620,7 +621,7 @@ final class POSSalesPersonFilterView: UIView {
 
         let selectAll = UIButton(type: .system)
         selectAll.translatesAutoresizingMaskIntoConstraints = false
-        selectAll.setTitle("Select All", for: .normal)
+        selectAll.setTitle("Select All".localizedString, for: .normal)
         selectAll.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
         selectAll.tag = type == .initial ? 0 : 1
         selectAll.addTarget(self, action: #selector(selectAllTapped(_:)), for: .touchUpInside)
@@ -1063,7 +1064,7 @@ class PosCart:UIViewController, UIViewControllerTransitioningDelegate ,GetCustom
             popup.isHidden = true
 
             let title = UILabel()
-            title.text = "Suggestions"
+            title.text = "Suggestions".localizedString
             title.textColor = .black
             title.font = parkFont(13, weight: .bold)
             title.translatesAutoresizingMaskIntoConstraints = false
@@ -2819,7 +2820,7 @@ class PosCart:UIViewController, UIViewControllerTransitioningDelegate ,GetCustom
             let cancelButton = UIButton(type: .system)
             cancelButton.translatesAutoresizingMaskIntoConstraints = false
 
-            cancelButton.setTitle("No", for: .normal)
+            cancelButton.setTitle("No".localizedString, for: .normal)
             cancelButton.setTitleColor(
                 UIColor(
                     red: 0.15,
@@ -3541,6 +3542,16 @@ class PosCart:UIViewController, UIViewControllerTransitioningDelegate ,GetCustom
 //                mCheckOut.mTaxAm = ""
                 mCheckOut.mStoreCurrency =  self.mCurrency
                 mCheckOut.mOrderType = "pos_order"
+                // Color Stone reserve lines (order_type "reserve_colorstone" from getCartItems) are checked out as that order type;
+                // they cannot share one checkout with other lines.
+                let reserveColorStoneLines = self.mCartData.filter { "\(($0 as? NSDictionary)?["order_type"] ?? "")" == "reserve_colorstone" }.count
+                if reserveColorStoneLines > 0 {
+                    guard reserveColorStoneLines == self.mCartData.count else {
+                        CommonClass.showSnackBar(message: "Reserve items and other items can't be checked out together.")
+                        return
+                    }
+                    mCheckOut.mOrderType = "reserve_colorstone"
+                }
                 mCheckOut.mNote = self.mNotes.text ?? ""
                 print("DEBUG_cRemark = \(UserDefaults.standard.string(forKey: "cRemark") ?? "nil")")
                 print("DEBUG_mNotes = \(self.mNotes.text ?? "nil")")
@@ -3552,6 +3563,11 @@ class PosCart:UIViewController, UIViewControllerTransitioningDelegate ,GetCustom
                 print("mGrandTotalCart =", self.mGrandTotalCart)
                 print("mTotalDepositAmounts =", self.mTotalDepositAmounts)
                 mCheckOut.mCartTotalAmount = self.mTotalDepositAmounts
+                if mCheckOut.mOrderType == "reserve_colorstone" {
+                    let deposit = Double(self.mTotalDepositAmounts) ?? 0
+                    let outstanding = Double(self.mOutStandingAmounts) ?? 0
+                    mCheckOut.mCartTotalAmount = String(format: "%.2f", deposit + outstanding)
+                }
 //                mCheckOut.mCartTotalAmount = self.mGrandTotalCart
 
                 mCheckOut.mDepositPercents = self.mDepositPercents

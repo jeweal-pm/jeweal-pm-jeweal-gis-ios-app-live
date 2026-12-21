@@ -24,7 +24,7 @@ final class PriceEditBar: UIView {
         amountLabel.minimumScaleFactor = 0.5
         amountLabel.translatesAutoresizingMaskIntoConstraints = false
         let done = UIButton(type: .system)
-        done.setTitle("Done", for: .normal)
+        done.setTitle("Done".localizedString, for: .normal)
         done.titleLabel?.font = .boldSystemFont(ofSize: 18)
         done.translatesAutoresizingMaskIntoConstraints = false
         done.addTarget(self, action: #selector(doneTapped), for: .touchUpInside)

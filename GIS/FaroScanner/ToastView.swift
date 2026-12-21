@@ -17,7 +17,7 @@ struct ToastView: View {
             Image(systemName:"checkmark.circle.fill")
                 .foregroundColor(Color(red: 82/255, green: 203/255, blue: 196/255))
 
-            Text("Item added to order.")
+            Text("Item added to order.".localizedString)
 
             Spacer()
 

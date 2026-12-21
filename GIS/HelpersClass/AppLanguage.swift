@@ -37,7 +37,9 @@ class AppLanguage {
         case "CH": set(index: .chinese)
         case "RU": set(index: .russian)
         case "EN": set(index: .english)
-        default: break
+        // The app defaults to English before a language has been selected.
+        // Loading its bundle also resolves contextual keys such as stocktake.clear.
+        default: set(index: .english)
         }
     }
     

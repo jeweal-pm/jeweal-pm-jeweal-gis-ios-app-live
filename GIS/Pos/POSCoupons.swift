@@ -409,7 +409,7 @@ class POSCoupons: UIViewController ,GetCustomerDataDelegate, UIViewControllerTra
             width: popupWidth - 32,
             height: headerHeight
         ))
-        title.text = "Suggestions"
+        title.text = "Suggestions".localizedString
         title.font = segoeUIFont(size: 13, weight: .bold)
         title.textColor = .label
         popup.addSubview(title)

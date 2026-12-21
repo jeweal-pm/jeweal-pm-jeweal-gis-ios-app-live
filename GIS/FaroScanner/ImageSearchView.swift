@@ -78,7 +78,7 @@ struct ImageSearchView: View {
                                         )
                                     )
 
-                                Text("Processing image...")
+                                Text("Processing image...".localizedString)
                                     .font(
                                         .system(
                                             size: 15,
@@ -121,7 +121,7 @@ struct ImageSearchView: View {
                 VStack(spacing: 0) {
 
                     HStack {
-                        Text("Library")
+                        Text("Library".localizedString)
                             .font(.system(size: 17, weight: .regular))
                             .foregroundColor(.black)
 
@@ -130,7 +130,7 @@ struct ImageSearchView: View {
                         Button {
                             openPhotoLibrary()
                         } label: {
-                            Text("View all")
+                            Text("View all".localizedString)
                                 .font(.system(size: 15, weight: .regular))
                                 .foregroundColor(Color.gray.opacity(0.55))
                                 .frame(minWidth: 72, minHeight: 44)

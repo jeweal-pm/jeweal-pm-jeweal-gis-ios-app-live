@@ -129,7 +129,7 @@ class MixMatchCart: UIViewController, UIViewControllerTransitioningDelegate, UIG
             popup.isHidden = true
 
             let title = UILabel()
-            title.text = "Suggestions"
+            title.text = "Suggestions".localizedString
             title.textColor = .black
             title.font = quoteFont(10, weight: .bold)
             title.translatesAutoresizingMaskIntoConstraints = false

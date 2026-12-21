@@ -1741,39 +1741,39 @@ class CommonInventory:UIViewController , UITableViewDelegate , UITableViewDataSo
                                     if statusType == "stock" {
                                         self.mProductStatus.textColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
                                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
-                                        self.mProductStatus.text = "Stock"
+                                        self.mProductStatus.text = "Stock".localizedString
                                     }else if statusType == "reserve" {
                                         
                                         self.mProductStatus.textColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
                                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
-                                        self.mProductStatus.text = "Reserved"
+                                        self.mProductStatus.text = "Reserved".localizedString
                                     }else if statusType == "custom_order" {
                                         
                                         self.mProductStatus.textColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
                                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
-                                        self.mProductStatus.text = "Reserved"
+                                        self.mProductStatus.text = "Reserved".localizedString
                                     }else if statusType == "repair_order"  {
                                         self.mProductStatus.textColor = #colorLiteral(red: 0.662745098, green: 0.6078431373, blue: 0.7411764706, alpha: 1)
                                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.662745098, green: 0.6078431373, blue: 0.7411764706, alpha: 1)
-                                        self.mProductStatus.text = "Repair"
+                                        self.mProductStatus.text = "Repair".localizedString
                                         
                                     }else if statusType == "warehouse" {
                                         
                                         self.mProductStatus.textColor = #colorLiteral(red: 0.4392156863, green: 0.4392156863, blue: 0.4392156863, alpha: 1)
                                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.4392156863, green: 0.4392156863, blue: 0.4392156863, alpha: 1)
-                                        self.mProductStatus.text = "WareHouse"
+                                        self.mProductStatus.text = "WareHouse".localizedString
                                     }else if statusType == "transit" {
                                         
                                         self.mProductStatus.textColor = #colorLiteral(red: 0.5843137503, green: 0.8235294223, blue: 0.4196078479, alpha: 1)
                                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.5843137503, green: 0.8235294223, blue: 0.4196078479, alpha: 1)
-                                        self.mProductStatus.text = "Transit"
+                                        self.mProductStatus.text = "Transit".localizedString
                                     }
                                     
                                 } else {
                                     
                                     self.mProductStatus.textColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
                                     self.mStatusDot.backgroundColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
-                                    self.mProductStatus.text = "Stock"
+                                    self.mProductStatus.text = "Stock".localizedString
                                 }
                                 
                                 self.mInventoryImage.downlaodImageFromUrl(urlString: "\(data.value(forKey: "main_image") ?? "")")

@@ -330,8 +330,8 @@ class RepairDesign : UIViewController , UIImagePickerControllerDelegate ,UINavig
 
     @IBAction func mRemove(_ sender: UIButton) {
         
-        let alert:UIAlertController=UIAlertController(title: "Remove Image", message: nil, preferredStyle: UIAlertController.Style.actionSheet)
-        let cameraAction = UIAlertAction(title: "Remove", style: UIAlertAction.Style.default) {
+        let alert:UIAlertController=UIAlertController(title: "Remove Image".localizedString, message: nil, preferredStyle: UIAlertController.Style.actionSheet)
+        let cameraAction = UIAlertAction(title: "Remove".localizedString, style: UIAlertAction.Style.default) {
             UIAlertAction in
             
             if self.mStatus != "" {
@@ -348,7 +348,7 @@ class RepairDesign : UIViewController , UIImagePickerControllerDelegate ,UINavig
             
         }
         
-        let cancelAction = UIAlertAction(title: "Cancel", style: UIAlertAction.Style.cancel) {
+        let cancelAction = UIAlertAction(title: "Cancel".localizedString, style: UIAlertAction.Style.cancel) {
             
             UIAlertAction in
         }
@@ -448,18 +448,18 @@ class RepairDesign : UIViewController , UIImagePickerControllerDelegate ,UINavig
             mStatus = ""
             
             if (DuoLayout.usesTabletLayout) {
-                let alert:UIAlertController=UIAlertController(title: "Choose Image", message: nil, preferredStyle: .actionSheet)
+                let alert:UIAlertController=UIAlertController(title: "Choose Image".localizedString, message: nil, preferredStyle: .actionSheet)
                 
                 
-                let cameraAction = UIAlertAction(title: "Camera", style: UIAlertAction.Style.default) {
+                let cameraAction = UIAlertAction(title: "Camera".localizedString, style: UIAlertAction.Style.default) {
                     UIAlertAction in
                     self.openCamera(UIImagePickerController.SourceType.camera)
                 }
-                let gallaryAction = UIAlertAction(title: "Gallery", style: UIAlertAction.Style.default) {
+                let gallaryAction = UIAlertAction(title: "Gallery".localizedString, style: UIAlertAction.Style.default) {
                     UIAlertAction in
                     self.openCamera(UIImagePickerController.SourceType.photoLibrary)
                 }
-                let cancelAction = UIAlertAction(title: "Cancel", style: UIAlertAction.Style.cancel) {
+                let cancelAction = UIAlertAction(title: "Cancel".localizedString, style: UIAlertAction.Style.cancel) {
                     
                     UIAlertAction in
                 }
@@ -473,16 +473,16 @@ class RepairDesign : UIViewController , UIImagePickerControllerDelegate ,UINavig
                 self.present(alert, animated: true, completion: nil)
                 
             }else{
-                let alert:UIAlertController=UIAlertController(title: "Choose Image", message: nil, preferredStyle: UIAlertController.Style.actionSheet)
-                let cameraAction = UIAlertAction(title: "Camera", style: UIAlertAction.Style.default) {
+                let alert:UIAlertController=UIAlertController(title: "Choose Image".localizedString, message: nil, preferredStyle: UIAlertController.Style.actionSheet)
+                let cameraAction = UIAlertAction(title: "Camera".localizedString, style: UIAlertAction.Style.default) {
                     UIAlertAction in
                     self.openCamera(UIImagePickerController.SourceType.camera)
                 }
-                let gallaryAction = UIAlertAction(title: "Gallery", style: UIAlertAction.Style.default) {
+                let gallaryAction = UIAlertAction(title: "Gallery".localizedString, style: UIAlertAction.Style.default) {
                     UIAlertAction in
                     self.openCamera(UIImagePickerController.SourceType.photoLibrary)
                 }
-                let cancelAction = UIAlertAction(title: "Cancel", style: UIAlertAction.Style.cancel) {
+                let cancelAction = UIAlertAction(title: "Cancel".localizedString, style: UIAlertAction.Style.cancel) {
                     
                     UIAlertAction in
                 }

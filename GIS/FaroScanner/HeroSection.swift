@@ -45,7 +45,7 @@ struct HeroSection: View {
                     .degrees(showLogo ? 0 : -12)
                 )
 
-            Text("Ask faro anything")
+            Text("Ask faro anything".localizedString)
                 .font(
                     .custom(
                         "Fraunces72pt-Light",
@@ -58,12 +58,11 @@ struct HeroSection: View {
                     y: showTitle ? 0 : 30
                 )
 
-            Text("Use Quick Search for instant results, or tell faro AI about\nyour ideal jewelry to receive personalized recommendations.")
+            Text("Use Quick Search for instant results, or tell faro AI about your ideal jewelry to receive personalized recommendations.".localizedString)
                 .font(.system(size: 13))
                 .foregroundColor(.gray)
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.82)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 12)
                 .padding(.top,20)
                 .opacity(showDescription ? 1 : 0)

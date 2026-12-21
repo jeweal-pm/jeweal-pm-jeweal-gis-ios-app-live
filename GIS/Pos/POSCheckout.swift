@@ -1344,6 +1344,34 @@ class POSCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,
         return Double(numericValue) ?? 0
     }
 
+    /// The cart of a Color Stone reserve: each line has exactly the keys of the backend's saveCustomOrder request (2026-12-19),
+    /// filled from the getCartItems row (the stone id is sent as both id and colorstone_id).
+    private func colorStoneReserveCart(currentDate: String) -> NSArray {
+        let cart = NSMutableArray()
+        for case let item as NSDictionary in mCartTableData {
+            let stoneId = item["colorstone_id"] ?? ""
+            let delivery = "\(item["delivery_date"] ?? "")"
+            let deliveryDate = delivery.isEmpty ? currentDate : delivery
+            let due = "\(item["dueDate"] ?? "")"
+            let line = NSMutableDictionary()
+            line["custom_cart_id"] = item["custom_cart_id"] ?? ""
+            line["id"] = stoneId
+            line["colorstone_id"] = stoneId
+            line["order_type"] = "reserve_colorstone"
+            line["status_type"] = "reserve_colorstone"
+            line["Qty"] = item["Qty"] ?? 1
+            line["price"] = item["price"] ?? item["cart_price"] ?? 0
+            line["delivery_date"] = deliveryDate
+            line["dueDate"] = due.isEmpty ? deliveryDate : due
+            line["stock_id"] = item["stock_id"] ?? ""
+            line["name"] = item["name"] ?? ""
+            line["SKU"] = item["SKU"] ?? ""
+            line["remark"] = "\(item["remark"] ?? "")".trimmingCharacters(in: .whitespacesAndNewlines)
+            cart.add(line)
+        }
+        return cart
+    }
+
     private func checkoutCartWithDeliveryDates(currentDate: String) -> NSArray {
         let cart = NSMutableArray()
 
@@ -1487,7 +1515,12 @@ class POSCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,
         }
 
         summaryOrder["Sub_Total"] = subTotal
-        
+
+        // The Color Stone reserve request of the backend has a fixed set of keys (2026-12-19): no loyalty_points, tax_amount_int or remark here.
+        if mOrderType == "reserve_colorstone" {
+            ["loyalty_points", "tax_amount_int", "remark"].forEach { summaryOrder.removeObject(forKey: $0) }
+        }
+
         print("===== SUMMARY ORDER =====")
         print("Grand Total =", grandTotal)
         print("Tax Amount =", mTaxAmount)
@@ -1517,11 +1550,13 @@ class POSCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,
 
         if mOrderType == "gift_card_order" {
             sellInfo["cart"] = giftCardCheckoutCart(currentDate: currentDate)
+        } else if mOrderType == "reserve_colorstone" {
+            sellInfo["cart"] = colorStoneReserveCart(currentDate: currentDate)
         } else {
             sellInfo["cart"] = checkoutCartWithDeliveryDates(currentDate: currentDate)
         }
         sellInfo["summary_order"] = summaryOrder
-        sellInfo["status_type"] = mOrderType
+        if mOrderType != "reserve_colorstone" { sellInfo["status_type"] = mOrderType }
 
         let cartTotal = checkoutAmount(mCartTotalAmount)
         sellInfo["totalamount"] = cartTotal > 0 ? cartTotal : checkoutAmount(mTotalWithDiscount)
@@ -1531,6 +1566,23 @@ class POSCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,
         paymentInfo["pay_data"] = payData
         paymentInfo["balance_due"] = ""
         paymentInfo["balance_deposit"] = ""
+
+        if mOrderType == "reserve_colorstone" {
+            let paid = submittedCash + submittedBank + submittedCreditCard + submittedCreditNote
+            let total = (sellInfo["totalamount"] as? Double) ?? 0
+            paymentInfo["balance_deposit"] = paid
+            paymentInfo["balance_due"] = max(total - paid, 0)
+            if mCreditData.count == 0 {
+                payData["credit_note"] = []
+            } else {
+                let notes: [[String: Any]] = mCreditData.compactMap { entry in
+                    guard let note = entry as? NSDictionary else { return nil }
+                    return ["payment_method_id": note["payment_method_id"] ?? "",
+                            "amount": checkoutAmount("\(note["amount"] ?? "0")")]
+                }
+                payData["credit_note"] = ["ids": notes]
+            }
+        }
 
         mFinalPaymentMethod = [
             "sell_info": sellInfo,
@@ -1557,6 +1609,11 @@ class POSCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,
             ]
         }
 
+        // Keys of the backend's Color Stone reserve request: none of order_id, shipping_info or quatation_id.
+        if mOrderType == "reserve_colorstone" {
+            ["order_id", "shipping_info", "quatation_id"].forEach { mFinalPaymentMethod.removeValue(forKey: $0) }
+        }
+
         if mOrderType == "custom_order" {
             let deliveryDate = mCartTableData.compactMap { item -> String? in
                 guard let item = item as? NSDictionary else { return nil }
@@ -1576,6 +1633,14 @@ class POSCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,
             }
         }
 
+        // The Color Stone reserve request of the backend carries the transaction date as yyyy-MM-dd.
+        if mOrderType == "reserve_colorstone" {
+            let dayFormatter = DateFormatter()
+            dayFormatter.locale = Locale(identifier: "en_US_POSIX")
+            dayFormatter.dateFormat = "yyyy-MM-dd"
+            mFinalPaymentMethod["transaction_date"] = dayFormatter.string(from: Date())
+        }
+
         // Preserve the existing POS cross-location reserve route as a fallback.
         if mOrderType == "reserve", mIsCrossLocationReserve, !mCrossLocationId.isEmpty {
             mFinalPaymentMethod["crossLocation"] = true
@@ -1585,7 +1650,7 @@ class POSCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,
         let eligibleOrderTypes: Set<String> = [
             "custom_order", "mix_and_match", "pos_order", "repair_order",
             "exchange_order", "gift_card_order", "refund_order", "reserve",
-            "reserve_diamond", "deposit"
+            "reserve_diamond", "reserve_colorstone", "deposit"
         ]
         guard eligibleOrderTypes.contains(mOrderType) else {
             CommonClass.showSnackBar(message: "Unsupported order type.")
@@ -2136,7 +2201,7 @@ class POSCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,
             message: "Please select a Salesperson before payment.",
             preferredStyle: .alert
         )
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { [weak self] _ in
+        alert.addAction(UIAlertAction(title: "Cancel".localizedString, style: .cancel) { [weak self] _ in
             self?.resumePayNowAfterSalesPersonSelection = false
         })
         alert.addAction(UIAlertAction(title: "Select Salesperson", style: .default) { [weak self] _ in
@@ -3530,7 +3595,7 @@ class POSCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: "Continue Checkout", style: .cancel))
-        alert.addAction(UIAlertAction(title: "Leave", style: .destructive) { [weak self] _ in
+        alert.addAction(UIAlertAction(title: "Leave".localizedString, style: .destructive) { [weak self] _ in
             self?.leaveCheckout()
         })
         present(alert, animated: true)

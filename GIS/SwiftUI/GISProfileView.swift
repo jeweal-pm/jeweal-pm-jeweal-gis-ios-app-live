@@ -184,7 +184,7 @@ struct GISProfileView: View {
                 Button(action: onBack) { Image(systemName: "chevron.left") }
             }
             ToolbarItem(placement: .principal) {
-                Text("Profile").font(.headline)
+                Text("Profile".localizedString).font(.headline)
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button(action: onSettings) { Image(systemName: "gearshape") }
@@ -195,7 +195,7 @@ struct GISProfileView: View {
             get: { viewModel.errorMessage != nil },
             set: { if !$0 { viewModel.dismissError() } }
         )) {
-            Button("OK", role: .cancel) { viewModel.dismissError() }
+            Button("OK".localizedString, role: .cancel) { viewModel.dismissError() }
         } message: {
             Text(viewModel.errorMessage ?? "")
         }
@@ -244,9 +244,9 @@ struct GISProfileView: View {
     private var salesReportCard: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("Month").frame(maxWidth: .infinity, alignment: .leading)
-                Text("Qty").frame(width: 56, alignment: .trailing)
-                Text("Amount").frame(width: 100, alignment: .trailing)
+                Text("Month".localizedString).frame(maxWidth: .infinity, alignment: .leading)
+                Text("Qty".localizedString).frame(width: 56, alignment: .trailing)
+                Text("Amount".localizedString).frame(width: 100, alignment: .trailing)
             }
             .font(.caption.weight(.semibold))
             .foregroundColor(.secondary)
@@ -255,7 +255,7 @@ struct GISProfileView: View {
             if viewModel.isLoading {
                 ProgressView().padding(.vertical, 28)
             } else if viewModel.reports.isEmpty {
-                Text("No report data available").foregroundColor(.secondary).padding(.vertical, 28)
+                Text("No report data available".localizedString).foregroundColor(.secondary).padding(.vertical, 28)
             } else {
                 ForEach(viewModel.reports) { report in
                     Divider()

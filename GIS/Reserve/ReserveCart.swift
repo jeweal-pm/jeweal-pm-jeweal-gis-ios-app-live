@@ -1097,7 +1097,7 @@ class ReserveCart : UIViewController, UIViewControllerTransitioningDelegate ,Get
         reserveSuggestionsView = popup
 
         let title = UILabel()
-        title.text = "Suggestions"
+        title.text = "Suggestions".localizedString
         title.font = UIFont(name: "segoe_bold", size: 10) ?? .boldSystemFont(ofSize: 10)
         title.textColor = .label
         title.translatesAutoresizingMaskIntoConstraints = false

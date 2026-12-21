@@ -3411,7 +3411,7 @@ class CustomOrderCheckout: UIViewController, UITextFieldDelegate , UITableViewDe
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: "Continue Checkout", style: .cancel))
-        alert.addAction(UIAlertAction(title: "Leave", style: .destructive) { [weak self] _ in
+        alert.addAction(UIAlertAction(title: "Leave".localizedString, style: .destructive) { [weak self] _ in
             self?.leaveCheckout()
         })
         present(alert, animated: true)

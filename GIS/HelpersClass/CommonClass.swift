@@ -199,8 +199,8 @@ class CommonClass: NSObject {
     }
     
     class func showAlertView(strMessage : String) {
-        let alertMessage = UIAlertController(title:"Alert", message: strMessage, preferredStyle: UIAlertController.Style.alert)
-        alertMessage.addAction(UIAlertAction(title:"OK", style: UIAlertAction.Style.default, handler: nil))
+        let alertMessage = UIAlertController(title:"Alert".localizedString, message: strMessage.localizedString, preferredStyle: UIAlertController.Style.alert)
+        alertMessage.addAction(UIAlertAction(title:"OK".localizedString, style: UIAlertAction.Style.default, handler: nil))
         
         if let appDelegate = UIApplication.shared.delegate as? AppDelegate,
            let rootViewController = appDelegate.window?.rootViewController {
@@ -213,7 +213,7 @@ class CommonClass: NSObject {
     class func showSnackBar(message: String) {
         
         let messageLine = MDCSnackbarMessage()
-        messageLine.text = message
+        messageLine.text = message.localizedString
         MDCSnackbarManager.default.show(messageLine)
         MDCSnackbarManager.default.snackbarMessageViewBackgroundColor = #colorLiteral(red: 0.7725490196, green: 0.9019607843, blue: 0.8745098039, alpha: 1)
         MDCSnackbarManager.default.messageTextColor = #colorLiteral(red: 0, green: 0.4463768005, blue: 0.5147035718, alpha: 1)
@@ -223,7 +223,7 @@ class CommonClass: NSObject {
     
     class func showAndToast(controller: UIViewController, message: String , seconds: Double){
         
-        let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        let alert = UIAlertController(title: nil, message: message.localizedString, preferredStyle: .alert)
         
         alert.view.backgroundColor = UIColor.black
         alert.view.alpha = 0.6

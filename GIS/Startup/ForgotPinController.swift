@@ -73,7 +73,7 @@ class ForgotPinController: UIViewController {
             
         }else{
             mCheckMailMessage.isHidden = false
-            mSubmitButton.setTitle("Resend", for: .normal)
+            mSubmitButton.setTitle("Resend".localizedString, for: .normal)
             
             mSendLinkResetPass()
             

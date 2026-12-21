@@ -697,3 +697,1602 @@
 "Items selected" = "项已选择";
 "WareHouse" = "仓库";
 "Transit" = "运输中";
+
+/* Additional translations supplied by the GIS team. Existing mobile translations take precedence. */
+"$1K–3K" = "$1K–3K";
+"$3K–5K" = "$3K–5K";
+"$500–1K" = "$500–1K";
+"$5K+" = "$5K+";
+"% Achievement" = "% 完成率";
+"%Achievement" = "完成率%";
+"1 item selected" = "选中一件产品";
+"14K" = "14K";
+"18K" = "18K";
+"7-20 Digit" = "7-20 数字";
+"<$500" = "<$500";
+"A/c Name." = "账户名字";
+"A/c No." = "账户号";
+"ADD TO" = "添加";
+"ALL" = "全部";
+"AVG spent" = "平均消费";
+"AWB no." = "AWB 号";
+"Accounting" = "账户";
+"Action" = "指令";
+"Activate Faro" = "启用 Faro";
+"Active" = "活跃";
+"Actual" = "已经计数了";
+"Actual float" = "现在数量";
+"Add" = "添加";
+"Add Customer" = "加客户";
+"Add Deposit" = "添加押金";
+"Add Note ?" = "添加记录";
+"Add Warranty Card" = "添加保修卡";
+"Add more stones" = "增加宝石";
+"Add new filter" = "加薪的滤器";
+"Add product" = "添加产品";
+"Add to Order" = "打开指令";
+"Add to PU" = "添加购买";
+"Add to your search" = "添加到您的搜索";
+"Added successfully!!" = "添加完成了！";
+"Added to order: {{count}}" = "已添加到订单：{{count}}";
+"Additional Information" = "附加资料";
+"Additional product image" = "附加产品照片";
+"Adjustable" = "可调节";
+"Advanced" = "先进的";
+"Advanced Options" = "高级选项";
+"Advanced filters" = "高级过滤";
+"Age and Gender" = "年龄与性别";
+"Agent" = "代理人";
+"Aging" = "年龄";
+"All Customers" = "所有客户";
+"All Locations" = "所有地点";
+"All Transcation" = "全部交易";
+"Allocated List" = "分配项目";
+"Allocation" = "分配";
+"Allocation PO" = "分配购买指令";
+"Allocation connection success!!" = "分配连接完成了！";
+"Amount *" = "数量";
+"Amount from over all sales" = "总销售金额占比";
+"Amount is not Valid" = "金额不正确";
+"Amount must be lesser than" = "销售量要会更低";
+"Amount sell-through %" = "销售穿透率 %";
+"Amount% from over all sales" = "总销售金额占比%";
+"Analytics" = "分析";
+"Anniversary" = "周年";
+"Approved" = "批准";
+"Apr" = "四月";
+"April" = "四月";
+"Aquamarine" = "海蓝宝";
+"Are you sure you want to" = "定要…";
+"Are you sure you want to Free this item" = "要不要不选择这个项目？";
+"Are you sure you want to Free this item ?" = "您要把这个项目出去？";
+"Are you sure you want to Reserve this item ?" = "您要预定这件商品吗?";
+"Are you sure you want to connect Allocation ?" = "您要分配关联？";
+"Are you sure you want to delete selected product from reserve list ?" = "确定要从预订目录中删除选择的产品吗？";
+"Are you sure you want to delete the" = "要不要删除？";
+"Art Deco" = "装饰艺术";
+"Ask faro about your style, occasion, budget, or preferences, or use the suggestions below to get started." = "向 faro 询问您的风格、场合、预算或偏好，或使用下方建议开始。";
+"Ask faro anything" = "向 faro 询问任何问题";
+"Audio recording is not supported in this browser" = "此浏览器不支持录音";
+"Aug" = "八月";
+"August" = "八月";
+"Available Stock" = "可用库存";
+"Average % Profit" = "平均利润率";
+"Average Item Value - AIV" = "平均商品价值 - AIV";
+"Average Sale per Item" = "每件平均销售额";
+"Average Sales Value" = "销售量平均";
+"Avoid" = "避免";
+"Back" = "背面";
+"Back Card Title" = "背面卡片标题";
+"Back Side" = "后面";
+"Balance due" = "逾期付款数量";
+"Bangle" = "手镯";
+"Barcode/QR code" = "条形码/二维码";
+"Birthday" = "生日";
+"Black" = "黑色";
+"Blood Type" = "血型";
+"Blue" = "蓝色";
+"Bold" = "大胆";
+"Bold Designs" = "夸张设计";
+"Boyfriend" = "男朋友";
+"Bracelet" = "手链";
+"Bride" = "新娘";
+"Brief Summary" = "简要摘要";
+"Brooch" = "胸针";
+"Budget" = "预算";
+"But keep checking this section from time to time." = "请不时检查一下";
+"Butterfly" = "蝴蝶";
+"CLOSE CASH REGISTER" = "关闭数量";
+"CLOSE REGISTER" = "关闭登记";
+"CONFLCT/UNKNOWN" = "冲突/不知来源";
+"CONNECT" = "连接";
+"CUSTOM ORDER" = "定做指令";
+"CUSTOMER" = "客户";
+"Calandar" = "日历";
+"Canceled" = "取消";
+"Cancle" = "取消";
+"Carats" = "克拉";
+"Card Preview" = "卡片预览";
+"Cash Amt" = "现金";
+"Cash Out" = "取出去";
+"Cash Registar" = "现金登记";
+"Cash Transfer to HOD" = "汇款到总公司";
+"Cash in" = "钱输入";
+"Cash register report" = "现金登记报告";
+"Cashier" = "收银台";
+"Casual" = "休闲";
+"Celebration" = "庆祝";
+"Celestial" = "星空";
+"Center Diamond" = "中心钻石";
+"Champagne" = "香槟色";
+"Change Priority" = "改变优先顺序";
+"Change image" = "更换图片";
+"Channel" = "通路/途径";
+"Chic" = "时尚";
+"Choice" = "选项";
+"Choose Voucher!" = "请选择";
+"Choose file!" = "选择文档";
+"Christmas" = "圣诞节";
+"Citizen ID" = "身份证号";
+"Classic" = "经典";
+"Clear search" = "清除搜索";
+"Client" = "客户";
+"Close" = "关闭";
+"Close FARO" = "关闭 FARO";
+"Close Order" = "关闭指令";
+"Closing Amount" = "预存价值";
+"Closing QTY" = "余存数量";
+"Color Gems" = "彩色宝石";
+"Color. Pick your favorite." = "颜色。选择你的最爱。";
+"Column" = "列";
+"Comparision" = "比较";
+"Completed" = "完成";
+"Computer" = "电脑";
+"Confirm selection" = "确认选择";
+"Conflict/Unknown" = "冲突/不知道";
+"Connecting…" = "正在连接…";
+"Contemporary" = "当代";
+"Copy to all" = "全部复制进去";
+"Cost" = "成本";
+"Cost Price" = "成本价";
+"Could not read the selected image" = "无法读取所选图片";
+"Counted" = "数/计算";
+"Countries" = "国家";
+"Country Name" = "国家名称";
+"Create" = "创造";
+"Create Choice" = "创建选项";
+"Create Gift card" = "创建打折卡";
+"Create PO" = "创建购买指令";
+"Create PU" = "创建购买";
+"Create Purchase" = "创建购买";
+"Create Purchase Order" = "创建采购订单";
+"Create Reserve" = "创建预订报告";
+"Create Variants" = "创建变量";
+"Create transfer" = "创建转移";
+"Created" = "创建";
+"Created successfully!!" = "创建完成了！";
+"Credit Amt" = "信用卡";
+"Credit Note Report" = "信用票据报告";
+"Ct" = "克拉";
+"Currency" = "货币";
+"Current Balance" = "当前数量";
+"Current Stock" = "当前库存";
+"Custom Order Report" = "定做指令报告";
+"Custom Order/ Repair Order" = "定做指令/修理指令";
+"Custom Range" = "期限";
+"Custom Search" = "Custom Search";
+"Customer ID" = "顾客ID";
+"Customer Report" = "客户报告";
+"Customer Summary" = "客户摘要";
+"Customer group" = "客户群组";
+"Customer has opted to receive offers, updates, marketing and promotion by Email" = "顾客选择通过电子邮件接收优惠、更新、营销和促销信息。";
+"Customer is Requried!!" = "请填顾客！";
+"Customer name" = "客户名字";
+"Customer name/StockID/Location/sales ..." = "客户名字，库存ID，位置，销售员";
+"Customer search" = "查找客户";
+"Customers" = "客户";
+"Customize Panel" = "自定义面板";
+"Daily sale report" = "每日报告";
+"Dashboard" = "仪表板";
+"Data Purge" = "删除资料";
+"Data show successfully!" = "表示资料完成了";
+"Date of Purchase" = "购买日期";
+"Daughter" = "女儿";
+"Deallocate" = "取消分配";
+"Deallocation successes!!" = "取消分配完成了";
+"Debit Note" = "借记票据";
+"Dec" = "十二月";
+"December" = "十二月";
+"Default" = "默认";
+"Delete" = "删除";
+"Delete item" = "删除商品";
+"Delicate" = "精致";
+"Delivered Date is Required!!" = "请填交货的日子";
+"Delivery Date" = "送货物的日子";
+"DeliveryDate is Requried!" = "请填发送的日子";
+"Deposit Report" = "报告";
+"Describe the jewelry you're looking for..." = "描述您正在寻找的珠宝...";
+"Describe what you're looking for" = "描述您要找的内容";
+"Design" = "设计";
+"Design no." = "设计编号";
+"Designation" = "名称";
+"Detail" = "细节";
+"Details" = "资料";
+"Device" = "设备";
+"Difference" = "差额";
+"Diffrence" = "分别";
+"Dis Amt" = "Dis Amt";
+"Dis(Amt)" = "打折（数量）";
+"Discount Amount should be less than" = "销售量打折应该更低";
+"Discount Tax should be less than 100" = "税的打折应该更低100";
+"Discover" = "发现";
+"Discovery" = "探索";
+"Displaying" = "表示结果";
+"Do you want to check out ?" = "要不要付款？";
+"Do you want to delete the row." = "要不要删除这个项目？";
+"Done speaking" = "说完了";
+"Download Sample" = "下载例子";
+"Dr/Cr" = "借记/信用";
+"Drag & Drop your pictures here" = "把照片放在这里";
+"Drag an image here or" = "将图片拖到此处或";
+"Driving License" = "驾驶证";
+"Drop your Image here or" = "上传照片这里";
+"Due Days" = "截止日期";
+"Earrings" = "耳环";
+"Edit Purchase" = "修改购买";
+"Edit item" = "编辑商品";
+"Edit transfer" = "修改转移";
+"Elegant" = "优雅";
+"Emerald" = "祖母绿";
+"Engagement" = "订婚";
+"Enter AWB No. is here" = "填 AWB号";
+"Enter PIN" = "填PIN";
+"Enter Quantity less than" = "填更少数量";
+"Enter a search text or pick an image" = "输入搜索文本或选择图片";
+"Enter the AWB NO.!!" = "请填AWB号！";
+"Evening" = "晚宴";
+"Event" = "事件";
+"Everyday" = "日常";
+"Exchange & Refund" = "换货与退款";
+"Exchange / Refund" = "交换/退钱";
+"Exchange Report" = "交换报告";
+"Exchange rate" = "汇率";
+"Exchange/Refund" = "换货/退款";
+"Expected" = "总收入";
+"Expeted" = "数量";
+"Expire" = "过期";
+"Export" = "出口";
+"Export Request" = "出口要求";
+"FARO Search" = "FARO 搜索";
+"Facebook" = "Facebook";
+"Father" = "父亲";
+"Feb" = "二月";
+"February" = "二月";
+"Fiancé" = "未婚夫";
+"Fiancée" = "未婚妻";
+"File Sucessfully Uploaded Please wait!!" = "请稍等，上传文档完成了！";
+"Flexible" = "灵活";
+"Float" = "总金钱数量";
+"Floral" = "花卉";
+"Footer Subtitle" = "页脚副标题";
+"Footer Title Line 1" = "页脚标题行 1";
+"Footer Title Line 2" = "页脚标题行 2";
+"Formal" = "正式";
+"Free Stock" = "可用";
+"Friend" = "朋友";
+"Friends & Famliy" = "朋友和家庭";
+"From" = "从";
+"Front" = "正面";
+"Front Side" = "前面";
+"Front Subtitle" = "正面副标题";
+"Front Title Line 1" = "正面标题行 1";
+"Front Title Line 2" = "正面标题行 2";
+"Gemstone" = "宝石";
+"General Info" = "一般信息";
+"Generate Date" = "创建的日子";
+"Geometric" = "几何";
+"Gift" = "礼物";
+"Gift Card Report" = "打折卡报告";
+"Gift Card name" = "打折卡名子";
+"Gift card" = "打折卡";
+"Gift card name" = "打折卡名字";
+"Gift card name *" = "打折卡名字";
+"Gift card number" = "打折卡号";
+"Gift card number *" = "打折卡号";
+"Girlfriend" = "女朋友";
+"Go Back to Home" = "返回主页";
+"Gold" = "黄金";
+"Graduation" = "毕业";
+"Green" = "绿色";
+"Groom" = "新郎";
+"Gross Sale" = "总销售量";
+"Gross sale" = "销售总额";
+"Halo" = "光环镶";
+"Heart" = "心形";
+"Heavy" = "厚重";
+"Hidden Dis" = "Hidden Dis";
+"Hide image preview" = "隐藏图片预览";
+"High" = "高";
+"High Maintenance" = "难以保养";
+"Husband" = "丈夫";
+"ID Number" = "身份证号";
+"Image {{n}}" = "图片 {{n}}";
+"Img" = "照片";
+"Import Inventory" = "导入库存";
+"In" = "进入";
+"In stock only" = "仅显示有货";
+"Inactivate" = "迟顿";
+"Infinity" = "无限";
+"Information" = "资料";
+"Inst No" = "支票号";
+"Inventory Price" = "库存价格";
+"Invoice Summary" = "发票摘要";
+"Invoices" = "发票";
+"Inward QTY" = "传入数量";
+"Item Price Range" = "商品价格范围";
+"Item added to order." = "商品已添加到订单。";
+"Jan" = "一月";
+"January" = "一月";
+"Jewelry Type" = "珠宝类型";
+"July" = "七月";
+"Jun" = "六月";
+"June" = "六月";
+"KANBAN" = "KANBAN";
+"LIst Export Complete Your Data" = "数据列表导出完成";
+"Labor" = "工资";
+"Large" = "大";
+"Large Stones" = "大颗宝石";
+"Last" = "姓";
+"Last 30 days" = "30 天前";
+"Last 7 days" = "7 天前";
+"Last Modified Date" = "最终修改的日子";
+"Last Month" = "上个月";
+"Last Used" = "最终使用";
+"Last Week" = "上个星期";
+"Laybour" = "工资";
+"LifeStage" = "生命阶段";
+"List 1" = "列表 1";
+"List 2" = "列表 2";
+"List 3" = "列表 3";
+"List 4" = "列表 4";
+"List 5" = "列表 5";
+"Loading more items..." = "加载更多物品";
+"Loading..." = "正在装…";
+"Location is Required!!" = "请填位置！";
+"Location's" = "位置";
+"Location's From" = "从";
+"Location's To" = "到";
+"Locations" = "位置";
+"Low" = "低";
+"Low Stock Planning" = "低库存计划";
+"Lowest Performing Location" = "业绩最低地点";
+"Loyalty points" = "Loyalty Points";
+"Luxury" = "奢华";
+"MENU" = "选单";
+"MFG Stock" = "生产完成了";
+"Magazine" = "杂志";
+"Mar" = "三月";
+"March" = "三月";
+"Master" = "主人/Master";
+"Masters" = "主人/Master";
+"May" = "五月";
+"Microphone access was denied" = "麦克风访问被拒绝";
+"Microphone is not supported in this browser" = "此浏览器不支持麦克风";
+"Middle" = "中间名";
+"Minimal" = "极简";
+"Miss" = "小姐";
+"Mix and Match" = "Mix and Match";
+"Mobile number" = "手机号码";
+"Model No." = "型号";
+"Modern" = "现代";
+"Modified" = "修改";
+"Monthly" = "月度";
+"More actions" = "更多操作";
+"Morganite" = "摩根石";
+"Mother" = "母亲";
+"Mother's Day" = "母亲节";
+"Mr." = "先生";
+"Mrs" = "女士";
+"Ms" = "女士/小姐";
+"My profile" = "简历";
+"Myself" = "自己";
+"NO voucher Add!!" = "没有voucher添加！";
+"Nature" = "自然";
+"Necklace" = "项链";
+"Net" = "净";
+"Net Sale" = "净价格";
+"Net Seles" = "净销售价格";
+"New Customer" = "新客户";
+"New customer" = "新客户";
+"Next image" = "下一张图片";
+"No" = "不";
+"No Gemstone" = "无宝石";
+"No Notifications Here" = "没有传报";
+"No Product yet" = "还没有货物";
+"No Reserved Product" = "没有货物预订";
+"No item Selected!!" = "没有选择的产品项目！";
+"No matches found" = "未找到匹配项";
+"No strong matches — try rephrasing your search." = "没有强匹配结果 — 请尝试换个说法搜索。";
+"No. of Customer" = "客户数量";
+"No. of Invoice" = "发票数量";
+"Not Available" = "不能使用";
+"Not Editable!" = "不能修改";
+"Notes" = "笔记";
+"Notifications" = "传报";
+"Nov" = "十一月";
+"November" = "十一月";
+"Number of Customer" = "客户数量";
+"Number of Transaction" = "交易数量";
+"Ocean" = "海洋";
+"Oct" = "十月";
+"October" = "十月";
+"Office" = "职场";
+"Opal" = "欧泊";
+"Open Order" = "打开指令";
+"Open Register" = "开放登记";
+"Opening" = "打开/开放";
+"Opening float" = "本来数量";
+"Opening time" = "营业时间";
+"Order Close" = "取消指令";
+"Order in Progress" = "进行中的订单";
+"Order no." = "订单号";
+"Orders The Most" = "最多订单";
+"Org" = "公司";
+"Other" = "其他";
+"Out" = "出去";
+"Outleet" = "商店";
+"Outstanding" = "逾期付款数量";
+"Outward QTY" = "出口数量";
+"Overachieving salesperson" = "超额完成销售人员";
+"Oversized" = "超大";
+"PAID" = "付款了";
+"PAYMENT METHOD" = "付款方式";
+"PDF" = "PDF";
+"PO No." = "购买指令号";
+"PO No./StockID/SKU/Metal/Stone" = "购买指令号/库存ID/SKU/金属/宝石";
+"PO No./Supplier/Ship to ..." = "购买指令号/伙伴/发送到";
+"PO Outstanding" = "订单数量还欠帐";
+"POS No." = "POS号";
+"POS No./StockID/Metal ..." = "POS 订单号/库存ID/金属";
+"POS Order" = "POS指令";
+"POWER" = "电量";
+"PRODUCT" = "货物";
+"PU No." = "采购号";
+"PU No./PO No./Supplier/Ship to/StockID" = "购买号/购买指令号/供应商/发送到/库存ID";
+"PU-XXX" = "PU-XXX";
+"PURCHASE HISTORY" = "购买记录";
+"Park this sale?" = "停止销售项目？";
+"Partial Payment History" = "有些付款记录";
+"Party" = "派对";
+"Passport" = "护照";
+"Payment Report" = "付款报告";
+"Payment Summary" = "付款总结";
+"Payments Methods" = "付款方式";
+"Pearl" = "珍珠";
+"Pendant" = "吊坠";
+"Pending" = "待办理";
+"Pending for Stock" = "正在等取库存";
+"People" = "人";
+"Personal" = "私人";
+"Pink" = "粉色";
+"Platinum" = "白色金/铂金";
+"Please Check Stock Id !!" = "请选库存ID！";
+"Please Select Installment!" = "请选择分期付款";
+"Please Try Again!!" = "请再试一次";
+"Please Wait or try again later!!" = "请稍后重试!";
+"Please choose an image file" = "请选择图片文件";
+"Please login again." = "请再登录一次";
+"Please select Delivery Date" = "请选运交的日子";
+"Please select Transaction Date" = "请选做项目的日子";
+"Please select Warehouse!!" = "请选仓储！";
+"Please select at least one item to order." = "请至少选择一件商品下单。";
+"Please select location" = "请选位置";
+"Please select voucher" = "请选 voucher";
+"Po" = "购买指令";
+"Point" = "积分";
+"Point of Sale" = "销售点";
+"Previous image" = "上一张图片";
+"Pricing" = "价格";
+"Print Preview" = "打印预览";
+"Priority" = "优先顺序";
+"Prize" = "奖品";
+"Processing" = "正在处理";
+"Processing Wait..." = "正在处理…";
+"Product Analysis" = "商品分析";
+"Product Counts" = "产品数量";
+"Product Export" = "产品出口";
+"Product Image" = "产品形象";
+"Product Import" = "产品进口";
+"Product Masters" = "主人货物";
+"Product Movement" = "产品动作";
+"Product Name" = "产品名称";
+"Product Name, SKU..." = "产品名称, SKU...";
+"Product edit complete .." = "产品编辑完成";
+"Product images" = "产品图片";
+"Product name/Stock Id/SKU/Customer/Barcode" = "产品名称/库存ID/sku/客户/条码";
+"Product name/StockID/SKU/Metal/Stone" = "产品名字/库存ID/SKU/金属/宝石";
+"Production" = "制造业";
+"Profit" = "利润";
+"Profit %" = "利润率";
+"Prompt chips" = "提示标签";
+"Provience/State" = "国家";
+"Purchase" = "购买";
+"Purchase Date" = "购买的日子";
+"Purchase Order" = "购买订单";
+"Purchase Order Outstanding" = "订单数量还欠帐";
+"Push Present" = "产后礼物";
+"QUOTATION" = "报价单";
+"Qty In" = "入库数量";
+"Qty In Tag Price" = "按标签价格入库数量";
+"Qty Sold" = "已售数量";
+"Qty from over all sales" = "总销售数量占比";
+"Qty% from over all sales" = "总销售数量占比%";
+"Quantity should be greater than 0" = "数量应该更多 0";
+"Quo No." = "报价单号";
+"Quotation list" = "报价单项目";
+"Quote" = "报价";
+"REF-XXX" = "REF-XXX";
+"REFRESH" = "刷新";
+"REPAIR ORDER" = "修理指令";
+"REPORT" = "报告";
+"Rainbow" = "彩虹";
+"Re-Login" = "再登录一次";
+"Recall" = "递归";
+"Receive Date" = "收到的日子";
+"Receive Payment" = "收到付款";
+"Received" = "收到";
+"Red" = "红色";
+"Redeemed" = "收集积分";
+"Redeemed Amount" = "积分数量";
+"Ref No" = "参考编号";
+"Ref." = "参考";
+"Reference Number" = "参考号";
+"Refund Report" = "退钱报告";
+"Rejected" = "已拒绝";
+"Remaining Balance" = "逾期付款数量";
+"Remark is Required!!" = "请填注释！";
+"Remove" = "删除";
+"Remove image" = "移除图片";
+"Reorder" = "再次购买";
+"Reorder Point" = "再订购点";
+"Reorder Qty" = "新订购数量";
+"Reorder Quantity" = "再订购量";
+"Repair Order Report" = "修改指令报告";
+"Repair Process" = "修理过程";
+"Replenish" = "选择日期";
+"Replenish Order" = "加货物指令";
+"Replenish POS" = "在店面加产品";
+"Report" = "报告";
+"Reprint Filter" = "重新打印筛选";
+"Request Date" = "请求的日子";
+"Reserve Diamond" = "预订宝石";
+"Reserve Report" = "预订报告";
+"Reserve list" = "预订项目";
+"Reserved Qty" = "预订数量";
+"Retail price" = "零售价格";
+"Retail price (Ex. Tax)" = "零售价格（不包含税）";
+"Retail price (Inc. Tax)" = "零售价格（包含税）";
+"Return Customer" = "回头客";
+"Return customer" = "回头客";
+"Revenue" = "营业收入";
+"Ring" = "戒指";
+"Romantic" = "浪漫";
+"Rose" = "玫瑰色";
+"Rose Gold" = "玫瑰金";
+"Rotation of Week(week of supply)" = "周转周数（供货周数）";
+"Royal" = "皇室";
+"Ruby" = "红宝石";
+"Run" = "运行";
+"SELECT THIS" = "选这个";
+"SKU :" = "商品编号 :";
+"SKU Count" = "SKU（数量）";
+"SKU/Metal/Stone" = "SKU/金属/宝石";
+"SKU/StockID" = "SKU/库存ID";
+"SKU/Supplier/Ship to ..." = "SKU/供应商/发送到";
+"ST-XXX" = "ST-XXX";
+"Sale" = "销售";
+"Sale History" = "销售记录";
+"Sale Order" = "销售订单";
+"Sale Overview" = "销售概览";
+"Sale Person Performance" = "销售员业绩";
+"Sale by customer category" = "按客户类别销售";
+"Sale person report" = "销售员报告";
+"SalePerson is Requried!" = "请填销售员";
+"SalePerson is Requried!!" = "请填销售员！";
+"Sales" = "销售";
+"Sales Amount" = "销售金额";
+"Sales By Salesperson" = "按销售人员销售";
+"Sales Invoice" = "销售发票";
+"Sales Order" = "销售指令";
+"Sales Summary" = "销售量总结";
+"Sales The Most" = "最高销售";
+"Sales by Collection" = "按系列销售";
+"Sales by Item" = "按商品销售";
+"Sales by Location" = "按地点销售";
+"Sales by Metal" = "按金属销售";
+"Sales by Metal & Stone" = "按金属和宝石销售";
+"Sales by Price Range" = "按价格范围销售";
+"Sales by SKU" = "按SKU销售";
+"Sales by Salesperson" = "按销售人员销售";
+"Sales by Size" = "按尺寸销售";
+"Sales by Stock Aging" = "按库存老化销售";
+"Sales by Stone" = "按宝石销售";
+"Sales by Style" = "按风格销售";
+"Sales person" = "销售员";
+"Sales person name" = "销售人员姓名";
+"Sales weight" = "销售权重";
+"Salesperson" = "销售人员";
+"Sapphire" = "蓝宝石";
+"Scan barcode, Search SKU" = "扫描条码，SKU 查找";
+"Search (Product name, Color, Type,...)" = "搜索（产品名称、颜色、类型,...）";
+"Search By Invoice/SKU/Stock ID/Location" = "从账单查找/SKU/库存ID/位置";
+"Search Ref No." = "查找参考编号";
+"Search Report ..." = "搜索报告 ...";
+"Search any image with Lens" = "使用 Lens 搜索任意图片";
+"Search by Ref number, voucher type, ..." = "从参考编号查找，voucher 类型";
+"Search customer name, phone number, Email" = "客户名字查找，手机号码，电子邮件";
+"Search examples" = "搜索示例";
+"Search with image" = "以图搜图";
+"Select Daimond" = "选择宝石";
+"Select Product" = "选择货物";
+"Select Sale Person" = "选择销售员";
+"Select Store" = "选择商店";
+"Select This" = "选这个";
+"Select the Agent Option!!" = "请选择运输公司！";
+"Select the box create choice." = "选择创建选项";
+"Select the box create variant." = "选择创建变量";
+"Selected items: {{count}}" = "已选商品：{{count}}";
+"Selling Price" = "销售价格";
+"Send Email" = "发电子邮件";
+"Sep" = "九月";
+"September" = "九月";
+"Serial No." = "序列号";
+"Set" = "套装";
+"Settings" = "设置";
+"Setup" = "设置";
+"Ship Charges" = "运费";
+"Show" = "表示";
+"Show image preview" = "显示图片预览";
+"Show more" = "更多表示";
+"Showing" = "正在显示";
+"Silver" = "银";
+"Sku" = "SKU";
+"Sku Analysis" = "SKU分析";
+"Sliver" = "银器";
+"Small" = "小";
+"Snapchat" = "Snapchat";
+"Social Media" = "社交媒体";
+"Sold Out" = "售罄";
+"Something Went Wrong!!" = "有些错误";
+"Something went wrong" = "出了点问题";
+"Son" = "儿子";
+"Speak to search" = "语音搜索";
+"Specified Occasion" = "特定场合";
+"Speech-to-text key is not configured" = "未配置语音转文字密钥";
+"State" = "州";
+"Statement" = "醒目";
+"Stock ID Analysis" = "库存ID分析";
+"Stock Receive" = "接收库存";
+"Stock Tag Price" = "库存标签价格";
+"Stock Transfer" = "库存转让";
+"Stock take" = "库存计数";
+"StockID already exists !!" = "已经有库存仓储的ID了！";
+"StockID/SKU" = "库存ID/SKU";
+"StockID/SKU/Metal/Stone" = "库存ID/SKU/金属/宝石";
+"Stocks" = "库存";
+"Style" = "风格";
+"Sub Table" = "价格小计";
+"Submit Filter" = "记录滤器";
+"Successfully Add to Cart!!" = "添加到购物篮完成了！";
+"Successfully Created!" = "创建完成了！";
+"Successfully Email Sand" = "发电子邮件完成了";
+"Successfully Priority Updated!!" = "改变优先顺序完成了！";
+"Successfully Run" = "结束了/完成了";
+"Successfully Status Updated" = "更新状态完成了";
+"Successfully Status Updated!!" = "更新状态完成了！";
+"Sucessfully File Exported Request Sent!!" = "文档出口的请求完成了！";
+"Summary Order" = "总结项目";
+"Summary Purchase Order" = "采购订单摘要";
+"Supplier" = "伙伴";
+"Supplier is Requried!" = "请填供应商！";
+"TF No." = "转移号";
+"TF No./From/Ship to..." = "转移号/从/发送到";
+"TF No./StockID/SKU/Metal/Stone" = "转移号/库存ID/SKU/金属/宝石";
+"TOTAL SALE" = "总销售";
+"Tablet" = "平板电脑";
+"Tag Price" = "标签价格";
+"Tanzanite" = "坦桑石";
+"Target" = "目标";
+"Tax Amt" = "净税";
+"Tax ID No.(optional)" = "税号标识（不必要）";
+"Tax Rate" = "税率";
+"Tax Summary" = "税";
+"Tax total" = "含税";
+"Theme" = "主题";
+"This Month" = "这个月";
+"This Product Already in cart!!" = "货物已经在购物篮里了！";
+"This Week" = "这个星期";
+"This customer is tax exempt. All taxes to be removed when this customer profile is allocated to a sale" = "这位顾客是免税的。当将此顾客资料分配给销售时，所有税费都会被取消。";
+"This page could not be found" = "这个页面不能查找";
+"This will copy first varient and use it to add or replace" = "这个会复制第一个变量，为了用于添加或替换。";
+"Time" = "时间";
+"Time closed" = "关闭时间";
+"Timed opened" = "营业时间";
+"Timeless" = "永恒";
+"Today" = "今天";
+"Top Aging Group by Sales" = "按销售额排名前的库龄组";
+"Top Location by Amount" = "按金额排名最高地点";
+"Top Location by Qty" = "按数量排名最高地点";
+"Top Metal by Qty" = "按数量最畅销金属";
+"Top Selling Collection (by Amount)" = "最畅销系列（按金额）";
+"Top Selling Collection (by Qty)" = "最畅销系列（按数量）";
+"Top Selling SKU (by Amount)" = "最畅销SKU（按金额）";
+"Top Selling SKU (by Qty)" = "最畅销SKU（按数量）";
+"Top Selling Size (by Amount)" = "最畅销尺寸（按金额）";
+"Top Selling Size (by Qty)" = "最畅销尺寸（按数量）";
+"Top Selling Style (by Amount)" = "最畅销风格（按金额）";
+"Top Selling Style (by Qty)" = "最畅销风格（按数量）";
+"Top Stone by Qty" = "按数量最畅销宝石";
+"Top sales" = "最高销售量";
+"Topaz" = "托帕石";
+"Total Cash Balence" = "净预存现金";
+"Total Cashier" = "全部收银台数量";
+"Total Collected" = "总计数量";
+"Total Customers" = "客户总数";
+"Total Invoices" = "发票总数";
+"Total Location" = "全部位置数量";
+"Total Order" = "总订单";
+"Total Qty" = "全部数量";
+"Total Qty Sold" = "总销售数量";
+"Total Register" = "全部登记数量";
+"Total Sale" = "全部销售量";
+"Total Sales" = "总销售额";
+"Total Sales Amount" = "总销售金额";
+"Total Value" = "总价值";
+"Total sale" = "总销售额";
+"Transaction Date is Required!!" = "请填定做项目的日子！";
+"Transaction History" = "交易记录";
+"TransactionDate is Requried!" = "请填做项目的日子";
+"Transcation Date is Required!!" = "请填定做项目的日子！";
+"Transfer" = "转移";
+"Travel" = "旅行";
+"Trendy" = "潮流";
+"Try different words or describe the jewelry with AI." = "尝试其他词语，或用 AI 描述珠宝。";
+"Two-Tone" = "双色";
+"US 5" = "US 5";
+"US 6" = "US 6";
+"US 7" = "US 7";
+"US 8" = "US 8";
+"US 9" = "US 9";
+"Unable to add one or more items to cart. Please check variant selection." = "无法将一件或多件商品加入购物车，请检查规格选择。";
+"Unable to load the selected product in Quick View." = "无法在快速查看中加载所选产品。";
+"Underachieving salesperson" = "未达标销售人员";
+"Unit Per Invoice - UPI" = "每张发票单位 - UPI";
+"Upload" = "上传";
+"Upload ID card" = "上传身份证";
+"Use Quick Search for instant results, or tell faro AI about your ideal jewelry to receive personalized recommendations." = "使用快速搜索获取即时结果，或告诉 faro AI 您理想的珠宝以获得个性化推荐。";
+"Use individual image" = "使用单独图像";
+"Use same image" = "使用相同图像";
+"Use same values as first variant for all?" = "使用相同的值作为所有的第一变量?";
+"VR No." = "Voucher 类型";
+"VR Type" = "Voucher 类型";
+"Valentine's" = "情人节";
+"Value" = "价值";
+"Variant" = "变体";
+"Variants" = "变体";
+"Vendor" = "供应商";
+"Vendor Report" = "伙伴报告";
+"View product details" = "查看产品详情";
+"View product images" = "查看产品图片";
+"View your data" = "查看数据";
+"Vintage" = "复古";
+"Voice connection failed" = "语音连接失败";
+"Voice input" = "语音输入";
+"Voucher is Required!!" = "请填voucher！";
+"WISHLIST" = "Wishlist";
+"Walk-in" = "Walk-in";
+"Warehouse" = "仓储";
+"Wear/Lifestyle" = "佩戴/生活方式";
+"Wedding" = "结婚";
+"Where" = "在哪儿？";
+"White" = "白色";
+"White Gold" = "白K金";
+"Who is it for?" = "送给谁？";
+"Wife" = "妻子";
+"Wishlist Report" = "Wishlist报告";
+"Withdraw" = "取出";
+"Write your text here" = "在这里写信息";
+"Yellow" = "黄色";
+"Yellow Gold" = "黄K金";
+"Yes" = "是的";
+"Yesterday" = "昨天";
+"Your Cash Register is currcntly Open" = "在系统里的数量打开了";
+"Your session has expired" = "会话过期";
+"cancel" = "取消";
+"check box" = "check box";
+"checkout" = "付款";
+"choose file" = "选择文档";
+"clarity" = "清晰度";
+"clear" = "删除";
+"close order" = "关闭订单";
+"column" = "列";
+"connect Allocation" = "分配连接";
+"cus-001" = "cus-001";
+"cut" = "磨削";
+"date" = "日期";
+"depth" = "深度";
+"done" = "完成";
+"download successfully" = "下载完成了";
+"eCom-Categories" = "电子商务类别";
+"eCommerce Category" = "电子商务类别";
+"edit Purchase Order" = "修改购买指令";
+"error" = "错误";
+"export" = "出口";
+"facebook" = "Facebook";
+"faro" = "faro";
+"gift-card" = "打折卡";
+"gmail" = "gmail";
+"graphAgeAndGender" = "年龄与性别";
+"graphCashRegister" = "收银机";
+"graphCreditNote" = "信用票据";
+"graphCustomOrder" = "定制订单";
+"graphCustomerGroup" = "客户群组";
+"graphCustomerTrend" = "客户趋势";
+"graphDebitNote" = "借记票据";
+"graphDeposit" = "定金";
+"graphExchange" = "换货";
+"graphItemCollectionSegment" = "产品/合集分段";
+"graphPaymentMethod" = "付款方式";
+"graphRefund" = "退款";
+"graphRepairOrder" = "维修订单";
+"graphReserve" = "预订";
+"graphSaleByCustomerCategory" = "按客户类别销售";
+"graphSaleOverview" = "销售概览";
+"graphSalepersonPerformance" = "销售员业绩";
+"graphTopCustomer" = "顶级客户";
+"graphTopProduct" = "热销产品";
+"graphTotalSale" = "总销售额";
+"graphWishlist" = "心愿单";
+"img." = "照片";
+"logout" = "退出";
+"lowest sales" = "最低销售量";
+"messanger" = "messenger";
+"not ok" = "不好";
+"note" = "笔记";
+"oops!" = "错误";
+"open order" = "打开指令";
+"or" = "或者";
+"order" = "订单";
+"other details" = "其他细节";
+"park" = "停止项目";
+"people" = "人";
+"person" = "人";
+"price" = "价格";
+"print" = "打印";
+"product" = "产品";
+"pu-002" = "pu-002";
+"refundCash" = "退款现金";
+"report" = "报告";
+"reserve" = "预订";
+"reset filter" = "删除";
+"results" = "结果";
+"save" = "记录";
+"sell" = "销售";
+"share" = "分享";
+"sku" = "SKU";
+"skype" = "skype";
+"sub" = "添加";
+"telegram" = "telegram";
+"transfer" = "转移";
+"transit" = "运输之间";
+"twitter" = "Twitter";
+"upload a file" = "上传文件";
+"values for all variants." = "所有变量的值";
+"vsPreviousPeriod" = "与上期相比";
+"wechat" = "wechat";
+"whatsapp" = "whatsapp";
+"yes" = "是的";
+"{{count}} Item" = "{{count}} 件商品";
+"{{count}} Items" = "{{count}} 件商品";
+"© 2022. All rights reserved." = "© 2022.总保留权利";
+
+/* Gemstone mobile labels absent from the supplied files. */
+"Color Stone" = "彩色宝石";
+"Color Stones" = "彩色宝石";
+"Diamonds" = "钻石";
+"Search here..." = "搜索...";
+"Due date" = "到期日期";
+
+/* Stock Take summary and controls. */
+"stocktake.total" = "总计";
+"stocktake.scanned" = "已扫描";
+"stocktake.conflict" = "冲突";
+"stocktake.unknown" = "未知";
+"stocktake.unscanned" = "未扫描";
+"stocktake.connect" = "连接";
+"stocktake.power" = "功率";
+"stocktake.stop" = "停止";
+"stocktake.clear" = "清除";
+"stocktake.pieces_format" = "%@ 件";
+"stocktake.sold_format" = "已售 %@";
+"stocktake.sold_title" = "已售";
+"stocktake.search_placeholder" = "按 SKU / 库存编号搜索";
+
+/* Additional mobile screen messages. */
+"Suggestions" = "建议";
+"Device not found" = "未找到设备";
+"Please check your connection and try again." = "请检查连接后重试。";
+"No search results found" = "未找到搜索结果";
+"Clear data without saving?" = "不保存就清除数据吗？";
+"Preparing RFID reader…" = "正在准备 RFID 读写器…";
+"Product Detail" = "产品详情";
+"Stone Details" = "宝石详情";
+"Searching by image..." = "正在以图搜图...";
+"AI is analyzing this image" = "AI 正在分析图片";
+
+/* Existing translations for matching mobile spelling variants. */
+"Add To" = "添加";
+"EX. Urgent Order" = "加急订单示例";
+"Full Name" = "姓名";
+"Other Details" = "其他细节";
+"Please enter your Stock Id to track details" = "请输入库存代码以跟踪信息。";
+"Province/State" = "府";
+"REMOVE STONE" = "取出宝石";
+"Search By SKU / Product Name" = "按 SKU 搜索/产品名";
+"Search by Stock Id / Customer" = "按库存代码/客户搜索";
+"Select" = "选择";
+
+/* Mobile labels not supplied in the shared translation files. */
+"Reserved Items" = "已预订商品";
+"No items found!" = "未找到商品";
+"No items Found!" = "未找到商品";
+"Please select at least one item" = "请至少选择一件商品";
+"SKU, product name" = "SKU、产品名称";
+"SKU, stock ID, product name" = "SKU、库存编号、产品名称";
+"Search By SKU/Stock ID" = "按 SKU / 库存编号搜索";
+"Order list" = "订单列表";
+"Quotations" = "报价单";
+"Select Certificate" = "选择证书";
+"Select Clarity" = "选择净度";
+"Select Color" = "选择颜色";
+"Select Cut" = "选择切工";
+"Select Size" = "选择尺寸";
+"Select Stone" = "选择宝石";
+"Select Engraving" = "选择刻字";
+"Scanning" = "正在扫描";
+"Confirmation" = "确认";
+"Continue" = "继续";
+"OK" = "确定";
+"Selected item is no longer available" = "所选商品已不可用";
+
+/* Remaining mobile interface labels. */
+"Are you sure want to remove ?" = "确定要移除吗？";
+"Block Id" = "区块 ID";
+"Choose Font" = "选择字体";
+"Choose font" = "选择字体";
+"Cloud Account" = "云账户";
+"Edit Shipping Address" = "编辑收货地址";
+"Ex: Customer will back in 10 mins" = "例如：客户将在10分钟后回来";
+"Export Option" = "导出选项";
+"Happy Birthday" = "生日快乐";
+"Jewelry Details" = "珠宝详情";
+"LAYBY" = "分期付款";
+"Metal Details" = "金属详情";
+"Next Due" = "下次到期";
+"Not for the sale you want to park" = "暂停销售的备注";
+"Order list is not available yet." = "订单列表暂不可用。";
+"PARK SALE" = "暂停销售";
+"Product Information" = "产品信息";
+"Repair Items" = "维修项目";
+"Siri Permission" = "Siri 权限";
+"Tax ID No. (Optional)" = "税号（可选）";
+"Track Stocks here" = "在此追踪库存";
+"select your template option to export" = "选择要导出的模板";
+
+"stock_id" = "库存编号";
+
+/* Additional mobile screen labels. */
+"No Device Connected" = "未连接设备";
+"No repair items yet!" = "暂无维修项目";
+"No Font!" = "未选择字体";
+"Out Of Stock" = "缺货";
+"Out of stock" = "缺货";
+"Resend" = "重新发送";
+"No Stores Found" = "未找到门店";
+"Maybe Later" = "稍后再说";
+"Choose Sale Person" = "选择销售人员";
+"Search SKU or Stock ID" = "按 SKU 或库存编号搜索";
+"Processing image..." = "正在处理图片...";
+"Library" = "图库";
+"View all" = "查看全部";
+"No report data available" = "没有可用的报表数据";
+"Select product to write." = "请选择要写入的产品。";
+"Loading link..." = "正在加载链接...";
+"Open Link" = "打开链接";
+"Search customer by Name & Phone no." = "按姓名和电话号码搜索客户";
+
+"Enter your url" = "输入网址";
+
+"Join Stock Take" = "加入盘点";
+
+"Scan shared Stock Take QR" = "扫描共享盘点二维码";
+
+"Point the camera at the QR code from the host." = "将相机对准主持人的二维码。";
+
+"Room code" = "房间代码";
+
+"Helper scanning enabled" = "已启用协助扫描";
+
+"Share the QR code or this room code with a helper. Everyone in this room will see the same scan results." = "向协助者分享二维码或房间代码，房间内所有人将看到相同的扫描结果。";
+
+"Scan this QR code in Stock Take, or enter:" = "在盘点页面扫描此二维码，或输入：";
+
+"Leave without saving?" = "不保存就离开？";
+
+"OOP's something went wrong!" = "发生错误，请重试。";
+
+"Oops, something went wrong!" = "发生错误，请重试。";
+
+"Oops! Something went wrong." = "发生错误，请重试。";
+
+"Something went wrong!" = "发生错误，请重试。";
+
+"OOPS, Something went wrong." = "发生错误，请重试。";
+
+"No Internet Connection" = "未连接互联网。";
+
+"No Internet Connection!" = "未连接互联网。";
+
+"Please check your internet connection." = "未连接互联网。";
+
+"Please fill valid amount!" = "请输入有效金额。";
+
+"Please fill valid amount" = "请输入有效金额。";
+
+"Please add valid amount!" = "请输入有效金额。";
+
+"Please enter valid amount!" = "请输入有效金额。";
+
+"Please fill a valid amount!" = "请输入有效金额。";
+
+"Please choose customer first!" = "请先选择客户。";
+
+"Please choose customer" = "请先选择客户。";
+
+"Please choose Customer!" = "请先选择客户。";
+
+"Please fill amount!" = "请输入金额。";
+
+"No items in cart!" = "购物车中没有商品。";
+
+"Already Added!" = "已添加。";
+
+"No links found!" = "未找到链接。";
+
+"Payment Successful" = "支付成功。";
+
+"Image uploaded successfully!" = "图片上传成功。";
+
+"Trending" = "热门";
+
+"See all" = "查看全部";
+
+"Browse by category" = "按类别浏览";
+
+"AI Picks" = "AI 推荐";
+
+"Public link copied to your clipboard" = "公开链接已复制";
+
+"Anyone with this link can see this product" = "拥有此链接的任何人都可以查看此商品";
+
+"Join shared Stock Take" = "加入共享盘点";
+
+"Scan the shared QR code with the camera, or enter the room code." = "使用相机扫描共享二维码，或输入房间代码。";
+
+"Your scanning name" = "扫描时使用的名称";
+
+"This name will be visible to everyone in the shared Stock Take room." = "共享盘点房间中的所有人都可以看到此名称。";
+
+"Scan QR" = "扫描二维码";
+
+"Leave" = "离开";
+
+"Clear filters" = "清除筛选";
+
+"select all" = "全选";
+
+"Add to cart" = "加入购物车";
+
+"Added to cart" = "已加入购物车";
+
+"View cart" = "查看购物车";
+
+"Comment*" = "备注*";
+
+"NFC Writer" = "NFC 写入";
+
+"NEXT" = "下一步";
+
+"Loading more…" = "正在加载更多…";
+
+"Loading reservations…" = "正在加载预订…";
+
+"Check out" = "结账";
+
+"No items" = "没有项目";
+
+"Certificate number" = "证书编号";
+
+"Camera" = "相机";
+
+"Gallery" = "相册";
+
+"Choose Image" = "选择图片";
+
+"Remove Image" = "移除图片";
+
+"Failed to parse response." = "无法读取服务器响应。";
+
+"Invalid response format." = "无法读取服务器响应。";
+
+"Unexpected server response" = "无法读取服务器响应。";
+
+"Amount added successfully" = "金额添加成功。";
+
+"Amount Added Successfully!" = "金额添加成功。";
+
+"Please add authorised bank!" = "请添加授权银行。";
+
+"Invalid Card!" = "卡片无效。";
+
+"Please choose date!" = "请选择日期。";
+
+"Please fill account number!" = "请输入账户号码。";
+
+"Please fill acoount holder name!" = "请输入账户持有人姓名。";
+
+"Please choose bank name!" = "请选择银行。";
+
+"Please choose a bank name!" = "请选择银行。";
+
+"Please fill reference number!" = "请输入参考编号。";
+
+"Please fill Inst number!" = "请输入票据编号。";
+
+"Please fill valid details!" = "请输入有效信息。";
+
+"Gift Card Added Successfully" = "礼品卡添加成功。";
+
+"This item is already reserved!" = "此商品已被预留。";
+
+"Add Billing and Shipping address" = "请添加账单地址和配送地址。";
+
+"Product info not available!" = "商品信息不可用。";
+
+"Removed Successfully!" = "移除成功。";
+
+"You have reached maximum limit." = "已达到上限。";
+
+"Session Expired!! Please Re-login." = "会话已过期，请重新登录。";
+
+"Invalid Item" = "商品无效。";
+
+"Failed to Authenticate!" = "身份验证失败。";
+
+"Please add items to cart!" = "请将商品加入购物车。";
+
+"Quotation Added Successfully" = "报价单添加成功。";
+
+"Please fill valid payment details" = "请输入有效的付款信息。";
+
+"Invalid Cregis payment session" = "Cregis 支付会话无效。";
+
+"Temporarily not available!" = "暂时不可用。";
+
+"Amount already added!" = "金额已添加。";
+
+"Submitted amount cannot be cleared." = "无法清除已提交的金额。";
+
+"Submitted amount cannot be edited." = "无法编辑已提交的金额。";
+
+"Please select items." = "请选择项目。";
+
+"Image uploaded Failed!" = "图片上传失败。";
+
+"Failed to decode QR code." = "无法识别二维码。";
+
+"Payment Pending!" = "等待付款。";
+
+"Current store location is unavailable" = "当前门店信息不可用。";
+
+"Unable to load Sales Person list" = "无法加载销售人员列表。";
+
+"No Sales Person found" = "未找到销售人员。";
+
+"Error parsing JSON" = "无法解析服务器数据。";
+
+"Please choose customer!" = "请选择客户。";
+
+"All records loaded." = "所有记录已加载。";
+
+"No Items Found!" = "未找到项目。";
+
+"Please add product!" = "请添加商品。";
+
+"Please scan valid QR/Bar code" = "请扫描有效的二维码或条形码。";
+
+"Balance due is not available!" = "无法获取待付余额。";
+
+"Please check your internet connection" = "请检查网络连接。";
+
+"Customer Added Successfully!" = "客户添加成功。";
+
+"Email has been sent successfully!" = "电子邮件发送成功。";
+
+"Invalid OTP!" = "OTP 验证码无效。";
+
+"No Image Data Available" = "没有可用图片。";
+
+"Please check your email!" = "请查看您的电子邮件。";
+
+"Please fill Date of Birth." = "请输入出生日期。";
+
+"Please fill Phone code." = "请输入电话区号。";
+
+"Please fill Phone number." = "请输入电话号码。";
+
+"Please fill Shipping address." = "请输入配送地址。";
+
+"Please fill email!" = "请输入电子邮件地址。";
+
+"Please fill first name." = "请输入名字。";
+
+"Please fill last name." = "请输入姓氏。";
+
+"Please login first !" = "请先登录。";
+
+"Please pick installments" = "请选择分期期数。";
+
+"Unable to connect to device" = "无法连接设备。";
+
+"Address field is required." = "请填写地址。";
+
+"Country field is required." = "请选择国家。";
+
+"Could not load the selected image." = "无法加载所选图片。";
+
+"Please choose valid amount" = "请输入有效金额。";
+
+"Please connect to internet." = "未连接互联网。";
+
+"Please connect to the internet." = "未连接互联网。";
+
+"Check Internt connection and try again." = "未连接互联网。";
+
+"Please enter your email!" = "请输入电子邮件地址。";
+
+"Please enter your email" = "请输入电子邮件地址。";
+
+"Please fill Email address." = "请输入电子邮件地址。";
+
+"No Items in Cart" = "购物车中没有商品。";
+
+"No Items in your Cart!" = "购物车中没有商品。";
+
+"No items in your cart!" = "购物车中没有商品。";
+
+"Please Choose Customer!" = "请先选择客户。";
+
+"Please choose Customer" = "请先选择客户。";
+
+"Please enter a valid OTP!" = "OTP 验证码无效。";
+
+"Image uploading failed!" = "图片上传失败。";
+
+"Session Expired!" = "会话已过期，请重新登录。";
+
+"Oop! Something went wrong!" = "发生错误，请重试。";
+
+"Cregis payment successful" = "支付成功。";
+
+"Please check your mail!" = "请查看您的电子邮件。";
+
+"Please choose Billing Country." = "请选择账单地址国家。";
+
+"Please choose Shipping Country." = "请选择配送地址国家。";
+
+"Please choose Customer and Sales Person." = "请选择客户和销售人员。";
+
+"Please enter valid email!" = "请输入有效的电子邮件地址。";
+
+"Please enter valid email." = "请输入有效的电子邮件地址。";
+
+"Please fill valid email!" = "请输入有效的电子邮件地址。";
+
+"Please enter your valid email address" = "请输入有效的电子邮件地址。";
+
+"Please enter your store name!" = "请输入门店名称。";
+
+"Please fill Billing address." = "请输入账单地址。";
+
+"Please choose Sales Person" = "请选择销售人员。";
+
+"Please choose Sales Person!" = "请选择销售人员。";
+
+"Please choose due date!" = "请选择到期日期。";
+
+"Please enter your password!" = "请输入密码。";
+
+"Please fill password!" = "请输入密码。";
+
+"Please fill all fields." = "请填写所有字段。";
+
+"Please select payment method" = "请选择付款方式。";
+
+"Please wait..." = "请稍候...";
+
+"Unable to select organization!" = "无法选择组织。";
+
+"Unable to select store!" = "无法选择门店。";
+
+"Please fill Billing City." = "请输入账单地址的城市。";
+
+"Please fill Billing State." = "请输入账单地址的省份。";
+
+"Please fill City." = "请输入城市。";
+
+"Please fill Nationality." = "请输入国籍。";
+
+"Please fill Province/State." = "请输入省份。";
+
+"Please fill Shipping State." = "请输入配送地址的省份。";
+
+"Please fill Shipping city." = "请输入配送地址的城市。";
+
+"Please fill Zip code." = "请输入邮政编码。";
+
+"Please fill Address." = "请输入地址。";
+
+"Please fill card name!" = "请输入持卡人姓名。";
+
+"Please fill customer id." = "请输入客户编号。";
+
+"Please Fill Coupon Amount!" = "请输入优惠券金额。";
+
+"Please Fill Coupon Name!" = "请输入优惠券名称。";
+
+"Please Fill Coupon Number!" = "请输入优惠券编号。";
+
+"Please Fill Coupon Remarks!" = "请输入优惠券备注。";
+
+"Please Fill Coupon Validity!" = "请输入优惠券有效期。";
+
+"Please Fill Remarks" = "请输入备注。";
+
+"Please fill Remarks!" = "请输入备注。";
+
+"Please Fill Stock Id!" = "请输入库存编号。";
+
+"Please write a note!" = "请输入备注。";
+
+"Please choose Country." = "请选择国家。";
+
+"Please choose Gender." = "请选择性别。";
+
+"Please choose Group." = "请选择分组。";
+
+"Please choose product" = "请选择商品。";
+
+"Please choose title." = "请选择称谓。";
+
+"Added Successfuly!" = "添加成功。";
+
+"Successfully Added!" = "添加成功。";
+
+"Updated Successfuly!" = "更新成功。";
+
+"Business card scanned. Please check the details." = "名片已扫描，请检查信息。";
+
+"Cannot add stones to variant product!" = "无法向变体商品添加宝石。";
+
+"Could not read the business card. Please try again in good light." = "无法读取名片，请在光线充足处重试。";
+
+"Cregis checkout URL is unavailable" = "Cregis 结账链接不可用。";
+
+"Diamond details are incomplete. Please reload the item and try again." = "钻石信息不完整，请重新加载商品后重试。";
+
+"Face Id is currently unavailable. Use PIN to login." = "Face ID 当前不可用，请使用 PIN 登录。";
+
+"Fill UserName field" = "请输入用户名。";
+
+"Fill username and password first." = "请先输入用户名和密码。";
+
+"Please login with username and password first !" = "请先使用用户名和密码登录。";
+
+"Invalid Pin!" = "PIN 码无效。";
+
+"Inventory is empty." = "库存为空。";
+
+"Login with username and password at least once." = "请至少使用用户名和密码登录一次。";
+
+"No data found in JSON response" = "服务器响应中没有数据。";
+
+"No print available!" = "没有可打印的数据。";
+
+"Order ID is missing" = "缺少订单编号。";
+
+"PayPal Client ID not found" = "未找到 PayPal Client ID。";
+
+"PayPal Order ID not found" = "未找到 PayPal Order ID。";
+
+"Please add items to exchange!" = "请添加要换货的商品。";
+
+"Please check Contact Term." = "请检查联系条款。";
+
+"Please check Data Handling." = "请检查数据处理条款。";
+
+"Please enter your store and user name!" = "请输入门店名称和用户名。";
+
+"Please fill Home." = "请填写家庭信息。";
+
+"Please remove already added pictures!" = "请先移除已添加的图片。";
+
+"Please select and fill valid item" = "请选择并填写有效项目。";
+
+"Please select inventory items to export." = "请选择要导出的库存商品。";
+
+"Please select items to export." = "请选择要导出的项目。";
+
+"Please try again!" = "请重试。";
+
+"Please use the new payment page for another currency." = "其他币种请使用新的付款页面。";
+
+"Please valid card number!" = "请输入有效的卡号。";
+
+"Product ID not available." = "商品编号不可用。";
+
+"Reserve items and other items can't be checked out together." = "预留商品不能与其他商品一起结账。";
+
+"Reserve order failed. Please try again." = "预留订单失败，请重试。";
+
+"Selected items include an already reserved item. Please deselect it to continue." = "所选项目包含已预留商品，请取消选择后继续。";
+
+"This module is not available for your account." = "您的账户无法使用此功能。";
+
+"This stock is already parked" = "此库存已挂单。";
+
+"This stock is already parked." = "此库存已挂单。";
+
+"Unable to create PDF" = "无法创建 PDF。";
+
+"Unable to initialize AT388 reader" = "无法初始化 AT388 读取器。";
+
+"Unable to load reservations." = "无法加载预留记录。";
+
+"Unable to open PIN screen." = "无法打开 PIN 页面。";
+
+"Unable to restore linked cart status" = "无法恢复关联购物车状态。";
+
+"Unable to restore linked cart. Please try again." = "无法恢复关联购物车，请重试。";
+
+"Unable to set RFID region" = "无法设置 RFID 区域。";
+
+"Unable to set reader power" = "无法设置读取器功率。";
+
+"Unsupported order type." = "不支持此订单类型。";
+
+"You can add only 4 pictures, Please remove already added pictures!" = "最多只能添加 4 张图片，请先移除已添加的图片。";
+
+"Debit or Credit Card" = "借记卡或信用卡";
+
+"Reservation" = "预留";
+
+"Reserve this item?" = "预留此商品？";
+
+"Unit price" = "单价";
+
+"This cannot be undone." = "此操作无法撤销。";
+
+"Invalid price" = "价格无效";
+
+"Invalid range" = "范围无效";
+
+"Add Order" = "添加订单";
+
+"Edit Order" = "编辑订单";
+
+"Update Product" = "更新商品";
+
+"Remove selected reservations?" = "移除选中的预留项目？";
+
+"A sample blue sapphire for preview purposes." = "用于预览的蓝宝石示例。";
+
+"Add to sample cart" = "加入示例购物车";
+
+"Enter a valid non-negative amount." = "请输入有效的非负金额。";
+
+"No parked sample orders" = "没有挂起的示例订单";
+
+"No payment or order was submitted." = "未提交任何付款或订单。";
+
+"No sample item" = "没有示例商品";
+
+"No sample items found." = "未找到示例商品。";
+
+"Park or clear the current sample cart before restoring another." = "恢复其他购物车前，请挂起或清空当前示例购物车。";
+
+"Preview complete" = "预览完成";
+
+"Preview only • no real reservation" = "仅供预览 • 不会实际预留";
+
+"Restore" = "恢复";
+
+"Sample POS cart • no changes to real orders" = "示例 POS 购物车 • 不更改实际订单";
+
+"Sample cart" = "示例购物车";
+
+"Sample cart is not empty" = "示例购物车不为空";
+
+"Sample catalog • no live cart changes" = "示例目录 • 不更改实际购物车";
+
+"Sample certificate" = "示例证书";
+
+"Sample checkout" = "示例结账";
+
+"Sample checkout • no payment will be processed" = "示例结账 • 不会实际付款";
+
+"Sample data" = "示例数据";
+
+"Sample data • details will be supplied by the API." = "示例数据 • 详情将由 API 提供。";
+
+"Sample menu" = "示例菜单";
+
+"Sample menu • live orders are unchanged" = "示例菜单 • 不更改实际订单";
+
+"Sample product details" = "示例商品详情";
+
+"The item is in the preview cart. No live cart was changed." = "商品已加入预览购物车，实际购物车未更改。";
+
+"The report is not available in this preview. A real link or document will be shown when supplied by the API." = "此预览中没有报告。API 提供后将显示实际链接或文件。";
+
+"This action is not part of the Gemstone preview. Use the existing POS flow for live orders." = "此操作不属于 Gemstone 预览，请使用现有 POS 流程处理实际订单。";
+
+"reserve.due" = "到期";
+
+"Dimension" = "尺寸";
+
+"Origin" = "产地";
+
+"Tap to retry" = "点击重试";
+
+"Stone is already reserved" = "该宝石已被预订";
+
+"Stone not found" = "未找到宝石";
+
+"No reserved jewelry on the server." = "服务器上没有已预订的珠宝。";
+
+"No reserved diamonds on the server." = "服务器上没有已预订的钻石。";
+
+"No reserved color stones on the server." = "服务器上没有已预订的彩色宝石。";
+
+"No reservations match your search." = "没有符合搜索条件的预订。";
+
+"The server could not load Color Stones." = "服务器无法加载彩色宝石。";
+
+"No items found." = "未找到商品。";
+
+"Select stones to compare." = "请选择要比较的宝石。";
+
+"Cart unavailable" = "购物车不可用";
+
+"Item unavailable" = "商品不可用";
+
+"The cart API is not available yet for Color Stones." = "彩色宝石购物车 API 暂不可用。";
+
+"Only items with Stock status can be reserved or added to the cart." = "只有库存状态的商品才能预订或加入购物车。";
+
+"Select customer" = "选择客户";
+
+"Select salesperson" = "选择销售人员";
+
+"Reserving..." = "正在预订...";

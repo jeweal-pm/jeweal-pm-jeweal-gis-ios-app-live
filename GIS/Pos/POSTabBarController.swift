@@ -35,7 +35,7 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
     private var glassInsetFrozenUntil = Date.distantPast
     private var glassBackdrop: UIButton?
     private let glassTabs = [("PosTabPOS", 2, "POS"), ("PosTabCatalog", 0, "Catalog"), ("PosTabInventory", 1, "Inventory"), ("PosTabMore", 4, "More")]
-    private let glassBarHeight: CGFloat = 56
+    private let glassBarHeight: CGFloat = 62
     private var glassBarInstalled = false
     private var glassWantsBar: Bool {
         // The closed Duo uses the same floating glass bar as every other iPhone (its old five-tab bar is not used any more).
@@ -280,8 +280,15 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
         for (index, tab) in glassTabs.enumerated() {
             let button = UIButton(type: .custom)
             button.tag = index
-            button.setImage(UIImage(named: tab.0)?.withRenderingMode(.alwaysTemplate), for: .normal)
-            button.imageView?.contentMode = .scaleAspectFit
+            // Icon (cropped so all four look equally big) with the name of the tab under it; both follow the button's tint.
+            var configuration = UIButton.Configuration.plain()
+            configuration.image = gemTabIcon(tab.0, template: true) ?? UIImage(named: tab.0)?.withRenderingMode(.alwaysTemplate)
+            configuration.imagePlacement = .top
+            configuration.imagePadding = 3
+            configuration.contentInsets = .zero
+            configuration.attributedTitle = AttributedString(tab.2.localizedString, attributes: AttributeContainer([.font: UIFont.systemFont(ofSize: 10, weight: .semibold)]))
+            configuration.titleLineBreakMode = .byTruncatingTail
+            button.configuration = configuration
             button.accessibilityLabel = tab.2.localizedString
             button.addTarget(self, action: #selector(glassTabTapped(_:)), for: .touchUpInside)
             glassBar.addSubview(button)
@@ -351,7 +358,6 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
         for (index, button) in glassButtons.enumerated() {
             let on = index == selected
             button.tintColor = on ? glassTeal : UIColor(white: 0.62, alpha: 1)
-            button.imageEdgeInsets = UIEdgeInsets(top: 15, left: 0, bottom: 15, right: 0)
         }
         if let selected = selected, glassButtons.indices.contains(selected), glassBar.bounds.width > 0 {
             let width = glassBar.bounds.width / CGFloat(glassTabs.count)

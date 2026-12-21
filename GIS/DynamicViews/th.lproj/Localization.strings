@@ -696,3 +696,1784 @@
 "Items selected" = "รายการที่เลือก";
 "WareHouse" = "คลังสินค้า";
 "Transit" = "ระหว่างขนส่ง";
+
+/* Additional translations supplied by the GIS team. Existing mobile translations take precedence. */
+"$1K–3K" = "$1K–3K";
+"$3K–5K" = "$3K–5K";
+"$500–1K" = "$500–1K";
+"$5K+" = "$5K+";
+"% Achievement" = "% ความสำเร็จ";
+"%Achievement" = "% ความสำเร็จ";
+"1 item selected" = "เลือก1 รายการสินค้า";
+"14K" = "14K";
+"18K" = "18K";
+"7-20 Digit" = "7-20 หลัก";
+"<$500" = "<$500";
+"A/c Name." = "ชื่อบัญชี";
+"A/c No." = "หมายเลขบัญชี";
+"ADD TO" = "เพิ่ม";
+"ALL" = "ทั้งหมด";
+"AVG spent" = "ค่าใช้จ่ายเฉลี่ย";
+"AWB no." = "หมายเลข AWB";
+"Account" = "บัญชี";
+"Account Details" = "รายละเอียดบัญชี";
+"Accounting" = "บัญชี";
+"Action" = "คำสั่ง";
+"Activate Faro" = "เปิดใช้งาน Faro";
+"Active" = "เปิดใช้งาน";
+"Actual" = "นับแล้ว";
+"Actual float" = "ยอดปัจจุบัน";
+"Add" = "เพิ่ม";
+"Add Customer" = "เพิ่มลูกค้า";
+"Add Deposit" = "เพิ่มมัดจำ";
+"Add ID" = "เพิ่มไอดี";
+"Add Note ?" = "เพิ่มการบันทึก";
+"Add Product" = "เพิ่มสินค้า";
+"Add User" = "เพิ่มผู้ใช้";
+"Add Warranty Card" = "เพิ่มบัตรรับประกัน";
+"Add more stones" = "เพิ่มอัญมณี";
+"Add new filter" = "เพิ่มตัวกรองใหม่";
+"Add product" = "เพิ่มสินค้า";
+"Add to Order" = "เปิดคำสั่ง";
+"Add to PU" = "เพิ่มไปการซื้อ";
+"Add to your search" = "เพิ่มในการค้นหาของคุณ";
+"Added successfully!!" = "เพิ่มสำเร็จแล้ว!!";
+"Added to order: {{count}}" = "เพิ่มในคำสั่งซื้อแล้ว: {{count}}";
+"Additional Information" = "ข้อมูลเพิ่มเติม";
+"Additional product image" = "รูปสินค้าเพิ่มเติม";
+"Adjustable" = "ปรับขนาดได้";
+"Advanced" = "ขั้นสูง";
+"Advanced Options" = "ตัวเลือกขั้นสูง";
+"Advanced filters" = "กรองขั้นสูง";
+"Age and Gender" = "อายุและเพศ";
+"Agent" = "ตัวแทน";
+"Aging" = "อายุ";
+"All Customers" = "ลูกค้าทั้งหมด";
+"All Locations" = "สถานที่ทั้งหมด";
+"All Transcation" = "การทำธุรกรรมทั้งหมด";
+"Allocated List" = "รายการจัดสรร";
+"Allocation" = "จัดสรร";
+"Allocation PO" = "การจัดสรรคำสั่งซื้อ";
+"Allocation connection success!!" = "เชื่อมต่อการจัดสรรสำเร็จ!!";
+"Already have an account" = "มีบัญชีอยู่แล้ว";
+"Amount *" = "จำนวน*";
+"Amount from over all sales" = "ยอดเงินจากยอดขายทั้งหมด";
+"Amount is not Valid" = "จำนวนเงินไม่ถูกต้อง";
+"Amount must be lesser than" = "ยอดขายต้องต่ำกว่า";
+"Amount sell-through %" = "% ยอดขายผ่าน";
+"Amount% from over all sales" = "% ยอดเงินจากยอดขายทั้งหมด";
+"Analytics" = "การวิเคราะห์";
+"Anniversary" = "ครบรอบ";
+"Appointment" = "การนัดหมาย";
+"Appointment Details" = "รายละเอียดการนัดหมาย";
+"Appointment branch" = "สาขานัดหมาย";
+"Approved" = "อนุมัติ";
+"Apr" = "เมษายน";
+"April" = "เมษายน";
+"Aquamarine" = "อะความารีน";
+"Are you sure you want to" = "ต้องการที่จะ";
+"Are you sure you want to Free this item" = "ต้องการที่จะไม่เลือกรายการนี้หรือไม่";
+"Are you sure you want to Free this item ?" = "ต้องการเอารายการนี้ออกหรือไม่?";
+"Are you sure you want to Reserve this item ?" = "ต้องการจองรายการนี้ใช่หรือไม่";
+"Are you sure you want to connect Allocation ?" = "ต้องการทำการเชื่อมต่อการจัดสรรหรือไม่?";
+"Are you sure you want to delete selected product from reserve list ?" = "ต้องการลบสินค้าที่เลือกออกจากรายการจอง?";
+"Are you sure you want to delete the" = "ต้องการลบใช่หรือไม่";
+"Art Deco" = "อาร์ตเดโค";
+"Ask faro about your style, occasion, budget, or preferences, or use the suggestions below to get started." = "ถาม faro เกี่ยวกับสไตล์ โอกาส งบประมาณ หรือความชอบของคุณ หรือใช้คำแนะนำด้านล่างเพื่อเริ่มต้น";
+"Ask faro anything" = "ถาม faro ได้ทุกอย่าง";
+"Audio recording is not supported in this browser" = "เบราว์เซอร์นี้ไม่รองรับการบันทึกเสียง";
+"Aug" = "สิงหาคม";
+"August" = "สิงหาคม";
+"Available Stock" = "สต็อคสินค้าที่พร้อม";
+"Avatar" = "สัญลักษณ์";
+"Average % Profit" = "อัตรากำไรเฉลี่ย";
+"Average Item Value - AIV" = "มูลค่าสินค้าเฉลี่ย - AIV";
+"Average Sale per Item" = "ยอดขายเฉลี่ยต่อชิ้น";
+"Average Sales Value" = "ค่าเฉลี่ยยอดขาย";
+"Avoid" = "หลีกเลี่ยง";
+"Back" = "ด้านหลัง";
+"Back Card Title" = "ชื่อบัตรด้านหลัง";
+"Back Side" = "ด้านหลัง";
+"Back to Sign In" = "กลับสู่การลงชื่อเข้าใช้งาน";
+"Balance due" = "ยอดค้างชำระ";
+"Bangle" = "กำไล";
+"Barcode/QR code" = "Barcode/QR code";
+"Birthdate (Date, Month, Year)" = "วันเกิด (วัน เดือน ปี)";
+"Birthday" = "วันเกิด";
+"Black" = "ดำ";
+"Blood Type" = "กรุ๊ปเลือด";
+"Blue" = "น้ำเงิน";
+"Bold" = "โดดเด่น";
+"Bold Designs" = "ดีไซน์โดดเด่น";
+"Boyfriend" = "แฟนหนุ่ม";
+"Bracelet" = "สร้อยข้อมือ";
+"Bride" = "เจ้าสาว";
+"Brief Summary" = "สรุปย่อ";
+"Brooch" = "เข็มกลัด";
+"Budget" = "งบประมาณ";
+"But keep checking this section from time to time." = "กรุณาตรวจสอบส่วนนี้เป็นครั้งคราว";
+"Butterfly" = "ผีเสื้อ";
+"By continuing, I confirm that I have read and agree to the" = "ในการดำเนินการต่อ ฉันขอยืนยันว่าฉันได้อ่านและตกลงตาม";
+"CLOSE CASH REGISTER" = "ปิดยอด";
+"CLOSE REGISTER" = "ปิดลงทะเบียน";
+"CONFLCT/UNKNOWN" = "ขัดแย้ง/ไม่ทราบที่มา";
+"CONNECT" = "เชื่อมต่อ";
+"CUSTOM ORDER" = "คำสั่งทำ";
+"CUSTOMER" = "ลูกค้า";
+"Calandar" = "ปฏิทิน";
+"Canceled" = "ยกเลิก";
+"Cancle" = "ยกเลิก";
+"Carats" = "กะรัต";
+"Card Preview" = "ตัวอย่างบัตร";
+"Cash Amt" = "เงินสด";
+"Cash Out" = "เงินออก";
+"Cash Registar" = "ทะเบียนเงินสด";
+"Cash Register" = "เครื่องบันทึกเงินสด";
+"Cash Transfer to HOD" = "โอนเงินไปสำนักงานใหญ่";
+"Cash in" = "เงินเข้า";
+"Cash register report" = "รายงานทะเบียนเงินสด";
+"Cashier" = "แคชเชียร์";
+"Casual" = "ลำลอง";
+"Category" = "หมวดหมู่";
+"Celebration" = "งานฉลอง";
+"Celestial" = "ท้องฟ้าและดวงดาว";
+"Center Diamond" = "เพชรเม็ดกลาง";
+"Certificate Type" = "ประเภทใบรับรอง";
+"Champagne" = "แชมเปญ";
+"Chanel" = "ชาแนล";
+"Change Password" = "เปลี่ยนรหัสผ่าน";
+"Change Priority" = "เปลี่ยนลำดับความสำคัญ";
+"Change Status" = "เปลี่ยนสถานะ";
+"Change image" = "เปลี่ยนรูปภาพ";
+"Channel" = "ช่องทาง";
+"Chic" = "ชิค";
+"Choice" = "ชอยซ์";
+"Choice Successfully updated" = "อัปเดตตัวเลือกเรียบร้อยแล้ว";
+"Choose Location" = "เลือกสถานที่";
+"Choose Status" = "เลือกสถานะ";
+"Choose Voucher!" = "กรุณาเลือก";
+"Choose a ring that already fits your finger well" = "เลือกแหวนที่เหมาะกับนิ้วของคุณอยู่แล้ว";
+"Choose country" = "เลือกประเทศ";
+"Choose file!" = "เลือกไฟล์!";
+"Choose roles" = "เลือกบทบาท";
+"Christmas" = "คริสต์มาส";
+"Citizen ID" = "เลขประจำตัวประชาชน";
+"Classic" = "คลาสสิก";
+"Clear Data SuccessFully" = "ล้างข้อมูลสำเร็จอย่างสมบูรณ์";
+"Clear search" = "ล้างการค้นหา";
+"Click to resend" = "คลิกเพื่อส่งอีกครั้ง";
+"Client" = "ลูกค้า";
+"Close" = "ปิด";
+"Close FARO" = "ปิด FARO";
+"Close Order" = "ปิดคำสั่ง";
+"Closing" = "ปิด";
+"Closing Amount" = "มูลค่าคงเหลือ";
+"Closing QTY" = "จำนวนคงเหงือ";
+"Clouser" = "โคลสเซอร์";
+"Color Gems" = "อัญมณีสี";
+"Color. Pick your favorite." = "สี. เลือกรายการโปรดของคุณ.";
+"Color1" = "สี1";
+"Column" = "คอลัมน์";
+"Comparision" = "เปรียบเทียบ";
+"Completed" = "เสร็จสิ้น";
+"Computer" = "คอมพิวเตอร์";
+"Confirm Password" = "ยืนยันรหัสผ่าน";
+"Confirm selection" = "ยืนยันการเลือก";
+"Conflict/Unknown" = "ไม่สัมพันธ์/ไม่ทราบ";
+"Connecting…" = "กำลังเชื่อมต่อ…";
+"Consumer Lifestage" = "ช่วงชีวิตผู้บริโภค";
+"Contact" = "ติดต่อ";
+"Contemporary" = "ร่วมสมัย";
+"Continue" = "ดำเนินการต่อ";
+"Continue Shopping" = "ช้อปปิ้งต่อ";
+"Copy to all" = "คัดลอกเข้าทั้งหมด";
+"Cost" = "ต้นทุน";
+"Cost Price" = "ราคาต้นทุน";
+"Could not read the selected image" = "ไม่สามารถอ่านรูปภาพที่เลือกได้";
+"Counted" = "นับ";
+"Countries" = "ประเทศ";
+"Country Name" = "ชื่อประเทศ";
+"Create" = "สร้าง";
+"Create Account" = "สร้างบัญชี";
+"Create Choice" = "สร้างชอยซ์";
+"Create Gift card" = "สร้างบัตรส่วนลด";
+"Create PO" = "สร้างคำสั่งซื้อ";
+"Create PU" = "สร้างการซื้อ";
+"Create Purchase" = "สร้างการซื้อ";
+"Create Purchase Order" = "สร้างคำสั่งซื้อ";
+"Create Reserve" = "สร้างรายการจอง";
+"Create Role" = "สร้างบทบาท";
+"Create Variants" = "สร้างแวเรียนต์";
+"Create transfer" = "สร้างการย้าย";
+"Created" = "สร้าง";
+"Created Date" = "วันที่สร้าง";
+"Created successfully!!" = "สร้างสำเร็จ!!";
+"Credit Amt" = "บัตรเครดิต";
+"Credit Note Report" = "รายงานใบลดหนี้";
+"Ct" = "กะรัต";
+"Currency" = "สกุลเงิน";
+"Current Balance" = "ยอดปัจจุบัน";
+"Current Stock" = "สต็อคสินค้าปัจจุบัน";
+"Custom Order Report" = "รายงานคำสั่งทำ";
+"Custom Order/ Repair Order" = "คำสั่งทำ/คำสั่งซ่อม";
+"Custom Range" = "กำหนดช่วง";
+"Custom Search" = "Custom Search";
+"Customer Created Successfully!!" = "สร้างลูกค้าสำเร็จแล้ว!!";
+"Customer Edited Successfully!!" = "ลูกค้าแก้ไขเรียบร้อยแล้ว!!";
+"Customer ID" = "รหัสลูกค้า";
+"Customer Report" = "รายงานลูกค้า";
+"Customer Summary" = "สรุปลูกค้า";
+"Customer group" = "กลุ่มลูกค้า";
+"Customer has opted to receive offers, updates, marketing and promotion by Email" = "ลูกค้าเลือกที่จะรับข้อเสนอ การอัปเดต การตลาดและการส่งเสริมการขายทางอีเมลล์";
+"Customer is Requried!!" = "กรุณากรอกลูกค้า!!";
+"Customer name" = "ชื่อลูกค้า";
+"Customer name/StockID/Location/sales ..." = "ชื่อลูกค้า,รหัสสต็อค,โลเคชั่น,พนักงานขาย...";
+"Customer search" = "ค้นหาลูกค้า";
+"Customers" = "ลูกค้า";
+"Customize Panel" = "ปรับแต่งแผง";
+"Daily sale report" = "รายงานขายประจำวัน";
+"Dashboard" = "แดชบอร์ด";
+"Data Purge" = "ล้างข้อมูล";
+"Data show successfully!" = "แสดงข้อมูลสำเร็จ!";
+"Date Created" = "วันที่สร้าง";
+"Date Modified" = "วันที่แก้ไข";
+"Date of Purchase" = "วันที่ซื้อ";
+"Daughter" = "ลูกสาว";
+"Deallocate" = "ยกเลิกการจัดสรร";
+"Deallocation successes!!" = "ยกเลิกการจัดสรรสำเร็จ!!";
+"Debit Note" = "ใบเพิ่มหนี้";
+"Debit Note Report" = "รายงานใบลดหนี้";
+"Dec" = "ธันวาคม";
+"December" = "ธันวาคม";
+"Decription" = "คำอธิบาย";
+"Default" = "ค่าเริ่มต้น";
+"Delete" = "ลบ";
+"Delete item" = "ลบรายการ";
+"Delicate" = "ละเอียดอ่อน";
+"Delivered Date is Required!!" = "กรุณาใส่วันที่ส่งมอบ";
+"Delivery Date" = "วันที่ส่งสินค้า";
+"DeliveryDate is Requried!" = "กรุณาใส่วันที่ส่งมอบ";
+"Deposit Report" = "รายงานการมัดจำ";
+"Describe the jewelry you're looking for..." = "อธิบายเครื่องประดับที่คุณกำลังมองหา...";
+"Describe what you're looking for" = "อธิบายสิ่งที่คุณกำลังมองหา";
+"Design" = "ดีไซน์";
+"Design no." = "หมายเลขดีไซน์";
+"Designation" = "ชื่อ";
+"Detail" = "รายละเอียด";
+"Details" = "ข้อมูล";
+"Device" = "อุปกรณ์";
+"Diameter" = "เส้นผ่านศูนย์กลาง";
+"Didn’t receive the email" = "ไม่ได้รับอีเมล";
+"Difference" = "ส่วนต่าง";
+"Diffrence" = "แตกต่าง";
+"Dis Amt" = "Dis Amt";
+"Dis(Amt)" = "ส่วนลด (จำนวน)";
+"Discount Amount should be less than" = "ส่วนลดยอดขายควรต่ำกว่า";
+"Discount Tax should be less than 100" = "ส่วนลดของภาษีควรต่ำกว่า 100";
+"Discover" = "ค้นพบ";
+"Discovery" = "ดิสคัฟเวอรี";
+"Displaying" = "แสดงผล";
+"Do you want to check out ?" = "ต้องการชำระเงินหรือไม่?";
+"Do you want to delete the row." = "ต้องการลบรายการนี้หรือไม่?";
+"Done speaking" = "พูดเสร็จแล้ว";
+"Download Sample" = "ดาวน์โหลดตัวอย่าง";
+"Dr/Cr" = "เดบิต/เครดิต";
+"Drag & Drop your pictures here" = "วางรูปภาพตรงนี้";
+"Drag an image here or" = "ลากรูปมาที่นี่ หรือ";
+"Driving License" = "ใบขับขี่";
+"Drop your Image here or" = "อัพโหลดรูปภาพตรงนี้";
+"Due Days" = "วันครบกำหนด";
+"ERROR" = "ข้อผิดพลาด";
+"EXCHANGE" = "แลกเปลี่ยน";
+"Earrings" = "ต่างหู";
+"Edit" = "แก้ไข";
+"Edit Purchase" = "แก้ไขการซื้อ";
+"Edit User" = "แก้ไขผู้ใช้";
+"Edit item" = "แก้ไขรายการ";
+"Edit transfer" = "แก้ไขการย้าย";
+"Edited successfully!!" = "แก้ไขสำเร็จ!!";
+"Elegant" = "สง่างาม";
+"Email Verification" = "การยืนยันอีเมล";
+"Emerald" = "มรกต";
+"Enable two factor authentication" = "เปิดใช้งานการรับรองความถูกต้องสองชั้น";
+"Engagement" = "การหมั้น";
+"Enter AWB No. is here" = "ใส่หมายเลข AWB";
+"Enter Amount" = "ใส่จำนวนเงิน";
+"Enter Description" = "ป้อนคำอธิบาย";
+"Enter Email Address" = "ป้อนที่อยู่อีเมล";
+"Enter Firstname" = "กรอกชื่อ";
+"Enter Lasttname" = "ป้อนนามสกุล";
+"Enter PIN" = "ใส่ PIN";
+"Enter Password" = "ใส่รหัสผ่าน";
+"Enter Position" = "เข้าสู่ตำแหน่ง";
+"Enter Quantity less than" = "กรอกปริมาณน้อยกว่า";
+"Enter Rolename" = "ป้อนชื่อบทบาท";
+"Enter a search text or pick an image" = "กรอกข้อความค้นหา หรือเลือกรูปภาพ";
+"Enter the AWB NO.!!" = "กรุณากรอกหมายเลข AWB!!";
+"Enter your information below to proceed" = "ป้อนข้อมูลของคุณด้านล่างเพื่อดำเนินการต่อ";
+"Evening" = "งานราตรี";
+"Event" = "อีเว้นต์";
+"Everyday" = "ใส่ได้ทุกวัน";
+"Exchange & Refund" = "แลกเปลี่ยนและคืนเงิน";
+"Exchange / Refund" = "แลกเปลี่ยน/คืนเงิน";
+"Exchange Report" = "รายงานการแลกเปลี่ยน";
+"Exchange rate" = "อัตราการแลกเปลี่ยน";
+"Exchange/Refund" = "แลกเปลี่ยน/คืนเงิน";
+"Expected" = "ยอดรับ";
+"Expeted" = "ยอด";
+"Expire" = "หมดอายุ";
+"Export" = "ส่งออก";
+"Export Request" = "ส่งคำขอการส่งออก";
+"FARO Search" = "ค้นหา FARO";
+"Facebook" = "Facebook";
+"Father" = "พ่อ";
+"Feb" = "กุมภาพันธ์";
+"February" = "กุมภาพันธ์";
+"Fiancé" = "คู่หมั้น (ชาย)";
+"Fiancée" = "คู่หมั้น (หญิง)";
+"File Sucessfully Uploaded Please wait!!" = "กรุณารอสักครู่ ไฟล์อัพโหลดสำเร็จแล้ว!!";
+"File Sucessfully Uploaded and Backend Process have  Started Now,Please wait!!" = "อัปโหลดไฟล์สำเร็จและกระบวนการแบ็กเอนด์ได้เริ่มต้นแล้ว โปรดรอสักครู่!!";
+"First & Middle Name" = "ชื่อและนามสกุลแรกและกลาง";
+"Flexible" = "ยืดหยุ่น";
+"Float" = "ยอดเงินทั้งหมด";
+"Floral" = "ลายดอกไม้";
+"Footer Subtitle" = "คำบรรยายส่วนท้าย";
+"Footer Title Line 1" = "บรรทัดชื่อส่วนท้าย 1";
+"Footer Title Line 2" = "บรรทัดชื่อส่วนท้าย 2";
+"Formal" = "ทางการ";
+"Free Stock" = "พร้อมใช้";
+"Friend" = "เพื่อน";
+"Friends & Famliy" = "เพื่อนและครอบครัว";
+"From" = "จาก";
+"Front" = "ด้านหน้า";
+"Front Side" = "ด้านหน้า";
+"Front Subtitle" = "คำบรรยายด้านหน้า";
+"Front Title Line 1" = "บรรทัดชื่อด้านหน้า 1";
+"Front Title Line 2" = "บรรทัดชื่อด้านหน้า 2";
+"Gemstone" = "อัญมณี";
+"General Info" = "ข้อมูลเบื้องต้น";
+"Generate Date" = "วันที่สร้าง";
+"Geometric" = "เรขาคณิต";
+"Gift" = "ของขวัญ";
+"Gift Card Report" = "รายงานบัตรส่วนลด";
+"Gift Card name" = "ชื่อบัตรส่วนลด";
+"Gift card" = "บัตรส่วนลด";
+"Gift card name" = "ชื่อบัตรส่วนลด";
+"Gift card name *" = "ชื่อบัตรส่วนลด*";
+"Gift card number" = "หมายเลขบัตรส่วนลด";
+"Gift card number *" = "หมายเลขบัตรส่วนลด*";
+"Girlfriend" = "แฟนสาว";
+"Go Back to Home" = "กลับหน้าแรก";
+"Gold" = "ทอง";
+"Grab a tape measure, length of string or strip of paper" = "หยิบสายวัด ความยาวของเชือกหรือแถบกระดาษ";
+"Graduation" = "รับปริญญา";
+"Green" = "เขียว";
+"Groom" = "เจ้าบ่าว";
+"Gross Sale" = "ยอดขายรวม";
+"Gross sale" = "ยอดขายรวม";
+"Halo" = "เฮโล";
+"Heart" = "หัวใจ";
+"Heavy" = "หนัก";
+"Hidden Dis" = "Hidden Dis";
+"Hide image preview" = "ซ่อนตัวอย่างรูปภาพ";
+"Hide order Appointment" = "ซ่อนการนัดหมาย";
+"High" = "สูง";
+"High Maintenance" = "ดูแลยาก";
+"How to Measure" = "วิธีการวัด";
+"Husband" = "สามี";
+"ID Number" = "เลขประจำตัวประชาชน";
+"IP Address" = "ที่อยู่ IP";
+"If you already have an account, please log in instead" = "ถ้าคุณมีบัญชีอยู่แล้ว กรุณาเข้าสู่ระบบแทน";
+"If you have an account with us, please log in" = "หากคุณมีบัญชีกับเรา กรุณาเข้าสู่ระบบ";
+"Image {{n}}" = "รูปภาพ {{n}}";
+"Img" = "รูปภาพ";
+"Import Inventory" = "นำเข้าสินค้าคงคลัง";
+"In" = "เข้า";
+"In stock" = "มีสินค้า";
+"In stock only" = "เฉพาะที่มีในสต็อก";
+"InActive" = "ไม่ใช้งาน";
+"Inactivate" = "ปิดใช้งาน";
+"Infinity" = "อินฟินิตี้";
+"Information" = "ข้อมูล";
+"Inst No" = "หมายเลขเช็ค";
+"Invalid Email" = "อีเมลไม่ถูกต้อง";
+"Inventory Price" = "ราคาสินค้าคงคลัง";
+"Invoice Summary" = "สรุปใบแจ้งหนี้";
+"Invoices" = "ใบแจ้งหนี้";
+"Inward QTY" = "จำนวนรับเข้า";
+"Inword" = "คำใน";
+"Item Price Range" = "ช่วงราคาสินค้า";
+"Item added to order." = "เพิ่มสินค้าในคำสั่งซื้อแล้ว";
+"Jan" = "มกราคม";
+"January" = "มกราคม";
+"Jewelry Type" = "ประเภทเครื่องประดับ";
+"July" = "กรกฎาคม";
+"Jun" = "มิถุนายน";
+"June" = "มิถุนายน";
+"KANBAN" = "KANBAN";
+"LIst Export Complete Your Data" = "รายการส่งออกข้อมูลสำเร็จ";
+"LOCATIONS / OUTLETS" = "ที่ตั้ง / ร้านค้า";
+"Labor" = "ค่าแรง";
+"Large" = "ใหญ่";
+"Large Stones" = "อัญมณีเม็ดใหญ่";
+"Last" = "นามสกุล";
+"Last 30 days" = "30 วันที่แล้ว";
+"Last 7 days" = "7 วันที่แล้ว";
+"Last Login" = "เข้าสู่ระบบล่าสุด";
+"Last Modified Date" = "วันที่แก้ไขล่าสุด";
+"Last Month" = "เดือนที่แล้ว";
+"Last Used" = "ใช้ล่าสุด";
+"Last Week" = "อาทิตย์ที่แล้ว";
+"Laybour" = "ค่าแรง";
+"LifeStage" = "ขั้นตอนชีวิต";
+"List 1" = "รายการ 1";
+"List 2" = "รายการ 2";
+"List 3" = "รายการ 3";
+"List 4" = "รายการ 4";
+"List 5" = "รายการ 5";
+"Loading more items..." = "กำลังโหลดรายการเพิ่มเติม...";
+"Loading..." = "กำลังโหลด...";
+"Location is Required!!" = "กรุณาใส่โลเคชั่น!!";
+"Location's" = "โลเคชั่น";
+"Location's From" = "จาก";
+"Location's To" = "ถึง";
+"Locations" = "โลเคชั่น";
+"Login PIN 6 digit" = "รหัส PIN เข้าสู่ระบบ 6 หลัก";
+"Login pin must be in nunber" = "PIN สำหรับเข้าสู่ระบบต้องเป็นตัวเลข";
+"Low" = "ต่ำ";
+"Low Stock Planning" = "วางแผนและจัดการสินค้าคงคลัง";
+"Low_Stock_Planning not available" = "Low_Stock_Planning ไม่สามารถใช้งานได้";
+"Lowest Performing Location" = "สถานที่ที่มีผลงานต่ำสุด";
+"Loyalty points" = "Loyalty Points";
+"Luxury" = "หรูหรา";
+"MA" = "ปริญญาโท";
+"MENU" = "เมนู";
+"MFG Stock" = "ผลิตสำเร็จ";
+"Magazine" = "นิตยสาร";
+"Make an Appointment" = "กำหนดนัดหมาย";
+"Manage and protect your account" = "จัดการและปกป้องบัญชีของคุณ";
+"Mar" = "มีนาคม";
+"March" = "มีนาคม";
+"Master" = "มาสเตอร์";
+"Masters" = "มาสเตอร์";
+"Max Size 100KB" = "ขนาดสูงสุด 100KB";
+"May" = "พฤษภาคม";
+"Measure on Existing Ring" = "วัดขนาดแหวนที่มีอยู่";
+"Message" = "ข้อความ";
+"Meta Tag" = "เมตาแท็ก";
+"Microphone access was denied" = "การเข้าถึงไมโครโฟนถูกปฏิเสธ";
+"Microphone is not supported in this browser" = "เบราว์เซอร์นี้ไม่รองรับไมโครโฟน";
+"Middle" = "ชื่อกลาง";
+"Minimal" = "มินิมอล";
+"Miss" = "นางสาว";
+"Mix and Match" = "Mix and Match";
+"Mobile number" = "เบอร์โทรศัพท์";
+"Model No." = "หมายเลขรุ่น";
+"Modern" = "โมเดิร์น";
+"Modified" = "แก้ไข";
+"Monthly" = "รายเดือน";
+"More actions" = "การดำเนินการเพิ่มเติม";
+"Morganite" = "มอร์แกไนต์";
+"Mother" = "แม่";
+"Mother's Day" = "วันแม่";
+"Mr." = "นาย";
+"Mrs" = "นาง";
+"Ms" = "นาง/นางสาว";
+"Must be at least 8 characters" = "ต้องมีอย่างน้อย 8 ตัวอักษร";
+"My Account" = "บัญชีของฉัน";
+"My Addresses" = "ที่อยู่ของฉัน";
+"My profile" = "โปรไฟล์";
+"Myself" = "ตัวเอง";
+"NO voucher Add!!" = "ไม่มีบัตรกำนัล เพิ่ม!!";
+"Nature" = "ธรรมชาติ";
+"Necklace" = "สร้อยคอ";
+"Net" = "สุทธิ";
+"Net Cash Remittance Enclosed" = "สิ่งที่ส่งมาด้วยเงินสดสุทธิ";
+"Net Reseved" = "สงวนสุทธิแล้ว";
+"Net Sale" = "ราคาสุทธิ";
+"Net Seles" = "ราคาขายสุทธิ";
+"New Customer" = "ลูกค้าใหม่";
+"New customer" = "ลูกค้าใหม่";
+"Next image" = "รูปภาพถัดไป";
+"No" = "ไม่";
+"No Gemstone" = "ไม่มีอัญมณี";
+"No Notifications Here" = "ไม่มีการแจ้งเตือน";
+"No Product yet" = "ยังไม่มีสินค้า";
+"No Reserved Product" = "ไม่มีสินค้าจอง";
+"No Variants" = "ไม่มีตัวแปร";
+"No item Selected!!" = "ไม่มีรายการสินค้าที่ถูกเลือก!!";
+"No matches found" = "ไม่พบผลลัพธ์";
+"No strong matches — try rephrasing your search." = "ไม่พบผลลัพธ์ที่ตรงกันมาก — ลองเปลี่ยนคำค้นหา";
+"No worries, we’ll send you reset instructions" = "ไม่ต้องกังวล เราจะส่งคำแนะนำการรีเซ็ตไปให้คุณ";
+"No. Of Users" = "จำนวนผู้ใช้";
+"No. of Customer" = "จำนวนลูกค้า";
+"No. of Invoice" = "จำนวนใบแจ้งหนี้";
+"NoVarient" = "ไม่มีตัวแปร";
+"Not Available" = "ไม่สามารถใช้ได้";
+"Not Editable!" = "ไม่สามารถแก้ไขได้!";
+"Not xlxs generated" = "ไม่ได้สร้าง xlsx";
+"Notes" = "โน้ต";
+"Notifications" = "การแจ้งเตือน";
+"Nov" = "พฤศจิกายน";
+"November" = "พฤศจิกายน";
+"Number of Customer" = "จำนวนลูกค้า";
+"Number of Transaction" = "จำนวนธุรกรรม";
+"Ocean" = "มหาสมุทร";
+"Oct" = "ตุลาคม";
+"October" = "ตุลาคม";
+"Office" = "ออฟฟิศ";
+"Office time" = "เวลาทำงาน";
+"Old password" = "รหัสผ่านเก่า";
+"Opal" = "โอปอล";
+"Open Order" = "เปิดคำสั่ง";
+"Open Register" = "เปิดลงทะเบียน";
+"Opening" = "เปิด";
+"Opening float" = "ยอดตั้งต้น";
+"Opening time" = "เวลาเปิด";
+"Operation Detail" = "รายละเอียดการดำเนินงาน";
+"Operation Log" = "บันทึกการดำเนินงาน";
+"Operation Log Report" = "รายงานประวัติการดำเนินงาน";
+"Order Close" = "ยกเลิกคำสั่ง";
+"Order in Progress" = "คำสั่งซื้อที่กำลังดำเนินการ";
+"Order no." = "หมายเลขออเดอร์";
+"Orders The Most" = "คำสั่งซื้อมากที่สุด";
+"Org" = "องค์กร/บริษัท";
+"Other" = "อื่นๆ";
+"Out" = "ออก";
+"Outleet" = "ร้านค้า";
+"Outlet" = "ทางออก";
+"Outstanding" = "ยอดค้างชำระ";
+"Outward QTY" = "จำนวนส่งออก";
+"Outword" = "พูดเกินจริง";
+"Overachieving salesperson" = "พนักงานขายที่เกินเป้า";
+"Oversized" = "ขนาดใหญ่พิเศษ";
+"PAID" = "ชำระแล้ว";
+"PAYMENT METHOD" = "วิธีชำระเงิน";
+"PDF" = "PDF";
+"PO No." = "หมายเลขคำสั่งซื้อ";
+"PO No./StockID/SKU/Metal/Stone" = "หมายเลขคำสั่งซื้อ / รหัสสต็อค / SKU / โลหะ / อัญมณี";
+"PO No./Supplier/Ship to ..." = "หมายเลขคำสั่งซื้อ/คู่ค้า/ส่งถึง";
+"PO Outstanding" = "ยอดสั่งซื้อคงค้าง";
+"POS No." = "หมายเลข POS";
+"POS No./StockID/Metal ..." = "หมายเลขใบสั่ง POS/รหัสต็อค/โลหะ...";
+"POS Order" = "คำสั่ง POS";
+"POS not avelable" = "POS ไม่สามารถใช้งานได้";
+"POWER" = "พาวเวอร์";
+"PRODUCT" = "สินค้า";
+"PU No." = "หมายเลขการจัดซื้อ";
+"PU No./PO No./Supplier/Ship to/StockID" = "หมายเลขการซื้อ / หมายเลขคำสั่งซื้อ / ผู้ค้า / ส่งถึง / รหัสสต็อค";
+"PU-XXX" = "PU-XXX";
+"PURCHASE HISTORY" = "ประวัติการจัดซื้อ";
+"Park this sale?" = "พักรายการขาย?";
+"Partial Payment History" = "ประวัติการชำระเงินบางส่วน";
+"Party" = "ปาร์ตี้";
+"Passport" = "พาสปอร์ต";
+"Password Reset" = "รีเซ็ตรหัสผ่าน";
+"Payment Received" = "ได้รับการชำระเงินแล้ว";
+"Payment Report" = "รายงานการชำระเงิน";
+"Payment Summary" = "สรุปการชำระเงิน";
+"Payment reseved" = "ชำระเงินใหม่แล้ว";
+"Payments Methods" = "วิธีการชำระเงิน";
+"Pearl" = "ไข่มุก";
+"Pendant" = "จี้";
+"Pending" = "รอดำเนินการ";
+"Pending for Stock" = "กำลังรอรับสต็อค";
+"People" = "คน";
+"Personal" = "ส่วนตัว";
+"Phone Number" = "หมายเลขโทรศัพท์";
+"Pink" = "ชมพู";
+"Platinum" = "ทองคำขาว/แพลตทินั่ม";
+"Please Check Stock Id !!" = "กรุณาเลือกรหัสสต็อค!!";
+"Please Select Installment!" = "กรุณาเลือกผ่อนชำระ";
+"Please Try Again!!" = "กรุณาลองอีกครั้ง!!";
+"Please Wait or try again later!!" = "กรุณาลองใหม่อีกครั้งภายหลัง!!";
+"Please choose an image file" = "กรุณาเลือกไฟล์รูปภาพ";
+"Please enter the 6-digit verification code" = "กรุณากรอกรหัสยืนยัน 6 หลัก";
+"Please login again." = "กรุณาเข้าสู่ระบบใหม่อีกครั้ง";
+"Please select Delivery Date" = "กรุณาเลือกวันที่จัดส่ง";
+"Please select Transaction Date" = "กรุณาเลือกวันที่ทำรายการ";
+"Please select Warehouse!!" = "กรุณาเลือกคงคลังสินค้า!!";
+"Please select at least one item to order." = "กรุณาเลือกอย่างน้อย 1 รายการเพื่อสั่งซื้อ";
+"Please select location" = "กรุณาเลือกโลเคชั่น";
+"Please select voucher" = "กรุณาเลือก voucher";
+"Please upload square image, size less than 100KB" = "โปรดอัปโหลดภาพสี่เหลี่ยมจัตุรัส ขนาดไม่เกิน 100KB";
+"Po" = "คำสั่งซื้อ";
+"Point" = "แต้มสะสม";
+"Point of Sale" = "จุดขาย";
+"Previous" = "ก่อนหน้า";
+"Previous image" = "รูปภาพก่อนหน้า";
+"Pricing" = "ราคา";
+"Print Preview" = "ตัวอย่างก่อนพิมพ์";
+"Priority" = "ลำดับความสำคัญ";
+"Privacy Notice" = "แจ้งให้ทราบความเป็นส่วนตัว";
+"Prize" = "รางวัล";
+"Processing" = "กำลังประมวลผล";
+"Processing Wait..." = "กำลังประมวลผลอยู่...";
+"Product Analysis" = "การวิเคราะห์สินค้า";
+"Product Counts" = "จำนวนสินค้า";
+"Product Export" = "ส่งออกข้อมูลสินค้า";
+"Product Image" = "รูปสินค้า";
+"Product Import" = "นำเข้าข้อมูลสินค้า";
+"Product Masters" = "โปรดักส์มาสเตอร์";
+"Product Movement" = "การเคลื่อนไหวของสินค้า";
+"Product Name" = "ชื่อสินค้า";
+"Product Name, SKU..." = "ชื่อสินค้า, SKU...";
+"Product edit complete .." = "แก้ไขสินค้าเสร็จสิ้น";
+"Product images" = "รูปสินค้า";
+"Product name/Stock Id/SKU/Customer/Barcode" = "ชื่อสินค้า/รหัสสต็อค/SKU/ลูกค้า/บาร์โค้ด";
+"Product name/StockID/SKU/Metal/Stone" = "ชื่อสินค้า/รหัสสต็อค/SKU/โลหะ/อัญมณี";
+"Product not available" = "สินค้าไม่พร้อมจำหน่าย";
+"Production" = "การผลิต";
+"Profile Details" = "รายละเอียดโปรไฟล์";
+"Profit" = "กำไร";
+"Profit %" = "กำไร%";
+"Prompt chips" = "คำแนะนำด่วน";
+"Provience/State" = "จังหวัด/รัฐ";
+"Province/State" = "จังหวัด/รัฐ";
+"Purchase" = "ซื้อ";
+"Purchase Date" = "วันที่ซื้อ";
+"Purchase No" = "หมายเลขซื้อ";
+"Purchase Order" = "คำสั่งการจัดซื้อ";
+"Purchase Order No" = "ใบสั่งซื้อเลขที่";
+"Purchase Order Outstanding" = "ยอดสั่งซื้อคงค้าง";
+"Push Present" = "ของขวัญหลังคลอด";
+"QUOTATION" = "ใบเสนอราคา";
+"Qty In" = "จำนวนนำเข้า";
+"Qty In Tag Price" = "จำนวนตามราคาป้าย";
+"Qty Sold" = "จำนวนที่ขาย";
+"Qty from over all sales" = "จำนวนจากยอดขายทั้งหมด";
+"Qty% from over all sales" = "% จำนวนจากยอดขายทั้งหมด";
+"Quantity should be greater than 0" = "ปริมาณควรมากกว่า 0";
+"Quo No." = "หมายเลขใบเสนอราคา";
+"Quotation list" = "รายการใบเสนอราคา";
+"Quote" = "เสนอราคา";
+"REF-XXX" = "REF-XXX";
+"REFRESH" = "รีเฟรช";
+"REPAIR ORDER" = "คำสั่งซ่อม";
+"REPORT" = "รายงาน";
+"ROLES" = "บทบาท";
+"Rainbow" = "สีรุ้ง";
+"Re-Login" = "ลงชื่อเข้าใช้อีกครั้ง";
+"Recall" = "เรียกซ้ำ";
+"Receive Date" = "วันที่ได้รับ";
+"Receive Payment" = "รับชำระเงิน";
+"Received" = "รับ";
+"Red" = "แดง";
+"Redeemed" = "สะสมแต้ม";
+"Redeemed Amount" = "จำนวนแต้มสะสม";
+"Ref No" = "หมายเลขเอกสารอ้างอิง";
+"Ref." = "อ้างอิง";
+"Reference Number" = "หมายเลขอ้างอิง";
+"Refund Report" = "รายงานการคืนเงิน";
+"Rejected" = "ถูกปฏิเสธ";
+"Remaining Balance" = "ยอดค้างชำระ";
+"Remark is Required!!" = "กรุณากรอกหมายเหตุ!!";
+"Remove" = "ลบ";
+"Remove all" = "ลบทั้งหมด";
+"Remove image" = "ลบรูปภาพ";
+"Reorder" = "สั่งสินค้าใหม่/อีกรอบ";
+"Reorder Point" = "จำนวนขั้นต่ำ";
+"Reorder Qty" = "จำนวนสั่งซื้อใหม่";
+"Reorder Quantity" = "จำนวนที่ต้องเติม";
+"Repair Order Report" = "รายงานคำสั่งซ่อม";
+"Repair Process" = "กระบวนการซ่อม";
+"Replenish" = "เลือกช่วงวัน";
+"Replenish Order" = "คำสั่งเติมสินค้า";
+"Replenish POS" = "เติมสินค้าหน้าร้าน";
+"Report" = "รายงาน";
+"Reprint Filter" = "ตัวกรองการพิมพ์ซ้ำ";
+"Request Date" = "วันที่ขอ";
+"Resend verification code" = "ส่งรหัสยืนยันอีกครั้ง";
+"Reserve Diamond" = "จองเพชร";
+"Reserve Report" = "รายงานการจอง";
+"Reserve list" = "รายการจอง";
+"Reserved Qty" = "จำนวนการจอง";
+"Retail price" = "ราคาปลีก";
+"Retail price (Ex. Tax)" = "ราคาปลีก(ไม่รวมภาษี)";
+"Retail price (Inc. Tax)" = "ราคาปลีก(รวมภาษี)";
+"Return Customer" = "ลูกค้าขาประจำ";
+"Return customer" = "ลูกค้าขาประจำ";
+"Revenue" = "รายรับ";
+"Ring" = "แหวน";
+"Role" = "บทบาท";
+"Role Management" = "การจัดการบทบาท";
+"Role Name" = "ชื่อบทบาท";
+"Roles" = "บทบาท";
+"Romantic" = "โรแมนติก";
+"Rose" = "โรส";
+"Rose Gold" = "โรสโกลด์";
+"Rotation of Week(week of supply)" = "รอบสัปดาห์ (สัปดาห์ที่จัดส่ง)";
+"Royal" = "รอยัล";
+"Ruby" = "ทับทิม";
+"Run" = "เริ่มทำ";
+"SELECT THIS" = "เลือกอันนี้";
+"SIGN IN" = "เข้าสู่ระบบ";
+"SKU :" = "SKU :";
+"SKU Count" = "SKU (จำนวน)";
+"SKU Movement" = "ความเคลื่อนไหวของ SKU";
+"SKU/Metal/Stone" = "SKU/โลหะ/อัญมณี";
+"SKU/StockID" = "รหัสสินค้า/รหัสสต็อก";
+"SKU/Supplier/Ship to ..." = "SKU/ผู้ค้า/ส่งถึง...";
+"ST-XXX" = "ST-XXX";
+"STOCKID" = "สต๊อกไอดี";
+"STOCKID Movement" = "การเคลื่อนไหวของสต็อกไอดี";
+"Sale" = "ขาย";
+"Sale History" = "ประวัติขาย";
+"Sale Order" = "คำสั่งขาย";
+"Sale Overview" = "ภาพรวมการขาย";
+"Sale Person Performance" = "ผลการดำเนินงานของพนักงานขาย";
+"Sale by customer category" = "ยอดขายตามประเภทลูกค้า";
+"Sale person report" = "รายงานพนักงานขาย";
+"SalePerson is Requried!" = "กรุณาใส่พนักงานขาย";
+"SalePerson is Requried!!" = "กรุณากรอกพนักงานขาย!!";
+"Saleperson" = "พนักงานขาย";
+"Sales" = "ขาย";
+"Sales Amount" = "ยอดขาย";
+"Sales By Salesperson" = "ยอดขายตามพนักงานขาย";
+"Sales Invoice" = "ใบแจ้งหนี้การขาย";
+"Sales Order" = "คำสั่งขาย";
+"Sales Summary" = "สรุปยอดการขาย";
+"Sales The Most" = "ยอดขายสูงสุด";
+"Sales by Collection" = "ยอดขายตามคอลเลกชัน";
+"Sales by Item" = "ยอดขายตามสินค้า";
+"Sales by Location" = "ยอดขายตามสถานที่";
+"Sales by Metal" = "ยอดขายตามโลหะ";
+"Sales by Metal & Stone" = "ยอดขายตามโลหะและอัญมณี";
+"Sales by Price Range" = "ยอดขายตามช่วงราคา";
+"Sales by SKU" = "ยอดขายตาม SKU";
+"Sales by Salesperson" = "ยอดขายตามพนักงานขาย";
+"Sales by Size" = "ยอดขายตามขนาด";
+"Sales by Stock Aging" = "ยอดขายตามอายุสต็อก";
+"Sales by Stone" = "ยอดขายตามอัญมณี";
+"Sales by Style" = "ยอดขายตามสไตล์";
+"Sales person" = "พนักงานขาย";
+"Sales person name" = "ชื่อพนักงานขาย";
+"Sales weight" = "น้ำหนักการขาย";
+"Salesperson" = "พนักงานขาย";
+"Sapphire" = "ไพลิน";
+"Scan barcode, Search SKU" = "สแกนบาร์โค้ด,ค้นหา SKU";
+"Search  by Ref number, voucher type, ..." = "ค้นหาตามหมายเลขผู้อ้างอิง ประเภทบัตรกำนัล ...";
+"Search (Product name, Color, Type,...)" = "ค้นหา (ชื่อสินค้า, สี, ประเภท,...)";
+"Search By Invoice/SKU/Stock ID/Location" = "ค้นหา จาก ใบแจ้งหนี้/SKU/รหัสสต็อค/โลเคชั่น";
+"Search Ref No." = "ค้นหาหมายเลขอ้างอิง";
+"Search Report ..." = "ค้นหารายงาน ...";
+"Search any image with Lens" = "ค้นหาด้วยรูปภาพผ่าน Lens";
+"Search by Ref number, voucher type, ..." = "ค้นหาจาก หมายเลขอ้างอิง, ประเภท voucher";
+"Search customer name, phone number, Email" = "ค้นหา ชื่อลูกค้า, เบอร์โทรศัพท์, อีเมลล์";
+"Search examples" = "ตัวอย่างการค้นหา";
+"Search with image" = "ค้นหาด้วยรูปภาพ";
+"Select Daimond" = "เลือกเพชร";
+"Select Product" = "เลือกสินค้า";
+"Select Sale Person" = "เลือกพนักงานขาย";
+"Select Store" = "เลือกร้านค้า";
+"Select This" = "เลือกอันนี้";
+"Select the Agent Option!!" = "กรุณาเลือกบริษัทจัดส่ง!!";
+"Select the box create choice." = "เลือกกล่องสร้างชอยซ์";
+"Select the box create variant." = "เลือกกล่องสร้างแวเรียนต์";
+"Selected items: {{count}}" = "รายการที่เลือก: {{count}}";
+"Selling Price" = "ราคาขาย";
+"Send Email" = "ส่งอีเมล";
+"Sep" = "กันยายน";
+"September" = "กันยายน";
+"Serial No." = "หมายเลขซีเรียล";
+"Service" = "บริการ";
+"Set" = "ชุดเครื่องประดับ";
+"Set New Password" = "ตั้งรหัสผ่านใหม่";
+"Settings" = "การตั้งค่า";
+"Setup" = "ตั้งค่า";
+"Ship Charges" = "ค่าส่ง";
+"Shipping and Heading" = "การจัดส่งสินค้าและหัวเรื่อง";
+"Show" = "แสดง";
+"Show All" = "แสดงทั้งหมด";
+"Show image preview" = "แสดงตัวอย่างรูปภาพ";
+"Show more" = "แสดงเพิ่มเติม";
+"Showing" = "กำลังแสดง";
+"Sign In" = "เข้าสู่ระบบ";
+"Silver" = "เงิน";
+"Single" = "เดี่ยว";
+"Size Guide" = "คู่มือขนาด";
+"Sku" = "SKU";
+"Sku Analysis" = "การวิเคราะSKU";
+"Sliver" = "เครื่องเงิน";
+"Small" = "เล็ก";
+"Snapchat" = "Snapchat";
+"Social Media" = "โซเชียลมีเดีย";
+"Sold Out" = "หมดแล้ว";
+"Something Went Wrong!!" = "มีบางอย่างผิดพลาด!!";
+"Something went wrong" = "เกิดข้อผิดพลาดบางอย่าง";
+"Son" = "ลูกชาย";
+"Sorting Ascending" = "เรียงลำดับจากน้อยไปหามาก";
+"Sorting Descending" = "เรียงลำดับจากมากไปน้อย";
+"Speak to search" = "พูดเพื่อค้นหา";
+"Specified Occasion" = "โอกาสที่ระบุ";
+"Speech-to-text key is not configured" = "ยังไม่ได้ตั้งค่าคีย์แปลงเสียงเป็นข้อความ";
+"State" = "รัฐ";
+"Statement" = "สะดุดตา";
+"Stock ID Analysis" = "การวิเคราะห์รหัสสต็อค";
+"Stock Receive" = "การรับสต็อค";
+"Stock Tag Price" = "ราคาป้ายสต็อก";
+"Stock Transfer" = "โอนย้ายสต็อค";
+"Stock take" = "การนับสต็อค";
+"StockID" = "รหัสสต็อค";
+"StockID already exists !!" = "รหัสคลังสต็อคมีอยู่แล้ว!!";
+"StockID/SKU" = "รหัสสต็อค/SKU";
+"StockID/SKU/Metal/Stone" = "รหัสสต็อค/SKU/โลหะ/อัญมณี";
+"Stocks" = "สต็อค";
+"Stone Group" = "สโตน กรุ๊ป";
+"Store Hours" = "เวลาทำการของร้าน";
+"Style" = "สไตล์";
+"Sub Table" = "ราคารวมย่อย";
+"Submit Filter" = "บันทึกตัวกรอง";
+"Successfully Add to Cart!!" = "เพิ่มในตะกร้าสำเร็จแล้ว!!";
+"Successfully Created!" = "สร้างสำเร็จแล้ว!";
+"Successfully Email Sand" = "ส่งอีเมลสำเร็จแล้ว";
+"Successfully Priority Updated!!" = "เปลี่ยนลำดับความสำคัญสำเร็จ!!";
+"Successfully Removed" = "ลบสำเร็จแล้ว";
+"Successfully Run" = "สำเร็จแล้ว";
+"Successfully Save Permissions" = "บันทึกสิทธิ์สำเร็จแล้ว";
+"Successfully Status Updated" = "อัพเดทสเตตัสสำเร็จ";
+"Successfully Status Updated!!" = "อัพเดทสถานะสำเร็จ!!";
+"Successfully list Reserved!!" = "ลงรายการจองสำเร็จ!!";
+"Successfully xlxs generated" = "สร้าง xlsx สำเร็จแล้ว";
+"Sucessfully File Exported Request Sent!!" = "คำร้องขอส่งออกไฟล์สำเร็จแล้ว!!";
+"Summary Order" = "สรุปรายการ";
+"Summary Purchase Order" = "สรุปใบสั่งซื้อ";
+"Summary not available" = "สรุปไม่พร้อมใช้งาน";
+"Supplier" = "คู่ค้า";
+"Supplier is Requried!" = "กรุณากรอกผู้ค้า!!";
+"Support" = "สนับสนุน";
+"TF No." = "หมายเลขการโอนย้าย";
+"TF No./From/Ship to..." = "หมายเลขการโอนย้าย / จาก / ส่งถึง";
+"TF No./StockID/SKU/Metal/Stone" = "หมายเลขการโอนย้าย/รหัสสต็อค/SKU/โลหะ/อัญมณี";
+"TOTAL SALE" = "ยอดขายทั้งหมด";
+"Tablet" = "แท็บเล็ต";
+"Tag" = "แท็ก";
+"Tag Price" = "ราคาป้าย";
+"Tanzanite" = "แทนซาไนต์";
+"Target" = "เป้าหมาย";
+"Tax Amt" = "ภาษีสุทธิ";
+"Tax ID No.(optional)" = "เลขผู้เสียภาษี (ไม่จำเป็น)";
+"Tax Rate" = "อัตราภาษี";
+"Tax Summary" = "ภาษี";
+"Tax total" = "รวมภาษี";
+"Thank you for your appointment!" = "ขอบคุณสำหรับการนัดหมาย!";
+"The Hands-on Method" = "วิธีลงมือปฏิบัติ";
+"Theme" = "ธีม";
+"This Month" = "เดือนนี้";
+"This Product Already in cart!!" = "สินค้าอยู่ในตะกร้าแล้ว!!";
+"This Week" = "อาทิตย์นี้";
+"This customer is tax exempt. All taxes to be removed when this customer profile is allocated to a sale" = "ลูกค้ารายนี้ได้รับการยกเว้นภาษี ภาษีทั้งหมดจะถูกลบออกเมื่อมีการจัดสรรโปรไฟล์ลูกค้านี้ให้กับการขาย";
+"This list is empty" = "รายการนี้ว่างเปล่า";
+"This page could not be found" = "หน้าต่างนี้ไม่สามารถค้นหาได้";
+"This will copy first varient and use it to add or replace" = "สิ่งนี้จะคัดลอกแวเรียนต์แรก เพื่อใช้ในการเพิ่มหรือแทนที่";
+"Time" = "เวลา";
+"Time closed" = "เวลาปิดทำการ";
+"Timed opened" = "เวลาเปิดทำการ";
+"Timeless" = "เหนือกาลเวลา";
+"Today" = "วันนี้";
+"Top Aging Group by Sales" = "กลุ่มอายุสต็อกยอดนิยมตามยอดขาย";
+"Top Location by Amount" = "สถานที่อันดับต้นตามยอดเงิน";
+"Top Location by Qty" = "สถานที่อันดับต้นตามจำนวน";
+"Top Metal by Qty" = "โลหะยอดนิยมตามจำนวน";
+"Top Selling Collection (by Amount)" = "คอลเลกชันขายดีที่สุด (ตามยอดเงิน)";
+"Top Selling Collection (by Qty)" = "คอลเลกชันขายดีที่สุด (ตามจำนวน)";
+"Top Selling SKU (by Amount)" = "SKU ขายดีที่สุด (ตามยอดเงิน)";
+"Top Selling SKU (by Qty)" = "SKU ขายดีที่สุด (ตามจำนวน)";
+"Top Selling Size (by Amount)" = "ขนาดขายดีที่สุด (ตามยอดเงิน)";
+"Top Selling Size (by Qty)" = "ขนาดขายดีที่สุด (ตามจำนวน)";
+"Top Selling Style (by Amount)" = "สไตล์ขายดีที่สุด (ตามยอดเงิน)";
+"Top Selling Style (by Qty)" = "สไตล์ขายดีที่สุด (ตามจำนวน)";
+"Top Stone by Qty" = "อัญมณียอดนิยมตามจำนวน";
+"Top sales" = "ยอดขายสูงสุด";
+"Topaz" = "บุษราคัม";
+"Total Account" = "บัญชีทั้งหมด";
+"Total Cash Balence" = "เงินคงเหลือสุทธิ";
+"Total Cashier" = "จำนวนแคชเชียร์ทั้งหมด";
+"Total Collected" = "ยอดสะสมรวม";
+"Total Customers" = "ลูกค้าทั้งหมด";
+"Total Invoices" = "ใบแจ้งหนี้ทั้งหมด";
+"Total Location" = "จำนวนโลเคชั่นทั้งหมด";
+"Total Order" = "คำสั่งซื้อทั้งหมด";
+"Total Qty" = "จำนวนทั้งหมด";
+"Total Qty Sold" = "จำนวนที่ขายทั้งหมด";
+"Total Register" = "จำนวนลงทะเบียนทั้งหมด";
+"Total Sale" = "ยอดขายทั้งหมด";
+"Total Sales" = "ยอดขายทั้งหมด";
+"Total Sales Amount" = "ยอดขายรวม";
+"Total Value" = "มูลค่ารวม";
+"Total sale" = "ยอดขายทั้งหมด";
+"Transaction Date is Required!!" = "กรุณากรอกวันที่ทำรายการ!!";
+"Transaction History" = "ประวัติการทำธุรกรรม";
+"TransactionDate is Requried!" = "กรุณาใส่วันที่ทำรายการ";
+"Transcation Date is Required!!" = "กรุณาใส่วันที่ทำรายการ!!";
+"Transfer" = "ย้าย";
+"Travel" = "ท่องเที่ยว";
+"Trendy" = "ตามเทรนด์";
+"Try different words or describe the jewelry with AI." = "ลองใช้คำอื่น หรืออธิบายเครื่องประดับด้วย AI";
+"Two-Tone" = "สองสี";
+"UPC No." = "หมายเลข UPC";
+"US 5" = "US 5";
+"US 6" = "US 6";
+"US 7" = "US 7";
+"US 8" = "US 8";
+"US 9" = "US 9";
+"Unable to add one or more items to cart. Please check variant selection." = "ไม่สามารถเพิ่มสินค้าบางรายการลงตะกร้าได้ กรุณาตรวจสอบตัวเลือกสินค้า";
+"Unable to load the selected product in Quick View." = "ไม่สามารถโหลดสินค้าที่เลือกใน Quick View ได้";
+"Underachieving salesperson" = "พนักงานขายที่ต่ำกว่าเป้า";
+"Unit Per Invoice - UPI" = "หน่วยต่อใบแจ้งหนี้ - UPI";
+"Upload" = "อัปโหลด";
+"Upload ID card" = "อัพโหลดบัตรประชาชน";
+"Use Quick Search for instant results, or tell faro AI about your ideal jewelry to receive personalized recommendations." = "ใช้ Quick Search เพื่อผลลัพธ์ทันที หรือบอก faro AI เกี่ยวกับเครื่องประดับในฝันเพื่อรับคำแนะนำเฉพาะบุคคล";
+"Use individual image" = "ใช้รูปแยกแต่ละแวเรียนต์";
+"Use same image" = "ใช้รูปเหมือนกันทุกแวเรียนต์";
+"Use same values as first variant for all?" = "ต้องการใช้ค่าเดียวกันกับแวเรียนต์แรกหรือไม่?";
+"User Log" = "บันทึกผู้ใช้";
+"User Log Report" = "รายงานประวัติการใช้งานของผู้ใช้";
+"User not available" = "ผู้ใช้ไม่พร้อมใช้งาน";
+"Users" = "ผู้ใช้งาน";
+"VR No." = "หมายเลข voucher";
+"VR Type" = "ประเภท Voucher";
+"Valentine's" = "วันวาเลนไทน์";
+"Value" = "มูลค่า";
+"Variant" = "แวเรียนต์";
+"Variants" = "แวเรียนต์";
+"Varient" = "หลากหลาย";
+"Vendor" = "ผู้ค้า";
+"Vendor Report" = "รายงานคู่ค้า";
+"View" = "ดู";
+"View product details" = "ดูรายละเอียดสินค้า";
+"View product images" = "ดูรูปสินค้า";
+"View your data" = "ดูข้อมูล";
+"Vintage" = "วินเทจ";
+"Voice connection failed" = "การเชื่อมต่อเสียงล้มเหลว";
+"Voice input" = "ป้อนด้วยเสียง";
+"Voucher is Required!!" = "กรุณากรอก voucher!!";
+"WELCOME BACK" = "ยินดีต้อนรับกลับ";
+"WISHLIST" = "Wishlist";
+"Walk-in" = "Walk-in";
+"Warehouse" = "คลังสินค้า";
+"We have just sent an email with a new verification code to" = "เราเพิ่งส่งอีเมลพร้อมรหัสยืนยันใหม่ไปที่";
+"We sent a code to" = "เราส่งรหัสไปที่";
+"Wear/Lifestyle" = "การสวมใส่/ไลฟ์สไตล์";
+"Wedding" = "แต่งงาน";
+"Where" = "ที่ไหน";
+"White" = "ขาว";
+"White Gold" = "ทองคำขาว";
+"Who is it for?" = "สำหรับใคร?";
+"Wife" = "ภรรยา";
+"Wishlist Report" = "รายงาน Wishlist";
+"Withdraw" = "ถอนออก";
+"Wrap it around the finger you’ll wear your ring on - if you’re creating a ring stack" = "พันรอบนิ้วที่คุณจะสวมแหวน - หากคุณกำลังสร้างกองแหวน";
+"Write your text here" = "เขียนข้อความตรงนี้";
+"Yellow" = "เหลือง";
+"Yellow Gold" = "ทองคำสีเหลือง";
+"Yes" = "ใช่";
+"Yesterday" = "เมื่อวาน";
+"Your Cash Register is currcntly Open" = "เปิดยอดในระบบแล้ว";
+"Your session has expired" = "เซสชันหมดอายุ";
+"active" = "คล่องแคล่ว";
+"and Term and Conditions" = "และข้อกำหนดและเงื่อนไข";
+"cancel" = "ยกเลิก";
+"check box" = "check box";
+"checkout" = "ชำระเงิน";
+"choose file" = "เลือกไฟล์";
+"clarity" = "ความใส";
+"clear" = "ล้าง";
+"close order" = "ปิดออเดอร์";
+"code" = "รหัส";
+"column" = "คอลัมน์";
+"connect Allocation" = "เชื่อมต่อการจัดสรร";
+"consider where on your finger the ring will sit and mask the place where it joins" = "พิจารณาว่าแหวนจะนั่งอยู่ที่ไหนบนนิ้วของคุณและปกปิดตำแหน่งที่แหวนเชื่อม";
+"cus-001" = "cus-001";
+"cut" = "การเจียระไน";
+"date" = "วันที่";
+"depth" = "ความลึก";
+"done" = "เสร็จสิ้น";
+"download successfully" = "ดาวน์โหลดสำเร็จ";
+"due to inactivity" = "เนื่องจากไม่ได้ใช้งาน";
+"eCom-Categories" = "การจัดหมวดหมู่สำหรับอีคอมเมิร์ซ";
+"eCommerce" = "อีคอมเมิร์ซ";
+"eCommerce Category" = "การจัดหมวดหมู่สำหรับอีคอมเมิร์ซ";
+"edit Purchase Order" = "แก้ไขคำสั่งซื้อ";
+"error" = "ผิดพลาด";
+"export" = "ส่งออก";
+"facebook" = "Facebook";
+"faro" = "faro";
+"gift-card" = "บัตรส่วนลด";
+"gmail" = "gmail";
+"graphAgeAndGender" = "อายุและเพศ";
+"graphCashRegister" = "เครื่องคิดเงิน";
+"graphCreditNote" = "ใบลดหนี้";
+"graphCustomOrder" = "คำสั่งซื้อพิเศษ";
+"graphCustomerGroup" = "กลุ่มลูกค้า";
+"graphCustomerTrend" = "แนวโน้มลูกค้า";
+"graphDebitNote" = "ใบเพิ่มหนี้";
+"graphDeposit" = "เงินมัดจำ";
+"graphExchange" = "การแลกเปลี่ยน";
+"graphItemCollectionSegment" = "กลุ่มสินค้า/คอลเลกชัน";
+"graphPaymentMethod" = "วิธีการชำระเงิน";
+"graphRefund" = "การคืนเงิน";
+"graphRepairOrder" = "คำสั่งซ่อม";
+"graphReserve" = "การจอง";
+"graphSaleByCustomerCategory" = "ยอดขายตามประเภทลูกค้า";
+"graphSaleOverview" = "ภาพรวมการขาย";
+"graphSalepersonPerformance" = "ผลการดำเนินงานของพนักงานขาย";
+"graphTopCustomer" = "ลูกค้าชั้นนำ";
+"graphTopProduct" = "สินค้าขายดี";
+"graphTotalSale" = "ยอดขายทั้งหมด";
+"graphWishlist" = "รายการความปรารถนา";
+"img." = "รูปภาพ";
+"import" = "นำเข้า";
+"inventory_reports not available" = "ไม่มีรายงานสินค้าคงคลัง";
+"loginpin is only 6 digits" = "ล็อคอินพินมีเพียง 6 หลักเท่านั้น";
+"logout" = "ออกจากระบบ";
+"lowest sales" = "ยอดขายต่ำสุด";
+"messanger" = "messenger";
+"no voucher!!" = "ไม่มีบัตรกำนัล!!";
+"not ok" = "ไม่โอเค";
+"note" = "โน้ต";
+"notes" = "บันทึกย่อ";
+"oops!" = "ผิดพลาด";
+"open order" = "เปิดคำสั่ง";
+"or" = "หรือ";
+"order" = "คำสั่ง";
+"other details" = "ข้อมูลอื่นๆ";
+"park" = "พักรายการ";
+"people" = "คน";
+"person" = "คน";
+"placeholder-up-input-field" = "ตัวยึดตำแหน่งขึ้นช่องป้อนข้อมูล";
+"pleace Enter Phonenumber" = "กรุณากรอกหมายเลขโทรศัพท์";
+"price" = "ราคา";
+"print" = "พิมพ์";
+"product" = "สินค้า";
+"pu-002" = "pu-002";
+"purchase_order not avelable" = "ไม่สามารถสั่งซื้อได้";
+"refundCash" = "เงินคืน";
+"report" = "รายงาน";
+"reserve" = "จอง";
+"reserve_list not available" = "สำรอง_รายการ ไม่สามารถใช้ได้";
+"reset filter" = "ล้าง";
+"results" = "ผลลัพธ์";
+"save" = "บันทึก";
+"sell" = "ขาย";
+"share" = "แชร์";
+"sku" = "SKU";
+"sku_analysis not available" = "การวิเคราะห์ SKU ไม่สามารถใช้ได้";
+"skype" = "skype";
+"stock_analysis not available" = "การวิเคราะห์หุ้น ไม่สามารถใช้ได้";
+"sub" = "เพิ่ม";
+"successfully Add User" = "เพิ่มผู้ใช้สำเร็จแล้ว";
+"successfully Delete" = "ลบเรียบร้อยแล้ว";
+"successfully upload image" = "อัพโหลดภาพสำเร็จ";
+"telegram" = "telegram";
+"that was sent to your email" = "นั่นถูกส่งไปที่อีเมลของคุณ";
+"transfer" = "โอนย้าย";
+"transit" = "ระหว่างขนส่ง";
+"twitter" = "Twitter";
+"upload" = "ที่อัพโหลด";
+"upload a file" = "อัปโหลดไฟล์";
+"values for all variants." = "ค่าของแวเรียนต์ทั้งหมด";
+"vsPreviousPeriod" = "เทียบกับช่วงก่อนหน้า";
+"wechat" = "wechat";
+"whatsapp" = "whatsapp";
+"yes" = "ใช่";
+"{{count}} Item" = "{{count}} รายการ";
+"{{count}} Items" = "{{count}} รายการ";
+"© 2022. All rights reserved." = "© 2022. ขอสงวนลิขสิทธิ์ทั้งหมด";
+
+/* Gemstone mobile labels absent from the supplied files. */
+"Color Stone" = "พลอยสี";
+"Color Stones" = "พลอยสี";
+"Diamonds" = "เพชร";
+"Search here..." = "ค้นหาที่นี่...";
+"Due date" = "วันครบกำหนด";
+
+/* Stock Take summary and controls. */
+"stocktake.total" = "ทั้งหมด";
+"stocktake.scanned" = "สแกนแล้ว";
+"stocktake.conflict" = "รายการขัดแย้ง";
+"stocktake.unknown" = "ไม่ทราบ";
+"stocktake.unscanned" = "ยังไม่ได้สแกน";
+"stocktake.connect" = "เชื่อมต่อ";
+"stocktake.power" = "กำลังส่ง";
+"stocktake.stop" = "หยุด";
+"stocktake.clear" = "ล้าง";
+"stocktake.pieces_format" = "%@ ชิ้น";
+"stocktake.sold_format" = "ขายแล้ว %@";
+"stocktake.sold_title" = "ขายแล้ว";
+"stocktake.search_placeholder" = "ค้นหาด้วย SKU / รหัสสต็อก";
+
+/* Additional mobile screen messages. */
+"Suggestions" = "คำแนะนำ";
+"Device not found" = "ไม่พบอุปกรณ์";
+"Please check your connection and try again." = "โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง";
+"No search results found" = "ไม่พบผลการค้นหา";
+"Clear data without saving?" = "ล้างข้อมูลโดยไม่บันทึกหรือไม่?";
+"Preparing RFID reader…" = "กำลังเตรียมเครื่องอ่าน RFID…";
+"Product Detail" = "รายละเอียดสินค้า";
+"Stone Details" = "รายละเอียดอัญมณี";
+"Searching by image..." = "กำลังค้นหาด้วยรูปภาพ...";
+"AI is analyzing this image" = "AI กำลังวิเคราะห์รูปภาพ";
+
+/* Existing translations for matching mobile spelling variants. */
+"Add To" = "เพิ่ม";
+"EX. Urgent Order" = "ตัวอย่าง ออเดอร์เร่งด่วน";
+"Other Details" = "ข้อมูลอื่นๆ";
+"Please enter your Stock Id to track details" = "กรุณาใส่รหัสสต็อคเพื่อติดตามข้อมูล";
+"Search By SKU / Product Name" = "ค้นหาจาก SKU/ชื่อสินค้า";
+"Search by Stock Id / Customer" = "ค้นหาจาก รหัสสต็อค/ลูกค้า";
+
+/* Mobile labels not supplied in the shared translation files. */
+"Reserved Items" = "รายการที่จอง";
+"No items found!" = "ไม่พบสินค้า";
+"No items Found!" = "ไม่พบสินค้า";
+"Please select at least one item" = "โปรดเลือกสินค้าอย่างน้อยหนึ่งรายการ";
+"SKU, product name" = "SKU, ชื่อสินค้า";
+"SKU, stock ID, product name" = "SKU, รหัสสต็อก, ชื่อสินค้า";
+"Search By SKU/Stock ID" = "ค้นหาด้วย SKU / รหัสสต็อก";
+"Order list" = "รายการสั่งซื้อ";
+"Quotations" = "ใบเสนอราคา";
+"Select Certificate" = "เลือกใบรับรอง";
+"Select Clarity" = "เลือกความสะอาด";
+"Select Color" = "เลือกสี";
+"Select Cut" = "เลือกการเจียระไน";
+"Select Size" = "เลือกขนาด";
+"Select Stone" = "เลือกอัญมณี";
+"Select Engraving" = "เลือกการแกะสลัก";
+"Scanning" = "กำลังสแกน";
+"Confirmation" = "ยืนยัน";
+"OK" = "ตกลง";
+"Selected item is no longer available" = "สินค้าที่เลือกไม่พร้อมใช้งานแล้ว";
+
+/* Remaining mobile interface labels. */
+"Block Id" = "รหัสบล็อก";
+"Choose Font" = "เลือกแบบอักษร";
+"Choose font" = "เลือกแบบอักษร";
+"Cloud Account" = "บัญชีคลาวด์";
+"Dis%" = "ส่วนลด %";
+"Edit Shipping Address" = "แก้ไขที่อยู่จัดส่ง";
+"Ex: Customer will back in 10 mins" = "ตัวอย่าง: ลูกค้าจะกลับมาใน 10 นาที";
+"Export Option" = "ตัวเลือกการส่งออก";
+"Happy Birthday" = "สุขสันต์วันเกิด";
+"Jewelry Details" = "รายละเอียดเครื่องประดับ";
+"LAYBY" = "แบ่งชำระ";
+"Metal Details" = "รายละเอียดโลหะ";
+"Next Due" = "ครบกำหนดถัดไป";
+"Not for the sale you want to park" = "หมายเหตุสำหรับรายการขายที่ต้องการพัก";
+"Order list is not available yet." = "รายการสั่งซื้อยังไม่พร้อมใช้งาน";
+"PARK SALE" = "พักการขาย";
+"Product Information" = "ข้อมูลสินค้า";
+"Repair Items" = "รายการซ่อม";
+"Search by Invoice / Stock Id" = "ค้นหาด้วยเลขใบแจ้งหนี้ / รหัสสต็อก";
+"Siri Permission" = "สิทธิ์ใช้งาน Siri";
+"Tax ID No. (Optional)" = "เลขประจำตัวผู้เสียภาษี (ไม่บังคับ)";
+"Track Stocks here" = "ติดตามสินค้าได้ที่นี่";
+"select your template option to export" = "เลือกแม่แบบสำหรับส่งออก";
+
+"stock_id" = "รหัสสต็อก";
+
+/* Additional mobile screen labels. */
+"No Device Connected" = "ไม่มีอุปกรณ์เชื่อมต่อ";
+"No repair items yet!" = "ยังไม่มีรายการซ่อม";
+"No Font!" = "ยังไม่ได้เลือกแบบอักษร";
+"Out Of Stock" = "สินค้าหมด";
+"Out of stock" = "สินค้าหมด";
+"Resend" = "ส่งอีกครั้ง";
+"No Stores Found" = "ไม่พบสาขา";
+"Maybe Later" = "ไว้ภายหลัง";
+"Choose Sale Person" = "เลือกพนักงานขาย";
+"Search SKU or Stock ID" = "ค้นหาด้วย SKU หรือรหัสสต็อก";
+"Processing image..." = "กำลังประมวลผลรูปภาพ...";
+"Library" = "คลังรูปภาพ";
+"View all" = "ดูทั้งหมด";
+"No report data available" = "ไม่มีข้อมูลรายงาน";
+"Select product to write." = "เลือกสินค้าที่จะเขียน";
+"Loading link..." = "กำลังโหลดลิงก์...";
+"Open Link" = "เปิดลิงก์";
+"Search customer by Name & Phone no." = "ค้นหาลูกค้าด้วยชื่อและเบอร์โทรศัพท์";
+
+"Enter your url" = "ป้อน URL";
+
+"Join Stock Take" = "เข้าร่วมตรวจนับสต็อก";
+
+"Scan shared Stock Take QR" = "สแกน QR ตรวจนับสต็อกที่แชร์";
+
+"Point the camera at the QR code from the host." = "หันกล้องไปที่ QR code ของผู้สร้างห้อง";
+
+"Room code" = "รหัสห้อง";
+
+"Helper scanning enabled" = "เปิดให้ผู้ช่วยสแกนแล้ว";
+
+"Share the QR code or this room code with a helper. Everyone in this room will see the same scan results." = "แชร์ QR code หรือรหัสห้องนี้กับผู้ช่วย ทุกคนในห้องจะเห็นผลการสแกนเดียวกัน";
+
+"Scan this QR code in Stock Take, or enter:" = "สแกน QR code นี้ในหน้าตรวจนับสต็อก หรือกรอก:";
+
+"Leave without saving?" = "ออกโดยไม่บันทึกหรือไม่?";
+
+"OOP's something went wrong!" = "เกิดข้อผิดพลาด กรุณาลองอีกครั้ง";
+
+"Oops, something went wrong!" = "เกิดข้อผิดพลาด กรุณาลองอีกครั้ง";
+
+"Oops! Something went wrong." = "เกิดข้อผิดพลาด กรุณาลองอีกครั้ง";
+
+"Something went wrong!" = "เกิดข้อผิดพลาด กรุณาลองอีกครั้ง";
+
+"OOPS, Something went wrong." = "เกิดข้อผิดพลาด กรุณาลองอีกครั้ง";
+
+"No Internet Connection" = "ไม่มีการเชื่อมต่ออินเทอร์เน็ต";
+
+"No Internet Connection!" = "ไม่มีการเชื่อมต่ออินเทอร์เน็ต";
+
+"Please check your internet connection." = "ไม่มีการเชื่อมต่ออินเทอร์เน็ต";
+
+"Please fill valid amount!" = "กรุณาระบุจำนวนเงินที่ถูกต้อง";
+
+"Please fill valid amount" = "กรุณาระบุจำนวนเงินที่ถูกต้อง";
+
+"Please add valid amount!" = "กรุณาระบุจำนวนเงินที่ถูกต้อง";
+
+"Please enter valid amount!" = "กรุณาระบุจำนวนเงินที่ถูกต้อง";
+
+"Please fill a valid amount!" = "กรุณาระบุจำนวนเงินที่ถูกต้อง";
+
+"Please choose customer first!" = "กรุณาเลือกลูกค้าก่อน";
+
+"Please choose customer" = "กรุณาเลือกลูกค้าก่อน";
+
+"Please choose Customer!" = "กรุณาเลือกลูกค้าก่อน";
+
+"Please fill amount!" = "กรุณาระบุจำนวนเงิน";
+
+"No items in cart!" = "ไม่มีสินค้าในตะกร้า";
+
+"Already Added!" = "เพิ่มแล้ว";
+
+"No links found!" = "ไม่พบลิงก์";
+
+"Payment Successful" = "ชำระเงินสำเร็จ";
+
+"Image uploaded successfully!" = "อัปโหลดรูปภาพสำเร็จ";
+
+"Trending" = "กำลังนิยม";
+
+"See all" = "ดูทั้งหมด";
+
+"Browse by category" = "เลือกดูตามหมวดหมู่";
+
+"AI Picks" = "แนะนำโดย AI";
+
+"Public link copied to your clipboard" = "คัดลอกลิงก์สาธารณะแล้ว";
+
+"Anyone with this link can see this product" = "ทุกคนที่มีลิงก์นี้สามารถดูสินค้านี้ได้";
+
+"Join shared Stock Take" = "เข้าร่วมการตรวจนับสต็อกที่แชร์";
+
+"Scan the shared QR code with the camera, or enter the room code." = "สแกน QR code ที่แชร์ด้วยกล้อง หรือกรอกรหัสห้อง";
+
+"Your scanning name" = "ชื่อที่ใช้สแกน";
+
+"This name will be visible to everyone in the shared Stock Take room." = "ทุกคนในห้องตรวจนับสต็อกที่แชร์จะเห็นชื่อนี้";
+
+"Scan QR" = "สแกน QR";
+
+"Leave" = "ออก";
+
+"Clear filters" = "ล้างตัวกรอง";
+
+"select all" = "เลือกทั้งหมด";
+
+"Add to cart" = "เพิ่มในตะกร้า";
+
+"Added to cart" = "เพิ่มในตะกร้าแล้ว";
+
+"View cart" = "ดูตะกร้า";
+
+"Comment*" = "เหตุผล*";
+
+"NFC Writer" = "เขียน NFC";
+
+"NEXT" = "ถัดไป";
+
+"Loading more…" = "กำลังโหลดเพิ่มเติม…";
+
+"Loading reservations…" = "กำลังโหลดรายการจอง…";
+
+"Check out" = "ชำระเงิน";
+
+"No items" = "ไม่มีรายการ";
+
+"Certificate number" = "หมายเลขใบรับรอง";
+
+"Camera" = "กล้อง";
+
+"Gallery" = "แกลเลอรี";
+
+"Choose Image" = "เลือกรูปภาพ";
+
+"Remove Image" = "นำรูปภาพออก";
+
+"Failed to parse response." = "ไม่สามารถอ่านข้อมูลตอบกลับจากเซิร์ฟเวอร์ได้";
+
+"Invalid response format." = "ไม่สามารถอ่านข้อมูลตอบกลับจากเซิร์ฟเวอร์ได้";
+
+"Unexpected server response" = "ไม่สามารถอ่านข้อมูลตอบกลับจากเซิร์ฟเวอร์ได้";
+
+"Amount added successfully" = "เพิ่มจำนวนเงินสำเร็จ";
+
+"Amount Added Successfully!" = "เพิ่มจำนวนเงินสำเร็จ";
+
+"Please add authorised bank!" = "กรุณาเพิ่มธนาคารที่ได้รับอนุญาต";
+
+"Invalid Card!" = "ข้อมูลบัตรไม่ถูกต้อง";
+
+"Please choose date!" = "กรุณาเลือกวันที่";
+
+"Please fill account number!" = "กรุณากรอกเลขที่บัญชี";
+
+"Please fill acoount holder name!" = "กรุณากรอกชื่อเจ้าของบัญชี";
+
+"Please choose bank name!" = "กรุณาเลือกธนาคาร";
+
+"Please choose a bank name!" = "กรุณาเลือกธนาคาร";
+
+"Please fill reference number!" = "กรุณากรอกหมายเลขอ้างอิง";
+
+"Please fill Inst number!" = "กรุณากรอกหมายเลขตราสาร";
+
+"Please fill valid details!" = "กรุณากรอกข้อมูลให้ถูกต้อง";
+
+"Gift Card Added Successfully" = "เพิ่มบัตรของขวัญสำเร็จ";
+
+"This item is already reserved!" = "สินค้านี้ถูกจองแล้ว";
+
+"Add Billing and Shipping address" = "กรุณาเพิ่มที่อยู่เรียกเก็บเงินและที่อยู่จัดส่ง";
+
+"Product info not available!" = "ไม่มีข้อมูลสินค้า";
+
+"Removed Successfully!" = "นำรายการออกสำเร็จ";
+
+"You have reached maximum limit." = "คุณถึงจำนวนสูงสุดแล้ว";
+
+"Session Expired!! Please Re-login." = "เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง";
+
+"Invalid Item" = "รายการสินค้าไม่ถูกต้อง";
+
+"Failed to Authenticate!" = "ยืนยันตัวตนไม่สำเร็จ";
+
+"Please add items to cart!" = "กรุณาเพิ่มสินค้าในตะกร้า";
+
+"Quotation Added Successfully" = "เพิ่มใบเสนอราคาสำเร็จ";
+
+"Please fill valid payment details" = "กรุณากรอกข้อมูลการชำระเงินให้ถูกต้อง";
+
+"Invalid Cregis payment session" = "เซสชันการชำระเงิน Cregis ไม่ถูกต้อง";
+
+"Temporarily not available!" = "ไม่สามารถใช้งานได้ชั่วคราว";
+
+"Amount already added!" = "เพิ่มจำนวนเงินนี้แล้ว";
+
+"Submitted amount cannot be cleared." = "ไม่สามารถล้างจำนวนเงินที่ส่งแล้วได้";
+
+"Submitted amount cannot be edited." = "ไม่สามารถแก้ไขจำนวนเงินที่ส่งแล้วได้";
+
+"Please select items." = "กรุณาเลือกรายการ";
+
+"Image uploaded Failed!" = "อัปโหลดรูปภาพไม่สำเร็จ";
+
+"Failed to decode QR code." = "ไม่สามารถอ่าน QR code ได้";
+
+"Payment Pending!" = "รอการชำระเงิน";
+
+"Current store location is unavailable" = "ไม่พบข้อมูลสาขาปัจจุบัน";
+
+"Unable to load Sales Person list" = "ไม่สามารถโหลดรายชื่อพนักงานขายได้";
+
+"No Sales Person found" = "ไม่พบพนักงานขาย";
+
+"Error parsing JSON" = "ไม่สามารถอ่านข้อมูลจากเซิร์ฟเวอร์ได้";
+
+"Please choose customer!" = "กรุณาเลือกลูกค้า";
+
+"All records loaded." = "โหลดข้อมูลทั้งหมดแล้ว";
+
+"No Items Found!" = "ไม่พบรายการ";
+
+"Please add product!" = "กรุณาเพิ่มสินค้า";
+
+"Please scan valid QR/Bar code" = "กรุณาสแกน QR code หรือบาร์โค้ดที่ถูกต้อง";
+
+"Balance due is not available!" = "ไม่มีข้อมูลยอดค้างชำระ";
+
+"Please check your internet connection" = "กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต";
+
+"Customer Added Successfully!" = "เพิ่มลูกค้าสำเร็จ";
+
+"Email has been sent successfully!" = "ส่งอีเมลสำเร็จ";
+
+"Invalid OTP!" = "รหัส OTP ไม่ถูกต้อง";
+
+"No Image Data Available" = "ไม่มีข้อมูลรูปภาพ";
+
+"Please check your email!" = "กรุณาตรวจสอบอีเมลของคุณ";
+
+"Please fill Date of Birth." = "กรุณากรอกวันเกิด";
+
+"Please fill Phone code." = "กรุณากรอกรหัสโทรศัพท์";
+
+"Please fill Phone number." = "กรุณากรอกหมายเลขโทรศัพท์";
+
+"Please fill Shipping address." = "กรุณากรอกที่อยู่จัดส่ง";
+
+"Please fill email!" = "กรุณากรอกอีเมล";
+
+"Please fill first name." = "กรุณากรอกชื่อ";
+
+"Please fill last name." = "กรุณากรอกนามสกุล";
+
+"Please login first !" = "กรุณาเข้าสู่ระบบก่อน";
+
+"Please pick installments" = "กรุณาเลือกงวดชำระ";
+
+"Unable to connect to device" = "ไม่สามารถเชื่อมต่ออุปกรณ์ได้";
+
+"Address field is required." = "กรุณากรอกที่อยู่";
+
+"Country field is required." = "กรุณาเลือกประเทศ";
+
+"Could not load the selected image." = "ไม่สามารถโหลดรูปที่เลือกได้";
+
+"Please choose valid amount" = "กรุณาระบุจำนวนเงินที่ถูกต้อง";
+
+"Please connect to internet." = "ไม่มีการเชื่อมต่ออินเทอร์เน็ต";
+
+"Please connect to the internet." = "ไม่มีการเชื่อมต่ออินเทอร์เน็ต";
+
+"Check Internt connection and try again." = "ไม่มีการเชื่อมต่ออินเทอร์เน็ต";
+
+"Please enter your email!" = "กรุณากรอกอีเมล";
+
+"Please enter your email" = "กรุณากรอกอีเมล";
+
+"Please fill Email address." = "กรุณากรอกอีเมล";
+
+"No Items in Cart" = "ไม่มีสินค้าในตะกร้า";
+
+"No Items in your Cart!" = "ไม่มีสินค้าในตะกร้า";
+
+"No items in your cart!" = "ไม่มีสินค้าในตะกร้า";
+
+"Please Choose Customer!" = "กรุณาเลือกลูกค้าก่อน";
+
+"Please choose Customer" = "กรุณาเลือกลูกค้าก่อน";
+
+"Please enter a valid OTP!" = "รหัส OTP ไม่ถูกต้อง";
+
+"Image uploading failed!" = "อัปโหลดรูปภาพไม่สำเร็จ";
+
+"Session Expired!" = "เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง";
+
+"Oop! Something went wrong!" = "เกิดข้อผิดพลาด กรุณาลองอีกครั้ง";
+
+"Cregis payment successful" = "ชำระเงินสำเร็จ";
+
+"Please check your mail!" = "กรุณาตรวจสอบอีเมลของคุณ";
+
+"Please choose Billing Country." = "กรุณาเลือกประเทศสำหรับที่อยู่เรียกเก็บเงิน";
+
+"Please choose Shipping Country." = "กรุณาเลือกประเทศสำหรับที่อยู่จัดส่ง";
+
+"Please choose Customer and Sales Person." = "กรุณาเลือกลูกค้าและพนักงานขาย";
+
+"Please enter valid email!" = "กรุณากรอกอีเมลให้ถูกต้อง";
+
+"Please enter valid email." = "กรุณากรอกอีเมลให้ถูกต้อง";
+
+"Please fill valid email!" = "กรุณากรอกอีเมลให้ถูกต้อง";
+
+"Please enter your valid email address" = "กรุณากรอกอีเมลให้ถูกต้อง";
+
+"Please enter your store name!" = "กรุณากรอกชื่อร้านค้า";
+
+"Please fill Billing address." = "กรุณากรอกที่อยู่เรียกเก็บเงิน";
+
+"Please choose Sales Person" = "กรุณาเลือกพนักงานขาย";
+
+"Please choose Sales Person!" = "กรุณาเลือกพนักงานขาย";
+
+"Please choose due date!" = "กรุณาเลือกวันครบกำหนด";
+
+"Please enter your password!" = "กรุณากรอกรหัสผ่าน";
+
+"Please fill password!" = "กรุณากรอกรหัสผ่าน";
+
+"Please fill all fields." = "กรุณากรอกข้อมูลให้ครบทุกช่อง";
+
+"Please select payment method" = "กรุณาเลือกวิธีชำระเงิน";
+
+"Please wait..." = "กรุณารอสักครู่...";
+
+"Unable to select organization!" = "ไม่สามารถเลือกองค์กรได้";
+
+"Unable to select store!" = "ไม่สามารถเลือกร้านค้าได้";
+
+"Please fill Billing City." = "กรุณากรอกเมืองสำหรับเรียกเก็บเงิน";
+
+"Please fill Billing State." = "กรุณากรอกจังหวัดหรือรัฐสำหรับเรียกเก็บเงิน";
+
+"Please fill City." = "กรุณากรอกเมือง";
+
+"Please fill Nationality." = "กรุณากรอกสัญชาติ";
+
+"Please fill Province/State." = "กรุณากรอกจังหวัดหรือรัฐ";
+
+"Please fill Shipping State." = "กรุณากรอกจังหวัดหรือรัฐสำหรับจัดส่ง";
+
+"Please fill Shipping city." = "กรุณากรอกเมืองสำหรับจัดส่ง";
+
+"Please fill Zip code." = "กรุณากรอกรหัสไปรษณีย์";
+
+"Please fill Address." = "กรุณากรอกที่อยู่";
+
+"Please fill card name!" = "กรุณากรอกชื่อบนบัตร";
+
+"Please fill customer id." = "กรุณากรอกรหัสลูกค้า";
+
+"Please Fill Coupon Amount!" = "กรุณากรอกมูลค่าคูปอง";
+
+"Please Fill Coupon Name!" = "กรุณากรอกชื่อคูปอง";
+
+"Please Fill Coupon Number!" = "กรุณากรอกหมายเลขคูปอง";
+
+"Please Fill Coupon Remarks!" = "กรุณากรอกหมายเหตุคูปอง";
+
+"Please Fill Coupon Validity!" = "กรุณากรอกระยะเวลาคูปอง";
+
+"Please Fill Remarks" = "กรุณากรอกหมายเหตุ";
+
+"Please fill Remarks!" = "กรุณากรอกหมายเหตุ";
+
+"Please Fill Stock Id!" = "กรุณากรอกรหัสสต็อก";
+
+"Please write a note!" = "กรุณากรอกหมายเหตุ";
+
+"Please choose Country." = "กรุณาเลือกประเทศ";
+
+"Please choose Gender." = "กรุณาเลือกเพศ";
+
+"Please choose Group." = "กรุณาเลือกกลุ่ม";
+
+"Please choose product" = "กรุณาเลือกสินค้า";
+
+"Please choose title." = "กรุณาเลือกคำนำหน้าชื่อ";
+
+"Added Successfuly!" = "เพิ่มสำเร็จ";
+
+"Successfully Added!" = "เพิ่มสำเร็จ";
+
+"Updated Successfuly!" = "อัปเดตสำเร็จ";
+
+"Business card scanned. Please check the details." = "สแกนนามบัตรแล้ว กรุณาตรวจสอบข้อมูล";
+
+"Cannot add stones to variant product!" = "ไม่สามารถเพิ่มอัญมณีในสินค้าที่มีตัวเลือกได้";
+
+"Could not read the business card. Please try again in good light." = "อ่านนามบัตรไม่สำเร็จ กรุณาลองอีกครั้งในที่สว่าง";
+
+"Cregis checkout URL is unavailable" = "ไม่มีลิงก์ชำระเงิน Cregis";
+
+"Diamond details are incomplete. Please reload the item and try again." = "ข้อมูลเพชรไม่ครบ กรุณาโหลดสินค้าใหม่แล้วลองอีกครั้ง";
+
+"Face Id is currently unavailable. Use PIN to login." = "Face ID ใช้งานไม่ได้ในขณะนี้ กรุณาใช้ PIN เข้าสู่ระบบ";
+
+"Fill UserName field" = "กรุณากรอกชื่อผู้ใช้";
+
+"Fill username and password first." = "กรุณากรอกชื่อผู้ใช้และรหัสผ่านก่อน";
+
+"Please login with username and password first !" = "กรุณาเข้าสู่ระบบด้วยชื่อผู้ใช้และรหัสผ่านก่อน";
+
+"Invalid Pin!" = "รหัส PIN ไม่ถูกต้อง";
+
+"Inventory is empty." = "ไม่มีสินค้าในคลัง";
+
+"Login with username and password at least once." = "กรุณาเข้าสู่ระบบด้วยชื่อผู้ใช้และรหัสผ่านอย่างน้อยหนึ่งครั้ง";
+
+"No data found in JSON response" = "ไม่พบข้อมูลในผลตอบกลับจากเซิร์ฟเวอร์";
+
+"No print available!" = "ไม่มีข้อมูลสำหรับพิมพ์";
+
+"Order ID is missing" = "ไม่มีรหัสคำสั่งซื้อ";
+
+"PayPal Client ID not found" = "ไม่พบ PayPal Client ID";
+
+"PayPal Order ID not found" = "ไม่พบ PayPal Order ID";
+
+"Please add items to exchange!" = "กรุณาเพิ่มสินค้าที่ต้องการเปลี่ยน";
+
+"Please check Contact Term." = "กรุณาตรวจสอบเงื่อนไขการติดต่อ";
+
+"Please check Data Handling." = "กรุณาตรวจสอบเงื่อนไขการจัดการข้อมูล";
+
+"Please enter your store and user name!" = "กรุณากรอกชื่อร้านและชื่อผู้ใช้";
+
+"Please fill Home." = "กรุณากรอกข้อมูลบ้าน";
+
+"Please remove already added pictures!" = "กรุณานำรูปภาพที่เพิ่มไว้ออกก่อน";
+
+"Please select and fill valid item" = "กรุณาเลือกและกรอกรายการให้ถูกต้อง";
+
+"Please select inventory items to export." = "กรุณาเลือกสินค้าในคลังที่ต้องการส่งออก";
+
+"Please select items to export." = "กรุณาเลือกรายการที่ต้องการส่งออก";
+
+"Please try again!" = "กรุณาลองอีกครั้ง";
+
+"Please use the new payment page for another currency." = "กรุณาใช้หน้าชำระเงินใหม่สำหรับสกุลเงินอื่น";
+
+"Please valid card number!" = "กรุณากรอกหมายเลขบัตรที่ถูกต้อง";
+
+"Product ID not available." = "ไม่มีรหัสสินค้า";
+
+"Reserve items and other items can't be checked out together." = "ไม่สามารถชำระรายการจองพร้อมสินค้าอื่นได้";
+
+"Reserve order failed. Please try again." = "สร้างรายการจองไม่สำเร็จ กรุณาลองอีกครั้ง";
+
+"Selected items include an already reserved item. Please deselect it to continue." = "รายการที่เลือกมีสินค้าที่ถูกจองแล้ว กรุณายกเลิกการเลือกสินค้านั้นก่อนดำเนินการต่อ";
+
+"This module is not available for your account." = "บัญชีของคุณไม่สามารถใช้งานเมนูนี้ได้";
+
+"This stock is already parked" = "สินค้านี้อยู่ในรายการที่พักไว้แล้ว";
+
+"This stock is already parked." = "สินค้านี้อยู่ในรายการที่พักไว้แล้ว";
+
+"Unable to create PDF" = "ไม่สามารถสร้าง PDF ได้";
+
+"Unable to initialize AT388 reader" = "ไม่สามารถเริ่มต้นเครื่องอ่าน AT388 ได้";
+
+"Unable to load reservations." = "ไม่สามารถโหลดรายการจองได้";
+
+"Unable to open PIN screen." = "ไม่สามารถเปิดหน้ากรอก PIN ได้";
+
+"Unable to restore linked cart status" = "ไม่สามารถกู้คืนสถานะตะกร้าที่เชื่อมโยงได้";
+
+"Unable to restore linked cart. Please try again." = "ไม่สามารถกู้คืนตะกร้าที่เชื่อมโยงได้ กรุณาลองอีกครั้ง";
+
+"Unable to set RFID region" = "ไม่สามารถตั้งค่าภูมิภาค RFID ได้";
+
+"Unable to set reader power" = "ไม่สามารถตั้งค่ากำลังเครื่องอ่านได้";
+
+"Unsupported order type." = "ไม่รองรับประเภทคำสั่งซื้อนี้";
+
+"You can add only 4 pictures, Please remove already added pictures!" = "เพิ่มรูปภาพได้สูงสุด 4 รูป กรุณานำรูปที่เพิ่มไว้ออกก่อน";
+
+"Debit or Credit Card" = "บัตรเดบิตหรือเครดิต";
+
+"Reservation" = "การจอง";
+
+"Reserve this item?" = "ต้องการจองสินค้านี้หรือไม่?";
+
+"Unit price" = "ราคาต่อหน่วย";
+
+"This cannot be undone." = "การดำเนินการนี้ไม่สามารถย้อนกลับได้";
+
+"Invalid price" = "ราคาไม่ถูกต้อง";
+
+"Invalid range" = "ช่วงค่าที่ระบุไม่ถูกต้อง";
+
+"Add Order" = "เพิ่มคำสั่งซื้อ";
+
+"Edit Order" = "แก้ไขคำสั่งซื้อ";
+
+"Update Product" = "อัปเดตสินค้า";
+
+"Remove selected reservations?" = "นำรายการจองที่เลือกออกหรือไม่?";
+
+"A sample blue sapphire for preview purposes." = "ไพลินสีน้ำเงินตัวอย่างสำหรับดูตัวอย่าง";
+
+"Add to sample cart" = "เพิ่มในตะกร้าตัวอย่าง";
+
+"Enter a valid non-negative amount." = "กรุณากรอกจำนวนเงินที่ถูกต้องและไม่ติดลบ";
+
+"No parked sample orders" = "ไม่มีคำสั่งซื้อตัวอย่างที่พักไว้";
+
+"No payment or order was submitted." = "ไม่มีการส่งคำสั่งซื้อหรือชำระเงินจริง";
+
+"No sample item" = "ไม่มีสินค้าตัวอย่าง";
+
+"No sample items found." = "ไม่พบสินค้าตัวอย่าง";
+
+"Park or clear the current sample cart before restoring another." = "กรุณาพักหรือล้างตะกร้าตัวอย่างปัจจุบันก่อนกู้คืนตะกร้าอื่น";
+
+"Preview complete" = "ดูตัวอย่างเสร็จแล้ว";
+
+"Preview only • no real reservation" = "สำหรับดูตัวอย่างเท่านั้น • ไม่มีการจองจริง";
+
+"Restore" = "กู้คืน";
+
+"Sample POS cart • no changes to real orders" = "ตะกร้า POS ตัวอย่าง • ไม่มีการเปลี่ยนคำสั่งซื้อจริง";
+
+"Sample cart" = "ตะกร้าตัวอย่าง";
+
+"Sample cart is not empty" = "ตะกร้าตัวอย่างยังมีสินค้า";
+
+"Sample catalog • no live cart changes" = "แค็ตตาล็อกตัวอย่าง • ไม่มีการเปลี่ยนตะกร้าจริง";
+
+"Sample certificate" = "ใบรับรองตัวอย่าง";
+
+"Sample checkout" = "หน้าชำระเงินตัวอย่าง";
+
+"Sample checkout • no payment will be processed" = "หน้าชำระเงินตัวอย่าง • ไม่มีการชำระเงินจริง";
+
+"Sample data" = "ข้อมูลตัวอย่าง";
+
+"Sample data • details will be supplied by the API." = "ข้อมูลตัวอย่าง • รายละเอียดจะมาจาก API";
+
+"Sample menu" = "เมนูตัวอย่าง";
+
+"Sample menu • live orders are unchanged" = "เมนูตัวอย่าง • ไม่มีการเปลี่ยนคำสั่งซื้อจริง";
+
+"Sample product details" = "รายละเอียดสินค้าตัวอย่าง";
+
+"The item is in the preview cart. No live cart was changed." = "เพิ่มสินค้าในตะกร้าตัวอย่างแล้ว ไม่มีการเปลี่ยนตะกร้าจริง";
+
+"The report is not available in this preview. A real link or document will be shown when supplied by the API." = "ไม่มีรายงานในหน้าตัวอย่าง ระบบจะแสดงลิงก์หรือเอกสารจริงเมื่อ API ส่งข้อมูลมา";
+
+"This action is not part of the Gemstone preview. Use the existing POS flow for live orders." = "การดำเนินการนี้ไม่มีในหน้าตัวอย่าง Gemstone กรุณาใช้ขั้นตอน POS เดิมสำหรับคำสั่งซื้อจริง";
+
+"reserve.due" = "ครบกำหนด";
+
+"Dimension" = "ขนาด";
+
+"Origin" = "แหล่งกำเนิด";
+
+"Tap to retry" = "แตะเพื่อลองอีกครั้ง";
+
+"Stone is already reserved" = "อัญมณีนี้ถูกจองแล้ว";
+
+"Stone not found" = "ไม่พบอัญมณี";
+
+"No reserved jewelry on the server." = "ไม่พบเครื่องประดับที่จองบนเซิร์ฟเวอร์";
+
+"No reserved diamonds on the server." = "ไม่พบเพชรที่จองบนเซิร์ฟเวอร์";
+
+"No reserved color stones on the server." = "ไม่พบพลอยสีที่จองบนเซิร์ฟเวอร์";
+
+"No reservations match your search." = "ไม่พบรายการจองที่ตรงกับคำค้นหา";
+
+"The server could not load Color Stones." = "เซิร์ฟเวอร์ไม่สามารถโหลดพลอยสีได้";
+
+"No items found." = "ไม่พบสินค้า";
+
+"Select stones to compare." = "เลือกพลอยที่ต้องการเปรียบเทียบ";
+
+"Cart unavailable" = "ไม่สามารถใช้ตะกร้าได้";
+
+"Item unavailable" = "ไม่สามารถใช้รายการนี้ได้";
+
+"The cart API is not available yet for Color Stones." = "API ตะกร้าสำหรับพลอยสียังไม่พร้อมใช้งาน";
+
+"Only items with Stock status can be reserved or added to the cart." = "จองหรือเพิ่มลงตะกร้าได้เฉพาะสินค้าที่มีสถานะสต็อก";
+
+"Select customer" = "เลือกลูกค้า";
+
+"Select salesperson" = "เลือกพนักงานขาย";
+
+"Reserving..." = "กำลังจอง...";

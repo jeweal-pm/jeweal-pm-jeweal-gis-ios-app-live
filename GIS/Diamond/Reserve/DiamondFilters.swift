@@ -1483,7 +1483,8 @@ class DiamondFilters: UIViewController , UITableViewDelegate , UITableViewDataSo
         mDepthData.add(mDepthItem)
         mTableData.add(mTableItem)
         
-        let params:[String: Any] = ["length" : mLength,
+        // skip / limit is the paging the backend confirmed for Mobile/diamond/getList (length is optional and kept for older servers).
+        let params:[String: Any] = ["length" : mLength, "skip": mLength, "limit": 20,
         "CUT": mCutId,
         "Clarity": mClarityId,
         "Stonecolor":mColorId,
@@ -1500,7 +1501,7 @@ class DiamondFilters: UIViewController , UITableViewDelegate , UITableViewDataSo
         
         mGetData(url: mDiamondListAPI ,headers: sGisHeaders,  params:params) { response , status in
             CommonClass.stopLoader()
-            
+
             self.isLoadingMore = false
             if status {
             if "\(response.value(forKey: "code") ?? "")" == "200" {

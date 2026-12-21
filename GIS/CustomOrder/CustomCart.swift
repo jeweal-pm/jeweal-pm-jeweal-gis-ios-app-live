@@ -235,7 +235,7 @@ class CustomCart: UIViewController, UIViewControllerTransitioningDelegate, UIGes
             popup.isHidden = true
 
             let title = UILabel()
-            title.text = "Suggestions"
+            title.text = "Suggestions".localizedString
             title.textColor = .black
             title.font = quoteFont(13, weight: .bold)
             title.translatesAutoresizingMaskIntoConstraints = false

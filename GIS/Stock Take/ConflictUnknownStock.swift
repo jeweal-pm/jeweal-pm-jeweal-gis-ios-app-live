@@ -243,8 +243,8 @@ class ConflictUnknownStock: UIViewController, UITableViewDelegate, UITableViewDa
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         let title = displayMode == .conflict
-            ? "Conflict".localizedString
-            : "Unknown".localizedString
+            ? "stocktake.conflict".localizedString
+            : "stocktake.unknown".localizedString
         ensureHeadingLabel().text = title
     }
 
@@ -312,13 +312,13 @@ class ConflictUnknownStock: UIViewController, UITableViewDelegate, UITableViewDa
             mConflictData = mMasterData.filter {
                 !$0.uppercased().contains("UKN")
             }
-            title = "Conflict".localizedString
+            title = "stocktake.conflict".localizedString
 
         case .unknown:
             mConflictData = mMasterData.filter {
                 $0.uppercased().contains("UKN")
             }
-            title = "Unknown".localizedString
+            title = "stocktake.unknown".localizedString
         }
 
         // Never force-unwrap storyboard outlets here.

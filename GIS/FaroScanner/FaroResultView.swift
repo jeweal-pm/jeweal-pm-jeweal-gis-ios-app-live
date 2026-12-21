@@ -250,7 +250,7 @@ struct FaroResultView: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundColor(.gray)
 
-                TextField("Search", text: $searchText)
+                TextField("Search".localizedString, text: $searchText)
                     .focused($resultSearchFocused)
                     .font(FaroFont.regular(16))
                     .foregroundColor(.black)
@@ -360,7 +360,7 @@ struct FaroResultView: View {
 
                 onInStockChanged(newValue)
             } label: {
-                Text("In stock only")
+                Text("In stock only".localizedString)
                     .foregroundColor(inStockOnly ? .white : .gray)
                     .font(FaroFont.regular(14))
                     .padding(.horizontal, 16)
@@ -976,7 +976,7 @@ private struct ImageSearchResultCard: View {
                 }
 
                 TextField(
-                    "Add to your search",
+                    "Add to your search".localizedString,
                     text: $searchText
                 )
                 .font(FaroFont.regular(15))
@@ -1457,7 +1457,7 @@ private struct FaroConfirmOrderView: View {
     private var headerView: some View {
         ZStack {
             // Centered title
-            Text("Order")
+            Text("Order".localizedString)
                 .font(FaroFont.regular(18))
                 .foregroundColor(.black)
 
@@ -1518,7 +1518,7 @@ private struct FaroConfirmOrderView: View {
                 Spacer()
 
                 Button { onConfirm() } label: {
-                    Text("Confirm")
+                    Text("Confirm".localizedString)
                         .font(FaroFont.semibold(18))
                         .foregroundColor(.white)
                         .frame(width: 196, height: 53)
@@ -1560,7 +1560,7 @@ private struct FaroConfirmOrderView: View {
                         : Color(white: 0.88)
                     )
 
-                    Text("Select All")
+                    Text("Select All".localizedString)
                         .font(FaroFont.regular(17))
                         .foregroundColor(.gray)
                 }
@@ -1738,7 +1738,7 @@ private struct FaroConfirmOrderView: View {
                     VStack(spacing: 6) {
                         Image(systemName: "trash")
                             .font(.system(size: 18, weight: .medium))
-                        Text("Delete")
+                        Text("Delete".localizedString)
                             .font(FaroFont.regular(12))
                     }
                     .foregroundColor(.white)
@@ -2104,7 +2104,7 @@ private struct FaroEditOrderView: View {
 
             Spacer()
 
-            Text("Edit Order")
+            Text("Edit Order".localizedString)
                 .font(FaroFont.semibold(18))
                 .foregroundColor(.black)
 
@@ -2139,7 +2139,7 @@ private struct FaroEditOrderView: View {
             Button {
                 save()
             } label: {
-                Text("Update Product")
+                Text("Update Product".localizedString)
                     .font(FaroFont.semibold(17))
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)

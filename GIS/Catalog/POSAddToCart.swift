@@ -3082,7 +3082,7 @@ class POSAddToCart: UIViewController , UICollectionViewDelegate , UICollectionVi
             let qty = Int("\(mData.value(forKey: "qty") ?? "0")") ?? 0
 
             if qty == 0 {
-                cells.mLocationQty.text = "Out of stock"
+                cells.mLocationQty.text = "Out of stock".localizedString
                 cells.mLocationQty.textColor = .systemRed
             } else {
                 cells.mLocationQty.text = "\(qty)"
@@ -4025,7 +4025,7 @@ class POSAddToCart: UIViewController , UICollectionViewDelegate , UICollectionVi
 
         let title = UILabel()
         title.translatesAutoresizingMaskIntoConstraints = false
-        title.text = "Confirmation"
+        title.text = "Confirmation".localizedString
         title.textAlignment = .center
         title.font = .systemFont(ofSize: 14, weight: .medium)
 

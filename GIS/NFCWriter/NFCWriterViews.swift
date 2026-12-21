@@ -326,7 +326,7 @@ private struct NFCWriterHeader: View {
 
     var body: some View {
         ZStack {
-            Text("NFC Writer")
+            Text("NFC Writer".localizedString)
                 .font(.system(size: 17, weight: .bold))
                 .foregroundColor(Color(white: 0.2))
             HStack {
@@ -448,7 +448,7 @@ private struct NFCWriterProductRow: View {
         HStack(spacing: 3) {
             Text(product.quantity)
                 .font(.system(size: 12, weight: .bold))
-            Text("pcs")
+                        Text("pcs".localizedString)
                 .font(.system(size: 12))
         }
         .foregroundColor(Color(white: 0.15))
@@ -465,7 +465,7 @@ struct NFCWriterProductListView: View {
     var body: some View {
         VStack(spacing: 0) {
             NFCWriterHeader(onBack: onBack)
-            Text("Select product to write.")
+            Text("Select product to write.".localizedString)
                 .font(.system(size: 14))
                 .foregroundColor(Color(white: 0.35))
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -474,7 +474,7 @@ struct NFCWriterProductListView: View {
 
             if products.isEmpty {
                 Spacer()
-                Text("No Data Found!")
+                Text("No Data Found!".localizedString)
                     .font(.system(size: 14))
                     .foregroundColor(Color(white: 0.5))
                 Spacer()
@@ -538,7 +538,7 @@ struct NFCWriterFormView: View {
                     .frame(width: 40, height: 40)
                     .foregroundColor(Color(white: 0.8))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Customer")
+                    Text("Customer".localizedString)
                         .font(.system(size: 12))
                         .foregroundColor(Color(white: 0.55))
                     Text(customerName.isEmpty ? "--" : customerName)
@@ -558,13 +558,13 @@ struct NFCWriterFormView: View {
                         .background(Color.white)
 
                     field(title: "Text (optional)", placeholder: "Enter your text", text: $text, isURL: false)
-                    field(title: "URL", placeholder: isLoadingLink ? "Loading link..." : "Enter your url", text: $url, isURL: true, isLoading: isLoadingLink)
+                    field(title: "URL", placeholder: (isLoadingLink ? "Loading link..." : "Enter your url").localizedString, text: $url, isURL: true, isLoading: isLoadingLink)
                 }
                 .padding(16)
             }
 
             Button(action: write) {
-                Text("NEXT")
+                Text("NEXT".localizedString)
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
@@ -589,7 +589,7 @@ struct NFCWriterFormView: View {
             }
         }
         .alert(isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
-            Alert(title: Text("NFC Writer"), message: Text(errorMessage ?? ""), dismissButton: .default(Text("OK")))
+            Alert(title: Text("NFC Writer".localizedString), message: Text(errorMessage ?? ""), dismissButton: .default(Text("OK".localizedString)))
         }
     }
 
@@ -602,7 +602,7 @@ struct NFCWriterFormView: View {
                 VStack(spacing: 12) {
                     ProgressView()
                         .scaleEffect(1.4)
-                    Text("Loading link...")
+                    Text("Loading link...".localizedString)
                         .font(.system(size: 14))
                         .foregroundColor(Color(white: 0.3))
                 }
@@ -762,7 +762,7 @@ struct NFCTagPopupView: View {
                 }
                 if hasLink {
                     Button(action: onOpen) {
-                        Text("Open Link")
+                        Text("Open Link".localizedString)
                             .font(.system(size: 18, weight: .semibold))
                             .foregroundColor(.white)
                             .frame(maxWidth: .infinity)

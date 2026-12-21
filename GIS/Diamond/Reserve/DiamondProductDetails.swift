@@ -253,6 +253,7 @@ class DiamondProductDetails: UIViewController , UIViewControllerTransitioningDel
             
             if mCustomerId == "" {
                 self.mOpenCustomerSheet()
+                return
             }
  
             
@@ -263,6 +264,9 @@ class DiamondProductDetails: UIViewController , UIViewControllerTransitioningDel
             }
             
             if isPicked == "reserve" {
+                guard SalesPersonSelector.requireSelection(on: self, retry: { [weak self] in
+                    self?.mReserveNow(sender)
+                }) else { return }
                 
                 let mParams = ["diamond_id":mProductId, "customer_id":mCustomerId, "sales_person_id":selectedSalesPersonId, "order_type":"reserve","product_type":"inventory"] as [String : Any]
                 
@@ -279,7 +283,8 @@ class DiamondProductDetails: UIViewController , UIViewControllerTransitioningDel
                         }else if "\(response.value(forKey: "code") ?? "")" == "403" {
                             CommonClass.sessionExpired(isExpired: true, navigation: self.navigationController)
                         } else{
-                            
+                            let message = response.value(forKey: "message") as? String ?? "Unable to add this diamond to the reserve cart."
+                            CommonClass.showSnackBar(message: message)
                         }
                     }
                 }

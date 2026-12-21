@@ -354,16 +354,16 @@ import RSSelectionMenu
      @IBAction func mChooseLogoImage(_ sender: Any) {
          mKey = "1"
          if (DuoLayout.usesTabletLayout) {
-             let alert:UIAlertController=UIAlertController(title: "Choose Image", message: nil, preferredStyle: .actionSheet)
-                    let cameraAction = UIAlertAction(title: "Camera", style: UIAlertAction.Style.default) {
+             let alert:UIAlertController=UIAlertController(title: "Choose Image".localizedString, message: nil, preferredStyle: .actionSheet)
+                    let cameraAction = UIAlertAction(title: "Camera".localizedString, style: UIAlertAction.Style.default) {
                         UIAlertAction in
                         self.openCamera(UIImagePickerController.SourceType.camera)
                     }
-                    let gallaryAction = UIAlertAction(title: "Gallery", style: UIAlertAction.Style.default) {
+                    let gallaryAction = UIAlertAction(title: "Gallery".localizedString, style: UIAlertAction.Style.default) {
                         UIAlertAction in
                         self.openCamera(UIImagePickerController.SourceType.photoLibrary)
                     }
-                    let cancelAction = UIAlertAction(title: "Cancel", style: UIAlertAction.Style.cancel) {
+                    let cancelAction = UIAlertAction(title: "Cancel".localizedString, style: UIAlertAction.Style.cancel) {
                       
                         UIAlertAction in
                     }
@@ -376,16 +376,16 @@ import RSSelectionMenu
                  addActionSheetForiPad(actionSheet: alert)
                     self.present(alert, animated: false, completion: nil)
          }else{
-             let alert:UIAlertController=UIAlertController(title: "Choose Image", message: nil, preferredStyle: UIAlertController.Style.actionSheet)
-                     let cameraAction = UIAlertAction(title: "Camera", style: UIAlertAction.Style.default) {
+             let alert:UIAlertController=UIAlertController(title: "Choose Image".localizedString, message: nil, preferredStyle: UIAlertController.Style.actionSheet)
+                     let cameraAction = UIAlertAction(title: "Camera".localizedString, style: UIAlertAction.Style.default) {
                          UIAlertAction in
                          self.openCamera(UIImagePickerController.SourceType.camera)
                      }
-                     let gallaryAction = UIAlertAction(title: "Gallery", style: UIAlertAction.Style.default) {
+                     let gallaryAction = UIAlertAction(title: "Gallery".localizedString, style: UIAlertAction.Style.default) {
                          UIAlertAction in
                          self.openCamera(UIImagePickerController.SourceType.photoLibrary)
                      }
-                     let cancelAction = UIAlertAction(title: "Cancel", style: UIAlertAction.Style.cancel) {
+                     let cancelAction = UIAlertAction(title: "Cancel".localizedString, style: UIAlertAction.Style.cancel) {
 
                          UIAlertAction in
                      }

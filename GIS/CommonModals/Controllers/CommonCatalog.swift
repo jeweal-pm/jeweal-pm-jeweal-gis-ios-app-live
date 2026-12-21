@@ -464,7 +464,7 @@ class CommonCatalog: UIViewController, UICollectionViewDelegate, UICollectionVie
             mStoneCollectionView.reloadData()
             
         }else{
-            sender.setTitle("Deselect", for: .normal)
+            sender.setTitle("Deselect".localizedString, for: .normal)
             sender.isSelected = true
             mStonesId.removeAll()
             
@@ -485,7 +485,7 @@ class CommonCatalog: UIViewController, UICollectionViewDelegate, UICollectionVie
             mMetalCollectionView.reloadData()
             
         }else{
-            sender.setTitle("Deselect", for: .normal)
+            sender.setTitle("Deselect".localizedString, for: .normal)
             sender.isSelected = true
             mMetalsId.removeAll()
             

@@ -181,11 +181,11 @@ struct GISProductSummaryView: View {
                     .controlSize(.large)
             }
         }
-        .alert("Product Detail", isPresented: Binding(
+        .alert("Product Detail".localizedString, isPresented: Binding(
             get: { viewModel.errorMessage != nil },
             set: { if !$0 { viewModel.errorMessage = nil } }
         )) {
-            Button("OK", role: .cancel) { viewModel.errorMessage = nil }
+            Button("OK".localizedString, role: .cancel) { viewModel.errorMessage = nil }
         } message: {
             Text(viewModel.errorMessage ?? "")
         }
@@ -216,7 +216,7 @@ struct GISProductSummaryView: View {
                     .frame(width: 44, height: 44)
             }
             Spacer()
-            Text("Product Detail")
+            Text("Product Detail".localizedString)
                 .font(.system(size: 17, weight: .semibold))
             Spacer()
             Button(action: onShare) {
@@ -338,7 +338,7 @@ struct GISProductSummaryView: View {
             summaryRow("Weight", stone.weight, highlighted: true)
             summaryRow("Setting", stone.setting)
             HStack(alignment: .firstTextBaseline) {
-                Text("Certificate")
+                Text("Certificate".localizedString)
                     .font(.system(size: 15, weight: .semibold))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: 8) {

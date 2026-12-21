@@ -190,6 +190,8 @@ class POSCatalog: UIViewController, UICollectionViewDelegate, UICollectionViewDa
     var isFaroEnabled = true
     var faroMode: FaroMode = .search
     private var isSearching = false
+    /// True while a search (the AI search can take several seconds) is still being answered: the voice chain waits for it before picking a row.
+    var isSearchingNow: Bool { isSearching }
     private var recentSearch: [String] = []
 
     // The collection view asks for its item count before the first catalogue
@@ -875,7 +877,7 @@ class POSCatalog: UIViewController, UICollectionViewDelegate, UICollectionViewDa
             mStoneCollectionView.reloadData()
             
         }else{
-            sender.setTitle("Deselect", for: .normal)
+            sender.setTitle("Deselect".localizedString, for: .normal)
             sender.isSelected = true
             
             mStonesId.removeAll()
@@ -902,7 +904,7 @@ class POSCatalog: UIViewController, UICollectionViewDelegate, UICollectionViewDa
             mMetalCollectionView.reloadData()
             
         }else{
-            sender.setTitle("Deselect", for: .normal)
+            sender.setTitle("Deselect".localizedString, for: .normal)
             sender.isSelected = true
             mMetalsId.removeAll()
             

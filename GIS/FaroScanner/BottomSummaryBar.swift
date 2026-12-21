@@ -50,7 +50,7 @@ struct BottomSummaryBar: View {
 
             } label: {
 
-                Text("Continue")
+                Text("Continue".localizedString)
                     .foregroundColor(.white)
                     .padding(.horizontal, 24)
                     .padding(.vertical, 12)

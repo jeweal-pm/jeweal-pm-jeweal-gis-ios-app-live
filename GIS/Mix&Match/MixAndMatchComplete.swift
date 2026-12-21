@@ -239,7 +239,7 @@ class MixAndMatchComplete: UIViewController,EngravingDelegate, UIViewControllerT
             mLogoImage.downlaodImageFromUrl(urlString: logoImage)
         }
         if self.mEngraveText.text?.isEmptyOrSpaces() == true {
-            self.mFontSample.text = "No Font!"
+            self.mFontSample.text = "No Font!".localizedString
             self.mFontSample.font = UIFont(name: "SegoeUI", size: 18.0)
         }else{
             self.mFontSample.text =  self.mEngraveText.text
@@ -319,7 +319,7 @@ class MixAndMatchComplete: UIViewController,EngravingDelegate, UIViewControllerT
                         self.mLogoPosition.text = mDesignData.value(forKey: "logo_position") as? String
                         self.mLogoImage.downlaodImageFromUrl(urlString:  mDesignData.value(forKey: "engraving_logo") as? String ?? "")
                         if self.mEngraveText.text?.isEmptyOrSpaces() == true {
-                            self.mFontSample.text = "No Font!"
+                            self.mFontSample.text = "No Font!".localizedString
                             self.mFontSample.font = UIFont(name: "SegoeUI", size: 18.0)
                         }else{
                             self.mFontSample.text =  self.mEngraveText.text
@@ -503,7 +503,7 @@ class MixAndMatchComplete: UIViewController,EngravingDelegate, UIViewControllerT
         mLogoPosition.text = data.value(forKey: "logoPosition") as? String
         mLogoImage.downlaodImageFromUrl(urlString:  data.value(forKey: "logoImage") as? String ?? "")
         if self.mEngraveText.text?.isEmptyOrSpaces() == true {
-           self.mFontSample.text = "No Font!"
+           self.mFontSample.text = "No Font!".localizedString
            self.mFontSample.font = UIFont(name: "SegoeUI", size: 18.0)
         } else {
            self.mFontSample.text = self.mEngraveText.text ?? ""

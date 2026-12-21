@@ -82,7 +82,7 @@ final class SoldStock: UIViewController, UITableViewDelegate, UITableViewDataSou
         header.addSubview(backButton)
 
         let titleLabel = makeLabel(fontSize: 20, weight: .semibold, color: UIColor(hex: "#F46565"))
-        titleLabel.text = "Sold (\(mCount))"
+        titleLabel.text = "\("stocktake.sold_title".localizedString) (\(mCount))"
         titleLabel.textAlignment = .center
         header.addSubview(titleLabel)
 
@@ -95,9 +95,9 @@ final class SoldStock: UIViewController, UITableViewDelegate, UITableViewDataSou
         searchField.layer.cornerRadius = 20
         searchField.layer.borderWidth = 1
         searchField.layer.borderColor = UIColor(hex: "#DDDDDD").cgColor
-        searchField.placeholder = "Search by SKU / Stock ID"
+        searchField.placeholder = "stocktake.search_placeholder".localizedString
         searchField.attributedPlaceholder = NSAttributedString(
-            string: "Search by SKU / Stock ID",
+            string: "stocktake.search_placeholder".localizedString,
             attributes: [.foregroundColor: UIColor(hex: "#C8C8C8")]
         )
         searchField.font = UIFont.systemFont(ofSize: 14)
@@ -151,10 +151,10 @@ final class SoldStock: UIViewController, UITableViewDelegate, UITableViewDataSou
         storeLabel.textColor = UIColor(hex: "#444444")
         productCard.addSubview(storeLabel)
 
-        metalTitleLabel.text = "Metal"
-        stoneTitleLabel.text = "Stone"
-        sizeTitleLabel.text = "Size"
-        collectionTitleLabel.text = "Collection"
+        metalTitleLabel.text = "Metal".localizedString
+        stoneTitleLabel.text = "Stone".localizedString
+        sizeTitleLabel.text = "Size".localizedString
+        collectionTitleLabel.text = "Collection".localizedString
 
         for label in [metalTitleLabel, stoneTitleLabel, sizeTitleLabel, collectionTitleLabel] {
             label.translatesAutoresizingMaskIntoConstraints = false
@@ -407,12 +407,12 @@ final class SoldStock: UIViewController, UITableViewDelegate, UITableViewDataSou
         productSummaryView = summary
 
         let title = makeLabel(fontSize: 16, weight: .semibold, color: UIColor(hex: "#222222"))
-        title.text = "Product Summary"
+        title.text = "Product Summary".localizedString
         summary.addSubview(title)
         productSummaryLabels.append(title)
 
         let materialTitle = makeLabel(fontSize: 13, color: UIColor(hex: "#333333"))
-        materialTitle.text = "Material"
+        materialTitle.text = "Material".localizedString
         let materialValue = makeLabel(fontSize: 13, color: UIColor(hex: "#999999"))
         materialValue.text = stringValue(item, keys: ["metal", "metal_name"])
         let materialWeight = makeLabel(fontSize: 13, color: UIColor(hex: "#999999"))
@@ -422,7 +422,7 @@ final class SoldStock: UIViewController, UITableViewDelegate, UITableViewDataSou
         summary.addSubview(materialWeight)
 
         let stoneTitle = makeLabel(fontSize: 13, color: UIColor(hex: "#333333"))
-        stoneTitle.text = "Stone"
+        stoneTitle.text = "Stone".localizedString
         let stones = stoneDetails(for: item)
         let firstStone = stones.first
         let secondStone = stones.dropFirst().first
@@ -454,7 +454,7 @@ final class SoldStock: UIViewController, UITableViewDelegate, UITableViewDataSou
         summary.addSubview(secondStoneCts)
 
         let referenceTitle = makeLabel(fontSize: 13, color: UIColor(hex: "#333333"))
-        referenceTitle.text = "Reference No."
+        referenceTitle.text = "Reference No.".localizedString
         let referenceValue = makeLabel(fontSize: 13, color: UIColor(hex: "#999999"))
         referenceValue.text = stringValue(item, keys: ["SKU", "sku"])
         referenceValue.textAlignment = .right
@@ -462,7 +462,7 @@ final class SoldStock: UIViewController, UITableViewDelegate, UITableViewDataSou
         summary.addSubview(referenceValue)
 
         let certificateTitle = makeLabel(fontSize: 13, color: UIColor(hex: "#333333"))
-        certificateTitle.text = "Certificate"
+        certificateTitle.text = "Certificate".localizedString
         let certificateValue = makeLabel(fontSize: 13, color: UIColor(hex: "#999999"))
         certificateValue.text = "EFCO"
         certificateValue.textAlignment = .right
@@ -816,7 +816,7 @@ final class SoldStockCell: UITableViewCell {
         // Sold quantity is normally not po_QTY (po_QTY can be 0 for sold stock).
         // Prefer an explicit sold quantity when the API provides one.
         let sold = valueProvider(item, ["sold_qty", "sold", "sold_quantity", "soldQty", "quantity", "qty"])
-        quantityLabel.text = sold.isEmpty ? "0 Pcs" : "\(sold) Pcs"
+        quantityLabel.text = String(format: "stocktake.pieces_format".localizedString, sold.isEmpty ? "0" : sold)
         setNeedsLayout()
     }
 }

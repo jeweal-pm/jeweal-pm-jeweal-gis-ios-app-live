@@ -116,10 +116,10 @@ class RepairDesignModal: UIViewController, UICollectionViewDelegate, UICollectio
                             if !mRepairItem.isEmpty {
                                 self.mRepairItems.text = mRepairItem.joined(separator: ", ")
                             }else{
-                                self.mRepairItems.text = "No repair items yet!"
+                                self.mRepairItems.text = "No repair items yet!".localizedString
                             }
                         } else {
-                            self.mRepairItems.text = "No repair items yet!"
+                            self.mRepairItems.text = "No repair items yet!".localizedString
                         }
                     }
                     

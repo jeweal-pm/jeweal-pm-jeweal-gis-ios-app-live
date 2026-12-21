@@ -50,7 +50,7 @@ struct DiscoverySearchBar: View {
             HStack(spacing: 10) {
 
                 TextField(
-                    "Describe the jewelry you're looking for...",
+                    "Describe the jewelry you're looking for...".localizedString,
                     text: $searchText
                 )
                 .focused($searchFocused)

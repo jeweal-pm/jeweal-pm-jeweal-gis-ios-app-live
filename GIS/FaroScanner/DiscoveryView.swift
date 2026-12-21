@@ -509,7 +509,7 @@ private struct FaroWhoIsItForAnswerChips: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Who is it for?")
+            Text("Who is it for?".localizedString)
                 .font(.system(size: 16, weight: .medium))
                 .foregroundColor(Color(white: 0.56))
 

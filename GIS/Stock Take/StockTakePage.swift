@@ -681,7 +681,7 @@ private final class SharedStockTakeInviteViewController: UIViewController {
 
         let titleLabel = UILabel()
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
-        titleLabel.text = "Join Stock Take"
+        titleLabel.text = "Join Stock Take".localizedString
         titleLabel.textColor = .label
         titleLabel.font = .systemFont(ofSize: 21, weight: .bold)
 
@@ -706,7 +706,7 @@ private final class SharedStockTakeInviteViewController: UIViewController {
 
         let instructionLabel = UILabel()
         instructionLabel.translatesAutoresizingMaskIntoConstraints = false
-        instructionLabel.text = "Scan this QR code in Stock Take, or enter:"
+        instructionLabel.text = "Scan this QR code in Stock Take, or enter:".localizedString
         instructionLabel.numberOfLines = 2
         instructionLabel.textAlignment = .center
         instructionLabel.font = .systemFont(ofSize: 17, weight: .semibold)
@@ -828,13 +828,13 @@ private final class SharedStockTakeQRScannerViewController: UIViewController, AV
     private func buildOverlay() {
         let title = UILabel()
         title.translatesAutoresizingMaskIntoConstraints = false
-        title.text = "Scan shared Stock Take QR"
+        title.text = "Scan shared Stock Take QR".localizedString
         title.font = .systemFont(ofSize: 20, weight: .bold)
         title.textColor = .white
 
         let message = UILabel()
         message.translatesAutoresizingMaskIntoConstraints = false
-        message.text = "Point the camera at the QR code from the host."
+        message.text = "Point the camera at the QR code from the host.".localizedString
         message.font = .systemFont(ofSize: 15, weight: .regular)
         message.textColor = .white.withAlphaComponent(0.86)
         message.textAlignment = .center
@@ -848,7 +848,7 @@ private final class SharedStockTakeQRScannerViewController: UIViewController, AV
 
         let cancel = UIButton(type: .system)
         cancel.translatesAutoresizingMaskIntoConstraints = false
-        cancel.setTitle("Cancel", for: .normal)
+        cancel.setTitle("Cancel".localizedString, for: .normal)
         cancel.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
         cancel.tintColor = .white
         cancel.backgroundColor = UIColor.black.withAlphaComponent(0.45)
@@ -941,7 +941,7 @@ private final class SharedStockTakeQRScannerViewController: UIViewController, AV
             message: "Allow camera access in Settings to scan a shared room QR code.",
             preferredStyle: .alert
         )
-        alert.addAction(UIAlertAction(title: "OK", style: .default) { [weak self] _ in
+        alert.addAction(UIAlertAction(title: "OK".localizedString, style: .default) { [weak self] _ in
             self?.cancelTapped()
         })
         present(alert, animated: true)
@@ -1090,7 +1090,7 @@ class DeviceItems: UITableViewCell {
             accessoryView = spinner
             activityIndicator = spinner
         } else if connected && preparing {
-            mDeviceStatus.text = "Preparing RFID reader…"
+            mDeviceStatus.text = "Preparing RFID reader…".localizedString
             mDeviceStatus.font = UIFont.systemFont(ofSize: 12, weight: .medium)
             mDeviceStatus.textColor = UIColor.secondaryLabel
             mDeviceStatus.isHidden = false
@@ -1617,7 +1617,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
 
         let title = UILabel()
         title.translatesAutoresizingMaskIntoConstraints = false
-        title.text = "Stock Take"
+        title.text = "Stock Take".localizedString
         title.font = UIFont.systemFont(ofSize: 20, weight: .semibold)
         title.textColor = .label
         title.textAlignment = .center
@@ -1901,7 +1901,8 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
                 searchField.font = UIFont.systemFont(ofSize: 14, weight: .regular)
                 searchField.textColor = .label
                 searchField.tintColor = UIColor(hex: "#8A8A8A")
-                searchField.placeholder = "Search SKU or Stock ID"
+                searchField.placeholder = "Search SKU or Stock ID".localizedString
+                searchField.accessibilityIdentifier = "Search SKU or Stock ID"
                 // Use a custom clear button so it matches the Quick View search:
                 // gray circular background with a white X, positioned immediately
                 // before the microphone.
@@ -2381,8 +2382,11 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
         iconPanel.addSubview(icon)
 
         let titleLabel = UILabel()
-        titleLabel.text = title
+        let textKey = ["Total": "stocktake.total", "Scanned": "stocktake.scanned", "Conflict": "stocktake.conflict", "Unknown": "stocktake.unknown", "Unscanned": "stocktake.unscanned"][title]
+        titleLabel.text = textKey?.localizedString ?? title
         titleLabel.font = UIFont.systemFont(ofSize: 12, weight: .regular)
+        titleLabel.adjustsFontSizeToFitWidth = true
+        titleLabel.minimumScaleFactor = 0.7
         titleLabel.textColor = color
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
 
@@ -2402,6 +2406,8 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
         soldLabel.font = UIFont.systemFont(ofSize: 11, weight: .regular)
         soldLabel.textColor = UIColor(hex: "#222222")
         soldLabel.textAlignment = .right
+        soldLabel.adjustsFontSizeToFitWidth = true
+        soldLabel.minimumScaleFactor = 0.7
         soldLabel.translatesAutoresizingMaskIntoConstraints = false
         soldLabel.isHidden = title != "Total"
 
@@ -2523,8 +2529,11 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
 
         let label = UILabel()
         label.translatesAutoresizingMaskIntoConstraints = false
-        label.text = title
+        let textKey = ["Connect": "stocktake.connect", "Power": "stocktake.power", "Stop": "stocktake.stop", "Clear": "stocktake.clear"][title]
+        label.text = textKey?.localizedString ?? title
         label.font = UIFont.systemFont(ofSize: 11, weight: .regular)
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.7
         label.textColor = baseColor
         label.textAlignment = .center
         label.isUserInteractionEnabled = false
@@ -2757,7 +2766,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
         let result = NSMutableAttributedString()
 
         let pcsText = NSAttributedString(
-            string: "\(pcs) pcs",
+            string: String(format: "stocktake.pieces_format".localizedString, pcs),
             attributes: [
                 .font: UIFont.systemFont(ofSize: 14, weight: .regular),
                 .foregroundColor: UIColor(hex: "#222222")
@@ -2839,7 +2848,8 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
                 grams: formattedNumber(displayTotalWeightG)
             )
 
-        referenceSummarySoldLabels[0].text = "\(NumberFormatter.localizedString(from: NSNumber(value: Int(displayTotalSold.rounded())),number: .decimal)) sold"
+        let soldCount = NumberFormatter.localizedString(from: NSNumber(value: Int(displayTotalSold.rounded())), number: .decimal)
+        referenceSummarySoldLabels[0].text = String(format: "stocktake.sold_format".localizedString, soldCount)
 
         // ============================================================
         // SCANNED
@@ -3297,11 +3307,11 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
         mConflictLABEL?.text = "CONFLICT".localizedString
         mUnknownLABEL?.text = "UNKNOWN".localizedString
         mConnectLabel?.text = "Connect".localizedString
-        mRefreshLabel?.text = "Clear".localizedString
+        mRefreshLabel?.text = "stocktake.clear".localizedString
         mConnectDeviceLABEL?.text = "Connect".localizedString
         mFrequencyLABEL?.text = "Frequency".localizedString
-        mPowerpLABEL?.text = "Power".localizedString
-        mPowerLabel?.text = "Power".localizedString
+        mPowerpLABEL?.text = "stocktake.power".localizedString
+        mPowerLabel?.text = "stocktake.power".localizedString
         mMoreLabel?.text = "Save".localizedString
         mSearchStock?.placeholder = "Search by SKU / Stock ID".localizedString
         
@@ -3601,7 +3611,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
         }
 
         if let label = mRefreshLabel {
-            label.text = running ? "Stop".localizedString : "Clear".localizedString
+            label.text = running ? "stocktake.stop".localizedString : "stocktake.clear".localizedString
             label.textColor = UIColor(named: "theme6A") ?? .secondaryLabel
             label.font = UIFont.systemFont(ofSize: 11, weight: .regular)
         }
@@ -3759,14 +3769,14 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
                 imageView.translatesAutoresizingMaskIntoConstraints = false
 
                 let title = UILabel()
-                title.text = "Device not found"
+                title.text = "Device not found".localizedString
                 title.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
                 title.textColor = UIColor(hex: "#222222")
                 title.textAlignment = .center
                 title.translatesAutoresizingMaskIntoConstraints = false
 
                 let subtitle = UILabel()
-                subtitle.text = "Please check your connection and try again."
+                subtitle.text = "Please check your connection and try again.".localizedString
                 subtitle.font = UIFont.systemFont(ofSize: 13, weight: .regular)
                 subtitle.textColor = UIColor(hex: "#868686")
                 subtitle.textAlignment = .center
@@ -6437,7 +6447,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
             case .noData:
                 let label = UILabel()
                 label.translatesAutoresizingMaskIntoConstraints = false
-                label.text = "No search results found"
+                label.text = "No search results found".localizedString
                 label.textColor = UIColor(hex: "#333333")
                 label.font = UIFont.systemFont(ofSize: 12, weight: .regular)
                 label.textAlignment = .center
@@ -6449,7 +6459,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
                 // Keep the complete message visible.
                 // Do not use a fixed 150pt width because it clips the last
                 // characters on smaller iPhones.
-                let message = "No search results found"
+                let message = "No search results found".localizedString
                 let messageWidth = (message as NSString).size(
                     withAttributes: [.font: label.font as Any]
                 ).width
@@ -6967,7 +6977,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
             })
         }
 
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Cancel".localizedString, style: .cancel))
         present(alert, animated: true)
     }
 
@@ -6979,8 +6989,8 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
             return
         }
         let alert = UIAlertController(
-            title: "Your scanning name",
-            message: "This name will be visible to everyone in the shared Stock Take room.",
+            title: "Your scanning name".localizedString,
+            message: "This name will be visible to everyone in the shared Stock Take room.".localizedString,
             preferredStyle: .alert
         )
         alert.addTextField { [weak self] field in
@@ -6994,18 +7004,18 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
             self?.collaboration.setScannerDisplayName(name)
             completion()
         })
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Cancel".localizedString, style: .cancel))
         present(alert, animated: true)
     }
 
     private func showJoinRoomPrompt() {
         let alert = UIAlertController(
-            title: "Join shared Stock Take",
-            message: "Scan the shared QR code with the camera, or enter the room code.",
+            title: "Join shared Stock Take".localizedString,
+            message: "Scan the shared QR code with the camera, or enter the room code.".localizedString,
             preferredStyle: .alert
         )
         alert.addTextField { field in
-            field.placeholder = "Room code"
+            field.placeholder = "Room code".localizedString
             field.autocapitalizationType = .allCharacters
             field.autocorrectionType = .no
         }
@@ -7019,10 +7029,10 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
             }
             self.joinCollaborativeRoom(roomID)
         })
-        alert.addAction(UIAlertAction(title: "Scan QR", style: .default) { [weak self] _ in
+        alert.addAction(UIAlertAction(title: "Scan QR".localizedString, style: .default) { [weak self] _ in
             self?.presentSharedRoomQRScanner()
         })
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Cancel".localizedString, style: .cancel))
         present(alert, animated: true)
     }
 
@@ -7095,7 +7105,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
 
         let title = UILabel()
         title.translatesAutoresizingMaskIntoConstraints = false
-        title.text = "Helper scanning enabled"
+        title.text = "Helper scanning enabled".localizedString
         title.font = .systemFont(ofSize: 23, weight: .bold)
         title.textColor = .label
         card.addSubview(title)
@@ -7109,7 +7119,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
 
         let message = UILabel()
         message.translatesAutoresizingMaskIntoConstraints = false
-        message.text = "Share the QR code or this room code with a helper. Everyone in this room will see the same scan results."
+        message.text = "Share the QR code or this room code with a helper. Everyone in this room will see the same scan results.".localizedString
         message.font = .systemFont(ofSize: 15, weight: .regular)
         message.textColor = .secondaryLabel
         message.numberOfLines = 0
@@ -7151,7 +7161,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
 
         let done = UIButton(type: .system)
         done.translatesAutoresizingMaskIntoConstraints = false
-        done.setTitle("Done", for: .normal)
+        done.setTitle("Done".localizedString, for: .normal)
         done.setTitleColor(.secondaryLabel, for: .normal)
         done.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
         done.addAction(UIAction { _ in overlay.removeFromSuperview() }, for: .touchUpInside)
@@ -7253,7 +7263,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
             message: error.localizedDescription,
             preferredStyle: .alert
         )
-        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        alert.addAction(UIAlertAction(title: "OK".localizedString, style: .default))
         present(alert, animated: true)
     }
     
@@ -7464,7 +7474,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
 
             let title = UILabel()
             title.translatesAutoresizingMaskIntoConstraints = false
-            title.text = "Device"
+            title.text = "Device".localizedString
             title.font = UIFont.systemFont(ofSize: 20, weight: .semibold)
             title.textColor = UIColor(hex: "#333333")
             sheet.addSubview(title)
@@ -7507,7 +7517,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
 
             let message = UILabel()
             message.translatesAutoresizingMaskIntoConstraints = false
-            message.text = "Device not found"
+            message.text = "Device not found".localizedString
             message.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
             message.textColor = UIColor(hex: "#222222")
             message.textAlignment = .center
@@ -7515,7 +7525,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
 
             let subtitle = UILabel()
             subtitle.translatesAutoresizingMaskIntoConstraints = false
-            subtitle.text = "Please check your connection and try again."
+            subtitle.text = "Please check your connection and try again.".localizedString
             subtitle.font = UIFont.systemFont(ofSize: 13, weight: .regular)
             subtitle.textColor = UIColor(hex: "#868686")
             subtitle.textAlignment = .center
@@ -7599,7 +7609,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
 
             let title = UILabel()
             title.translatesAutoresizingMaskIntoConstraints = false
-            title.text = "Power"
+            title.text = "stocktake.power".localizedString
             title.font = UIFont.systemFont(ofSize: 20, weight: .semibold)
             title.textColor = UIColor(hex: "#333333")
             sheet.addSubview(title)
@@ -7616,7 +7626,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
 
             let message = UILabel()
             message.translatesAutoresizingMaskIntoConstraints = false
-            message.text = "No Device Connected"
+            message.text = "No Device Connected".localizedString
             message.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
             message.textColor = UIColor(hex: "#222222")
             message.textAlignment = .center
@@ -7624,7 +7634,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
 
             let subtitle = UILabel()
             subtitle.translatesAutoresizingMaskIntoConstraints = false
-            subtitle.text = "Please check your connection and try again."
+            subtitle.text = "Please check your connection and try again.".localizedString
             subtitle.font = UIFont.systemFont(ofSize: 13, weight: .regular)
             subtitle.textColor = UIColor(hex: "#868686")
             subtitle.textAlignment = .center
@@ -8131,14 +8141,14 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
             imageView.translatesAutoresizingMaskIntoConstraints = false
 
             let title = UILabel()
-            title.text = "No Device Connected"
+            title.text = "No Device Connected".localizedString
             title.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
             title.textColor = UIColor(hex: "#222222")
             title.textAlignment = .center
             title.translatesAutoresizingMaskIntoConstraints = false
 
             let subtitle = UILabel()
-            subtitle.text = "Please check your connection and try again."
+            subtitle.text = "Please check your connection and try again.".localizedString
             subtitle.font = UIFont.systemFont(ofSize: 13, weight: .regular)
             subtitle.textColor = textGray
             subtitle.textAlignment = .center
@@ -8299,7 +8309,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
 
             let title = UILabel()
             title.translatesAutoresizingMaskIntoConstraints = false
-            title.text = "Power"
+            title.text = "stocktake.power".localizedString
             title.font = UIFont.systemFont(ofSize: 20, weight: .semibold)
             title.textColor = UIColor(hex: "#333333")
             sheet.addSubview(title)
@@ -8310,7 +8320,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
 
             let powerLabel = UILabel()
             powerLabel.translatesAutoresizingMaskIntoConstraints = false
-            powerLabel.text = "Power"
+            powerLabel.text = "stocktake.power".localizedString
             powerLabel.font = UIFont.systemFont(ofSize: 16, weight: .regular)
             powerLabel.textColor = UIColor(hex: "#333333")
             sheet.addSubview(powerLabel)
@@ -8343,7 +8353,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
 
             let frequencyLabel = UILabel()
             frequencyLabel.translatesAutoresizingMaskIntoConstraints = false
-            frequencyLabel.text = "Frequency"
+            frequencyLabel.text = "Frequency".localizedString
             frequencyLabel.font = UIFont.systemFont(ofSize: 16, weight: .regular)
             frequencyLabel.textColor = UIColor(hex: "#333333")
             sheet.addSubview(frequencyLabel)
@@ -8939,7 +8949,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
     
     func failed() {
         let ac = UIAlertController(title: "Scanning not supported", message: "Your device does not support scanning a code from an item. Please use a device with a camera.", preferredStyle: .alert)
-        ac.addAction(UIAlertAction(title: "OK", style: .default))
+        ac.addAction(UIAlertAction(title: "OK".localizedString, style: .default))
         present(ac, animated: true)
         captureSession = nil
     }
@@ -8959,7 +8969,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
     func found(code: String) {
         print("found code = \(code)")
 
-        // When a helper chooses "Scan QR", the next camera result is a room
+        // When a helper chooses "Scan QR".localizedString, the next camera result is a room
         // invitation rather than an inventory tag.
         if isRoomQRScannerActive {
             captureSession?.stopRunning()
@@ -9842,7 +9852,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
 
             let titleLabel = UILabel()
             titleLabel.translatesAutoresizingMaskIntoConstraints = false
-            titleLabel.text = "Leave without saving?"
+            titleLabel.text = "Leave without saving?".localizedString
             titleLabel.textAlignment = .center
             titleLabel.textColor = UIColor(
                 red: 0.08,
@@ -9889,7 +9899,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
             let cancelButton = UIButton(type: .system)
             cancelButton.translatesAutoresizingMaskIntoConstraints = false
 
-            cancelButton.setTitle("Cancel", for: .normal)
+            cancelButton.setTitle("Cancel".localizedString, for: .normal)
             cancelButton.setTitleColor(
                 UIColor(
                     red: 0.15,
@@ -9923,7 +9933,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
             let clearButton = UIButton(type: .system)
             clearButton.translatesAutoresizingMaskIntoConstraints = false
 
-            clearButton.setTitle("Leave", for: .normal)
+            clearButton.setTitle("Leave".localizedString, for: .normal)
             clearButton.setTitleColor(.white, for: .normal)
 
             clearButton.titleLabel?.font =
@@ -10189,7 +10199,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
 
             let titleLabel = UILabel()
             titleLabel.translatesAutoresizingMaskIntoConstraints = false
-            titleLabel.text = "Clear data without saving?"
+            titleLabel.text = "Clear data without saving?".localizedString
             titleLabel.textAlignment = .center
             titleLabel.textColor = UIColor(
                 red: 0.08,
@@ -10236,7 +10246,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
             let cancelButton = UIButton(type: .system)
             cancelButton.translatesAutoresizingMaskIntoConstraints = false
 
-            cancelButton.setTitle("Cancel", for: .normal)
+            cancelButton.setTitle("Cancel".localizedString, for: .normal)
             cancelButton.setTitleColor(
                 UIColor(
                     red: 0.15,
@@ -10270,7 +10280,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
             let clearButton = UIButton(type: .system)
             clearButton.translatesAutoresizingMaskIntoConstraints = false
 
-            clearButton.setTitle("Clear", for: .normal)
+            clearButton.setTitle("stocktake.clear".localizedString, for: .normal)
             clearButton.setTitleColor(.white, for: .normal)
 
             clearButton.titleLabel?.font =
@@ -11197,7 +11207,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
         sheet.addAction(UIAlertAction(title: "Continue alone", style: .destructive) { [weak self] _ in
             self?.confirmContinueAlone(roomID: roomID)
         })
-        sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        sheet.addAction(UIAlertAction(title: "Cancel".localizedString, style: .cancel))
         sheet.popoverPresentationController?.sourceView = sourceButton ?? view
         sheet.popoverPresentationController?.sourceRect = sourceButton?.bounds ?? view.bounds
         present(sheet, animated: true)
@@ -11222,7 +11232,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
                 }
             }
         })
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Cancel".localizedString, style: .cancel))
         present(alert, animated: true)
     }
 
@@ -11249,7 +11259,7 @@ class StockTakePage: UIViewController, UITableViewDelegate , UITableViewDataSour
             message: "The host has continued alone. The shared results remain visible, but this device can no longer add items to that room.",
             preferredStyle: .alert
         )
-        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        alert.addAction(UIAlertAction(title: "OK".localizedString, style: .default))
         present(alert, animated: true)
     }
 

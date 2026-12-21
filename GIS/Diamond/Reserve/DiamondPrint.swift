@@ -1292,7 +1292,8 @@ class DiamondPrint:  UIViewController , UITableViewDelegate , UITableViewDataSou
         mDepthData.add(mDepthItem)
         mTableData.add(mTableItem)
         
-        let params:[String: Any] = ["length" : mLength,
+        // skip / limit is the paging the backend confirmed for Mobile/diamond/getList (length is optional and kept for older servers).
+        let params:[String: Any] = ["length" : mLength, "skip": mLength, "limit": 20,
         "CUT": mCutId,
         "Clarity": mClarityId,
         "Stonecolor":mColorId,

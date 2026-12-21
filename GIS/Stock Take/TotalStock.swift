@@ -14,7 +14,12 @@ func stockTakeQuantityAndWeightText(from item: NSDictionary) -> String {
 func stockTakeQuantityText(from item: NSDictionary) -> String {
     let quantity = "\(item["po_QTY"] ?? item["qty"] ?? item["quantity"] ?? "0")"
         .trimmingCharacters(in: .whitespacesAndNewlines)
-    return "\(quantity.isEmpty ? "0" : quantity) pcs"
+    return String(format: "stocktake.pieces_format".localizedString, quantity.isEmpty ? "0" : quantity)
+}
+
+private func stockTakeHeading(_ type: String) -> String {
+    let keys = ["Total": "stocktake.total", "Scanned": "stocktake.scanned", "Unscanned": "stocktake.unscanned"]
+    return keys[type]?.localizedString ?? type.localizedString
 }
 
 func stockTakeWeightText(from item: NSDictionary) -> String {
@@ -195,7 +200,7 @@ class TotalStock: UIViewController,UITableViewDelegate,UITableViewDataSource, UI
         mReferenceNoLABEL.text = "Reference No.".localizedString
         mCertificateLABEL.text = "Certificate".localizedString
         
-        mSearchStock.placeholder =  "Search by SKU / Stock ID".localizedString
+        mSearchStock.placeholder = "stocktake.search_placeholder".localizedString
         
         //ProgressView style
         loader.progressViewStyle = .bar
@@ -206,7 +211,7 @@ class TotalStock: UIViewController,UITableViewDelegate,UITableViewDataSource, UI
     
     override func viewDidLoad() {
         super.viewDidLoad()
-        mTotalCount.text = "\(mType.localizedString) (\(mCount))"
+        mTotalCount.text = "\(stockTakeHeading(mType)) (\(mCount))"
         
         mDATA = NSMutableArray(array:mTotalStockData)
         print("TotalStock viewDidLoad mDATA = \(mDATA)")
@@ -316,7 +321,7 @@ class TotalStock: UIViewController,UITableViewDelegate,UITableViewDataSource, UI
         if sender.text == "" {
             mDATA = NSMutableArray(array:mTotalStockData)
             mTotalStockTable.reloadData()
-            mTotalCount.text = "\(mType) (\(mCount))"
+            mTotalCount.text = "\(stockTakeHeading(mType)) (\(mCount))"
             
         }
     }
@@ -347,7 +352,7 @@ class TotalStock: UIViewController,UITableViewDelegate,UITableViewDataSource, UI
                 
                 mScannedCount.append(poQTY)
                 let totalCount = mScannedCount.reduce(0, +)
-                mTotalCount.text = "\(mType) (\(totalCount))"
+                mTotalCount.text = "\(stockTakeHeading(mType)) (\(totalCount))"
                 
                 mTotalStockTable.reloadData()
             }
@@ -355,7 +360,7 @@ class TotalStock: UIViewController,UITableViewDelegate,UITableViewDataSource, UI
         
         if !mUnknown {
             mDATA = NSMutableArray(array: mTotalStockData)
-            mTotalCount.text = "\(mType) (\(mCount))"
+            mTotalCount.text = "\(stockTakeHeading(mType)) (\(mCount))"
             mTotalStockTable.reloadData()
         }
         

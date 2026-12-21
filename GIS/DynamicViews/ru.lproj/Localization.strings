@@ -691,3 +691,1596 @@ Created by admin on 15/11/21.
 "Items selected" = "элементов выбрано";
 "WareHouse" = "склад";
 "Transit" = "в пути";
+
+/* Additional translations supplied by the GIS team. Existing mobile translations take precedence. */
+"$1K–3K" = "$1K–3K";
+"$3K–5K" = "$3K–5K";
+"$500–1K" = "$500–1K";
+"$5K+" = "$5K+";
+"% Achievement" = "% Выполнения";
+"%Achievement" = "% Выполнения";
+"1 item selected" = "Выбрано 1 изделие";
+"14K" = "14K";
+"18K" = "18K";
+"7-20 Digit" = "7-20 цифр";
+"<$500" = "<$500";
+"A/c Name." = "Имя владельца счета";
+"A/c No." = "номер счета";
+"ADD TO" = "Добавить к ..";
+"ALL" = "вСе";
+"AVG spent" = "Средние расходы";
+"AWB no." = "авианакладная";
+"Accounting" = "Бухгалтерский учет";
+"Action" = "Действие";
+"Activate Faro" = "Активировать Faro";
+"Active" = "Активный";
+"Actual" = "реальный товар";
+"Actual float" = "Фактический резерв";
+"Add" = "Добавить";
+"Add Customer" = "добавить клиента";
+"Add Deposit" = "Добавить депозит";
+"Add Note ?" = "Добавить примечание";
+"Add Warranty Card" = "Добавить гарантийную карту";
+"Add more stones" = "Добавить больше камней";
+"Add new filter" = "Добавить новый фильтр";
+"Add product" = "Добавить товар";
+"Add to Order" = "добавить к заказу";
+"Add to PU" = "добавить к покупке";
+"Add to your search" = "Добавить к поиску";
+"Added successfully!!" = "Успешно добавлено!";
+"Added to order: {{count}}" = "Добавлено в заказ: {{count}}";
+"Additional Information" = "Дополнительная информация";
+"Additional product image" = "Дополнительный фото продукта";
+"Adjustable" = "Регулируемый";
+"Advanced" = "Продвинутый";
+"Advanced Options" = "Расширенные опции";
+"Advanced filters" = "Расширенные фильтры";
+"Age and Gender" = "Возраст и пол";
+"Agent" = "Агент";
+"Aging" = "возраст";
+"All Customers" = "Все клиенты";
+"All Locations" = "Все местоположения";
+"All Transcation" = "Все транзакции";
+"Allocated List" = "Список Размещенных";
+"Allocation" = "Распределение";
+"Allocation PO" = "Размещение заказа";
+"Allocation connection success!!" = "Подключение к распределению успешно";
+"Amount *" = "Сумма";
+"Amount from over all sales" = "Сумма от общих продаж";
+"Amount is not Valid" = "Сумма не действительна";
+"Amount must be lesser than" = "Сумма должна быть меньше чем";
+"Amount sell-through %" = "% продаж от запаса";
+"Amount% from over all sales" = "% суммы от общих продаж";
+"Analytics" = "Аналитика";
+"Anniversary" = "годовщина";
+"Approved" = "Одобрено";
+"Apr" = "апрель";
+"April" = "Апрель";
+"Aquamarine" = "Аквамарин";
+"Are you sure you want to" = "Уверены, что хотите?..";
+"Are you sure you want to Free this item" = "Хотите отказаться от этого пункта/ изделия?";
+"Are you sure you want to Free this item ?" = "Хотите удалить это изделие?";
+"Are you sure you want to Reserve this item ?" = "Уверены, что хотите зарезервировать это изделие?";
+"Are you sure you want to connect Allocation ?" = "Вы уверены, что хотите подключить Распределение?";
+"Are you sure you want to delete selected product from reserve list ?" = "Вы уверены, что хотите удалить выбранный товар из резервного списка?";
+"Are you sure you want to delete the" = "Уверены, что хотите удалить..";
+"Art Deco" = "Ар-деко";
+"Ask faro about your style, occasion, budget, or preferences, or use the suggestions below to get started." = "Спросите faro о стиле, поводе, бюджете или предпочтениях — или начните с подсказок ниже.";
+"Ask faro anything" = "Спросите faro о чём угодно";
+"Audio recording is not supported in this browser" = "Запись звука не поддерживается в этом браузере";
+"Aug" = "август";
+"August" = "Август";
+"Available Stock" = "Доступный запас";
+"Average % Profit" = "Средний % прибыли";
+"Average Item Value - AIV" = "Средняя стоимость товара - AIV";
+"Average Sale per Item" = "Средняя продажа на товар";
+"Average Sales Value" = "Сумма среднего объёма продаж";
+"Avoid" = "Избегать";
+"Back" = "Задняя сторона";
+"Back Card Title" = "Заголовок задней стороны карты";
+"Back Side" = "Обратная/ Задняя  сторона";
+"Balance due" = "Сумма задолженности";
+"Bangle" = "Браслет-бэнгл";
+"Barcode/QR code" = "Barcode/QR code";
+"Birthday" = "День рождения";
+"Black" = "Чёрный";
+"Blood Type" = "Группа крови";
+"Blue" = "Синий";
+"Bold" = "Смелый";
+"Bold Designs" = "Смелый дизайн";
+"Boyfriend" = "Парень";
+"Bracelet" = "Браслет";
+"Bride" = "Невеста";
+"Brief Summary" = "Краткая сводка";
+"Brooch" = "Брошь";
+"Budget" = "Бюджет";
+"But keep checking this section from time to time." = "Пожалуйста, проверяйте этот раздел время от времени.";
+"Butterfly" = "Бабочка";
+"CLOSE CASH REGISTER" = "Закрыть кассовый аппарат";
+"CLOSE REGISTER" = "Зарыть регистрацию";
+"CONFLCT/UNKNOWN" = "Конфликт/ неизвестный";
+"CONNECT" = "Связаться";
+"CUSTOM ORDER" = "индивидуальный заказ";
+"CUSTOMER" = "Клиент";
+"Calandar" = "Календарь";
+"Canceled" = "Отмененный";
+"Cancle" = "Отмена";
+"Carats" = "караты";
+"Card Preview" = "Предварительный просмотр карты";
+"Cash Amt" = "сумма наличными";
+"Cash Out" = "Оплатить чеком\r\n";
+"Cash Registar" = "Кассовый аппарат";
+"Cash Transfer to HOD" = "Денежный перевод в головной офис";
+"Cash in" = "Оплатить наличными";
+"Cash register report" = "кассовый отчет";
+"Cashier" = "Касса";
+"Casual" = "Повседневный";
+"Celebration" = "Праздник";
+"Celestial" = "Небесный";
+"Center Diamond" = "Центральный бриллиант";
+"Champagne" = "Шампань";
+"Change Priority" = "Изменить приритет";
+"Change image" = "Изменить изображение";
+"Channel" = "канал";
+"Chic" = "Шик";
+"Choice" = "Выбор";
+"Choose Voucher!" = "выбрать ваучер";
+"Choose file!" = "Выберите файл!";
+"Christmas" = "Рождество";
+"Citizen ID" = "Идентификатор гражданина";
+"Classic" = "Классика";
+"Clear search" = "Очистить поиск";
+"Client" = "Клиент";
+"Close" = "Закрыть";
+"Close FARO" = "Закрыть FARO";
+"Close Order" = "Закрыть заказ";
+"Closing Amount" = "остаточная стоимость";
+"Closing QTY" = "баланс";
+"Color Gems" = "Цветные камни";
+"Color. Pick your favorite." = "Цвет. Выберите свой любимый.";
+"Column" = "Столбец";
+"Comparision" = "Сравнение";
+"Completed" = "Завершен";
+"Computer" = "Компьютер";
+"Confirm selection" = "Подтвердить выбор";
+"Conflict/Unknown" = "Конфликт/ неизвестный";
+"Connecting…" = "Подключение…";
+"Contemporary" = "Современный";
+"Copy to all" = "Скопировать все в";
+"Cost" = "Стоимость";
+"Cost Price" = "Себестоимость";
+"Could not read the selected image" = "Не удалось прочитать выбранное изображение";
+"Counted" = "подсчитано";
+"Countries" = "Страны";
+"Country Name" = "Название страны";
+"Create" = "Создать ";
+"Create Choice" = "Создать выбор";
+"Create Gift card" = "Создать подарочную карту";
+"Create PO" = "Создать заказ на покупку";
+"Create PU" = "Создать PU";
+"Create Purchase" = "Создать покупку";
+"Create Purchase Order" = "Создать заказ на покупку";
+"Create Reserve" = "Создать резерв";
+"Create Variants" = "Создать варианты";
+"Create transfer" = "осуществить трансфер";
+"Created" = "Создано";
+"Created successfully!!" = "создано успешно";
+"Credit Amt" = "сумма кредиьа";
+"Credit Note Report" = "Отчет о кредитных нотах";
+"Ct" = "Кт";
+"Currency" = "Валюта";
+"Current Balance" = "Текущий баланс";
+"Current Stock" = "Текущий запас";
+"Custom Order Report" = "Отчет о пользовательском заказе";
+"Custom Order/ Repair Order" = "Индивидуальный заказ/заказ на ремонт";
+"Custom Range" = "Ассортимент под заказ";
+"Custom Search" = "Пользовательский поиск";
+"Customer ID" = "идентификатор клиента";
+"Customer Report" = "отчет клиента";
+"Customer Summary" = "Сводка по клиентам";
+"Customer group" = "Группа клиентов";
+"Customer has opted to receive offers, updates, marketing and promotion by Email" = "Клиенты предпочитают получать предложения, обновления, маркетинговые и рекламные акции по электронной почте.";
+"Customer is Requried!!" = "укажите покупателя!";
+"Customer name" = "имя клиента";
+"Customer name/StockID/Location/sales ..." = "Имя покупателя/ Складской номер/Местоположение/продажи";
+"Customer search" = "Поиск клиента";
+"Customers" = "Клиенты";
+"Customize Panel" = "Настройка панели";
+"Daily sale report" = "ежедненый отчет о прдажах";
+"Dashboard" = "Панель управления";
+"Data Purge" = "Очистка данных";
+"Data show successfully!" = "Отображение данных выполнено успешно!";
+"Date of Purchase" = "Дата покупки";
+"Daughter" = "Дочь";
+"Deallocate" = "отменить распределение";
+"Deallocation successes!!" = " Успешно удалено!!";
+"Debit Note" = "Дебетовая нота";
+"Dec" = "декабрь";
+"December" = "Декабрь";
+"Default" = "По умолчанию";
+"Delete" = "Удалить";
+"Delete item" = "Удалить товар";
+"Delicate" = "Изящный";
+"Delivered Date is Required!!" = "Дата доставки обязательна!";
+"Delivery Date" = "Дата доставки";
+"DeliveryDate is Requried!" = "Указать дату доставки!";
+"Deposit Report" = "Отчет о депозите";
+"Describe the jewelry you're looking for..." = "Опишите украшения, которые ищете...";
+"Describe what you're looking for" = "Опишите, что вы ищете";
+"Design" = "дизайн";
+"Design no." = "Номер дизайна";
+"Designation" = "Обозначение";
+"Detail" = "подробности";
+"Details" = "Информация/ детали";
+"Device" = "Устройство";
+"Difference" = "разница";
+"Diffrence" = "разница";
+"Dis Amt" = "сумма скидки";
+"Dis(Amt)" = "Скидка (количество)";
+"Discount Amount should be less than" = "Сумма скидки должнабыть менее…";
+"Discount Tax should be less than 100" = "Налог на скидку должен быть меньше 100";
+"Discover" = "Найти";
+"Discovery" = "Подбор";
+"Displaying" = "Визуализация";
+"Do you want to check out ?" = "Хотите оформить заказ?";
+"Do you want to delete the row." = "Вы хотите удалить строку?";
+"Done speaking" = "Завершить запись";
+"Download Sample" = "Загрузить образец";
+"Dr/Cr" = "Дебет Кредит";
+"Drag & Drop your pictures here" = "Перетащите сюда свои фотографии";
+"Drag an image here or" = "Перетащите изображение сюда или";
+"Driving License" = "водительские права";
+"Drop your Image here or" = "Перетащите свое изображение сюда или";
+"Due Days" = "Дни платежа";
+"Earrings" = "Серьги";
+"Edit Purchase" = "Редактировать покупку";
+"Edit item" = "Изменить товар";
+"Edit transfer" = "редактировать перемещение";
+"Elegant" = "Элегантный";
+"Emerald" = "Изумруд";
+"Engagement" = "Помолвка";
+"Enter AWB No. is here" = "Введите здесь AWB № ";
+"Enter PIN" = "Веедите PIN";
+"Enter Quantity less than" = "введите количество меньше чем…";
+"Enter a search text or pick an image" = "Введите текст поиска или выберите изображение";
+"Enter the AWB NO.!!" = "Введите AWB (авиагрузовая накладная) № ";
+"Evening" = "Вечерний";
+"Event" = "мероприятие/ событие";
+"Everyday" = "На каждый день";
+"Exchange & Refund" = "Обмен и возврат";
+"Exchange / Refund" = "Exchange / Refund";
+"Exchange Report" = "Отчет об обмене";
+"Exchange rate" = "Курс обмена";
+"Exchange/Refund" = "Обмен/Возврат";
+"Expected" = "ожидается";
+"Expeted" = "Ожидаемы/ планируемыйй";
+"Expire" = "Просрочить";
+"Export" = "Поиск бриллианта";
+"Export Request" = "Заявление на экспорт";
+"FARO Search" = "Поиск FARO";
+"Facebook" = "Facebook";
+"Father" = "Папа";
+"Feb" = "февраль";
+"February" = "Февраль";
+"Fiancé" = "Жених (помолвка)";
+"Fiancée" = "Невеста (помолвка)";
+"File Sucessfully Uploaded Please wait!!" = "Файл успешно загружен. Подождите!!";
+"Flexible" = "Гибкий";
+"Float" = "Итоговый баланс";
+"Floral" = "Цветочный";
+"Footer Subtitle" = "Подзаголовок нижнего колонтитула";
+"Footer Title Line 1" = "Строка заголовка нижнего колонтитула 1";
+"Footer Title Line 2" = "Строка заголовка нижнего колонтитула 2";
+"Formal" = "Официальный";
+"Free Stock" = "Неизрасходованный запас";
+"Friend" = "Друг";
+"Friends & Famliy" = "Друзья и семья";
+"From" = "от / из";
+"Front" = "Передняя сторона";
+"Front Side" = "Лицевая сторона";
+"Front Subtitle" = "Подзаголовок передней стороны";
+"Front Title Line 1" = "Строка заголовка передней стороны 1";
+"Front Title Line 2" = "Строка заголовка передней стороны 2";
+"Gemstone" = "Драгоценный камень";
+"General Info" = "Общая информация";
+"Generate Date" = "Сгенерировать дату";
+"Geometric" = "Геометрия";
+"Gift" = "подарок";
+"Gift Card Report" = "Отчет о подарочной карте";
+"Gift Card name" = "Название подарочной карты";
+"Gift card" = "Подарочная карта";
+"Gift card name" = "Название подарочной карты";
+"Gift card name *" = "Название подарочной карты";
+"Gift card number" = "Номер подарочной карты";
+"Gift card number *" = "Номер подарочной карты";
+"Girlfriend" = "Девушка";
+"Go Back to Home" = "вернуться на главную страницу";
+"Gold" = "золото";
+"Graduation" = "Выпускной";
+"Green" = "Зелёный";
+"Groom" = "Жених";
+"Gross Sale" = "Gross Sale";
+"Gross sale" = "Валовые продажи";
+"Halo" = "Хало";
+"Heart" = "Сердце";
+"Heavy" = "Тяжёлый";
+"Hidden Dis" = "Скрытая скидка";
+"Hide image preview" = "Скрыть предпросмотр изображения";
+"High" = "Высокий";
+"High Maintenance" = "Сложный уход";
+"Husband" = "Муж";
+"ID Number" = "Идентификационный номер";
+"Image {{n}}" = "Изображение {{n}}";
+"Img" = "изображение";
+"Import Inventory" = "Импорт запасов";
+"In" = "в";
+"In stock only" = "Только в наличии";
+"Inactivate" = "Неактивный";
+"Infinity" = "Бесконечность";
+"Information" = "Информация";
+"Inst No" = "номер чека";
+"Inventory Price" = "Цена инвентаря";
+"Invoice Summary" = "Сводка по счетам";
+"Invoices" = "Счета";
+"Inward QTY" = "Принятое количество/ ввоз";
+"Item Price Range" = "Ценовой диапазон товара";
+"Item added to order." = "Товар добавлен в заказ.";
+"Jan" = "Январь";
+"January" = "Январь";
+"Jewelry Type" = "Тип украшения";
+"July" = "июль";
+"Jun" = "июнь";
+"June" = "Июнь";
+"KANBAN" = "Технологическая карта-схема при работе \"с колёс\" KANBAN";
+"LIst Export Complete Your Data" = "Список экспорта  Заполните ваши данные";
+"Labor" = "Оплата труда";
+"Large" = "Большой";
+"Large Stones" = "Крупные камни";
+"Last" = "Фамилия";
+"Last 30 days" = "30 дней назад";
+"Last 7 days" = "7 дней назад";
+"Last Modified Date" = "Дата последней модификации";
+"Last Month" = "В прошлом месяце";
+"Last Used" = "использовалась последний раз";
+"Last Week" = "Прошлая неделя";
+"Laybour" = "Стоимость работы";
+"LifeStage" = "Жизненный этап";
+"List 1" = "Список 1";
+"List 2" = "Список 2";
+"List 3" = "Список 3";
+"List 4" = "Список 4";
+"List 5" = "Список 5";
+"Loading more items..." = "Загрузка дополнительных изделий";
+"Loading..." = "Загружается…";
+"Location is Required!!" = "Место обязательно!!";
+"Location's" = "Местоположение";
+"Location's From" = "Расположение от/ из…";
+"Location's To" = "Расположение в…";
+"Locations" = "Размещение";
+"Low" = "Низкий";
+"Low Stock Planning" = "Планирование минимального остатка";
+"Lowest Performing Location" = "Худшая точка по продажам";
+"Loyalty points" = "Бонусы за лояльность/ накопительные баллы";
+"Luxury" = "Роскошь";
+"MENU" = "меню";
+"MFG Stock" = "производство завершено";
+"Magazine" = "журнал";
+"Mar" = "март";
+"March" = "Март";
+"Master" = "Шаблон";
+"Masters" = "Шаблоны";
+"May" = "май";
+"Microphone access was denied" = "Доступ к микрофону запрещён";
+"Microphone is not supported in this browser" = "Микрофон не поддерживается в этом браузере";
+"Middle" = "Отчество";
+"Minimal" = "Минимализм";
+"Mix and Match" = "Смешивать и сочетать";
+"Mobile number" = "мобильный номер";
+"Model No." = "Номер модели";
+"Modern" = "Модерн";
+"Modified" = "Модифицировано";
+"Monthly" = "Ежемесячно";
+"More actions" = "Дополнительные действия";
+"Morganite" = "Морганит";
+"Mother" = "Мама";
+"Mother's Day" = "День матери";
+"My profile" = "Мой профиль";
+"Myself" = "Себя";
+"NO voucher Add!!" = "Ваучер не добавлен";
+"Nature" = "Природа";
+"Necklace" = "Колье";
+"Net" = "Сеть";
+"Net Reseved" = "Чистый резерв";
+"Net Sale" = "Чистая продажа";
+"Net Seles" = "чистая сумма продаж";
+"New Customer" = "Новый клиент";
+"New customer" = "Новый клиент";
+"Next image" = "Следующее изображение";
+"No" = "Нет";
+"No Gemstone" = "Без камней";
+"No Notifications Here" = "Здесь нет уведомлений";
+"No Product yet" = "Товаров пока нет";
+"No Reserved Product" = "Нет зарезервированных продуктов";
+"No item Selected!!" = "Не выбрано ни одного изделия!";
+"No matches found" = "Совпадений не найдено";
+"No strong matches — try rephrasing your search." = "Нет точных совпадений — попробуйте переформулировать запрос.";
+"No. of Customer" = "Кол-во клиентов";
+"No. of Invoice" = "Кол-во счетов";
+"Not Available" = "Не доступно";
+"Not Editable!" = "Не доступно для редактирования";
+"Notes" = "Заметки";
+"Notifications" = "Уведомления";
+"Nov" = "ноябрь";
+"November" = "Ноябрь";
+"Number of Customer" = "Количество клиентов";
+"Number of Transaction" = "Количество тразакций";
+"Ocean" = "Океан";
+"Oct" = "октябрь";
+"October" = "Октябрь";
+"Office" = "Офис";
+"Opal" = "Опал";
+"Open Order" = "открыть заказ";
+"Open Register" = "Открыть регистрацию";
+"Opening" = "открытие";
+"Opening float" = "Итоговый баланс при открытии";
+"Opening time" = "время открытия";
+"Order Close" = "Заказ закрыт";
+"Order in Progress" = "Заказ в процессе";
+"Order no." = "№ заказа";
+"Orders The Most" = "Наибольшее количество заказов";
+"Org" = "Организация";
+"Other" = "другой";
+"Out" = "из";
+"Outleet" = "Аутлет";
+"Outstanding" = "непогашенный остаток";
+"Outward QTY" = "Выданное количество/вывоз";
+"Overachieving salesperson" = "Продавец сверх плана";
+"Oversized" = "Оверсайз";
+"PAID" = "Оплачено";
+"PAYMENT METHOD" = "СПОСОБ ОПЛАТЫ";
+"PDF" = "PDF";
+"PO No." = "Номер заказа";
+"PO No./StockID/SKU/Metal/Stone" = "Номер заказа / Складской код / ​​Артикул / Металл / Драгоценные камни";
+"PO No./Supplier/Ship to ..." = "Номер заказа/Партнер/Отгрузка в…";
+"PO Outstanding" = "Заказ, ожидающий выполнения/ невыполненный";
+"POS No." = "№ пункта продаж";
+"POS No./StockID/Metal ..." = "№ пункта продаж /складской артикул/металл…";
+"POS Order" = "Заказ торговой точки";
+"POWER" = "Подключить";
+"PRODUCT" = "Продукт";
+"PU No./PO No./Supplier/Ship to/StockID" = "Номер покупки/номер заказа/продавец/доставка/идентификатор акции";
+"PURCHASE HISTORY" = "История покупок";
+"Park this sale?" = "Отложить продажу?";
+"Partial Payment History" = "История частичных платежей";
+"Party" = "Вечеринка";
+"Passport" = "паспорт";
+"Payment Report" = "Отчет об оплате";
+"Payment Summary" = "Сводка платежей";
+"Payment reseved" = "Платеж зарезервирован";
+"Payments Methods" = "Способы оплаты";
+"Pearl" = "Жемчуг";
+"Pendant" = "Подвеска";
+"Pending" = "Ожидающий решения/ на рассмотрении";
+"Pending for Stock" = "Ожидает на складе";
+"People" = "Чел.";
+"Personal" = "личное";
+"Pink" = "Розовый";
+"Platinum" = "платина";
+"Please Check Stock Id !!" = "Пожалуйста, проверьте инвентарный код";
+"Please Select Installment!" = "Пожалуйста, выберите рассрочку!";
+"Please Try Again!!" = "Пожалуйста, попробуйте снова!";
+"Please Wait or try again later!!" = "Пожалуйста, подождите или попробуйте позже";
+"Please choose an image file" = "Выберите файл изображения";
+"Please login again." = "Пожалуйста, зарегистрируйтесь снова!";
+"Please select Delivery Date" = "Пожалуйста, выберите дату доставки";
+"Please select Transaction Date" = "Пожалуйста, выберите дату транзакции";
+"Please select Warehouse!!" = "Пожалуйста, выберите Склад!!";
+"Please select at least one item to order." = "Выберите хотя бы один товар для заказа.";
+"Please select location" = "Пожалуйста, выберите местонахождение";
+"Please select voucher" = "Пожалуйста, выберите ваучер";
+"Po" = "Заказ на покупку";
+"Point" = "точка/ бонус";
+"Point of Sale" = "Точка продаж";
+"Previous image" = "Предыдущее изображение";
+"Pricing" = "Ценообразование";
+"Print Preview" = "Предварительный просмотр печати";
+"Priority" = "Приоритетность";
+"Prize" = "приз/ награда";
+"Processing" = "Обработка";
+"Processing Wait..." = "Обрабатывается. Подождите";
+"Product Analysis" = "Анализ продукта";
+"Product Counts" = "Количество продуктов";
+"Product Export" = "Экспорт продукта";
+"Product Image" = "Изображение продукта";
+"Product Import" = "импорт продуктов";
+"Product Masters" = "шаблоны продукта";
+"Product Movement" = "Движение продукта";
+"Product Name" = "название продукта";
+"Product Name, SKU..." = "Названиеб артикул продукта";
+"Product edit complete .." = "Редактирование продукта завершено";
+"Product images" = "Изображения товара";
+"Product name/Stock Id/SKU/Customer/Barcode" = "Название продукта/код запаса/SKU/клиент/штрих-код";
+"Product name/StockID/SKU/Metal/Stone" = "Название продукта/код склада/артикул/металл/камень";
+"Production" = "продукция";
+"Profit" = "Прибыль";
+"Profit %" = "Прибыль %";
+"Prompt chips" = "Подсказки";
+"Provience/State" = "Провинция. Штат";
+"Purchase" = "Покупка";
+"Purchase Date" = "дата покупки";
+"Purchase Order" = "Заказ на покупку";
+"Purchase Order Outstanding" = "Заказ, ожидающий выполнения/ невыполненный";
+"Push Present" = "Подарок в честь рождения ребёнка";
+"QUOTATION" = "расценка";
+"Qty In" = "Кол-во поступлений";
+"Qty In Tag Price" = "Кол-во по цене ярлыка";
+"Qty Sold" = "Продано единиц";
+"Qty from over all sales" = "Кол-во от общих продаж";
+"Qty% from over all sales" = "% кол-ва от общих продаж";
+"Quantity should be greater than 0" = "Количество должно быть больше 0.";
+"Quo No." = "Номер предложения";
+"Quotation list" = "Котировочный список";
+"Quote" = "Рассчет";
+"REF-XXX" = "REF-XXX";
+"REFRESH" = "Обновить";
+"REPAIR ORDER" = "процесс ремонта";
+"REPORT" = "отчет";
+"Rainbow" = "Радужный";
+"Re-Login" = "Повторная регистрация";
+"Recall" = "Отмена";
+"Receive Date" = "Дата получения";
+"Receive Payment" = "Платеж получен";
+"Received" = "Получено";
+"Red" = "Красный";
+"Redeemed" = "погашенный";
+"Redeemed Amount" = "Погашенная сумма";
+"Ref No" = "справочный номер";
+"Ref." = "ссылка";
+"Reference Number" = "Справочный номер";
+"Refund Report" = "Отчет о возврате";
+"Register (Outlet)" = "Регистрация (аутлет)";
+"Rejected" = "Отклонён";
+"Remaining Balance" = "Остаток средств";
+"Remark is Required!!" = "Комментарий обязателен!!";
+"Remove" = "Удалить";
+"Remove image" = "Удалить изображение";
+"Reorder" = "повторный заказ";
+"Reorder Point" = "Точка повторного заказа";
+"Reorder Qty" = "новое количество заказа";
+"Reorder Quantity" = "Размер повторного заказа";
+"Repair Order Report" = "Отчет о заказе на ремонт";
+"Repair Process" = "процесс ремонта";
+"Replenish" = "Пополнить";
+"Replenish Order" = "Пополнить заказ";
+"Replenish POS" = "Пополнить торговую точку";
+"Report" = "отчет";
+"Reprint Filter" = "Фильтр повторной печати";
+"Request Date" = "Дата заказа";
+"Reserve Diamond" = "Зарезервируйте бриллиант";
+"Reserve Report" = "Резервный отчет";
+"Reserve list" = "Резервный список";
+"Reserved Qty" = "Количество бронирований";
+"Retail price" = "Розничная цена ";
+"Retail price (Ex. Tax)" = "Розничная цена (без учета налогов)";
+"Retail price (Inc. Tax)" = "Розничная цена (кключая налог)";
+"Return Customer" = "Постоянный клиент";
+"Return customer" = "Постоянный клиент";
+"Revenue" = "Доход";
+"Ring" = "Кольцо";
+"Romantic" = "Романтичный";
+"Rose" = "Розовый оттенок";
+"Rose Gold" = "Розовое золото";
+"Rotation of Week(week of supply)" = "Оборот в неделях (неделя поставки)";
+"Royal" = "Королевский";
+"Ruby" = "Рубин";
+"Run" = "Управлять";
+"SELECT THIS" = "Выбрать это";
+"SKU :" = "SKU :";
+"SKU Count" = "Инвентарный артикул";
+"SKU/Metal/Stone" = "Артикул SKU/ металл/ камень";
+"SKU/StockID" = "Артикул/ID склада";
+"SKU/Supplier/Ship to ..." = "Артикул/торговец/доставка до…";
+"Sale" = "продажа";
+"Sale History" = "История продаж";
+"Sale Order" = "Заказ клиента";
+"Sale Overview" = "Обзор продаж";
+"Sale Person Performance" = "Результаты продавца";
+"Sale by customer category" = "Продажи по категории клиентов";
+"Sale person report" = "отчет продавца";
+"SalePerson is Requried!" = "Указать продавца!";
+"SalePerson is Requried!!" = "укажите продавца!";
+"Sales" = "Продажи";
+"Sales Amount" = "Сумма продаж";
+"Sales By Salesperson" = "Продажи по продавцу";
+"Sales Invoice" = "Счёт на продажу";
+"Sales Order" = "Сбытовой заказ";
+"Sales Summary" = "Сводка продаж";
+"Sales The Most" = "Наибольшие продажи";
+"Sales by Collection" = "Продажи по коллекции";
+"Sales by Item" = "Продажи по товару";
+"Sales by Location" = "Продажи по местоположению";
+"Sales by Metal" = "Продажи по металлу";
+"Sales by Metal & Stone" = "Продажи по металлу и камням";
+"Sales by Price Range" = "Продажи по ценовому диапазону";
+"Sales by SKU" = "Продажи по SKU";
+"Sales by Salesperson" = "Продажи по продавцу";
+"Sales by Size" = "Продажи по размеру";
+"Sales by Stock Aging" = "Продажи по устареванию запасов";
+"Sales by Stone" = "Продажи по камням";
+"Sales by Style" = "Продажи по стилю";
+"Sales person" = "продавец";
+"Sales person name" = "Имя продавца";
+"Sales weight" = "Вес продаж";
+"Salesperson" = "Продавец";
+"Sapphire" = "Сапфир";
+"Scan barcode, Search SKU" = "Сканировать штрих-код, Поиск SKU";
+"Search (Product name, Color, Type,...)" = "Поиск (название, цвет, тип,...)";
+"Search By Invoice/SKU/Stock ID/Location" = "Поиск по счету-фактуре/SKU/коду запаса/местоположению";
+"Search Ref No." = "Поиск по каталожному №";
+"Search Report ..." = "Поиск отчёта ...";
+"Search any image with Lens" = "Искать по любому изображению с Lens";
+"Search by Ref number, voucher type, ..." = "Поиск по номеру ссылки, типу ваучера, …";
+"Search customer name, phone number, Email" = "Поиск по имени клиента, номеру телефона, электронной почте";
+"Search examples" = "Примеры поиска";
+"Search with image" = "Поиск по изображению";
+"Select Daimond" = "Выберите бриллинт";
+"Select Product" = "Выбрать продукт";
+"Select Sale Person" = "выберите продавца";
+"Select Store" = "Выбрать магазин";
+"Select This" = "Выбрать это";
+"Select the Agent Option!!" = "Выберите вариант агента!";
+"Select the box create choice." = "Выберите поле для создания выбора";
+"Select the box create variant." = "Выберите поле для создания варианта";
+"Selected items: {{count}}" = "Выбрано товаров: {{count}}";
+"Selling Price" = "Цена продажи";
+"Send Email" = "Отправить электронное письмо";
+"Sep" = "сентябрь";
+"September" = "Сентябрь";
+"Serial No." = "Серийный номер";
+"Set" = "Комплект";
+"Settings" = "Настройки";
+"Setup" = "Настраивать";
+"Ship Charges" = "затраты на транспортировку";
+"Show" = "показ";
+"Show image preview" = "Показать предпросмотр изображения";
+"Show more" = "Покзать больше";
+"Showing" = "Показано";
+"Silver" = "Серебро";
+"Single" = "Одиночный/ единственный";
+"Sku" = "SKU";
+"Sku Analysis" = "Анализ SKU";
+"Sliver" = "серебро";
+"Small" = "Маленький";
+"Snapchat" = "сообщение";
+"Social Media" = "СМИ";
+"Sold Out" = "Распродано";
+"Something Went Wrong!!" = "Что-то пошло не так";
+"Something went wrong" = "Что-то пошло не так";
+"Son" = "Сын";
+"Speak to search" = "Говорите для поиска";
+"Specified Occasion" = "Определённый повод";
+"Speech-to-text key is not configured" = "Ключ распознавания речи не настроен";
+"Statement" = "Эффектный";
+"Stock ID Analysis" = "Анализ биржевого кода";
+"Stock Receive" = "Получение на склад";
+"Stock Tag Price" = "Цена ярлыка запаса";
+"Stock Transfer" = "Складское перемещение";
+"Stock take" = "Переучет";
+"StockID already exists !!" = "Инвентарный код уже существует!!";
+"StockID/SKU" = "Код склада/артикул";
+"StockID/SKU/Metal/Stone" = "Складской Код /SKU/металлов/ камень";
+"Stocks" = "Запасы";
+"Style" = "Стиль";
+"Sub Table" = "Подтаблица";
+"Submit Filter" = "сохранить фильтр";
+"Successfully Add to Cart!!" = "Успешно добавлен в корзину";
+"Successfully Created!" = "Успешно создано";
+"Successfully Email Sand" = "Электронное письмо успешно отправлено";
+"Successfully Priority Updated!!" = "Изменение приоритета выполнено!!";
+"Successfully Run" = "Успешно выполнено!";
+"Successfully Status Updated" = "Статус успешно обновлен!!";
+"Successfully Status Updated!!" = "Статус успешно обновлен!!";
+"Sucessfully File Exported Request Sent!!" = "Запрос на экспорт файла выполнен успешно!!";
+"Summary Order" = "Сводка заказов";
+"Summary Purchase Order" = "Сводка заказов на закупку";
+"Supplier" = "Поставщик";
+"Supplier is Requried!" = "Требуется поставщик!";
+"TF No./From/Ship to..." = "Номер перевода / Откуда / Куда";
+"TF No./StockID/SKU/Metal/Stone" = "Присвоенный №/ складской Номер /Артикул/Металл/Камень";
+"TOTAL SALE" = "Общие продажи";
+"Tablet" = "Планшет";
+"Tag Price" = "Цена по ярлыку";
+"Tanzanite" = "Танзанит";
+"Target" = "Цель";
+"Tax Amt" = "сумма налогов";
+"Tax ID No.(optional)" = "Номер налогоплательщика (необязательно)";
+"Tax Rate" = "Ставка налога";
+"Tax Summary" = "краткая информация по налогам";
+"Tax total" = "включая налог";
+"Theme" = "Тема";
+"This Month" = "В этом месяце";
+"This Product Already in cart!!" = "Этот товар уже в корзине";
+"This Week" = "на этой неделе";
+"This customer is tax exempt. All taxes to be removed when this customer profile is allocated to a sale" = "Этот клиент освобожден от налогов. Все налоги удаляются, когда этот профиль клиента назначается для продажи.";
+"This page could not be found" = "Страница не найдена";
+"This will copy first varient and use it to add or replace" = "Это скопирует первый вариант и будет использовать его для добавления или замены";
+"Time" = "время";
+"Time closed" = "время закрытия";
+"Timed opened" = "время открытия";
+"Timeless" = "Вне времени";
+"Today" = "Сегодня";
+"Top Aging Group by Sales" = "Топ группа устаревания по продажам";
+"Top Location by Amount" = "Лучшая точка по сумме";
+"Top Location by Qty" = "Лучшая точка по количеству";
+"Top Metal by Qty" = "Топ металл по количеству";
+"Top Selling Collection (by Amount)" = "Топ коллекция (по сумме)";
+"Top Selling Collection (by Qty)" = "Топ коллекция (по количеству)";
+"Top Selling SKU (by Amount)" = "Топ SKU (по сумме)";
+"Top Selling SKU (by Qty)" = "Топ SKU (по количеству)";
+"Top Selling Size (by Amount)" = "Топ размер (по сумме)";
+"Top Selling Size (by Qty)" = "Топ размер (по количеству)";
+"Top Selling Style (by Amount)" = "Топ стиль (по сумме)";
+"Top Selling Style (by Qty)" = "Топ стиль (по количеству)";
+"Top Stone by Qty" = "Топ камень по количеству";
+"Top sales" = "Лучшие продажи";
+"Topaz" = "Топаз";
+"Total Cash Balence" = "Общий остаток денежных средств";
+"Total Cashier" = "Общая касса";
+"Total Collected" = "Всего собрано";
+"Total Customers" = "Всего клиентов";
+"Total Invoices" = "Всего счетов";
+"Total Location" = "Общее местоположение";
+"Total Order" = "Всего заказов";
+"Total Qty" = "Общее количество";
+"Total Qty Sold" = "Всего продано единиц";
+"Total Register" = "Общий регистр";
+"Total Sale" = "тотальная распродажа";
+"Total Sales" = "Общие продажи";
+"Total Sales Amount" = "Общая сумма продаж";
+"Total Value" = "Полная стоимость";
+"Total sale" = "Общие продажи";
+"Transaction Date is Required!!" = "Необходима дата транзакции!!";
+"Transaction History" = "История транзакций";
+"TransactionDate is Requried!" = "Указать дату транзакции!";
+"Transcation Date is Required!!" = "Дата транзакции обязательна";
+"Transfer" = "Трансфер";
+"Travel" = "Путешествия";
+"Trendy" = "Трендовый";
+"Try different words or describe the jewelry with AI." = "Попробуйте другие слова или опишите украшения с помощью ИИ.";
+"Two-Tone" = "Двухцветный";
+"US 5" = "US 5";
+"US 6" = "US 6";
+"US 7" = "US 7";
+"US 8" = "US 8";
+"US 9" = "US 9";
+"Unable to add one or more items to cart. Please check variant selection." = "Не удалось добавить один или несколько товаров в корзину. Проверьте выбор варианта.";
+"Unable to load the selected product in Quick View." = "Не удалось загрузить выбранный товар в быстром просмотре.";
+"Underachieving salesperson" = "Продавец ниже плана";
+"Unit Per Invoice - UPI" = "Единиц на счёт - UPI";
+"Upload" = "Загрузить";
+"Upload ID card" = "Загрузить удостоверение личности";
+"Use Quick Search for instant results, or tell faro AI about your ideal jewelry to receive personalized recommendations." = "Используйте быстрый поиск для мгновенных результатов или расскажите faro AI о желаемых украшениях, чтобы получить персональные рекомендации.";
+"Use individual image" = "Использовать индивидуальное изображение";
+"Use same image" = "Использовать то же изображение";
+"Use same values as first variant for all?" = "Использовать для всех те же значения, что и в первом варианте?";
+"VR No." = "№ ваучера";
+"VR Type" = "Тип виртуальной реальности";
+"Valentine's" = "День святого Валентина";
+"Value" = "Стоимость";
+"Variant" = "Вариант";
+"Variants" = "Варианты";
+"Vendor" = "Розничный продавец";
+"Vendor Report" = "Отчет розничного продавца";
+"View product details" = "Смотреть детали товара";
+"View product images" = "Смотреть изображения товара";
+"View your data" = "Просмотр ваших данных";
+"Vintage" = "Винтаж";
+"Voice connection failed" = "Не удалось установить голосовое соединение";
+"Voice input" = "Голосовой ввод";
+"Voucher is Required!!" = "Ваучер обязателен!!";
+"WISHLIST" = "Список желаний";
+"Walk-in" = "зайти внезапно в гости";
+"Warehouse" = "Склад";
+"Wear/Lifestyle" = "Ношение/образ жизни";
+"Wedding" = "свадьба";
+"Where" = "Где";
+"White" = "Белый";
+"White Gold" = "Белое золото";
+"Who is it for?" = "Для кого это?";
+"Wife" = "Жена";
+"Wishlist Report" = "Отчет по списку желаний";
+"Withdraw" = "отозвать";
+"Write your text here" = "Напишите здесь Ваш текст";
+"Yellow" = "Жёлтый";
+"Yellow Gold" = "Жёлтое золото";
+"Yes" = "да";
+"Yesterday" = "Вчера";
+"Your Cash Register is currcntly Open" = "Ваш кассовый аппарат в настоящее время открыт";
+"Your session has expired" = "Время сеанса истекло";
+"cancel" = "Отмена";
+"check box" = "check box";
+"checkout" = "Выписка счета";
+"choose file" = "Выбрать файл";
+"clarity" = "Чистота";
+"clear" = "очистить";
+"close order" = "Закрыть заказ";
+"column" = "Столбец";
+"connect Allocation" = "Подключить распределение";
+"cus-001" = "cus-001";
+"cut" = "Огранка";
+"date" = "Дата";
+"depth" = "Глубина";
+"done" = "Выполнено";
+"download successfully" = "успешно загружено";
+"due to inactivity" = "из-за бездействия";
+"eCom-Categories" = "Категории электронной коммерции";
+"eCommerce Category" = "Категория электронной коммерции";
+"edit Purchase Order" = "Редактировать заказ на покупку";
+"error" = "Ошибка";
+"export" = "Экспорт";
+"facebook" = "Facebook";
+"faro" = "faro";
+"gift-card" = "подарочная карта";
+"gmail" = "gmail";
+"graphAgeAndGender" = "Возраст и пол";
+"graphCashRegister" = "Кассовый аппарат";
+"graphCreditNote" = "Кредитная нота";
+"graphCustomOrder" = "Индивидуальный заказ";
+"graphCustomerGroup" = "Группа клиентов";
+"graphCustomerTrend" = "Тенденции клиентов";
+"graphDebitNote" = "Дебетовая нота";
+"graphDeposit" = "Депозит";
+"graphExchange" = "Обмен";
+"graphItemCollectionSegment" = "Сегмент товар/коллекция";
+"graphPaymentMethod" = "Способ оплаты";
+"graphRefund" = "Возврат";
+"graphRepairOrder" = "Заказ на ремонт";
+"graphReserve" = "Резерв";
+"graphSaleByCustomerCategory" = "Продажи по категории клиентов";
+"graphSaleOverview" = "Обзор продаж";
+"graphSalepersonPerformance" = "Результаты продавца";
+"graphTopCustomer" = "Топ клиенты";
+"graphTopProduct" = "Топ продукты";
+"graphTotalSale" = "Общие продажи";
+"graphWishlist" = "Список желаний";
+"img." = "изображение";
+"logout" = "Выйти";
+"lowest sales" = "Самые низкие продажи";
+"messanger" = "messenger";
+"not ok" = "неверно";
+"note" = "примечание";
+"oops!" = "ошибка";
+"open order" = "Открыть заказ";
+"or" = "или";
+"order" = "Заказ";
+"other details" = "Другая информация";
+"park" = "Парк/ отложить на время";
+"people" = "чел.";
+"person" = "чел.";
+"placeholder-up-input-field" = "Поле ввода-заполнителя";
+"price" = "цена";
+"print" = "Печать";
+"product" = "Продукт";
+"refundCash" = "Возврат наличных";
+"report" = "Отчет";
+"reserve" = "Резерв";
+"reset filter" = "Переустановить фильтр";
+"results" = "Результаты";
+"save" = "Сохранить";
+"sell" = "Продать";
+"share" = "Поделиться";
+"sku" = "SKU";
+"skype" = "skype";
+"sub" = "под-";
+"telegram" = "telegram";
+"transfer" = "Перемещение";
+"transit" = "транзит";
+"twitter" = "Twitter";
+"upload a file" = "загрузите файл";
+"values for all variants." = "Значения для всех вариантов";
+"vsPreviousPeriod" = "По сравнению с предыдущим периодом";
+"wechat" = "wechat";
+"whatsapp" = "whatsapp";
+"yes" = "Да";
+"{{count}} Item" = "{{count}} товар";
+"{{count}} Items" = "{{count}} товаров";
+"© 2022. All rights reserved." = "© 2022. Все права защищены.";
+
+/* Gemstone mobile labels absent from the supplied files. */
+"Color Stone" = "Цветной камень";
+"Color Stones" = "Цветные камни";
+"Diamonds" = "Бриллианты";
+"Search here..." = "Поиск...";
+"Due date" = "Срок";
+
+/* Stock Take summary and controls. */
+"stocktake.total" = "Всего";
+"stocktake.scanned" = "Сканировано";
+"stocktake.conflict" = "Расхождения";
+"stocktake.unknown" = "Неизвестно";
+"stocktake.unscanned" = "Не сканировано";
+"stocktake.connect" = "Подключить";
+"stocktake.power" = "Мощность";
+"stocktake.stop" = "Стоп";
+"stocktake.clear" = "Очистить";
+"stocktake.pieces_format" = "%@ шт.";
+"stocktake.sold_format" = "Продано %@";
+"stocktake.sold_title" = "Продано";
+"stocktake.search_placeholder" = "Поиск по SKU / ID товара";
+
+/* Additional mobile screen messages. */
+"Suggestions" = "Предложения";
+"Device not found" = "Устройство не найдено";
+"Please check your connection and try again." = "Проверьте подключение и повторите попытку.";
+"No search results found" = "Ничего не найдено";
+"Clear data without saving?" = "Очистить данные без сохранения?";
+"Preparing RFID reader…" = "Подготовка RFID-считывателя…";
+"Product Detail" = "Информация о товаре";
+"Stone Details" = "Информация о камне";
+"Searching by image..." = "Поиск по изображению...";
+"AI is analyzing this image" = "ИИ анализирует изображение";
+
+/* Existing translations for matching mobile spelling variants. */
+"Gift Card Number" = "Номер подарочной карты";
+"Other Details" = "Другая информация";
+"Please enter your Stock Id to track details" = "введите ваш артикул чтобы увидеть подробности";
+"Province / State" = "провинция/ штат";
+"Search By SKU / Product Name" = "Поиск по артикулу/названию продукта";
+"Search by Stock Id / Customer" = "поиск по артиклю/ покупателю";
+
+/* Mobile labels not supplied in the shared translation files. */
+"Reserved Items" = "Зарезервированные товары";
+"No items found!" = "Товары не найдены";
+"No items Found!" = "Товары не найдены";
+"Please select at least one item" = "Выберите хотя бы один товар";
+"SKU, product name" = "SKU, название товара";
+"SKU, stock ID, product name" = "SKU, ID товара, название";
+"Search By SKU/Stock ID" = "Поиск по SKU / ID товара";
+"Order list" = "Список заказов";
+"Quotations" = "Коммерческие предложения";
+"Select Certificate" = "Выберите сертификат";
+"Select Clarity" = "Выберите чистоту";
+"Select Color" = "Выберите цвет";
+"Select Cut" = "Выберите огранку";
+"Select Size" = "Выберите размер";
+"Select Stone" = "Выберите камень";
+"Select Engraving" = "Выберите гравировку";
+"Scanning" = "Сканирование";
+"Confirmation" = "Подтверждение";
+"Continue" = "Продолжить";
+"OK" = "ОК";
+"Selected item is no longer available" = "Выбранный товар больше недоступен";
+
+/* Remaining mobile interface labels. */
+"Add To" = "Добавить в";
+"Block Id" = "ID блока";
+"Choose Font" = "Выберите шрифт";
+"Choose font" = "Выберите шрифт";
+"Cloud Account" = "Облачная учётная запись";
+"Edit Shipping Address" = "Изменить адрес доставки";
+"Ex: Customer will back in 10 mins" = "Например: клиент вернётся через 10 минут";
+"Export Option" = "Параметры экспорта";
+"Happy Birthday" = "С днём рождения";
+"Jewelry Details" = "Детали украшения";
+"LAYBY" = "Рассрочка";
+"Metal Details" = "Детали металла";
+"Next Due" = "Следующий срок";
+"Not for the sale you want to park" = "Примечание к отложенной продаже";
+"Order list is not available yet." = "Список заказов пока недоступен.";
+"PARK SALE" = "Отложить продажу";
+"Product Information" = "Информация о товаре";
+"Register" = "Регистрация";
+"Repair Items" = "Товары в ремонте";
+"Select" = "Выбрать";
+"Siri Permission" = "Разрешение Siri";
+"Tax ID No. (Optional)" = "ИНН (необязательно)";
+"Track Stocks here" = "Отслеживание товаров";
+"select your template option to export" = "Выберите шаблон для экспорта";
+
+"stock_id" = "ID товара";
+
+/* Additional mobile screen labels. */
+"No Device Connected" = "Устройство не подключено";
+"No repair items yet!" = "Пока нет товаров в ремонте";
+"No Font!" = "Шрифт не выбран";
+"Out Of Stock" = "Нет в наличии";
+"Out of stock" = "Нет в наличии";
+"Resend" = "Отправить повторно";
+"No Stores Found" = "Магазины не найдены";
+"Maybe Later" = "Позже";
+"Choose Sale Person" = "Выберите продавца";
+"Search SKU or Stock ID" = "Поиск по SKU или ID товара";
+"Processing image..." = "Обработка изображения...";
+"Library" = "Библиотека";
+"View all" = "Показать все";
+"No report data available" = "Нет данных отчёта";
+"Select product to write." = "Выберите товар для записи.";
+"Loading link..." = "Загрузка ссылки...";
+"Open Link" = "Открыть ссылку";
+"Search customer by Name & Phone no." = "Поиск клиента по имени и телефону";
+
+"Enter your url" = "Введите URL";
+
+"Join Stock Take" = "Присоединиться к инвентаризации";
+
+"Scan shared Stock Take QR" = "Сканировать QR-код инвентаризации";
+
+"Point the camera at the QR code from the host." = "Наведите камеру на QR-код организатора.";
+
+"Room code" = "Код комнаты";
+
+"Helper scanning enabled" = "Сканирование помощником включено";
+
+"Share the QR code or this room code with a helper. Everyone in this room will see the same scan results." = "Поделитесь QR-кодом или кодом комнаты с помощником. Все участники увидят одинаковые результаты сканирования.";
+
+"Scan this QR code in Stock Take, or enter:" = "Отсканируйте QR-код в разделе инвентаризации или введите:";
+
+"Leave without saving?" = "Выйти без сохранения?";
+
+"OOP's something went wrong!" = "Произошла ошибка. Попробуйте ещё раз.";
+
+"Oops, something went wrong!" = "Произошла ошибка. Попробуйте ещё раз.";
+
+"Oops! Something went wrong." = "Произошла ошибка. Попробуйте ещё раз.";
+
+"Something went wrong!" = "Произошла ошибка. Попробуйте ещё раз.";
+
+"OOPS, Something went wrong." = "Произошла ошибка. Попробуйте ещё раз.";
+
+"No Internet Connection" = "Нет подключения к интернету.";
+
+"No Internet Connection!" = "Нет подключения к интернету.";
+
+"Please check your internet connection." = "Нет подключения к интернету.";
+
+"Please fill valid amount!" = "Введите корректную сумму.";
+
+"Please fill valid amount" = "Введите корректную сумму.";
+
+"Please add valid amount!" = "Введите корректную сумму.";
+
+"Please enter valid amount!" = "Введите корректную сумму.";
+
+"Please fill a valid amount!" = "Введите корректную сумму.";
+
+"Please choose customer first!" = "Сначала выберите клиента.";
+
+"Please choose customer" = "Сначала выберите клиента.";
+
+"Please choose Customer!" = "Сначала выберите клиента.";
+
+"Please fill amount!" = "Введите сумму.";
+
+"No items in cart!" = "В корзине нет товаров.";
+
+"Already Added!" = "Уже добавлено.";
+
+"No links found!" = "Ссылки не найдены.";
+
+"Payment Successful" = "Оплата прошла успешно.";
+
+"Image uploaded successfully!" = "Изображение загружено.";
+
+"Trending" = "Популярное";
+
+"See all" = "Смотреть все";
+
+"Browse by category" = "Обзор по категориям";
+
+"AI Picks" = "Подборка ИИ";
+
+"Public link copied to your clipboard" = "Публичная ссылка скопирована";
+
+"Anyone with this link can see this product" = "Любой, у кого есть ссылка, может посмотреть товар";
+
+"Join shared Stock Take" = "Присоединиться к общей инвентаризации";
+
+"Scan the shared QR code with the camera, or enter the room code." = "Отсканируйте общий QR-код или введите код комнаты.";
+
+"Your scanning name" = "Ваше имя для сканирования";
+
+"This name will be visible to everyone in the shared Stock Take room." = "Это имя увидят все участники общей инвентаризации.";
+
+"Scan QR" = "Сканировать QR";
+
+"Leave" = "Выйти";
+
+"Clear filters" = "Очистить фильтры";
+
+"select all" = "Выбрать все";
+
+"Add to cart" = "Добавить в корзину";
+
+"Added to cart" = "Добавлено в корзину";
+
+"View cart" = "Посмотреть корзину";
+
+"Comment*" = "Комментарий*";
+
+"NFC Writer" = "Запись NFC";
+
+"NEXT" = "Далее";
+
+"Loading more…" = "Загрузка…";
+
+"Loading reservations…" = "Загрузка бронирований…";
+
+"Check out" = "Оформить заказ";
+
+"No items" = "Нет товаров";
+
+"Certificate number" = "Номер сертификата";
+
+"Camera" = "Камера";
+
+"Gallery" = "Галерея";
+
+"Choose Image" = "Выберите изображение";
+
+"Remove Image" = "Удалить изображение";
+
+"Failed to parse response." = "Не удалось прочитать ответ сервера.";
+
+"Invalid response format." = "Не удалось прочитать ответ сервера.";
+
+"Unexpected server response" = "Не удалось прочитать ответ сервера.";
+
+"Amount added successfully" = "Сумма добавлена.";
+
+"Amount Added Successfully!" = "Сумма добавлена.";
+
+"Please add authorised bank!" = "Добавьте авторизованный банк.";
+
+"Invalid Card!" = "Недействительная карта.";
+
+"Please choose date!" = "Выберите дату.";
+
+"Please fill account number!" = "Введите номер счёта.";
+
+"Please fill acoount holder name!" = "Введите имя владельца счёта.";
+
+"Please choose bank name!" = "Выберите банк.";
+
+"Please choose a bank name!" = "Выберите банк.";
+
+"Please fill reference number!" = "Введите номер ссылки.";
+
+"Please fill Inst number!" = "Введите номер документа.";
+
+"Please fill valid details!" = "Введите корректные данные.";
+
+"Gift Card Added Successfully" = "Подарочная карта добавлена.";
+
+"This item is already reserved!" = "Этот товар уже зарезервирован.";
+
+"Add Billing and Shipping address" = "Добавьте адреса оплаты и доставки.";
+
+"Product info not available!" = "Информация о товаре недоступна.";
+
+"Removed Successfully!" = "Удалено.";
+
+"You have reached maximum limit." = "Достигнут максимальный предел.";
+
+"Session Expired!! Please Re-login." = "Сеанс истёк. Войдите снова.";
+
+"Invalid Item" = "Недействительный товар.";
+
+"Failed to Authenticate!" = "Не удалось пройти проверку.";
+
+"Please add items to cart!" = "Добавьте товары в корзину.";
+
+"Quotation Added Successfully" = "Предложение добавлено.";
+
+"Please fill valid payment details" = "Введите корректные платёжные данные.";
+
+"Invalid Cregis payment session" = "Недействительный сеанс оплаты Cregis.";
+
+"Temporarily not available!" = "Временно недоступно.";
+
+"Amount already added!" = "Сумма уже добавлена.";
+
+"Submitted amount cannot be cleared." = "Отправленную сумму нельзя очистить.";
+
+"Submitted amount cannot be edited." = "Отправленную сумму нельзя изменить.";
+
+"Please select items." = "Выберите товары.";
+
+"Image uploaded Failed!" = "Не удалось загрузить изображение.";
+
+"Failed to decode QR code." = "Не удалось распознать QR-код.";
+
+"Payment Pending!" = "Ожидается оплата.";
+
+"Current store location is unavailable" = "Информация о текущем магазине недоступна.";
+
+"Unable to load Sales Person list" = "Не удалось загрузить список продавцов.";
+
+"No Sales Person found" = "Продавцы не найдены.";
+
+"Error parsing JSON" = "Не удалось обработать данные сервера.";
+
+"Please choose customer!" = "Выберите клиента.";
+
+"All records loaded." = "Все записи загружены.";
+
+"No Items Found!" = "Товары не найдены.";
+
+"Please add product!" = "Добавьте товар.";
+
+"Please scan valid QR/Bar code" = "Отсканируйте действительный QR-код или штрихкод.";
+
+"Balance due is not available!" = "Сумма задолженности недоступна.";
+
+"Please check your internet connection" = "Проверьте подключение к интернету.";
+
+"Customer Added Successfully!" = "Клиент добавлен.";
+
+"Email has been sent successfully!" = "Электронное письмо отправлено.";
+
+"Invalid OTP!" = "Неверный одноразовый код.";
+
+"No Image Data Available" = "Изображения недоступны.";
+
+"Please check your email!" = "Проверьте электронную почту.";
+
+"Please fill Date of Birth." = "Введите дату рождения.";
+
+"Please fill Phone code." = "Введите телефонный код.";
+
+"Please fill Phone number." = "Введите номер телефона.";
+
+"Please fill Shipping address." = "Введите адрес доставки.";
+
+"Please fill email!" = "Введите адрес электронной почты.";
+
+"Please fill first name." = "Введите имя.";
+
+"Please fill last name." = "Введите фамилию.";
+
+"Please login first !" = "Сначала войдите в систему.";
+
+"Please pick installments" = "Выберите платежи по рассрочке.";
+
+"Unable to connect to device" = "Не удалось подключиться к устройству.";
+
+"Address field is required." = "Введите адрес.";
+
+"Country field is required." = "Выберите страну.";
+
+"Could not load the selected image." = "Не удалось загрузить выбранное изображение.";
+
+"Please choose valid amount" = "Введите корректную сумму.";
+
+"Please connect to internet." = "Нет подключения к интернету.";
+
+"Please connect to the internet." = "Нет подключения к интернету.";
+
+"Check Internt connection and try again." = "Нет подключения к интернету.";
+
+"Please enter your email!" = "Введите адрес электронной почты.";
+
+"Please enter your email" = "Введите адрес электронной почты.";
+
+"Please fill Email address." = "Введите адрес электронной почты.";
+
+"No Items in Cart" = "В корзине нет товаров.";
+
+"No Items in your Cart!" = "В корзине нет товаров.";
+
+"No items in your cart!" = "В корзине нет товаров.";
+
+"Please Choose Customer!" = "Сначала выберите клиента.";
+
+"Please choose Customer" = "Сначала выберите клиента.";
+
+"Please enter a valid OTP!" = "Неверный одноразовый код.";
+
+"Image uploading failed!" = "Не удалось загрузить изображение.";
+
+"Session Expired!" = "Сеанс истёк. Войдите снова.";
+
+"Oop! Something went wrong!" = "Произошла ошибка. Попробуйте ещё раз.";
+
+"Cregis payment successful" = "Оплата прошла успешно.";
+
+"Please check your mail!" = "Проверьте электронную почту.";
+
+"Please choose Billing Country." = "Выберите страну для выставления счёта.";
+
+"Please choose Shipping Country." = "Выберите страну доставки.";
+
+"Please choose Customer and Sales Person." = "Выберите клиента и продавца.";
+
+"Please enter valid email!" = "Введите корректный адрес электронной почты.";
+
+"Please enter valid email." = "Введите корректный адрес электронной почты.";
+
+"Please fill valid email!" = "Введите корректный адрес электронной почты.";
+
+"Please enter your valid email address" = "Введите корректный адрес электронной почты.";
+
+"Please enter your store name!" = "Введите название магазина.";
+
+"Please fill Billing address." = "Введите адрес для выставления счёта.";
+
+"Please choose Sales Person" = "Выберите продавца.";
+
+"Please choose Sales Person!" = "Выберите продавца.";
+
+"Please choose due date!" = "Выберите дату окончания.";
+
+"Please enter your password!" = "Введите пароль.";
+
+"Please fill password!" = "Введите пароль.";
+
+"Please fill all fields." = "Заполните все поля.";
+
+"Please select payment method" = "Выберите способ оплаты.";
+
+"Please wait..." = "Пожалуйста, подождите...";
+
+"Unable to select organization!" = "Не удалось выбрать организацию.";
+
+"Unable to select store!" = "Не удалось выбрать магазин.";
+
+"Please fill Billing City." = "Введите город для выставления счёта.";
+
+"Please fill Billing State." = "Введите регион для выставления счёта.";
+
+"Please fill City." = "Введите город.";
+
+"Please fill Nationality." = "Введите гражданство.";
+
+"Please fill Province/State." = "Введите регион.";
+
+"Please fill Shipping State." = "Введите регион доставки.";
+
+"Please fill Shipping city." = "Введите город доставки.";
+
+"Please fill Zip code." = "Введите почтовый индекс.";
+
+"Please fill Address." = "Введите адрес.";
+
+"Please fill card name!" = "Введите имя на карте.";
+
+"Please fill customer id." = "Введите ID клиента.";
+
+"Please Fill Coupon Amount!" = "Введите сумму купона.";
+
+"Please Fill Coupon Name!" = "Введите название купона.";
+
+"Please Fill Coupon Number!" = "Введите номер купона.";
+
+"Please Fill Coupon Remarks!" = "Введите примечание к купону.";
+
+"Please Fill Coupon Validity!" = "Введите срок действия купона.";
+
+"Please Fill Remarks" = "Введите примечание.";
+
+"Please fill Remarks!" = "Введите примечание.";
+
+"Please Fill Stock Id!" = "Введите ID товара.";
+
+"Please write a note!" = "Введите примечание.";
+
+"Please choose Country." = "Выберите страну.";
+
+"Please choose Gender." = "Выберите пол.";
+
+"Please choose Group." = "Выберите группу.";
+
+"Please choose product" = "Выберите товар.";
+
+"Please choose title." = "Выберите обращение.";
+
+"Added Successfuly!" = "Добавлено.";
+
+"Successfully Added!" = "Добавлено.";
+
+"Updated Successfuly!" = "Обновлено.";
+
+"Business card scanned. Please check the details." = "Визитка отсканирована. Проверьте данные.";
+
+"Cannot add stones to variant product!" = "Нельзя добавить камни к варианту товара.";
+
+"Could not read the business card. Please try again in good light." = "Не удалось прочитать визитку. Попробуйте при хорошем освещении.";
+
+"Cregis checkout URL is unavailable" = "Ссылка оплаты Cregis недоступна.";
+
+"Diamond details are incomplete. Please reload the item and try again." = "Данные бриллианта неполные. Обновите товар и попробуйте снова.";
+
+"Face Id is currently unavailable. Use PIN to login." = "Face ID недоступен. Войдите с помощью PIN.";
+
+"Fill UserName field" = "Введите имя пользователя.";
+
+"Fill username and password first." = "Сначала введите имя пользователя и пароль.";
+
+"Please login with username and password first !" = "Сначала войдите с именем пользователя и паролем.";
+
+"Invalid Pin!" = "Неверный PIN-код.";
+
+"Inventory is empty." = "На складе нет товаров.";
+
+"Login with username and password at least once." = "Войдите с именем пользователя и паролем хотя бы один раз.";
+
+"No data found in JSON response" = "В ответе сервера нет данных.";
+
+"No print available!" = "Нет данных для печати.";
+
+"Order ID is missing" = "Отсутствует ID заказа.";
+
+"PayPal Client ID not found" = "PayPal Client ID не найден.";
+
+"PayPal Order ID not found" = "PayPal Order ID не найден.";
+
+"Please add items to exchange!" = "Добавьте товары для обмена.";
+
+"Please check Contact Term." = "Проверьте условия связи.";
+
+"Please check Data Handling." = "Проверьте условия обработки данных.";
+
+"Please enter your store and user name!" = "Введите название магазина и имя пользователя.";
+
+"Please fill Home." = "Введите данные о доме.";
+
+"Please remove already added pictures!" = "Удалите ранее добавленные изображения.";
+
+"Please select and fill valid item" = "Выберите и заполните корректный элемент.";
+
+"Please select inventory items to export." = "Выберите товары для экспорта.";
+
+"Please select items to export." = "Выберите элементы для экспорта.";
+
+"Please try again!" = "Попробуйте ещё раз.";
+
+"Please use the new payment page for another currency." = "Для другой валюты используйте новую страницу оплаты.";
+
+"Please valid card number!" = "Введите корректный номер карты.";
+
+"Product ID not available." = "ID товара недоступен.";
+
+"Reserve items and other items can't be checked out together." = "Зарезервированные и другие товары нельзя оформить вместе.";
+
+"Reserve order failed. Please try again." = "Не удалось создать бронирование. Попробуйте ещё раз.";
+
+"Selected items include an already reserved item. Please deselect it to continue." = "Среди выбранных товаров есть зарезервированный. Снимите выделение, чтобы продолжить.";
+
+"This module is not available for your account." = "Этот раздел недоступен для вашей учётной записи.";
+
+"This stock is already parked" = "Этот товар уже отложен.";
+
+"This stock is already parked." = "Этот товар уже отложен.";
+
+"Unable to create PDF" = "Не удалось создать PDF.";
+
+"Unable to initialize AT388 reader" = "Не удалось инициализировать считыватель AT388.";
+
+"Unable to load reservations." = "Не удалось загрузить бронирования.";
+
+"Unable to open PIN screen." = "Не удалось открыть экран PIN.";
+
+"Unable to restore linked cart status" = "Не удалось восстановить состояние связанной корзины.";
+
+"Unable to restore linked cart. Please try again." = "Не удалось восстановить связанную корзину. Попробуйте ещё раз.";
+
+"Unable to set RFID region" = "Не удалось установить регион RFID.";
+
+"Unable to set reader power" = "Не удалось установить мощность считывателя.";
+
+"Unsupported order type." = "Тип заказа не поддерживается.";
+
+"You can add only 4 pictures, Please remove already added pictures!" = "Можно добавить не более 4 изображений. Удалите ранее добавленные изображения.";
+
+"Debit or Credit Card" = "Дебетовая или кредитная карта";
+
+"Reservation" = "Бронирование";
+
+"Reserve this item?" = "Зарезервировать этот товар?";
+
+"Unit price" = "Цена за единицу";
+
+"This cannot be undone." = "Это действие нельзя отменить.";
+
+"Invalid price" = "Некорректная цена";
+
+"Invalid range" = "Некорректный диапазон";
+
+"Add Order" = "Добавить заказ";
+
+"Edit Order" = "Изменить заказ";
+
+"Update Product" = "Обновить товар";
+
+"Remove selected reservations?" = "Удалить выбранные бронирования?";
+
+"A sample blue sapphire for preview purposes." = "Образец синего сапфира для просмотра.";
+
+"Add to sample cart" = "Добавить в пробную корзину";
+
+"Enter a valid non-negative amount." = "Введите корректную неотрицательную сумму.";
+
+"No parked sample orders" = "Нет отложенных пробных заказов";
+
+"No payment or order was submitted." = "Платёж или заказ не отправлен.";
+
+"No sample item" = "Нет пробного товара";
+
+"No sample items found." = "Пробные товары не найдены.";
+
+"Park or clear the current sample cart before restoring another." = "Отложите или очистите текущую пробную корзину перед восстановлением другой.";
+
+"Preview complete" = "Предпросмотр завершён";
+
+"Preview only • no real reservation" = "Только просмотр • реальное бронирование не создано";
+
+"Restore" = "Восстановить";
+
+"Sample POS cart • no changes to real orders" = "Пробная POS-корзина • реальные заказы не меняются";
+
+"Sample cart" = "Пробная корзина";
+
+"Sample cart is not empty" = "Пробная корзина не пуста";
+
+"Sample catalog • no live cart changes" = "Пробный каталог • реальная корзина не меняется";
+
+"Sample certificate" = "Образец сертификата";
+
+"Sample checkout" = "Пробное оформление";
+
+"Sample checkout • no payment will be processed" = "Пробное оформление • оплата не производится";
+
+"Sample data" = "Пример данных";
+
+"Sample data • details will be supplied by the API." = "Пример данных • сведения будут получены из API.";
+
+"Sample menu" = "Пробное меню";
+
+"Sample menu • live orders are unchanged" = "Пробное меню • реальные заказы не меняются";
+
+"Sample product details" = "Данные пробного товара";
+
+"The item is in the preview cart. No live cart was changed." = "Товар добавлен в пробную корзину. Реальная корзина не изменена.";
+
+"The report is not available in this preview. A real link or document will be shown when supplied by the API." = "Отчёт недоступен в предпросмотре. Ссылка или документ появятся после получения из API.";
+
+"This action is not part of the Gemstone preview. Use the existing POS flow for live orders." = "Это действие недоступно в предпросмотре Gemstone. Для реальных заказов используйте POS.";
+
+"reserve.due" = "Срок";
+
+"Dimension" = "Размеры";
+
+"Origin" = "Происхождение";
+
+"Tap to retry" = "Нажмите, чтобы повторить";
+
+"Stone is already reserved" = "Камень уже зарезервирован";
+
+"Stone not found" = "Камень не найден";
+
+"No reserved jewelry on the server." = "На сервере нет зарезервированных украшений.";
+
+"No reserved diamonds on the server." = "На сервере нет зарезервированных бриллиантов.";
+
+"No reserved color stones on the server." = "На сервере нет зарезервированных цветных камней.";
+
+"No reservations match your search." = "Бронирования по вашему запросу не найдены.";
+
+"The server could not load Color Stones." = "Серверу не удалось загрузить цветные камни.";
+
+"No items found." = "Товары не найдены.";
+
+"Select stones to compare." = "Выберите камни для сравнения.";
+
+"Cart unavailable" = "Корзина недоступна";
+
+"Item unavailable" = "Товар недоступен";
+
+"The cart API is not available yet for Color Stones." = "API корзины для цветных камней пока недоступен.";
+
+"Only items with Stock status can be reserved or added to the cart." = "Зарезервировать или добавить в корзину можно только товары в наличии.";
+
+"Select customer" = "Выберите клиента";
+
+"Select salesperson" = "Выберите продавца";
+
+"Reserving..." = "Резервирование...";

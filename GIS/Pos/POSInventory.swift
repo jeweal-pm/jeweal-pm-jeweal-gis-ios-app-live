@@ -416,32 +416,32 @@ class POSInventory: UIViewController , UITableViewDelegate , UITableViewDataSour
                         cells.mQuantity.backgroundColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
                         self.mProductStatus.textColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
-                        self.mProductStatus.text = "Stock"
+                        self.mProductStatus.text = "Stock".localizedString
                         
                     }else if type == "Reserved" {
                         cells.mQuantity.backgroundColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
                         cells.mStockId.textColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
                         self.mProductStatus.textColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
-                        self.mProductStatus.text = "Reserved"
+                        self.mProductStatus.text = "Reserved".localizedString
                     }else if type == "Sales Order" {
                         cells.mStockId.textColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
                         cells.mQuantity.backgroundColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
                         self.mProductStatus.textColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
-                        self.mProductStatus.text = "Reserved"
+                        self.mProductStatus.text = "Reserved".localizedString
                     }else if type == "Repair Order" || type == "Repair Order" {
                         cells.mStockId.textColor = #colorLiteral(red: 0.662745098, green: 0.6078431373, blue: 0.7411764706, alpha: 1)
                         cells.mQuantity.backgroundColor = #colorLiteral(red: 0.662745098, green: 0.6078431373, blue: 0.7411764706, alpha: 1)
                         self.mProductStatus.textColor = #colorLiteral(red: 0.662745098, green: 0.6078431373, blue: 0.7411764706, alpha: 1)
                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.662745098, green: 0.6078431373, blue: 0.7411764706, alpha: 1)
-                        self.mProductStatus.text = "Repair"
+                        self.mProductStatus.text = "Repair".localizedString
                     }else if type == "warehouse" {
                         cells.mStockId.textColor = #colorLiteral(red: 0.4392156863, green: 0.4392156863, blue: 0.4392156863, alpha: 1)
                         cells.mQuantity.backgroundColor = #colorLiteral(red: 0.4392156863, green: 0.4392156863, blue: 0.4392156863, alpha: 1)
                         self.mProductStatus.textColor = #colorLiteral(red: 0.4392156863, green: 0.4392156863, blue: 0.4392156863, alpha: 1)
                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.4392156863, green: 0.4392156863, blue: 0.4392156863, alpha: 1)
-                        self.mProductStatus.text = "WareHouse"
+                        self.mProductStatus.text = "WareHouse".localizedString
                     }
                     
                 }else{
@@ -449,7 +449,7 @@ class POSInventory: UIViewController , UITableViewDelegate , UITableViewDataSour
                     cells.mQuantity.backgroundColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
                     self.mProductStatus.textColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
                     self.mStatusDot.backgroundColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
-                    self.mProductStatus.text = "Stock"
+                    self.mProductStatus.text = "Stock".localizedString
                 }
                 
                 
@@ -567,29 +567,29 @@ class POSInventory: UIViewController , UITableViewDelegate , UITableViewDataSour
                     if type == "Master Product" || type == "Low Stock" {
                         self.mProductStatus.textColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
-                        self.mProductStatus.text = "Stock"
+                        self.mProductStatus.text = "Stock".localizedString
                     }else if type == "Reserved" {
                         self.mProductStatus.textColor = #colorLiteral(red: 1, green: 0.7490196078, blue: 0.4588235294, alpha: 1)
                         self.mStatusDot.backgroundColor = #colorLiteral(red: 1, green: 0.7490196078, blue: 0.4588235294, alpha: 1)
-                        self.mProductStatus.text = "Reserved"
+                        self.mProductStatus.text = "Reserved".localizedString
                     }else if type == "Sales Order" {
                         self.mProductStatus.textColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
-                        self.mProductStatus.text = "Reserved"
+                        self.mProductStatus.text = "Reserved".localizedString
                     }else if type == "Repair Order" || type == "Repair Order Inventory" {
                         self.mProductStatus.textColor = #colorLiteral(red: 0.662745098, green: 0.6078431373, blue: 0.7411764706, alpha: 1)
                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.662745098, green: 0.6078431373, blue: 0.7411764706, alpha: 1)
-                        self.mProductStatus.text = "Repair"
+                        self.mProductStatus.text = "Repair".localizedString
                     }else if type == "warehouse" {
                         self.mProductStatus.textColor = #colorLiteral(red: 0.4392156863, green: 0.4392156863, blue: 0.4392156863, alpha: 1)
                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.4392156863, green: 0.4392156863, blue: 0.4392156863, alpha: 1)
-                        self.mProductStatus.text = "WareHouse"
+                        self.mProductStatus.text = "WareHouse".localizedString
                     }
                     
                 }else {
                     self.mProductStatus.textColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
                     self.mStatusDot.backgroundColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
-                    self.mProductStatus.text = "Stock"
+                    self.mProductStatus.text = "Stock".localizedString
                 }
                 
                 if "\(mData.value(forKey: "type") ?? "")" != "Repair Order Inventory" {
@@ -855,29 +855,29 @@ class POSInventory: UIViewController , UITableViewDelegate , UITableViewDataSour
                                     if type == "Master Product" || type == "Low Stock" {
                                         self.mProductStatus.textColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
                                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
-                                        self.mProductStatus.text = "Stock"
+                                        self.mProductStatus.text = "Stock".localizedString
                                     }else if type == "Reserved" {
                                         self.mProductStatus.textColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
                                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
-                                        self.mProductStatus.text = "Reserved"
+                                        self.mProductStatus.text = "Reserved".localizedString
                                     }else if type == "Sales Order" {
                                         self.mProductStatus.textColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
                                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.9764705882, green: 0.737254902, blue: 0.2666666667, alpha: 1)
-                                        self.mProductStatus.text = "Reserved"
+                                        self.mProductStatus.text = "Reserved".localizedString
                                     }else if type == "Repair Order" || type == "Repair Order Inventroy" {
                                         self.mProductStatus.textColor = #colorLiteral(red: 0.662745098, green: 0.6078431373, blue: 0.7411764706, alpha: 1)
                                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.662745098, green: 0.6078431373, blue: 0.7411764706, alpha: 1)
-                                        self.mProductStatus.text = "Repair"
+                                        self.mProductStatus.text = "Repair".localizedString
                                     }else if type == "warehouse" {
                                         self.mProductStatus.textColor = #colorLiteral(red: 0.4392156863, green: 0.4392156863, blue: 0.4392156863, alpha: 1)
                                         self.mStatusDot.backgroundColor = #colorLiteral(red: 0.4392156863, green: 0.4392156863, blue: 0.4392156863, alpha: 1)
-                                        self.mProductStatus.text = "WareHouse"
+                                        self.mProductStatus.text = "WareHouse".localizedString
                                     }
                                     
                                 }else{
                                     self.mProductStatus.textColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
                                     self.mStatusDot.backgroundColor = #colorLiteral(red: 0.4588235294, green: 0.8, blue: 1, alpha: 1)
-                                    self.mProductStatus.text = "Stock"
+                                    self.mProductStatus.text = "Stock".localizedString
                                 }
                                 
                                 if let mainImage = data.value(forKey: "main_image") as? String {

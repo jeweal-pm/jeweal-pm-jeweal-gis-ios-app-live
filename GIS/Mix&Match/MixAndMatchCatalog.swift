@@ -461,7 +461,7 @@ class MixAndMatchCatalog: UIViewController, UICollectionViewDelegate, UICollecti
             mStoneCollectionView.reloadData()
             
         }else{
-            sender.setTitle("Deselect", for: .normal)
+            sender.setTitle("Deselect".localizedString, for: .normal)
             sender.isSelected = true
             
             mStonesId.removeAll()
@@ -488,7 +488,7 @@ class MixAndMatchCatalog: UIViewController, UICollectionViewDelegate, UICollecti
             mMetalCollectionView.reloadData()
             
         }else{
-            sender.setTitle("Deselect", for: .normal)
+            sender.setTitle("Deselect".localizedString, for: .normal)
             sender.isSelected = true
             mMetalsId.removeAll()
             
