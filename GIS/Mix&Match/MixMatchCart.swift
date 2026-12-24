@@ -1181,10 +1181,7 @@ class MixMatchCart: UIViewController, UIViewControllerTransitioningDelegate, UIG
                 return
             }
             
-            guard self.mAddressPickerAlertIcon.isHidden else {
-                CommonClass.showSnackBar(message: "Add Billing and Shipping address")
-                return
-            }
+            // Backend + web decision (2026-12-23): a missing billing / shipping address (even only a country saved) no longer blocks checkout.
             
             // ✨ แนบ Quotation ID ลง UserDefaults ยืนยันอีกรอบก่อนเปิดหน้า Checkout ✨
             UserDefaults.standard.setValue(self.mQuotationId, forKey: "quotationId")

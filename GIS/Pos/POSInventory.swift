@@ -105,8 +105,14 @@ class POSInventory: UIViewController , UITableViewDelegate , UITableViewDataSour
     var mLocationsId = [String]()
     var mParkedStockIds = [String]()
     
+    /// When the list was last loaded: coming back to this page within a short time keeps the rows already shown instead of loading the whole list again
+    /// (the list is large: every row carries its stone data).
+    private var mLastInventoryLoad = Date.distantPast
+
     override func viewWillAppear(_ animated: Bool) {
-        mGetInventoryData(key: "")
+        if mInventroyData.count == 0 || Date().timeIntervalSince(mLastInventoryLoad) > 20 {
+            mGetInventoryData(key: "")
+        }
         mGetSalesPerson()
         mAddToCartButton.isEnabled = false
         mAddToCartButton.alpha = 0.5
@@ -833,6 +839,7 @@ class POSInventory: UIViewController , UITableViewDelegate , UITableViewDataSour
                     
                     if jsonResult.value(forKey: "code") as? Int == 200 {
                         
+                        self.mLastInventoryLoad = Date()
                         self.mIndexInv = -1
                         self.mSelectedInventoryIndex = [IndexPath]()
                         self.mInventroyData = NSArray()

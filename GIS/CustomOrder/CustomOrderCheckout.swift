@@ -59,6 +59,30 @@ class ConfirmationPopUp: UIView {
 }
 
 class CustomOrderCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,UITableViewDataSource , UICollectionViewDelegate, UICollectionViewDataSource , UICollectionViewDelegateFlowLayout ,GetVerification , ProceedToPay, UIViewControllerTransitioningDelegate, QRCodeViewDelegate,STPAuthenticationContext {
+
+    /// ReserveCart displays and updates delivery_date; dueDate is the server fallback
+    /// when delivery_date is absent. Never replace an invalid reserve date with today.
+    static func reserveDiamondDeliveryDate(_ item: [String: Any]) -> String? {
+        func value(_ key: String) -> String? {
+            guard let text = item[key] as? String else { return nil }
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
+        }
+        guard let text = value("delivery_date") ?? value("dueDate") else { return nil }
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if iso.date(from: text) != nil { return text }
+        iso.formatOptions = [.withInternetDateTime]
+        if iso.date(from: text) != nil { return text }
+        let legacy = DateFormatter()
+        legacy.locale = Locale(identifier: "en_US_POSIX")
+        legacy.calendar = Calendar(identifier: .gregorian)
+        legacy.dateFormat = "dd/MM/yyyy"
+        legacy.isLenient = false
+        guard let date = legacy.date(from: text), legacy.string(from: date) == text else { return nil }
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return iso.string(from: date)
+    }
     
     var mQuotationId = ""
     
@@ -1171,6 +1195,7 @@ class CustomOrderCheckout: UIViewController, UITextFieldDelegate , UITableViewDe
     }
 
     func reloadCurrentPage() {
+        _ = mCashAmount.gisConsumeReadyToType()   // a page change removes the "ready to type" frame
         guard mCurrentPage >= 0, mCurrentPage < mPages.count else { return }
 
         let page = mPages[mCurrentPage]
@@ -1203,6 +1228,10 @@ class CustomOrderCheckout: UIViewController, UITextFieldDelegate , UITableViewDe
 
         if !page.currency.isEmpty {
             mCurrencyName.text = page.currency
+            // Each payment page shows the flag of its own currency (the flag used to stay on the one chosen last).
+            if let flagIndex = mCurrencyNameData.firstIndex(of: page.currency), flagIndex < mCurrencyImageData.count {
+                mCashCurrencyImage.downlaodImageFromUrl(urlString: mCurrencyImageData[flagIndex])
+            }
         }
 
         if page.currency == mStoreCurrency || page.currency.isEmpty {
@@ -1335,9 +1364,10 @@ class CustomOrderCheckout: UIViewController, UITextFieldDelegate , UITableViewDe
     }
     
     
+    /// Internet Banking "Take a photo": camera or device photo with a preview; the picture is kept as the payment slip.
+    let mPaymentSlip = PaymentSlipPicker()
     @IBAction func mTakePhoto(_ sender: Any) {
-        
-        
+        mPaymentSlip.present(from: self, sender: sender)
     }
     
     
@@ -3978,6 +4008,7 @@ class CustomOrderCheckout: UIViewController, UITextFieldDelegate , UITableViewDe
             }
 
             self.mCurrencyName.text = item
+            self.mCashAmount.gisMarkReadyToType()   // ready to type the amount at once
             self.mSelectedStoreCurrency = item
 
             if index < self.mCurrencyImageData.count {
@@ -4093,6 +4124,7 @@ class CustomOrderCheckout: UIViewController, UITextFieldDelegate , UITableViewDe
 //    }
 
     func mInsertAmount(num: String) {
+        if mCashAmount.gisConsumeReadyToType() { mCashAmounts = "" }   // the amount shown as selected is replaced by the first key
         guard !mPages[mCurrentPage].isSubmitted else {
             return
         }
@@ -4126,6 +4158,14 @@ class CustomOrderCheckout: UIViewController, UITextFieldDelegate , UITableViewDe
     func isVerified(status: Bool) {
         print("CustomOrderCheckout isVerified")
             if status {
+                if mOrderType == "reserve_diamond" {
+                    for case let item as NSDictionary in mCartTableData {
+                        guard let row = item as? [String: Any], Self.reserveDiamondDeliveryDate(row) != nil else {
+                            CommonClass.showSnackBar(message: "Please select a valid due date for each diamond.")
+                            return
+                        }
+                    }
+                }
                 print("DEBUG_SHIPPING: Billing: \(mSelectedBillingAddress)")
                 print("DEBUG_SHIPPING: Shipping: \(mSelectedShippingAddress)")
                 mFinalPaymentMethod = [String: Any]()
@@ -4323,7 +4363,9 @@ class CustomOrderCheckout: UIViewController, UITextFieldDelegate , UITableViewDe
 
                             var updatedItem = item
 
-                            if let deliveryDate = item["delivery_date"] as? String,
+                            if self.mOrderType == "reserve_diamond" {
+                                updatedItem["delivery_date"] = Self.reserveDiamondDeliveryDate(item)
+                            } else if let deliveryDate = item["delivery_date"] as? String,
                                !deliveryDate.isEmpty {
 
                                 let inputFormatter = DateFormatter()
@@ -4512,13 +4554,14 @@ class CustomOrderCheckout: UIViewController, UITextFieldDelegate , UITableViewDe
                     print("linked_order_type =", mFinalPaymentMethod["linked_order_type"] ?? "nil")
                     print("===============================================")
                 }
-                if mOrderType == "custom_order" ||  mOrderType == "mix_and_match" || mOrderType == "pos_order" ||  mOrderType == "repair_order" ||  mOrderType == "exchange_order" || mOrderType == "gift_card_order" ||  mOrderType == "refund_order" || mOrderType == "reserve" {
+                if mOrderType == "custom_order" ||  mOrderType == "mix_and_match" || mOrderType == "pos_order" ||  mOrderType == "repair_order" ||  mOrderType == "exchange_order" || mOrderType == "gift_card_order" ||  mOrderType == "refund_order" || mOrderType == "reserve" || mOrderType == "reserve_diamond" {
                     print("========== FINAL PAYLOAD ==========")
                     print(mFinalPaymentMethod)
                     print("===================================")
                     CommonClass.showFullLoader(view: self.view)
                     print("========== SAVE CUSTOM ORDER FINAL PAYLOAD ==========")
                     
+                    mPaymentSlip.apply(to: &mFinalPaymentMethod)   // the Internet Banking slip, when one is attached
                     print("FINAL PAYMENT INFO =", mPaymentInfo)
                     print("FINAL REQUEST =", mFinalPaymentMethod)
                     print(mFinalPaymentMethod)

@@ -1371,6 +1371,7 @@ class CheckOutPage: UIViewController, UITextFieldDelegate , UITableViewDelegate 
             dropdown.selectionAction = { [unowned self] (index: Int, item: String) in
 
                 self.mCurrencyName.text = item
+                self.mCashAmount.gisMarkReadyToType()   // ready to type the amount at once
                 self.mSelectedStoreCurrency = item
                 self.mCashCurrencyImage.downlaodImageFromUrl(
                     urlString: self.mCurrencyImageData[index]
@@ -1580,6 +1581,7 @@ class CheckOutPage: UIViewController, UITextFieldDelegate , UITableViewDelegate 
 //        }
 //    }
     func mInsertAmount(num: String) {
+        if mCashAmount.gisConsumeReadyToType() { mCashAmounts = "" }   // the amount shown as selected is replaced by the first key
 
         mCashAmounts.insert(contentsOf: num, at: mCashAmounts.endIndex)
         mCashAmount.text = mCashAmounts

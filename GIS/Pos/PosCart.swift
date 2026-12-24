@@ -3200,8 +3200,10 @@ class PosCart:UIViewController, UIViewControllerTransitioningDelegate ,GetCustom
 
     func mFetchCartItems() {
 
+        // withOrder false: the backend (Rubi, 2026-12-23) returns the cart lines, Color Stone lines included
         let mParams = [
-            "customer_id": mCustomerId
+            "customer_id": mCustomerId,
+            "withOrder": false
         ] as [String : Any]
 
         mUserLoginToken = UserDefaults.standard.string(forKey: "token")
@@ -3521,10 +3523,7 @@ class PosCart:UIViewController, UIViewControllerTransitioningDelegate ,GetCustom
                     return
                 }
                 
-                guard self.mAddressAlertIcon.isHidden else {
-                    CommonClass.showSnackBar(message: "Add Billing and Shipping address")
-                    return
-                }
+                // Backend + web decision (2026-12-23): a missing billing / shipping address (even only a country saved) no longer blocks checkout.
                 
                 // ✨ แนบ Quotation ID ลง UserDefaults ✨
                 // ใน PosCart บางทีไม่มีตัวแปร mQuotationId ให้ส่งค่าว่างเพื่อเคลียร์ของเก่า
@@ -3696,6 +3695,13 @@ class PosCart:UIViewController, UIViewControllerTransitioningDelegate ,GetCustom
         cell.mShowServiceLabourButton.tag = indexPath.row
 
         guard let mData = mCartData[indexPath.row] as? NSDictionary else { return UITableViewCell() }
+
+        // A Diamond or Color Stone line takes its quantity from the stock (Pcs) and cannot be changed with - / +.
+        let quantityLocked = PosCart.isStoneLine(mData)
+        cell.mPlusButton.isEnabled = !quantityLocked
+        cell.mMinusButton.isEnabled = !quantityLocked
+        cell.mPlusButton.alpha = quantityLocked ? 0.35 : 1
+        cell.mMinusButton.alpha = quantityLocked ? 0.35 : 1
         
         let isServiceLabour = UserDefaults.standard.bool(forKey: "isServiceLabour")
         if isServiceLabour {
@@ -3832,8 +3838,18 @@ class PosCart:UIViewController, UIViewControllerTransitioningDelegate ,GetCustom
         }
     }
     
+    /// True for a Diamond or Color Stone line of the cart (sale or reserve): its quantity is the Pcs of the stone and is locked.
+    static func isStoneLine(_ line: NSDictionary) -> Bool {
+        let stoneTypes: Set<String> = ["diamond", "colorstone", "color_stone", "reserve_diamond", "reserve_colorstone"]
+        for key in ["status_type", "order_type", "type", "product_type"] {
+            if stoneTypes.contains("\(line.value(forKey: key) ?? "")".lowercased()) { return true }
+        }
+        return line.value(forKey: "colorstone_details") != nil || line.value(forKey: "diamond_details") != nil
+    }
+
     @IBAction func mMinusButton(_ sender: UIButton) {
         let index = sender.tag
+        if let line = mCartData[index] as? NSDictionary, PosCart.isStoneLine(line) { return }
         guard let mInvData = mCartData[index] as? NSDictionary,
               let cells = mCartTable.cellForRow(at: IndexPath(row: sender.tag , section: 0)) as? CustomCartItems else {
             return
@@ -3878,6 +3894,7 @@ class PosCart:UIViewController, UIViewControllerTransitioningDelegate ,GetCustom
 
     @IBAction func mPlusButton(_ sender: UIButton) {
         let index = sender.tag
+        if let line = mCartData[index] as? NSDictionary, PosCart.isStoneLine(line) { return }
 
         let mOrgData = mCartDataMaster[sender.tag] as? NSDictionary
         guard let mInvData = mCartData[index] as? NSDictionary,

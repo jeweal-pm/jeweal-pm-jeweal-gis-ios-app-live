@@ -635,8 +635,10 @@ class LaybyInstallmentCheckout: UIViewController, UITextFieldDelegate , UITableV
        mGenerateQRCode()
     }
     
+    /// Internet Banking "Take a photo": camera or device photo with a preview; the picture is kept as the payment slip.
+    let mPaymentSlip = PaymentSlipPicker()
     @IBAction func mTakePhoto(_ sender: Any) {
-        
+        mPaymentSlip.present(from: self, sender: sender)
     }
     
     
@@ -2103,6 +2105,7 @@ class LaybyInstallmentCheckout: UIViewController, UITextFieldDelegate , UITableV
             dropdown.selectionAction = { [unowned self] (index: Int, item: String) in
 
                 self.mCurrencyName.text = item
+                self.mCashAmount.gisMarkReadyToType()   // ready to type the amount at once
                 self.mSelectedStoreCurrency = item
                 self.mCashCurrencyImage.downlaodImageFromUrl(
                     urlString: self.mCurrencyImageData[index]
@@ -2355,6 +2358,7 @@ class LaybyInstallmentCheckout: UIViewController, UITextFieldDelegate , UITableV
 //    }
     
     func mInsertAmount(num: String) {
+        if mCashAmount.gisConsumeReadyToType() { mCashAmounts = "" }   // the amount shown as selected is replaced by the first key
 
         mCashAmounts.insert(contentsOf: num, at: mCashAmounts.endIndex)
         mCashAmount.text = mCashAmounts
@@ -2563,6 +2567,7 @@ class LaybyInstallmentCheckout: UIViewController, UITextFieldDelegate , UITableV
                     }
 
                     if mOrderType == "Installment" ||  mOrderType == "LayBy" {
+                        mPaymentSlip.apply(to: &mFinalPaymentMethod)   // the Internet Banking slip, when one is attached
                         print("DEBUG_FINAL_SAVE_LaybyInstallmentCheckout_PAYLOAD =")
                         print(mFinalPaymentMethod)
                             CommonClass.showFullLoader(view: self.view)

@@ -389,7 +389,11 @@ class CompletePayment: UIViewController {
                     return
                 }
 
-                let pdfUrl = "\(data["url"] ?? "")"
+                var pdfUrl = "\(data["url"] ?? "")"
+                // The API can return http://; open the https:// address instead (local dev hosts excluded)
+                if pdfUrl.hasPrefix("http://"), !pdfUrl.hasPrefix("http://192.168.") {
+                    pdfUrl = "https://" + pdfUrl.dropFirst("http://".count)
+                }
 
                 print("DEBUG PDF URL =", pdfUrl)
 

@@ -695,6 +695,7 @@ class POSCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,
     }
 
     private func refreshCashPage() {
+        _ = mCashAmount.gisConsumeReadyToType()   // a page change removes the "ready to type" frame
         guard mCashPages.indices.contains(mCurrentCashPage) else { return }
 
         let page = mCashPages[mCurrentCashPage]
@@ -726,6 +727,10 @@ class POSCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,
 
         if !page.currency.isEmpty {
             mCurrencyName.text = page.currency
+            // Each payment page shows the flag of its own currency (the flag used to stay on the one chosen last).
+            if let flagIndex = mCurrencyNameData.firstIndex(of: page.currency), flagIndex < mCurrencyImageData.count {
+                mCashCurrencyImage.downlaodImageFromUrl(urlString: mCurrencyImageData[flagIndex])
+            }
         }
 
         if page.currency == mStoreCurrency || page.currency.isEmpty {
@@ -1657,6 +1662,7 @@ class POSCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,
             return
         }
 
+        mPaymentSlip.apply(to: &mFinalPaymentMethod)   // the Internet Banking slip, when one is attached
         print("POSCheckout DEBUG_VERIFIED_PAYLOAD =", mFinalPaymentMethod)
         CommonClass.showFullLoader(view: view)
 
@@ -2605,6 +2611,7 @@ class POSCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,
         }
         
         print("POSCheckout DEBUG_REMARK = \(self.mRemark)")
+        mPaymentSlip.apply(to: &mFinalPaymentMethod)   // the Internet Banking slip, when one is attached
         print("POSCheckout DEBUG_PAYLOAD = \(mFinalPaymentMethod)")
         print("DEBUG_FINAL_PAYMENT POSCheckout =", mFinalPaymentMethod)
         if eligibleOrderTypes.contains(mOrderType) {
@@ -2666,6 +2673,13 @@ class POSCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,
         }
     }
     
+    /// The backspace button next to the QR "Enter amount" field (it was wired in the storyboard without a method, which crashed the app).
+    @IBAction func mClearEnterAmount(_ sender: Any) {
+        if let text = mEnterQRAmount?.text, !text.isEmpty {
+            mEnterQRAmount?.text = String(text.dropLast())
+        }
+    }
+
     @IBAction func mIBTabButton(_ sender: Any) {
         mSelectPaymentOptionContainer.isHidden = false
         mChequeDetailsView.isHidden = true
@@ -2734,8 +2748,12 @@ class POSCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,
         }
     }
     
-    @IBAction func mTakePhoto(_ sender: Any) {}
-    
+    /// Internet Banking "Take a photo": camera or device photo with a preview; the picture is uploaded and kept as the payment slip of this sale.
+    let mPaymentSlip = PaymentSlipPicker()
+    @IBAction func mTakePhoto(_ sender: Any) {
+        mPaymentSlip.present(from: self, sender: sender)
+    }
+
     @IBAction func mScanQRCOde(_ sender: Any) {
         if mEnterQRAmount?.text?.isEmpty == true || (Double(mEnterQRAmount?.text ?? "") ?? 0.0) == 0 {
             CommonClass.showSnackBar(message: "Please fill amount!")
@@ -4053,6 +4071,7 @@ class POSCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,
             }
 
             self.mCurrencyName.text = item
+            self.mCashAmount.gisMarkReadyToType()   // ready to type the amount at once
             self.mSelectedStoreCurrency = item
 
             if index < self.mCurrencyImageData.count {
@@ -4215,6 +4234,7 @@ class POSCheckout: UIViewController, UITextFieldDelegate , UITableViewDelegate ,
 //    }
     
     func mInsertAmount(num: String) {
+        if mCashAmount.gisConsumeReadyToType() { mCashAmounts = "" }   // the amount shown as selected is replaced by the first key
         guard mCashPages.indices.contains(mCurrentCashPage) else { return }
         guard !mCashPages[mCurrentCashPage].isSubmitted else { return }
 
@@ -5221,4 +5241,223 @@ extension POSCheckout: GISVoicePayable, GISVoiceSalesPersonHost {
     func voicePressPayNow() { mPayNow(mPayNowButton) }
 
     func voiceOpenSalesPerson() { checkoutSalesPersonTapped() }
+}
+
+
+/// Full-screen preview of the payment slip photo: "Use photo" attaches it, "Choose another" goes back to the camera / device choice.
+final class PaymentSlipPreview: UIViewController {
+    var onUse: (() -> Void)?
+    var onRetake: (() -> Void)?
+    private let image: UIImage
+
+    init(image: UIImage) {
+        self.image = image
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .black
+
+        let imageView = UIImageView(image: image)
+        imageView.contentMode = .scaleAspectFit
+        imageView.translatesAutoresizingMaskIntoConstraints = false
+
+        let use = makeButton("Use photo".localizedString, filled: true, action: #selector(useTapped))
+        let retake = makeButton("Choose another".localizedString, filled: false, action: #selector(retakeTapped))
+        let buttons = UIStackView(arrangedSubviews: [retake, use])
+        buttons.axis = .horizontal
+        buttons.spacing = 12
+        buttons.distribution = .fillEqually
+        buttons.translatesAutoresizingMaskIntoConstraints = false
+
+        view.addSubview(imageView)
+        view.addSubview(buttons)
+        NSLayoutConstraint.activate([
+            imageView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
+            imageView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            imageView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            imageView.bottomAnchor.constraint(equalTo: buttons.topAnchor, constant: -12),
+            buttons.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
+            buttons.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+            buttons.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -16),
+            buttons.heightAnchor.constraint(equalToConstant: 50)
+        ])
+    }
+
+    private func makeButton(_ title: String, filled: Bool, action: Selector) -> UIButton {
+        let theme = UIColor(named: "themeColor") ?? UIColor(red: 0.36, green: 0.77, blue: 0.74, alpha: 1)
+        let button = UIButton(type: .system)
+        button.setTitle(title, for: .normal)
+        button.titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
+        button.layer.cornerRadius = 10
+        button.layer.borderWidth = 1
+        button.layer.borderColor = theme.cgColor
+        button.backgroundColor = filled ? theme : .clear
+        button.setTitleColor(filled ? .white : theme, for: .normal)
+        button.addTarget(self, action: action, for: .touchUpInside)
+        return button
+    }
+
+    @objc private func useTapped() {
+        dismiss(animated: true) { self.onUse?() }
+    }
+
+    @objc private func retakeTapped() {
+        dismiss(animated: true) { self.onRetake?() }
+    }
+}
+
+
+/// Backend calls for the Internet Banking payment slip:
+/// POST Mobile/pos/checkout/payment/uploadPaymentSlip (data URL of the picture -> the url of the stored file), and the url goes into `payment_info` of the order.
+enum PaymentSlipService {
+    static let uploadURL = BaseUrl + "Mobile/pos/checkout/payment/uploadPaymentSlip"
+
+    /// A picture no larger than 1600 px on its long side, as a JPEG data URL.
+    static func dataURL(for image: UIImage) -> (dataURL: String, fileName: String)? {
+        let longSide = max(image.size.width, image.size.height)
+        let scale = longSide > 1600 ? 1600 / longSide : 1
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1   // pixels, not points: the screen scale would make the picture three times larger
+        let renderer = UIGraphicsImageRenderer(size: size, format: format)
+        let resized = renderer.image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+        guard let jpeg = resized.jpegData(compressionQuality: 0.7) else { return nil }
+        let stamp = Int(Date().timeIntervalSince1970)
+        return ("data:image/jpeg;base64," + jpeg.base64EncodedString(), "bank_slip_\(stamp).jpg")
+    }
+
+    /// Uploads the picture; the result is the `data` of the response (url, thumb, file_name ...).
+    static func upload(_ image: UIImage, referenceNo: String = "", completion: @escaping (Result<[String: Any], Error>) -> Void) {
+        guard let prepared = dataURL(for: image) else {
+            completion(.failure(NSError(domain: "PaymentSlip", code: 0, userInfo: [NSLocalizedDescriptionKey: "The photo could not be prepared."])))
+            return
+        }
+        var body: [String: Any] = ["data_url": prepared.dataURL, "file_name": prepared.fileName,
+                                   "payment_method": "Internet Banking", "remark": "Internet banking transfer slip"]
+        if !referenceNo.isEmpty { body["reference_no"] = referenceNo }
+        AF.request(uploadURL, method: .post, parameters: body, encoding: JSONEncoding.default, headers: sGisHeaders).responseJSON { response in
+            switch response.result {
+            case .success(let value):
+                guard let json = value as? NSDictionary else {
+                    completion(.failure(NSError(domain: "PaymentSlip", code: 0, userInfo: [NSLocalizedDescriptionKey: "Unexpected answer of the server."])))
+                    return
+                }
+                if (json["code"] as? Int) == 200, let data = json["data"] as? [String: Any], !("\(data["url"] ?? "")").isEmpty {
+                    completion(.success(data))
+                } else {
+                    completion(.failure(NSError(domain: "PaymentSlip", code: (json["code"] as? Int) ?? 0, userInfo: [NSLocalizedDescriptionKey: "\(json["message"] ?? "The payment slip could not be uploaded.")"])))
+                }
+            case .failure(let error):
+                completion(.failure(error))
+            }
+        }
+    }
+}
+
+/// Internet Banking "Take a photo": camera or device photo, a preview, then the picture is uploaded and its url is kept as the payment slip.
+/// `apply(to:)` puts it into `payment_info` of the order that is saved (payment_slip_url and payment_slips).
+final class PaymentSlipPicker: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+    /// What the server answered to the upload (url, thumb, file_name, ...), or nil when no slip is attached.
+    var slip: [String: Any]?
+    private weak var host: UIViewController?
+
+    func present(from host: UIViewController, sender: Any?) {
+        self.host = host
+        let sheet = UIAlertController(title: "Payment evidence".localizedString, message: nil, preferredStyle: .actionSheet)
+        if UIImagePickerController.isSourceTypeAvailable(.camera) {
+            sheet.addAction(UIAlertAction(title: "Take a photo".localizedString, style: .default) { _ in self.pick(.camera) })
+        }
+        sheet.addAction(UIAlertAction(title: "Choose from device".localizedString, style: .default) { _ in self.pick(.photoLibrary) })
+        if slip != nil {
+            sheet.addAction(UIAlertAction(title: "Remove photo".localizedString, style: .destructive) { _ in
+                self.slip = nil
+                CommonClass.showSnackBar(message: "Photo removed".localizedString)
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "CANCEL".localizedString, style: .cancel))
+        if let popover = sheet.popoverPresentationController, let source = sender as? UIView {
+            popover.sourceView = source
+            popover.sourceRect = source.bounds
+        }
+        host.present(sheet, animated: true)
+    }
+
+    private func pick(_ source: UIImagePickerController.SourceType) {
+        let picker = UIImagePickerController()
+        picker.sourceType = source
+        picker.delegate = self
+        host?.present(picker, animated: true)
+    }
+
+    func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+        let chosen = (info[.editedImage] as? UIImage) ?? (info[.originalImage] as? UIImage)
+        picker.dismiss(animated: true) {
+            guard let chosen, let host = self.host else { return }
+            let preview = PaymentSlipPreview(image: chosen)
+            preview.onUse = { self.upload(chosen) }
+            preview.onRetake = { [weak host] in if let host { self.present(from: host, sender: nil) } }
+            preview.modalPresentationStyle = .fullScreen
+            host.present(preview, animated: true)
+        }
+    }
+
+    func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+        picker.dismiss(animated: true)
+    }
+
+    /// Uploads the chosen picture at once: the slip is only "attached" when the server has stored it.
+    private func upload(_ image: UIImage) {
+        guard let view = host?.view else { return }
+        CommonClass.showFullLoader(view: view)
+        PaymentSlipService.upload(image) { result in
+            CommonClass.stopLoader()
+            switch result {
+            case .success(let data):
+                self.slip = data
+                CommonClass.showSnackBar(message: "Photo attached".localizedString)
+            case .failure(let error):
+                CommonClass.showSnackBar(message: error.localizedDescription)
+            }
+        }
+    }
+
+    /// Adds the slip to `payment_info` of the order payload (no change when no slip is attached).
+    func apply(to payload: inout [String: Any]) {
+        guard let slip, let url = slip["url"] else { return }
+        var info = (payload["payment_info"] as? [String: Any]) ?? (payload["payment_info"] as? NSDictionary).flatMap { $0 as? [String: Any] } ?? [:]
+        info["payment_slip_url"] = url
+        var entry: [String: Any] = ["url": url, "payment_method": "Internet Banking"]
+        for key in ["thumb", "file_name", "reference_no"] { if let value = slip[key] { entry[key] = value } }
+        info["payment_slips"] = [entry]
+        payload["payment_info"] = info
+    }
+}
+
+// MARK: - Cash amount ready to type
+private var gisReplaceOnNextKeyKey: UInt8 = 0
+
+extension UITextField {
+    /// After a currency is chosen the Cash amount is ready for typing at once: it gets a teal frame, and a number that is already there is shown as selected, so the
+    /// first key typed replaces it ("select all"). The amount is typed with the on-screen keypad, so no system keyboard is involved.
+    func gisMarkReadyToType() {
+        objc_setAssociatedObject(self, &gisReplaceOnNextKeyKey, !(text ?? "").isEmpty, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        let teal = UIColor(named: "themeColor") ?? UIColor(red: 0.36, green: 0.77, blue: 0.74, alpha: 1)
+        layer.cornerRadius = 6
+        layer.borderWidth = 1.5
+        layer.borderColor = teal.cgColor
+        backgroundColor = (text ?? "").isEmpty ? .clear : teal.withAlphaComponent(0.18)
+    }
+
+    /// True once after `gisMarkReadyToType` when a number was there: the caller starts a new number instead of adding to the old one. Always removes the frame.
+    func gisConsumeReadyToType() -> Bool {
+        let replace = (objc_getAssociatedObject(self, &gisReplaceOnNextKeyKey) as? Bool) ?? false
+        objc_setAssociatedObject(self, &gisReplaceOnNextKeyKey, false, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        layer.borderWidth = 0
+        backgroundColor = .clear
+        return replace
+    }
 }

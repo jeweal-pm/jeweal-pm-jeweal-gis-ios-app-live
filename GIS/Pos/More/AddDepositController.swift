@@ -533,8 +533,10 @@ class AddDepositController: UIViewController, UITextFieldDelegate , UITableViewD
     }
     
     
+    /// Internet Banking "Take a photo": camera or device photo with a preview; the picture is kept as the payment slip.
+    let mPaymentSlip = PaymentSlipPicker()
     @IBAction func mTakePhoto(_ sender: Any) {
-        
+        mPaymentSlip.present(from: self, sender: sender)
     }
     
     
@@ -1676,6 +1678,7 @@ class AddDepositController: UIViewController, UITextFieldDelegate , UITableViewD
             dropdown.selectionAction = { [unowned self] (index: Int, item: String) in
 
                 self.mCurrencyName.text = item
+                self.mCashAmount.gisMarkReadyToType()   // ready to type the amount at once
                 self.mSelectedStoreCurrency = item
                 self.mCashCurrencyImage.downlaodImageFromUrl(
                     urlString: self.mCurrencyImageData[index]
@@ -1879,6 +1882,7 @@ class AddDepositController: UIViewController, UITextFieldDelegate , UITableViewD
 //    }
     
     func mInsertAmount(num: String) {
+        if mCashAmount.gisConsumeReadyToType() { mCashAmounts = "" }   // the amount shown as selected is replaced by the first key
 
         mCashAmounts.insert(contentsOf: num, at: mCashAmounts.endIndex)
         mCashAmount.text = mCashAmounts

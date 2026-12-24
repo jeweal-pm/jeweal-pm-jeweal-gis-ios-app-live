@@ -26,6 +26,8 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
     private var glassButtons: [UIButton] = []
     private let glassSearch = UIButton(type: .custom)
     private var glassPopup: UIView?
+    /// True while the Inventory card (Jewelry / Diamond / Color Stone) of the floating bar is open.
+    var isInventoryCardOpen: Bool { glassPopup?.accessibilityLabel == "Inventory" }
     private var moreCoverView: UIView?
     private var returnToCartFromMore = false
     /// Set when an Inventory card action (Jewelry / Diamonds / Color Stones) has opened its page from the Inventory tab.
@@ -452,7 +454,7 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
                 Tile(image: "wishlist_ic", title: "Wishlist".localizedString) { more()?.mWishList(self) }
             ]
             if UserDefaults.standard.bool(forKey: "isQuotation") { tiles.append(Tile(image: "quotationIcon", title: "Quotations".localizedString) { more()?.mQuotation(self) }) }
-            tiles.append(Tile(image: "PosTabInventory", title: "Order list".localizedString) {})
+            tiles.append(Tile(image: "orderlist_ic", title: "Order list".localizedString) {})
         }
         let card = UIView()
         card.backgroundColor = kind == "More" ? .clear : UIColor.white
@@ -479,12 +481,14 @@ class POSTabBarController: UITabBarController,UITabBarControllerDelegate {
             let y = 56 + CGFloat(row) * rowHeight
             let button = UIButton(type: .custom)
             button.frame = CGRect(x: x, y: y, width: tile, height: tile)
-            button.backgroundColor = UIColor(red: 250/255, green: 250/255, blue: 251/255, alpha: 1)
+            // The Order list icon comes from the design as a finished 56 pt tile (grey rounded square with the teal box): drawn as it is.
+            let isOrderList = item.image == "orderlist_ic"
+            button.backgroundColor = isOrderList ? .clear : UIColor(red: 250/255, green: 250/255, blue: 251/255, alpha: 1)
             button.layer.cornerRadius = 14
-            button.setImage(UIImage(named: item.image)?.withRenderingMode(kind == "More" || item.image == "greencrown" ? .alwaysTemplate : .alwaysOriginal), for: .normal)
+            button.setImage(UIImage(named: item.image)?.withRenderingMode(!isOrderList && (kind == "More" || item.image == "greencrown") ? .alwaysTemplate : .alwaysOriginal), for: .normal)
             if kind == "More" { button.tintColor = glassTeal } else if item.image == "greencrown" { button.tintColor = UIColor(red: 0x6A/255, green: 0x6A/255, blue: 0x6A/255, alpha: 1) }
             button.imageView?.contentMode = .scaleAspectFit
-            button.imageEdgeInsets = UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
+            button.imageEdgeInsets = isOrderList ? .zero : UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
             button.accessibilityLabel = item.title
             button.addAction(UIAction { [weak self] _ in
                 guard let self = self else { return }

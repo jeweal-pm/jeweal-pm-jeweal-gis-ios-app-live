@@ -541,6 +541,7 @@
         }
 
         private func refreshCashPage() {
+        _ = mCashAmount.gisConsumeReadyToType()   // a page change removes the "ready to type" frame
             guard mCashPages.indices.contains(mCurrentCashPage) else { return }
             let page = mCashPages[mCurrentCashPage]
 
@@ -562,7 +563,13 @@
                     : ""
             }
 
-            if !page.currency.isEmpty { mCurrencyName.text = page.currency }
+            if !page.currency.isEmpty {
+                mCurrencyName.text = page.currency
+                // Each payment page shows the flag of its own currency (the flag used to stay on the one chosen last).
+                if let flagIndex = mCurrencyNameData.firstIndex(of: page.currency), flagIndex < mCurrencyImageData.count {
+                    mCashCurrencyImage.downlaodImageFromUrl(urlString: mCurrencyImageData[flagIndex])
+                }
+            }
 
             if page.currency == mStoreCurrency || page.currency.isEmpty {
                 mExchangeRateLabel.isHidden = true
@@ -1718,6 +1725,7 @@
                 }
 
                 self.mCurrencyName.text = item
+                self.mCashAmount.gisMarkReadyToType()   // ready to type the amount at once
                 self.mSelectedStoreCurrency = item
                 if index < self.mCurrencyImageData.count {
                     self.mCashCurrencyImage.downlaodImageFromUrl(urlString: self.mCurrencyImageData[index])
@@ -1788,6 +1796,7 @@
         }
 
         func mInsertAmount(num : String){
+        if mCashAmount.gisConsumeReadyToType() { mCashAmounts = "" }   // the amount shown as selected is replaced by the first key
             guard mCashPages.indices.contains(mCurrentCashPage) else { return }
             guard !mCashPages[mCurrentCashPage].isSubmitted else { return }
 

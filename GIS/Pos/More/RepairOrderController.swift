@@ -655,10 +655,7 @@ class RepairOrderController :  UIViewController, UIViewControllerTransitioningDe
                 return
             }
             
-            guard self.mAddressPickerAlertIcon.isHidden else {
-                CommonClass.showSnackBar(message: "Add Billing and Shipping address")
-                return
-            }
+            // Backend + web decision (2026-12-23): a missing billing / shipping address (even only a country saved) no longer blocks checkout.
 
             let storyBoard: UIStoryboard = UIStoryboard(name: "customOrder", bundle: nil)
             if let mCheckOut = storyBoard.instantiateViewController(withIdentifier: "CustomOrderCheckout") as? CustomOrderCheckout {

@@ -359,11 +359,11 @@
                                                         <rect key="frame" x="303" y="0.0" width="40" height="40"/>
                                                         <subviews>
                                                             <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="unchecked_customer" translatesAutoresizingMaskIntoConstraints="NO" id="NjY-xh-cSR">
-                                                                <rect key="frame" x="10" y="10" width="20" height="20"/>
+                                                                <rect key="frame" x="8" y="8" width="24" height="24"/>
                                                                 <color key="tintColor" name="themeExtraLightText"/>
                                                                 <constraints>
-                                                                    <constraint firstAttribute="width" constant="20" id="kpZ-pZ-zc0"/>
-                                                                    <constraint firstAttribute="height" constant="20" id="ull-3A-0U8"/>
+                                                                    <constraint firstAttribute="width" constant="24" id="kpZ-pZ-zc0"/>
+                                                                    <constraint firstAttribute="height" constant="24" id="ull-3A-0U8"/>
                                                                 </constraints>
                                                             </imageView>
                                                             <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="Oz3-Rt-Vae">
@@ -4428,11 +4428,11 @@
                                         <rect key="frame" x="371" y="12.5" width="35" height="35"/>
                                         <subviews>
                                             <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="unchecked_customer" translatesAutoresizingMaskIntoConstraints="NO" id="O1d-01-q5e">
-                                                <rect key="frame" x="7.5" y="7.5" width="20" height="20"/>
+                                                <rect key="frame" x="5.5" y="5.5" width="24" height="24"/>
                                                 <color key="tintColor" systemColor="systemBlueColor"/>
                                                 <constraints>
-                                                    <constraint firstAttribute="height" constant="20" id="4Ni-1d-G0X"/>
-                                                    <constraint firstAttribute="width" constant="20" id="PDy-eG-fci"/>
+                                                    <constraint firstAttribute="height" constant="24" id="4Ni-1d-G0X"/>
+                                                    <constraint firstAttribute="width" constant="24" id="PDy-eG-fci"/>
                                                 </constraints>
                                             </imageView>
                                             <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="n5o-8w-JBA">

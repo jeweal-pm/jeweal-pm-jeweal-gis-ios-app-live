@@ -780,10 +780,7 @@ class POSCoupons: UIViewController ,GetCustomerDataDelegate, UIViewControllerTra
         }else if mCouponRemarks.text == "" {
             CommonClass.showSnackBar(message: "Please Fill Coupon Remarks!")
         }else{
-            guard self.mAddressPickerAlertIcon.isHidden else {
-                CommonClass.showSnackBar(message: "Add Billing and Shipping address")
-                return
-            }
+            // Backend + web decision (2026-12-23): a missing billing / shipping address (even only a country saved) no longer blocks checkout.
             
             mAddCoupon()
         }
