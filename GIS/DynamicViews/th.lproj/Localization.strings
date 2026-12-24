@@ -2477,3 +2477,5 @@
 "Select salesperson" = "เลือกพนักงานขาย";
 
 "Reserving..." = "กำลังจอง...";
+
+"Please select a valid due date for each diamond." = "กรุณาเลือกวันครบกำหนดที่ถูกต้องสำหรับเพชรแต่ละรายการ";

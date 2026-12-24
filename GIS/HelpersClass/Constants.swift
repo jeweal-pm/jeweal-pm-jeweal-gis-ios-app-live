@@ -128,6 +128,8 @@ let mReserveToCart = BaseUrl + "POS/reserve/reserveToCart"
 let mAddReserveProduct = BaseUrl + "Mobile/pos/reserve/addItemsToCart"
 
 let mAddDiamondProduct = BaseUrl + "Mobile/pos/customOrders/addDiamondToCart"
+/// Reserve Diamond of the POS (order_type "reserve_diamond"; the server sets the due date to today + 1 day when none is sent).
+let mReserveDiamondToCart = BaseUrl + "Mobile/pos/reserve/reservediamondToCart"
 let mAddRepairProduct = BaseUrl + "Mobile/pos/customOrders/addrepairItemsToCart"
 let mRemoveCustomProduct = BaseUrl + "Customorder/removeCustom"
 let mFetchCustomProduct = BaseUrl + "Mobile/pos/customOrders/getCartItems"

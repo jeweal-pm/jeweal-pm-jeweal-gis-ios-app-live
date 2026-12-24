@@ -3161,6 +3161,7 @@ private func openGemstonePreview(_ kind: GemKind, from controller: UIViewControl
         let detail = UIHostingController(rootView: ColorStoneMockDetail(store: store, kind: kind, item: item, isPOS: isPOS, goBack: { [weak controller] in controller?.navigationController?.popViewController(animated: true) }, openCart: { switchTab(2) }, openReserveCart: { [weak controller] in
             let board = UIStoryboard(name: "reserveOrderBoard", bundle: nil)
             if let cart = board.instantiateViewController(withIdentifier: "ReserveCart") as? ReserveCart {
+                cart.mCartOrderType = "reserve_diamond"   // this opens the cart of a Reserve Diamond
                 controller?.navigationController?.pushViewController(cart, animated: true)
             }
         }))
@@ -3526,6 +3527,21 @@ private func mockPlain(_ value: Double) -> String {
     return formatter.string(from: NSNumber(value: value)) ?? String(format: "%.2f", value)
 }
 /// "฿20,000.00" -> "฿" (the currency of the server price text).
+/// "THB" -> "฿", "USD" -> "$": the symbol the prices of the lists start with.
+private func gemCurrencySymbol(code: String) -> String {
+    let code = code.trimmingCharacters(in: .whitespaces).uppercased()
+    guard code.count == 3 else { return code }
+    for identifier in Locale.availableIdentifiers {
+        let locale = Locale(identifier: identifier)
+        if locale.currency?.identifier == code, let symbol = locale.currencySymbol, symbol != code { return symbol }
+    }
+    return code
+}
+/// The store currency symbol of the signed-in store ("฿"): what every total is shown in.
+private func gemStoreCurrencySymbol() -> String {
+    let code = UserDefaults.standard.string(forKey: "storeCurrency") ?? ""
+    return code.isEmpty ? (UserDefaults.standard.string(forKey: "currencySymbol") ?? "") : gemCurrencySymbol(code: code)
+}
 private func gemCurrencyPrefix(_ price: String) -> String {
     String(price.prefix { !"0123456789".contains($0) }).trimmingCharacters(in: .whitespaces)
 }
@@ -3660,7 +3676,7 @@ private final class ColorStoneLiveAPI: ObservableObject {
                 if let value = bounds("Price") { self.priceBounds = value }
                 let keys: [(ColorStoneFilterField, String)] = self.kind == .diamonds
                     ? [(.category,"Category"),(.shape,"Shape"),(.cut,"Cut"),(.clarity,"Clarity"),(.color,"StoneColor"),(.lab,"Lbs"),(.location,"Location"),(.polish,"Polish"),(.symmetry,"Symmetry"),(.fluorescence,"Fluorescence")]
-                    : [(.shape,"Shape"),(.cut,"Cut"),(.clarity,"Clarity"),(.color,"StoneColor"),(.lab,"Lbs"),(.location,"Location"),(.stone,"StoneName"),(.treatment,"Treatment")]
+                    : [(.shape,"Shape"),(.cut,"Cut"),(.clarity,"Clarity"),(.color,"StoneColor"),(.lab,"Lbs"),(.location,"Location"),(.stone,"StoneName"),(.treatment,"Treatment"),(.origin,"Origin")]
                 for (field, key) in keys {
                     var seen = Set<String>()
                     let values = (data[key] as? [Any] ?? []).compactMap { value -> String? in
@@ -3711,14 +3727,16 @@ private final class ColorStoneLiveAPI: ObservableObject {
     }
     private func filterPayload(_ filters: ColorStoneFilterState) -> [String: Any] {
         // The full payload of the API: every filter key is always sent (empty = no filter), plus the date range.
-        var payload: [String: Any] = kind == .diamonds ? [:] : ["CUT": [], "Clarity": [], "Stonecolor": [], "Lbs": [], "Status": [], "Location": [], "Shape": [], "Treatment": [], "StoneName": [], "start_date": "", "end_date": ""]
+        var payload: [String: Any] = kind == .diamonds ? [:] : ["CUT": [], "Clarity": [], "Stonecolor": [], "Lbs": [], "Status": [], "Location": [], "Shape": [], "Treatment": [], "StoneName": [], "Origin": [], "start_date": "", "end_date": ""]
         let fields: [(ColorStoneFilterField, String, Bool)] = kind == .diamonds
             ? [(.shape,"Shape",true),(.cut,"CUT",true),(.clarity,"Clarity",true),(.color,"Stonecolor",true),(.location,"Location",true),(.lab,"Lbs",false),(.category,"Category",false),(.polish,"Polish",true),(.symmetry,"Symmetry",true),(.fluorescence,"fluorescence",true)]
-            : [(.shape,"Shape",true),(.cut,"CUT",true),(.clarity,"Clarity",true),(.color,"Stonecolor",true),(.location,"Location",true),(.lab,"Lbs",false),(.stone,"StoneName",false),(.treatment,"Treatment",false)]
+            : [(.shape,"Shape",true),(.cut,"CUT",true),(.clarity,"Clarity",true),(.color,"Stonecolor",true),(.location,"Location",true),(.lab,"Lbs",false),(.stone,"StoneName",false),(.treatment,"Treatment",false),(.origin,"Origin",false)]
         for (field, key, usesIDs) in fields {
             let selected = (filters.selections[field] ?? []).sorted()
             let values = usesIDs ? selected.flatMap { optionIDs[field]?[$0] ?? [] } : selected
-            if !values.isEmpty { payload[key] = values }
+            // Origin: the filter options may come as ids ({_id, name}) or as plain names; ids are sent when the server gave them.
+            let sent = field == .origin ? selected.flatMap { optionIDs[field]?[$0] ?? [$0] } : values
+            if !sent.isEmpty { payload[key] = sent }
         }
         let statuses = (filters.selections[.status] ?? []).compactMap { name -> Int? in
             switch name { case "Stock": return 1; case "Reserved": return 2; case "Custom": return 3; case "Inactive": return 4; default: return nil }
@@ -3771,6 +3789,12 @@ private final class ColorStoneLiveAPI: ObservableObject {
     static func request(_ endpoint: String, _ payload: [String: Any], kind: GemKind = .colorStones, completion: @escaping (Result<[String: Any], Error>) -> Void) {
         // Read-only calls only (getFilters / getList / getDetails): Inventory/colorStone/* and Inventory/diamond/*.
         let module = kind == .diamonds ? "diamond/" : "colorStone/"
+        // The lists have their own mobile routes (Rubi, 2026-12-23): they filter the stock by the location chosen at login, which the shared
+        // GIS routes cannot do. Only the route changes; the payload and the response are the same. (Exact spelling: "Inventory" for Color Stone, "inventory" for Diamond.)
+        if endpoint == "getList" {
+            requestAt(kind == .diamonds ? "Mobile/inventory/diamond/getList" : "Mobile/Inventory/colorStone/getList", payload, label: kind.title, completion: completion)
+            return
+        }
         requestAt("Inventory/" + module + endpoint, payload, label: kind.title, completion: completion)
     }
     /// Read-only call of any API path (the reserve lists).
@@ -3857,6 +3881,8 @@ private struct ColorStonesMockScreen: View {
     @State private var loadingMore = false
     @State private var sentinelVisible = false
     @State private var showReserveList = false
+    /// Mobile/common/exchange-rates (what the Check Out page uses): the rate of each currency symbol to the store currency.
+    @State private var exchangeRates: [String: Double] = [:]
     @State private var showCustomerList = false
     @State private var showMore = false
     @State private var openReserveAfterMore = false
@@ -3996,7 +4022,7 @@ private struct ColorStonesMockScreen: View {
                     VStack(spacing: 0) {
                         // The 8 pt side margins are inside every cell so the row colours run without a white seam.
                         headerColumn("Price", width: 80, trailing: true).padding(.horizontal, 8).padding(.top, 14).frame(width: 96, height: 52, alignment: .top).background(Color(white: 0.97))
-                        column(totalPriceLabel, width: 80, trailing: true).padding(.horizontal, 8).frame(width: 96, height: 38).background(Color.white)
+                        Text(displayValue(totalPriceLabel)).font(.system(size: totalPriceLabel.contains("\n") ? 9 : 12)).foregroundColor(Color(white: 0.2)).lineLimit(totalPriceLabel.contains("\n") ? 3 : 1).minimumScaleFactor(0.6).multilineTextAlignment(.trailing).frame(width: 80, alignment: .trailing).padding(.horizontal, 8).frame(width: 96, height: 38).background(Color.white)
                         ForEach(Array(pageItems.enumerated()), id: \.element.id) { index, item in
                             priceCell(item).padding(.horizontal, 8).frame(width: 96, height: rowHeight(item)).background(index.isMultiple(of: 2) ? Color.white : Color(white: 0.97))
                         }
@@ -4034,12 +4060,12 @@ private struct ColorStonesMockScreen: View {
                 openDetails(item)
             }
         }.onReceive(NotificationCenter.default.publisher(for: .gisGemCommand)) { handleVoice($0) }
-        .onAppear { GISWorkState.gemListOpen = true; api.start(kind: kind) }.onDisappear { GISWorkState.gemListOpen = false }.onChange(of: query) { value in resetShown(); api.scheduleSearch(value, filters: filters) }.onChange(of: comparison) { _ in resetShown() }.background(Color(white: 0.97)).overlay(bottomBar.ignoresSafeArea(.container, edges: .bottom), alignment: .bottom).navigationBarTitle(kind.title.localizedString, displayMode: .inline)
-        .alert(isPresented: $showStatusInfo) { Alert(title: Text(infoTitle), message: Text(statusInfo), dismissButton: .default(Text("OK".localizedString))) }
+        .onAppear { GISWorkState.gemListOpen = true; api.start(kind: kind); loadExchangeRates() }.onDisappear { GISWorkState.gemListOpen = false }.onChange(of: query) { value in resetShown(); api.scheduleSearch(value, filters: filters) }.onChange(of: comparison) { _ in resetShown() }.background(Color(white: 0.97)).overlay(bottomBar.ignoresSafeArea(.container, edges: .bottom), alignment: .bottom).navigationBarTitle(kind.title.localizedString, displayMode: .inline)
+        .gemNotice($showStatusInfo, title: infoTitle, message: statusInfo)
         .alert(isPresented: $confirmDelete) {
             Alert(title: Text("Delete \(deletableIDs.count) \(kind == .diamonds ? "diamond(s)" : "color stone(s)")?"), message: Text("This cannot be undone.".localizedString), primaryButton: .destructive(Text("Delete".localizedString), action: deleteTicked), secondaryButton: .cancel())
         }
-        .background(Color.clear.alert(isPresented: $showDeleteResult) { Alert(title: Text("Diamonds".localizedString), message: Text(deleteResult), dismissButton: .default(Text("OK".localizedString))) })
+        .gemNotice($showDeleteResult, title: "Diamonds".localizedString, message: deleteResult)
         .overlay(Group { if showFree { GemFreePopup(comment: $freeComment, onNo: { showFree = false }, onYes: { showFree = false; freeTicked() }) } })
         .fullScreenCover(isPresented: $showReserveList, onDismiss: { if isLive { api.refresh(filters: filters, search: query) } }) { ColorStoneMockReserveList(store: store, initialCategory: kind == .diamonds ? 1 : 0) }
         .sheet(isPresented: $showMore, onDismiss: {
@@ -4149,14 +4175,43 @@ private struct ColorStonesMockScreen: View {
         let quantities = visible.compactMap { $0.attributes?.quantity }
         return quantities.count == visible.count ? "\(quantities.reduce(0, +))" : "-"
     }
+    private func loadExchangeRates() {
+        guard exchangeRates.isEmpty else { return }
+        ColorStoneLiveAPI.sendObject("Mobile/common/exchange-rates", [:]) { _, _, object in
+            let list = (object?["currency"] as? [[String: Any]]) ?? (object?["data"] as? [[String: Any]]) ?? []
+            var rates: [String: Double] = [:]
+            for entry in list {
+                let code = "\(entry["currency"] ?? "")", rate = Double("\(entry["rate"] ?? "")") ?? 0
+                guard rate > 0 else { continue }
+                let symbol = gemCurrencySymbol(code: code)
+                if rates[symbol] == nil || code.uppercased() == "USD" { rates[symbol] = rate }
+            }
+            exchangeRates = rates
+        }
+    }
+    /// The Price total, in the store currency: a price in another currency (a $ stone in a ฿ store) is converted with the exchange rate first.
+    /// A currency without a rate is not added to the total but listed on its own line.
     private var totalPriceLabel: String {
-        if kind == .colorStones { return "-" } // Different locations may use different currencies.
+        if isLive {
+            let store = gemStoreCurrencySymbol()
+            var total = 0.0, hasStoreTotal = false
+            var order: [String] = [], other: [String: Double] = [:]
+            for item in visible {
+                let digits = item.price.filter { "0123456789.".contains($0) }
+                guard let value = Double(digits) else { return "-" }
+                let prefix = gemCurrencyPrefix(item.price)
+                if !store.isEmpty, prefix == store || prefix.isEmpty { total += value; hasStoreTotal = true }
+                else if !store.isEmpty, let rate = exchangeRates[prefix] { total += value * rate; hasStoreTotal = true }
+                else { if other[prefix] == nil { order.append(prefix) }; other[prefix, default: 0] += value }
+            }
+            var lines: [String] = []
+            if hasStoreTotal { lines.append(store + mockPlain(total)) }
+            lines += order.map { $0 + mockPlain(other[$0] ?? 0) }
+            return lines.isEmpty ? "-" : lines.joined(separator: "\n")
+        }
         let prices = visible.compactMap { item -> Double? in
             let digits = item.price.filter { "0123456789.".contains($0) }
             return digits.isEmpty ? nil : Double(digits)
-        }
-        if isLive, let symbol = visible.first.map({ gemCurrencyPrefix($0.price) }) {
-            return prices.count == visible.count ? symbol + mockPlain(prices.reduce(0, +)) : "-"
         }
         return prices.count == visible.count ? mockMoney(prices.reduce(0, +)).replacingOccurrences(of: "US$", with: "$") : "-"
     }
@@ -4210,7 +4265,7 @@ private struct ColorStonesMockScreen: View {
             VStack(alignment: .leading, spacing: 3) {
                 if let info = info {
                     (Text(String(format: "%.2f", info.weight)).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15))
-                        + Text(" " + (info.weightUnit == "ct" ? "cts" : info.weightUnit)).font(.system(size: 12)).foregroundColor(Color(white: 0.4))).lineLimit(1)
+                        + Text(" " + (info.weightUnit == "ct" ? "cts" : info.weightUnit)).font(.system(size: 12)).foregroundColor(Color(white: 0.4))).lineLimit(1).minimumScaleFactor(0.7)
                 } else { Text("-").font(.system(size: 12)) }
                 Text(displayValue(item.size)).font(.system(size: 9.5)).foregroundColor(Color(white: 0.4)).lineLimit(1).fixedSize()
             }.frame(width: 104, alignment: .leading)
@@ -4233,9 +4288,9 @@ private struct ColorStonesMockScreen: View {
     private func priceCell(_ item: MockColorStone) -> some View {
         let info = item.attributes
         return VStack(alignment: .trailing, spacing: 3) {
-            Text(item.isLive ? displayValue(item.price) : gemPriceLabel(item.price)).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15)).lineLimit(1)
+            Text(item.isLive ? displayValue(item.price) : gemPriceLabel(item.price)).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.15)).lineLimit(1).minimumScaleFactor(0.6)
             if kind == .diamonds, let info = info {
-                Text(String(format: "%@%.0f / cts", item.isLive ? gemCurrencyPrefix(item.price) : "$", mockPrice(item.price) / max(info.weight, 0.01))).font(.system(size: 10)).foregroundColor(Color(white: 0.4)).lineLimit(1)
+                Text(String(format: "%@%.0f / cts", item.isLive ? gemCurrencyPrefix(item.price) : "$", mockPrice(item.price) / max(info.weight, 0.01))).font(.system(size: 10)).foregroundColor(Color(white: 0.4)).lineLimit(1).minimumScaleFactor(0.6)
             } else if let info = info, !item.isLive {
                 let isPearl = info.category == "Pearl"
                 let unitPrice = mockPrice(item.price) / Double(isPearl ? max(info.quantity, 1) : 1) / (isPearl ? 1 : max(info.weight, 0.01))
@@ -4393,6 +4448,15 @@ private struct GemInventoryCard: View {
         }.padding(20).frame(maxWidth: .infinity, alignment: .leading).background(Color.white).cornerRadius(28)
             .shadow(color: Color.black.opacity(0.14), radius: 14, y: 4).padding(.horizontal, 16)
     }
+}
+/// The Customer button of the Reserve List: the same Customer page as the Customer tile of the Home page.
+private func gemOpenCustomerPage() {
+    let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+    guard let nav = (windows.first { $0.isKeyWindow } ?? windows.first)?.rootViewController as? UINavigationController,
+          let home = nav.viewControllers.first(where: { $0 is HomePage }) as? HomePage else { return }
+    nav.presentedViewController?.dismiss(animated: false)
+    nav.popToViewController(home, animated: false)
+    home.mCustomer(home)
 }
 /// Opens Jewelry / Diamonds / Color Stones from the Home page (the Gemstone screens are pushed on top of it).
 private func gemOpenInventory(_ target: String) {
@@ -4561,7 +4625,7 @@ private struct ColorStoneMockFilters: View {
     /// Field order of the Figma filter dialog: Shape, Carat, Price, then the chip groups.
     private var chipFields: [ColorStoneFilterField] {
         kind == .diamonds ? [.category, .location, .status, .color, .cut, .clarity, .lab, .origin, .fluorescence, .polish, .symmetry].filter { !live || $0 == .status || !choices($0).isEmpty }
-            : [.location, .status, .stone, .color, .cut, .clarity, .lab, .treatment].filter { $0 == .status || !choices($0).isEmpty }   // the Color Stones API has no Origin filter; empty groups are hidden
+            : [.location, .status, .stone, .color, .cut, .clarity, .lab, .origin, .treatment].filter { $0 == .status || !choices($0).isEmpty }   // empty groups are hidden (Origin shows once the server gives its options)
     }
     var body: some View {
         VStack(spacing: 0) {
@@ -4903,7 +4967,7 @@ private struct ColorStoneMockDetail: View {
         .sheet(isPresented: $showLiveReserve) { GemLiveReserve(store: store, item: item, kind: kind) }
         .sheet(isPresented: $showCart) { ColorStoneMockCart(store: store) }
         .sheet(item: $certificate) { value in ColorStoneMockCertificateView(certificate: value) }
-        .alert(isPresented: $showUnavailable) { Alert(title: Text((store.status(for: item) == .stock ? "Cart unavailable" : "Item unavailable").localizedString), message: Text((store.status(for: item) == .stock ? "The cart API is not available yet for Color Stones." : "Only items with Stock status can be reserved or added to the cart.").localizedString), dismissButton: .default(Text("OK".localizedString))) }
+        .gemNotice($showUnavailable, title: (store.status(for: item) == .stock ? "Cart unavailable" : "Item unavailable").localizedString, message: (store.status(for: item) == .stock ? "The cart API is not available yet for Color Stones." : "Only items with Stock status can be reserved or added to the cart.").localizedString)
         .background(Color.clear.alert(isPresented: $showCartResult) {
             if cartAdded && addedToReserveCart, let openReserveCart = openReserveCart {
                 return Alert(title: Text("Added to cart".localizedString), message: Text(cartMessage), primaryButton: .default(Text("View cart".localizedString), action: openReserveCart), secondaryButton: .cancel(Text("Continue".localizedString)))
@@ -4932,13 +4996,16 @@ private struct ColorStoneMockDetail: View {
             "diamond_id": item.id,
             "customer_id": customerID,
             "sales_person_id": SalesPersonSelector.selectedId,
-            "order_type": reserve ? "reserve" : "pos_order",
+            "order_type": reserve ? "reserve_diamond" : "pos_order",
             "product_type": "inventory"
         ]
         addingToCart = true
-        ColorStoneLiveAPI.sendObject("Mobile/pos/customOrders/addDiamondToCart", payload) { code, text, _ in
+        // Reserve Diamond has its own route and order type (the server sets the due date, today + 1 day).
+        ColorStoneLiveAPI.sendObject(reserve ? "Mobile/pos/reserve/reservediamondToCart" : "Mobile/pos/customOrders/addDiamondToCart", payload) { code, text, _ in
             addingToCart = false
             cartAdded = code == 200
+            // The POS cart tab clears the cart once when it was opened from Home (flag "mClearCart"); the item just added must survive it
+            if code == 200 { UserDefaults.standard.setValue("", forKey: "mClearCart") }
             cartMessage = text
             showCartResult = true
         }
@@ -4971,6 +5038,8 @@ private struct ColorStoneMockDetail: View {
         ColorStoneLiveAPI.sendObject(reserve ? "Mobile/pos/reserve/reservedcolorstoneToCart" : "POS/customOrder/addColorStoneToCart", payload) { code, text, _ in
             addingToCart = false
             cartAdded = code == 200
+            // The POS cart tab clears the cart once when it was opened from Home (flag "mClearCart"); the item just added must survive it
+            if code == 200 { UserDefaults.standard.setValue("", forKey: "mClearCart") }
             cartMessage = text
             showCartResult = true
         }
@@ -5798,6 +5867,29 @@ private final class GemReserveListStore: ObservableObject {
 
 /// Web-style "Are you sure you want to Free this item ?" popup shared by the Diamonds page and the Reserve List > Diamond tab.
 /// No (outlined) only closes it; Yes (solid coral-red) stays disabled until the comment is not empty.
+/// Plain OK notice that shows the whole message (the system alert cuts long text to one line with "...").
+private struct GemNoticePopup: View {
+    let title: String
+    let message: String
+    let onOK: () -> Void
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.4).ignoresSafeArea().onTapGesture { onOK() }
+            VStack(spacing: 14) {
+                Text(title).font(.system(size: 17, weight: .semibold)).multilineTextAlignment(.center).foregroundColor(Color(white: 0.1))
+                Text(message).font(.system(size: 14)).multilineTextAlignment(.center).foregroundColor(Color(white: 0.3)).fixedSize(horizontal: false, vertical: true)
+                Button(action: onOK) { Text("OK".localizedString).font(.system(size: 16, weight: .medium)).foregroundColor(.white).frame(maxWidth: .infinity).frame(height: 44).background(Color(red: 0.35, green: 0.78, blue: 0.74)).cornerRadius(22) }.buttonStyle(PlainButtonStyle())
+            }.padding(20).frame(maxWidth: 320).background(Color.white).cornerRadius(20).padding(.horizontal, 24)
+        }
+    }
+}
+
+private extension View {
+    func gemNotice(_ isPresented: Binding<Bool>, title: String, message: String) -> some View {
+        overlay(Group { if isPresented.wrappedValue { GemNoticePopup(title: title, message: message, onOK: { isPresented.wrappedValue = false }) } })
+    }
+}
+
 private struct GemFreePopup: View {
     @Binding var comment: String
     let onNo: () -> Void
@@ -5964,10 +6056,12 @@ private struct ColorStoneMockReserveList: View {
                     }.frame(maxWidth: .infinity, minHeight: 50)
                         .background(Capsule().fill(showInventoryCard ? Color(white: 0.5).opacity(0.12) : Color.clear))
                 }.accessibilityLabel("Inventory")
-                VStack(spacing: 3) {
-                    Image("GemTabCustomer").resizable().scaledToFit().frame(width: 22, height: 22)
-                    Text("Customer".localizedString).font(.system(size: 10, weight: .semibold)).foregroundColor(Color(white: 0.42)).lineLimit(1).minimumScaleFactor(0.8)
-                }.frame(maxWidth: .infinity, minHeight: 50)
+                Button(action: { gemOpenCustomerPage() }) {
+                    VStack(spacing: 3) {
+                        Image("GemTabCustomer").resizable().scaledToFit().frame(width: 22, height: 22)
+                        Text("Customer".localizedString).font(.system(size: 10, weight: .semibold)).foregroundColor(Color(white: 0.42)).lineLimit(1).minimumScaleFactor(0.8)
+                    }.frame(maxWidth: .infinity, minHeight: 50)
+                }.accessibilityLabel("Customer")
             }.padding(.vertical, 6).padding(.horizontal, 8).gemGlassBar().padding(.horizontal, 16).padding(.bottom, 24)
         }
     }

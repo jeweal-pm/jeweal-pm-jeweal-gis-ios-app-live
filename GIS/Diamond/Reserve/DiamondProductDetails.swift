@@ -268,15 +268,17 @@ class DiamondProductDetails: UIViewController , UIViewControllerTransitioningDel
                     self?.mReserveNow(sender)
                 }) else { return }
                 
-                let mParams = ["diamond_id":mProductId, "customer_id":mCustomerId, "sales_person_id":selectedSalesPersonId, "order_type":"reserve","product_type":"inventory"] as [String : Any]
+                // Reserve Diamond: its own route and order type (reserve_diamond); the server sets the due date (today + 1 day).
+                let mParams = ["diamond_id":mProductId, "customer_id":mCustomerId, "sales_person_id":selectedSalesPersonId, "order_type":"reserve_diamond"] as [String : Any]
                 
-                mGetData(url: mAddDiamondProduct,headers: sGisHeaders, params: mParams) { response , status in
+                mGetData(url: mReserveDiamondToCart,headers: sGisHeaders, params: mParams) { response , status in
                     CommonClass.stopLoader()
                     if status {
                         if "\(response.value(forKey: "code") ?? "")" == "200" {
                             
                             let storyBoard: UIStoryboard = UIStoryboard(name: "reserveOrderBoard", bundle: nil)
                             if let mHomePage  = storyBoard.instantiateViewController(withIdentifier: "ReserveCart") as? ReserveCart {
+                                mHomePage.mCartOrderType = "reserve_diamond"
                                 self.navigationController?.pushViewController(mHomePage, animated:true)
                             }
                             

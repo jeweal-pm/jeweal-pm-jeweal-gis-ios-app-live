@@ -28,6 +28,8 @@ class ReserveCart : UIViewController, UIViewControllerTransitioningDelegate ,Get
     @IBOutlet weak var mOutstandingAmount: UILabel!
     @IBOutlet weak var mSelectedCustomerIcon: UIImageView!
     var mCustomerId = ""
+    /// "reserve" for a Reserve order of jewelry; "reserve_diamond" for a Reserve Diamond (its own cart and check out on the server).
+    var mCartOrderType = "reserve"
     
     @IBOutlet weak var mNotes: UITextField!
     
@@ -259,8 +261,21 @@ class ReserveCart : UIViewController, UIViewControllerTransitioningDelegate ,Get
     
     
   
+    /// Reserve Diamond lines: the server gives the due date (today + 1 day) as `dueDate`, and takes the reserve due date from `delivery_date` of the cart lines
+    /// at check out. The line shows and sends one date: `dueDate` becomes the `delivery_date` of the line (a date chosen in the cart afterwards replaces it, as before).
+    private func withReserveDueDates(_ rows: NSArray) -> NSArray {
+        guard mCartOrderType == "reserve_diamond" else { return rows }
+        return NSArray(array: rows.map { row -> Any in
+            guard let line = row as? NSDictionary,
+                  let due = line["dueDate"] as? String, !due.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  let copy = line.mutableCopy() as? NSMutableDictionary else { return row }
+            copy["delivery_date"] = due
+            return copy
+        })
+    }
+
     func mFetchCartItems(){
-        let mParams = [ "customer_id":mCustomerId ,"type": "reserve"] as [String : Any]
+        let mParams = [ "customer_id":mCustomerId ,"type": mCartOrderType, "order_type": mCartOrderType] as [String : Any]
         print("mFetchCartItems mParams = \(mParams)")
         print("mFetchCartItems mFetchCustomProduct = \(mFetchCustomProduct)")
         mGetData(url: mFetchCustomProduct,headers: sGisHeaders, params: mParams) { response , status in
@@ -268,7 +283,8 @@ class ReserveCart : UIViewController, UIViewControllerTransitioningDelegate ,Get
             print("DEBUG_GET_CART_ITEMS response = ", response)
             if status {
             if "\(response.value(forKey: "code") ?? "")" == "200" {
-                if let mData = response.value(forKey: "data") as? NSArray {
+                if let rawData = response.value(forKey: "data") as? NSArray {
+                    let mData = self.withReserveDueDates(rawData)
                     print("DEBUG_GET_CART_ITEMS =", mData)
 
                     if mData.count > 0 {
@@ -465,7 +481,7 @@ class ReserveCart : UIViewController, UIViewControllerTransitioningDelegate ,Get
                     mCheckOut.mTaxP = ""
                     mCheckOut.mTaxAm = ""
                     mCheckOut.mStoreCurrency =  self.mCurrency
-                    mCheckOut.mOrderType = "reserve"
+                    mCheckOut.mOrderType = self.mCartOrderType
                     mCheckOut.mNote = self.mNotes.text ?? ""
                     mCheckOut.mRemark = UserDefaults.standard.string(forKey: "cRemark") ?? ""
 //                    mCheckOut.mRemark = self.mNotes.text ?? ""
