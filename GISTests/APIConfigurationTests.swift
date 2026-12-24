@@ -10,6 +10,25 @@ import UIKit
 final class APIConfigurationTests: XCTestCase {
 
     @MainActor
+    func testDiamondReserveCheckoutPreservesDisplayedDueDate() async {
+        let iso = "2026-12-22T10:15:06.920Z"
+        XCTAssertEqual(CustomOrderCheckout.reserveDiamondDeliveryDate(["delivery_date": iso, "dueDate": iso]), iso)
+        XCTAssertEqual(CustomOrderCheckout.reserveDiamondDeliveryDate(["dueDate": iso]), iso)
+        let selected = "2026-12-23T09:00:00Z"
+        XCTAssertEqual(CustomOrderCheckout.reserveDiamondDeliveryDate(["delivery_date": selected, "dueDate": iso]), selected)
+        let legacy = CustomOrderCheckout.reserveDiamondDeliveryDate(["delivery_date": "22/12/2026"])
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let day = DateFormatter()
+        day.locale = Locale(identifier: "en_US_POSIX")
+        day.calendar = Calendar(identifier: .gregorian)
+        day.dateFormat = "dd/MM/yyyy"
+        XCTAssertEqual(legacy.flatMap { formatter.date(from: $0) }.map { day.string(from: $0) }, "22/12/2026")
+        XCTAssertNil(CustomOrderCheckout.reserveDiamondDeliveryDate([:]))
+        XCTAssertNil(CustomOrderCheckout.reserveDiamondDeliveryDate(["delivery_date": "not-a-date", "dueDate": iso]))
+    }
+
+    @MainActor
     func testChangingLanguageLocalizesCommonMessages() async {
         let original = UserDefaults.standard.string(forKey: "LANG") ?? "EN"
         defer {
