@@ -614,6 +614,22 @@ enum GISIntentRouter {
         return page is PosCart || page is POSCatalog
     }
 
+    /// True while the Inventory card of the POS bar is open: the next thing to say is Jewelry, Diamond or Color Stone.
+    static func isPOSInventoryCardOpen() async -> Bool {
+        guard let scene = try? await readySceneDelegate(), let nav = scene.window?.rootViewController as? UINavigationController,
+              nav.presentedViewController == nil, let top = nav.topViewController else { return false }
+        return (top as? POSTabBarController)?.isInventoryCardOpen ?? false
+    }
+
+    /// True while the Choose Customer sheet is the page in front (it opens by itself when a page needs a customer first, e.g. the Inventory cards of a sale).
+    static func isCustomerPickerInFront() async -> Bool {
+        guard let scene = try? await readySceneDelegate(), let nav = scene.window?.rootViewController as? UINavigationController else { return false }
+        var front: UIViewController? = nav.topViewController
+        while let presented = front?.presentedViewController { front = presented }
+        if let tab = front as? UITabBarController { front = tab.selectedViewController }
+        return front is CustomerPicker
+    }
+
     /// After "search ...": waits (up to 20 seconds) until the list of the Catalog shows the answer to the search (the AI search can take ~10 s), so the next step sees it.
     static func waitForCatalogSearch() async {
         func state() async -> (count: Int, firstRow: String)? {
@@ -1252,6 +1268,8 @@ enum GISIntentRouter {
         let navigationNames: Set<String> = ["next", "next step", "forward", "concept", "sketch", "picture", "engraving", "summary", "my inventory", "all", "layby",
                                             "installments", "history", "preview", "reserve list", "customer", "catalog", "inventory", "more", "search", "reset",
                                             "most wishlist", "quotations", "create your own", "mix match", "custom order", "repair", "share", "reserve",
+                                            "jewelry", "diamond", "diamonds", "color stone", "color stones", "colorstone",
+                                            "add to cart", "add to basket", "add to order",   // fills the cart only: nothing is paid or saved, and the line can be removed
                                             "filters", "filter", "choose customer", "open scanner", "start scan", "scan", "scanner", "comparison", "results", "close", "page 1", "page 2", "page 3", "page 4", "page 5", "first page", "previous page", "next page", "last page", "rows per page", "add", "add new", "add customer", "new customer", "like", "favorite", "heart"]
         var movesOnly: Bool
         switch target {

@@ -42,8 +42,11 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
     private var micToken = 0                           // a newer slide cancels an older timed tuck-away
     private var introShown = false                     // once per launch: show the mic, then tuck it away
     private var heard = ""
-    /// The six languages of the app, all heard at once: whichever is spoken is used.
-    static let autoLocales = ["en-US", "th-TH", "ja-JP", "zh-CN", "ru-RU", "ar-SA"]
+    /// The language heard: the one chosen on the panel, and only that one (English chosen: English only), so a Chinese or Japanese guess can no longer replace
+    /// what was said. The answers GIS gives are in the language that was spoken, which is the same one.
+    nonisolated static func autoLocales(for selected: String) -> [String] {
+        [selected]
+    }
     private var dictationBase = ""             // the words said before a Resume (the recognisers only hear the new part)
     private var paused = false
     private var draftLocale: String?           // the language the draft was spoken in
@@ -425,7 +428,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             self.draft = full
             self.panel.setTranscript(full)
         }
-        dictation.autoLocales = Self.autoLocales
+        dictation.autoLocales = Self.autoLocales(for: panel.localeIdentifier)
         dictation.onAlternatives = { [weak self] list in self?.alternatives = list }
         dictation.onError = { [weak self] message in self?.cancelListening(); self?.show(message) }
         Task { @MainActor in
@@ -587,7 +590,8 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         toastWork?.cancel()
         let work = DispatchWorkItem { [weak self] in self?.toast.isHidden = true }
         toastWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5, execute: work)
+        // A longer message (a step that stopped and why) stays long enough to be read.
+        DispatchQueue.main.asyncAfter(deadline: .now() + min(10, max(3.5, Double(message.count) * 0.09)), execute: work)
     }
 
     /// Runs a spoken sentence; the result (or what went wrong) is shown in the spoken language.
@@ -661,6 +665,9 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
             let message = try await run(action, sentence: sentence, locale: spoken)
             if !message.isEmpty { show(message) }
             else if case .closeTop = action { show(GISVoiceText.text("closed", locale: spoken)) }    // a sheet that slid away on its own button says so too
+            // "Inventory" on the POS bar opens the card of the three stock types: there are really three choices, so GIS asks which one
+            // ("Jewelry, Diamond or Color Stone?") and goes on with the answer. A sentence that already names one never gets here.
+            if Self.opensInventoryCard(action), await GISIntentRouter.isPOSInventoryCardOpen() { _ = try await askInventoryKind(locale: spoken) }
         } catch let several as GISAmbiguousTargets {
             // "select born" fits more than one row: ask which one.
             if several.didYouMean {
@@ -681,6 +688,60 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
         }
     }
 
+    /// "Inventory" on the POS bar opens the card of the three stock types: there are really three choices, so GIS asks which one
+    /// ("Jewelry, Diamond or Color Stone?") and goes on with the answer. A sentence that already names one never needs this.
+    private static func opensInventoryCard(_ action: GISVoiceAction) -> Bool {
+        switch action {
+        case .press(let name): return name.lowercased() == "inventory"
+        case .open(let target): return target == .inventory
+        default: return false
+        }
+    }
+
+    /// Whether a step is the choice of one stock type on that card ("jewelry", "select diamond", "color stone").
+    private static func namesInventoryKind(_ action: GISVoiceAction) -> Bool {
+        if case .press(let name) = action { return ["jewelry", "diamond", "color stone"].contains(name.lowercased()) }
+        return false
+    }
+
+    /// Asks which stock type and opens it. False when the person dismissed the question.
+    private func askInventoryKind(locale spoken: String) async throws -> Bool {
+        let keys = ["pageJewelry", "pageDiamond", "pageColorStone"]
+        let titles = keys.map { GISVoiceText.text($0, locale: spoken) }
+        guard let picked = await presentChoice(GISVoiceText.text("whichInventory", locale: spoken), titles: titles, locale: spoken) else { return false }
+        let chosen = try await run(.press(["jewelry", "diamond", "color stone"][picked]), sentence: titles[picked], locale: spoken)
+        if !chosen.isEmpty { show(chosen) }
+        return true
+    }
+
+    /// "Stopped at step 3: “search CLOB1”" in the spoken language.
+    static func stoppedAt(_ number: Int, _ step: String, locale spoken: String) -> String {
+        // GISVoiceText.text fills only the %@ (the step); the %d (its number) is filled here.
+        GISVoiceText.text("stoppedAt", locale: spoken, step).replacingOccurrences(of: "%d", with: String(number))
+    }
+
+    /// A step needs a customer first: says so, asks, and (when yes) waits for the Choose Customer sheet to be answered. False when the sentence ends here.
+    private func askForCustomerThenWait(steps: [String], index: Int, locale spoken: String) async -> Bool {
+        let step = steps[index]
+        let stopped = Self.stoppedAt(index + 1, step, locale: spoken) + " — " + GISVoiceText.text("chooseCustomerFirst", locale: spoken)
+        guard await askYesNo(GISVoiceText.text("needCustomerAsk", locale: spoken), locale: spoken) else { show(stopped); return false }
+        show(GISVoiceText.text("waitingForCustomer", locale: spoken, steps[index...].joined(separator: ", ")))
+        guard await Self.waitForCustomerChoice() else { show(stopped); return false }
+        try? await Task.sleep(nanoseconds: 2_500_000_000)   // the page of the customer's sale is appearing
+        return true
+    }
+
+    /// Waits (up to two minutes) while the Choose Customer sheet is in front; true when it closed with a customer chosen (by touch or by voice).
+    private static func waitForCustomerChoice() async -> Bool {
+        for _ in 0..<240 {
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            if await !GISIntentRouter.isCustomerPickerInFront() {
+                return !(UserDefaults.standard.string(forKey: "DEFAULTCUSTOMER") ?? "").isEmpty
+            }
+        }
+        return false
+    }
+
     /// "customOrder" -> "custom order"
     private static func spoken(_ name: String) -> String {
         name.replacingOccurrences(of: "([a-z])([A-Z])", with: "$1 $2", options: .regularExpression).lowercased()
@@ -688,7 +749,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
 
     /// Runs the steps of a spoken sequence in order. A step that needs a page that is still opening is retried for a few seconds;
     /// a step that fails stops the rest ("Stopped at step 3 …"); a step that asks for a confirmation ends the sequence there.
-    private func runSteps(_ steps: [String], locale spoken: String) async {
+    private func runSteps(_ steps: [String], locale spoken: String, afterConfirmation: Bool = false) async {
         for (index, step) in steps.enumerated() {
             var attempt = 0
             while true {
@@ -702,8 +763,27 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
                         if openedPOS || onSalePage { action = .chooseCustomer(name) }
                     }
                     if case .unknown = action { throw GISIntentError.wrongPage }   // GIS cannot do this step: stop here and say so
+                    // "... select jewelry, search CLOB1": when the Choose Customer sheet opened by itself (no customer chosen yet), the search text is an item code
+                    // and must not be typed into the customer search: the sentence stops and asks for the customer first.
+                    var needsItemPage = false
+                    switch action { case .search, .addItem: needsItemPage = true; default: break }
+                    // The Choose Customer sheet of the step before may still be sliding up: give it a moment to appear.
+                    if needsItemPage, index > 0, (UserDefaults.standard.string(forKey: "DEFAULTCUSTOMER") ?? "").isEmpty {
+                        for _ in 0..<10 { if await GISIntentRouter.isCustomerPickerInFront() { break }; try? await Task.sleep(nanoseconds: 300_000_000) }
+                    }
+                    if needsItemPage, index > 0 || afterConfirmation, await GISIntentRouter.isCustomerPickerInFront(),
+                       !steps.prefix(index).contains(where: { if case .chooseCustomer = GISVoiceCommandParser.parse($0) { return true } else if case .openSearch(.customer, _) = GISVoiceCommandParser.parse($0) { return true } else { return false } }) {
+                        pendingSteps = []
+                        guard await askForCustomerThenWait(steps: steps, index: index, locale: spoken) else { return }
+                    }
                     let message = try await run(action, sentence: step, locale: spoken)
                     show("\(index + 1)/\(steps.count)  \(step)")
+                    // "open pos, click inventory, search CLOB1": the card of stock types is open and the next step does not say which one: ask, then go on.
+                    if Self.opensInventoryCard(action), await GISIntentRouter.isPOSInventoryCardOpen(),
+                       !(index + 1 < steps.count && Self.namesInventoryKind(GISVoiceCommandParser.parse(steps[index + 1]))) {
+                        if index + 1 < steps.count, (try? await askInventoryKind(locale: spoken)) == false { return }
+                        if index + 1 < steps.count { try? await Task.sleep(nanoseconds: 1_500_000_000); break }
+                    }
                     // After a row is added the cart opens and loads its lines: the next step (Check Out ...) waits for it, or it finds an empty cart.
                     if case .addItem = action, index + 1 < steps.count { try? await Task.sleep(nanoseconds: 4_500_000_000) }
                     // A search that is followed by "add the first one": the list must show the result of the search before a row is picked.
@@ -722,7 +802,8 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
                     if message.isEmpty, case .press = action {
                         // Waiting for "Press ...?": the rest of the sentence goes on when that is confirmed.
                         let rest = Array(steps.dropFirst(index + 1))
-                        if !rest.isEmpty { GISIntentRouter.afterConfirmedPress = { [weak self] in Task { @MainActor in await self?.runSteps(rest, locale: spoken) } } }
+                        if !rest.isEmpty { // The page the confirmed press opens is still appearing: give it a moment before the next step looks for its search box or buttons.
+                            GISIntentRouter.afterConfirmedPress = { [weak self] in Task { @MainActor in try? await Task.sleep(nanoseconds: 1_800_000_000); await self?.runSteps(rest, locale: spoken, afterConfirmation: true) } } }
                         return
                     }
                     if activeAnswer != nil { return }
@@ -733,6 +814,12 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
                 } catch let several as GISAmbiguousTargets {
                     if let choice = await askChoice(GISVoiceText.text("whichOne", locale: spoken, step), names: several.names, locale: spoken) { several.pick(choice) }
                     return
+                } catch GISVoiceError.chooseCustomerFirst {
+                    // The step itself found that a customer is needed: same question, then it is tried again.
+                    pendingSteps = []
+                    guard await askForCustomerThenWait(steps: steps, index: index, locale: spoken) else { return }
+                    attempt = 0
+                    continue
                 } catch {
                     attempt += 1
                     // The page of the previous step may still be loading.
@@ -741,7 +828,7 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
                     if let mismatch = error as? GISPopupMismatch { reason = GISVoiceText.text("notInPopup", locale: spoken, mismatch.names.joined(separator: ", ")) }
                     else if let hint = error as? GISVoiceError { reason = GISVoiceText.text(hint.key, locale: spoken) }
                     else if let known = error as? GISIntentError { reason = Self.message(for: known, locale: spoken) }
-                    show(String(format: GISVoiceText.text("stoppedAt", locale: spoken), index + 1, step) + (reason.isEmpty ? "" : " — " + reason))
+                    show(Self.stoppedAt(index + 1, step, locale: spoken) + (reason.isEmpty ? "" : " — " + reason))
                     return
                 }
             }
@@ -943,9 +1030,14 @@ final class GISVoiceControl: NSObject, UIGestureRecognizerDelegate {
 
     /// A pop-up with one button per title (plus Cancel); returns the index chosen, nil for Cancel.
     private func presentChoice(_ question: String, titles: [String], locale spoken: String, strict: Bool = false) async -> Int? {
-        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
-              var host = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController else { return nil }
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let windows = scenes.flatMap { $0.windows }
+        guard var host = (windows.first(where: { $0.isKeyWindow }) ?? windows.first)?.rootViewController else {
+            return nil
+        }
         while let next = host.presentedViewController { host = next }
+        // A sheet that is still sliding in cannot show an alert yet: give it a moment.
+        for _ in 0..<10 where host.isBeingPresented || host.isBeingDismissed { try? await Task.sleep(nanoseconds: 200_000_000) }
         return await withCheckedContinuation { continuation in
             var finished = false
             let alert = UIAlertController(title: strict ? GISWorkText.text("areYouSure", locale: spoken) : nil, message: question, preferredStyle: .alert)

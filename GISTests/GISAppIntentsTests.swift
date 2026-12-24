@@ -133,6 +133,19 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertEqual(GISVoiceCommandParser.parse("add the first ring"), .addItem(1))
     }
 
+    /// The boss's sentence, said in one breath with no pause: "Open POS Click inventory Search CLOB1".
+    func testBossOneBreathInventorySearch() {
+        for sentence in ["Open POS Click inventory Search CLOB1", "open pos click inventory search CLOB1", "Open POS. Click inventory. Search CLOB1."] {
+            XCTAssertEqual(GISVoiceCommandParser.splitSteps(sentence)?.map { $0.lowercased() }, ["open pos", "click inventory", "search clob1"], sentence)
+        }
+    }
+
+    /// "Stopped at step 3: “search CLOB1”": the step text was lost (the message showed “”) because the text helper dropped it.
+    @MainActor func testStoppedStepMessageNamesTheStep() {
+        XCTAssertEqual(GISVoiceControl.stoppedAt(3, "Search CLOB1", locale: "en-US"), "Stopped at step 3: “Search CLOB1”")
+        XCTAssertEqual(GISVoiceControl.stoppedAt(2, "ค้นหา born", locale: "th-TH"), "หยุดที่ขั้นที่ 2: “ค้นหา born”")
+    }
+
     func testChainsOfOtherWorkAreCutToo() {
         XCTAssertEqual(GISVoiceCommandParser.splitSteps("open gemstone color stone select the first stone reserve this stone"),
                        ["open gemstone", "color stone", "select the first stone", "reserve this stone"])
@@ -1144,6 +1157,80 @@ final class GISAppIntentsTests: XCTestCase {
         XCTAssertNil(GISIntentRouter.homeShortcut("catalog"))
         XCTAssertEqual(GISIntentRouter.homeShortcut("graph"), "graph")
         XCTAssertEqual(GISIntentRouter.homeShortcut("ตั้งค่า"), "profile")
+    }
+
+    /// The commands the boss listed in the meeting, and the ways of saying "inventory" that mean the same.
+    func testBossCommandListAndSynonyms() {
+        let P = GISVoiceCommandParser.parse
+        XCTAssertEqual(P("Open POS"), .open(.pos))
+        XCTAssertEqual(P("Go to POS"), .open(.pos))
+        XCTAssertEqual(P("Click Inventory"), .press("inventory"))
+        XCTAssertEqual(P("Select Jewelry"), .press("jewelry"))
+        XCTAssertEqual(P("Show Diamonds"), .open(.diamond))
+        XCTAssertEqual(P("Open Color Stone"), .open(.colorStones))
+        XCTAssertEqual(P("Search CLOB1"), .search("CLOB1"))
+        XCTAssertEqual(P("Add to Cart"), .press("add to cart"))
+        XCTAssertEqual(P("View Cart"), .work(.openCart))
+        XCTAssertEqual(P("Checkout"), .press("check out"))
+        XCTAssertEqual(P("Go Back"), .goBack)
+        // Open / Go to / Show Inventory open the page; Click / Select Inventory press the Inventory button of the page in front.
+        for phrase in ["Open Inventory", "Go to Inventory", "Show Inventory"] { XCTAssertEqual(P(phrase), .open(.inventory), phrase) }
+        for phrase in ["Click Inventory", "Select Inventory"] { XCTAssertEqual(P(phrase), .press("inventory"), phrase) }
+        // Every question GIS asks is written in the six languages.
+        for key in ["whichInventory", "pageJewelry", "pageDiamond", "pageColorStone"] {
+            for locale in ["en", "th", "ja", "zh-Hans", "ru", "ar"] { XCTAssertFalse(GISVoiceText.text(key, locale: locale).isEmpty, "\(key) \(locale)") }
+        }
+    }
+
+    // MARK: - Internet Banking payment slip
+
+    /// The uploaded slip goes into payment_info of the order as the backend asked: payment_slip_url and payment_slips.
+    @MainActor func testPaymentSlipIsPutIntoPaymentInfo() {
+        let picker = PaymentSlipPicker()
+        var payload: [String: Any] = ["payment_info": ["debited_amount": 100.0], "order_type": "pos_order"]
+        picker.apply(to: &payload)
+        XCTAssertNil((payload["payment_info"] as? [String: Any])?["payment_slip_url"], "no slip, nothing added")
+        picker.slip = ["url": "https://example.com/a.jpg", "thumb": "https://example.com/t.jpg", "file_name": "bank_slip_1.jpg", "reference_no": "TXN1"]
+        picker.apply(to: &payload)
+        let info = payload["payment_info"] as? [String: Any]
+        XCTAssertEqual(info?["payment_slip_url"] as? String, "https://example.com/a.jpg")
+        XCTAssertEqual(info?["debited_amount"] as? Double, 100.0, "the rest of payment_info is kept")
+        let slips = info?["payment_slips"] as? [[String: Any]]
+        XCTAssertEqual(slips?.count, 1)
+        XCTAssertEqual(slips?.first?["url"] as? String, "https://example.com/a.jpg")
+        XCTAssertEqual(slips?.first?["payment_method"] as? String, "Internet Banking")
+        XCTAssertEqual(slips?.first?["reference_no"] as? String, "TXN1")
+        // payment_info that is an NSDictionary (older call sites) works too.
+        var legacy: [String: Any] = ["payment_info": NSMutableDictionary(dictionary: ["balance_due": ""])]
+        picker.apply(to: &legacy)
+        XCTAssertEqual((legacy["payment_info"] as? [String: Any])?["payment_slip_url"] as? String, "https://example.com/a.jpg")
+    }
+
+    /// The picture is sent as a JPEG data URL, at most 1600 px on its long side.
+    @MainActor func testPaymentSlipPictureIsSmallJpegDataURL() throws {
+        let size = CGSize(width: 4000, height: 3000)
+        let image = UIGraphicsImageRenderer(size: size).image { ctx in UIColor.red.setFill(); ctx.fill(CGRect(origin: .zero, size: size)) }
+        let prepared = try XCTUnwrap(PaymentSlipService.dataURL(for: image))
+        XCTAssertTrue(prepared.dataURL.hasPrefix("data:image/jpeg;base64,/9j/"))
+        XCTAssertTrue(prepared.fileName.hasPrefix("bank_slip_") && prepared.fileName.hasSuffix(".jpg"))
+        let base64 = String(prepared.dataURL.dropFirst("data:image/jpeg;base64,".count))
+        let decoded = try XCTUnwrap(Data(base64Encoded: base64))
+        let small = try XCTUnwrap(UIImage(data: decoded))
+        XCTAssertLessThanOrEqual(max(small.size.width * small.scale, small.size.height * small.scale), 1600.5)
+        XCTAssertTrue(PaymentSlipService.uploadURL.hasSuffix("Mobile/pos/checkout/payment/uploadPaymentSlip"))
+    }
+
+    // MARK: - Cart quantity lock
+
+    /// Diamond and Color Stone lines (sale or reserve) take their quantity from the stock Pcs: the - / + of the POS cart is locked for them only.
+    @MainActor func testStoneLinesOfTheCartHaveTheirQuantityLocked() {
+        XCTAssertTrue(PosCart.isStoneLine(["status_type": "diamond"]))
+        XCTAssertTrue(PosCart.isStoneLine(["status_type": "colorstone", "Qty": 2]))
+        XCTAssertTrue(PosCart.isStoneLine(["order_type": "reserve_colorstone"]))
+        XCTAssertTrue(PosCart.isStoneLine(["order_type": "reserve_diamond"]))
+        XCTAssertTrue(PosCart.isStoneLine(["order_type": "jewelry", "colorstone_details": ["Carat": 1.5]]))
+        XCTAssertFalse(PosCart.isStoneLine(["order_type": "jewelry", "status_type": "pos_order", "Qty": 1]))
+        XCTAssertFalse(PosCart.isStoneLine(["order_type": "custom_order"]))
     }
 
     func testThaiDemoScript() {
@@ -2471,7 +2558,13 @@ final class GISVoiceChineseTests: XCTestCase {
         XCTAssertTrue(locales.contains("zh-TW"))
         XCTAssertTrue(locales.contains("zh-HK"))
         for id in ["zh-CN", "zh-TW", "zh-HK"] { XCTAssertTrue(SFSpeechRecognizer.supportedLocales().contains { $0.identifier.replacingOccurrences(of: "_", with: "-") == id }, id) }
-        XCTAssertEqual(Set(GISVoiceControl.autoLocales.filter { $0.hasPrefix("zh") }), ["zh-CN"], "one Chinese recogniser listens by default")
+        XCTAssertEqual(Set(GISVoiceControl.autoLocales(for: "zh-CN").filter { $0.hasPrefix("zh") }), ["zh-CN"], "one Chinese recogniser listens when Chinese is chosen")
+    }
+
+    /// With English or Thai chosen, only English and Thai are heard: a Chinese, Japanese, Russian or Arabic guess cannot replace what was said.
+    func testOnlyTheChosenLanguageAndItsPartnerAreHeard() {
+        // Recognition follows the language chosen in the app, and only that language.
+        for locale in ["en-US", "th-TH", "ja-JP", "zh-CN", "zh-TW", "ru-RU", "ar-SA"] { XCTAssertEqual(GISVoiceControl.autoLocales(for: locale), [locale]) }
     }
 
     func testRecogniserContextHasTheChineseButtonNamesInTheRightScript() {
